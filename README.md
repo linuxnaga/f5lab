@@ -21,7 +21,8 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   ├── services/
 │   │   ├── ai_generator.py          Prompt pipeline, OpenAI/Gemini structured outputs, 3-attempt self-healing loop
 │   │   ├── validators.py            jsonschema validation + addressing consistency checks
-│   │   ├── scenario_library.py      9 curated, pre-validated fault scenarios (offline provider + few-shot example)
+│   │   ├── scenario_library.py      17 fully built, pre-validated fault scenarios (offline provider + few-shot example)
+│   │   ├── scenario_catalog.py      101-entry browsable catalog (offline templates + LLM fault briefs)
 │   │   ├── orchestrator.py          Provision → onboard → backend fault → ready; verify; teardown
 │   │   ├── console.py               SSH / docker-exec PTY bridged to xterm.js
 │   │   ├── lab_store.py             Disk persistence for specs and deployment state
@@ -46,7 +47,7 @@ cd backend
 python3 -m venv .venv && . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 cp .env.example .env            # add OPENAI_API_KEY or GEMINI_API_KEY (optional)
-python -m pytest                # 34 tests
+python -m pytest                # 64 tests
 python -m uvicorn main:app --env-file .env --port 8000
 
 # Frontend (second terminal)
@@ -56,7 +57,11 @@ cp .env.example .env.local      # NEXT_PUBLIC_API_BASE=http://localhost:8000
 npm run dev                     # http://localhost:3000
 ```
 
-Without an LLM key the generator uses the built-in scenario library (LTM, DNS, WAF and AFM faults), so the whole UI works offline. APM labs need an LLM key.
+## Scenario catalog
+
+The composer has a **Scenario catalog** tab with 101 ready-made labs (at least 20 each for LTM, DNS, WAF, AFM and APM), filterable by difficulty and searchable. 17 of them are **offline ready**: fully built and pre-validated, so they work with no LLM key. The rest are **AI generated**: the backend sends the LLM a curated fault brief (kept server-side so the root cause never reaches the browser) and validates the result like any other generation. The catalog lives in `backend/services/scenario_catalog.py`; `GET /api/scenarios` lists it and `POST /api/labs/generate` accepts a `scenario_key`.
+
+The **Custom prompt** tab still lets users describe their own fault.
 
 ## How generation works
 
@@ -77,6 +82,7 @@ Addressing plan enforced for every lab:
 
 | Method | Path | Purpose |
 |---|---|---|
+| GET | `/api/scenarios` | Scenario catalog (no root causes) |
 | GET | `/api/meta` | Modules, difficulties, TMOS versions, preset prompts |
 | POST | `/api/labs/generate` | Generate and validate a lab (solution hidden) |
 | GET | `/api/labs/{id}/artifacts` | `do.json`, `as3.json`, `lab.clab.yml`, `terraform.tfvars.json` |

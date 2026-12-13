@@ -742,6 +742,436 @@ def _afm_wrong_source_list(lab_id: str, tmos: str) -> dict[str, Any]:
     }
 
 
+# ---------------------------------------------------------------------------
+# Additional catalog scenarios
+# ---------------------------------------------------------------------------
+
+def _lab(
+    lab_id: str,
+    tmos: str,
+    *,
+    app: str,
+    broken: dict[str, Any],
+    fixed: dict[str, Any],
+    title: str,
+    module: str,
+    difficulty: str,
+    symptom: str,
+    minutes: int,
+    hints: list[str],
+    root_cause: str,
+    remediation: list[str],
+    checks: list[dict[str, Any]],
+    provision: dict[str, str] | None = None,
+    ram_mb: int = 4096,
+    backend_image: str = LINUX_IMAGE,
+    backend_fault_cmd: str | None = None,
+    internal_impairment: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return {
+        "metadata": {
+            "lab_id": lab_id,
+            "title": title,
+            "module": module,
+            "difficulty": difficulty,
+            "symptom_description": symptom,
+            "estimated_minutes": minutes,
+        },
+        "tmos_version": tmos,
+        "nodes": base_nodes(tmos, ram_mb=ram_mb, backend_image=backend_image),
+        "links": base_links(internal_impairment),
+        "f5_payloads": {
+            "do_json": base_do(provision),
+            "as3_json": as3_wrap(app, broken, lab_id),
+            "backend_fault_cmd": backend_fault_cmd,
+        },
+        "troubleshooting_guide": {
+            "progressive_hints": hints,
+            "root_cause_explanation": root_cause,
+            "remediation_steps": remediation,
+            "fixed_as3_json": as3_wrap(app, fixed, lab_id),
+        },
+        "verification_checks": checks,
+    }
+
+
+def _monitor_receive_case(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Intranet_App"
+    monitor = {
+        "class": "Monitor",
+        "monitorType": "http",
+        "send": "GET / HTTP/1.1\r\nHost: intranet.lab.local\r\nConnection: close\r\n\r\n",
+        "receive": "HTTP/1.1 200 Ok",
+        "interval": 5,
+        "timeout": 16,
+    }
+    broken = {
+        "intranet_vs": {"class": "Service_HTTP", "virtualAddresses": [VIP], "virtualPort": 80, "pool": "intranet_pool", "snat": "auto"},
+        "intranet_pool": http_pool(monitor={"use": "intranet_monitor"}),
+        "intranet_monitor": monitor,
+    }
+    fixed = copy.deepcopy(broken)
+    fixed["intranet_monitor"]["receive"] = "HTTP/1.1 200 OK"
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Intranet pool down although the server answers 200",
+        module="LTM", difficulty="Beginner", minutes=15,
+        symptom=(
+            f"The intranet VIP http://{VIP}/ resets every connection. A colleague already captured the monitor traffic and "
+            f"swears {BACKEND_IP} returns HTTP 200 to every probe."
+        ),
+        hints=[
+            "The server answers, so compare what the monitor receives with what it expects. /var/log/ltm shows the monitor result.",
+            f"From the BIG-IP run 'curl -si -H \"Host: intranet.lab.local\" http://{BACKEND_IP}/ | head -1' and 'tmsh list ltm monitor http /{TENANT}/{app}/intranet_monitor recv'.",
+            f"Look closely at the letter case of the receive string in /{TENANT}/{app}/intranet_monitor.",
+        ],
+        root_cause=(
+            "The monitor receive string is 'HTTP/1.1 200 Ok'. BIG-IP matches receive strings case-sensitively and nginx "
+            "returns 'HTTP/1.1 200 OK', so every probe is treated as a failure and the only pool member is marked down."
+        ),
+        remediation=[
+            "Change the receive string to 'HTTP/1.1 200 OK' (or a case-insensitive regex such as '200 [Oo][Kk]').",
+            "Re-POST the corrected AS3 declaration.",
+            "Confirm the member is available and curl the VIP from client1.",
+        ],
+        checks=[
+            http_check(),
+            {
+                "type": "icontrol_rest",
+                "target": f"/mgmt/tm/ltm/pool/~{TENANT}~{app}~intranet_pool/members/~{TENANT}~{BACKEND_IP}:80/stats",
+                "expected_value": "status.availabilityState=available",
+                "description": "Pool member is marked available by the monitor",
+            },
+        ],
+    )
+
+
+def _member_disabled(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Blog_App"
+    broken = {
+        "blog_vs": {"class": "Service_HTTP", "virtualAddresses": [VIP], "virtualPort": 80, "pool": "blog_pool", "snat": "auto"},
+        "blog_pool": http_pool(),
+    }
+    broken["blog_pool"]["members"][0]["adminState"] = "disable"
+    fixed = copy.deepcopy(broken)
+    fixed["blog_pool"]["members"][0]["adminState"] = "enable"
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Blog stays offline after a maintenance window",
+        module="LTM", difficulty="Beginner", minutes=10,
+        symptom=(
+            f"After last night's patching window the blog at http://{VIP}/ resets new connections. The web server on "
+            f"{BACKEND_IP} was patched and rebooted fine, and its health check looks green."
+        ),
+        hints=[
+            "The monitor is happy, so look at the state of the pool member itself rather than its health.",
+            f"Run 'tmsh show ltm pool /{TENANT}/{app}/blog_pool members field-fmt' and compare availability with the enabled state.",
+            f"Check the administrative state of {BACKEND_IP}:80 in /{TENANT}/{app}/blog_pool.",
+        ],
+        root_cause=(
+            "The pool member was disabled for the maintenance window and never re-enabled. A disabled member keeps passing "
+            "its monitor but receives no new connections, so the virtual server has nowhere to send traffic."
+        ),
+        remediation=[
+            "Set the member's adminState back to enable.",
+            "Re-POST the corrected AS3 declaration (or 'tmsh modify ltm pool ... members modify { ... session user-enabled }').",
+            "Curl the VIP from client1.",
+        ],
+        checks=[http_check()],
+    )
+
+
+def _vs_port_mismatch(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Crm_App"
+    broken = {
+        "crm_vs": {"class": "Service_HTTP", "virtualAddresses": [VIP], "virtualPort": 8080, "pool": "crm_pool", "snat": "auto"},
+        "crm_pool": http_pool(),
+    }
+    fixed = copy.deepcopy(broken)
+    fixed["crm_vs"]["virtualPort"] = 80
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="CRM VIP refuses connections on day one",
+        module="LTM", difficulty="Beginner", minutes=10,
+        symptom=(
+            f"The new CRM service should be live at http://{VIP}/. Browsers get 'connection refused' straight away, "
+            "while the pool behind it shows green."
+        ),
+        hints=[
+            "A refused connection with a green pool means the client never matches a listener. Start with what the BIG-IP is listening on.",
+            f"Run 'tmsh list ltm virtual /{TENANT}/{app}/crm_vs destination' and 'curl -sv http://{VIP}/' from client1.",
+            f"Compare the destination port of /{TENANT}/{app}/crm_vs with the port users connect to.",
+        ],
+        root_cause=(
+            f"The virtual server listens on {VIP}:8080 while users connect to port 80. No listener matches, so the BIG-IP "
+            "answers the SYN with a reset."
+        ),
+        remediation=["Set virtualPort to 80.", "Re-POST the corrected AS3 declaration.", "Curl the VIP from client1."],
+        checks=[
+            {"type": "tcp_connect", "target": f"{VIP}:80", "expected_value": "open", "description": "VIP accepts TCP on port 80", "source_node": "client1"},
+            http_check(),
+        ],
+    )
+
+
+def _server_ssl_to_plain_http(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Payments_App"
+    broken = {
+        "payments_vs": {
+            "class": "Service_HTTPS",
+            "virtualAddresses": [VIP],
+            "virtualPort": 443,
+            "pool": "payments_pool",
+            "snat": "auto",
+            "serverTLS": "client_side_tls",
+            "clientTLS": "server_side_tls",
+            "redirect80": False,
+        },
+        "payments_pool": http_pool(),
+        "client_side_tls": {"class": "TLS_Server", "certificates": [{"certificate": "lab_cert"}]},
+        "server_side_tls": {"class": "TLS_Client", "validateCertificate": False},
+        "lab_cert": {"class": "Certificate", "certificate": {"bigip": "/Common/default.crt"}, "privateKey": {"bigip": "/Common/default.key"}},
+    }
+    fixed = copy.deepcopy(broken)
+    del fixed["payments_vs"]["clientTLS"]
+    del fixed["server_side_tls"]
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Payments HTTPS VIP resets after re-encryption rollout",
+        module="LTM", difficulty="Intermediate", minutes=30,
+        symptom=(
+            f"Clients complete the TLS handshake with https://{VIP}/ but then receive a reset before any page loads. "
+            f"The payments backend on {BACKEND_IP} serves plain HTTP on port 80 and its monitor is green."
+        ),
+        hints=[
+            "The client-side handshake works, so look at the server-side connection the BIG-IP opens to the pool member.",
+            f"Capture on VLAN 1.2: 'tcpdump -ni internal host {BACKEND_IP} -X' and look at what the BIG-IP sends first. Also check 'tmsh show sys connection'.",
+            f"Look at which TLS profiles /{TENANT}/{app}/payments_vs applies on its server side.",
+        ],
+        root_cause=(
+            "A server-ssl profile (AS3 clientTLS) was attached to the virtual server, so the BIG-IP opens a TLS session toward "
+            "a backend that only speaks plain HTTP on port 80. The server answers the ClientHello with an HTTP 400 or closes "
+            "the connection, the server-side handshake fails, and the BIG-IP resets the client."
+        ),
+        remediation=[
+            "Remove the server-ssl profile (clientTLS) from payments_vs, or point the pool at an HTTPS listener.",
+            "Re-POST the corrected AS3 declaration.",
+            f"Verify with 'curl -kI https://{VIP}/' from client1.",
+        ],
+        checks=[http_check(url=f"https://{VIP}/", description="HTTPS request reaches the plain-HTTP backend")],
+    )
+
+
+def _irule_redirect_loop(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Shop_Redirect_App"
+    broken_rule = (
+        "when HTTP_REQUEST {\n"
+        "    # Move legacy links to the new store front\n"
+        "    if { [HTTP::uri] starts_with \"/\" } {\n"
+        "        HTTP::redirect \"http://[HTTP::host]/store[HTTP::uri]\"\n"
+        "    }\n"
+        "}\n"
+    )
+    fixed_rule = broken_rule.replace('[HTTP::uri] starts_with "/"', '[HTTP::uri] starts_with "/legacy"')
+    broken = {
+        "shop_vs": {"class": "Service_HTTP", "virtualAddresses": [VIP], "virtualPort": 80, "pool": "shop_pool", "snat": "auto", "iRules": ["legacy_redirect"]},
+        "shop_pool": http_pool(),
+        "legacy_redirect": {"class": "iRule", "iRule": broken_rule},
+    }
+    fixed = copy.deepcopy(broken)
+    fixed["legacy_redirect"]["iRule"] = fixed_rule
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Browsers report too many redirects on the shop",
+        module="LTM", difficulty="Expert", minutes=35,
+        symptom=(
+            f"Since a redirect iRule went live, browsers opening http://{VIP}/ show 'ERR_TOO_MANY_REDIRECTS' and the URL "
+            "keeps growing with /store/store/store... The backend logs show no requests at all."
+        ),
+        hints=[
+            "The backend sees nothing, so the BIG-IP answers on its own. Follow the redirect chain with curl.",
+            f"Run 'curl -sI http://{VIP}/' then 'curl -sI http://{VIP}/store/' from client1, and read the Location headers.",
+            f"Look at the condition in /{TENANT}/{app}/legacy_redirect: which URIs does it match, including its own target?",
+        ],
+        root_cause=(
+            "The iRule redirects every URI that starts with '/', which includes the /store/... URI it redirects to. Every "
+            "request is answered with another 302, so clients loop until the browser gives up and nothing reaches the pool."
+        ),
+        remediation=[
+            "Restrict the redirect to legacy paths only (for example URIs starting with /legacy) or exclude /store.",
+            "Re-POST the corrected AS3 declaration.",
+            f"Verify that 'curl -s -o /dev/null -w %{{http_code}} http://{VIP}/' returns 200.",
+        ],
+        checks=[http_check(description="Home page answers 200 instead of a redirect")],
+    )
+
+
+def _dns_monitor_query_typo(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Resolver_App"
+    dns_vip = "10.1.10.53"
+    broken = {
+        "resolver_vs": {"class": "Service_UDP", "virtualAddresses": [dns_vip], "virtualPort": 53, "pool": "resolver_pool", "snat": "auto"},
+        "resolver_pool": {
+            "class": "Pool",
+            "loadBalancingMode": "round-robin",
+            "monitors": [{"use": "resolver_monitor"}],
+            "members": [{"servicePort": 53, "serverAddresses": [BACKEND_IP], "shareNodes": True}],
+        },
+        "resolver_monitor": {
+            "class": "Monitor",
+            "monitorType": "dns",
+            "queryName": "app.lab.lcoal",
+            "queryType": "a",
+            "answerContains": "query-type",
+            "interval": 5,
+            "timeout": 16,
+        },
+    }
+    fixed = copy.deepcopy(broken)
+    fixed["resolver_monitor"]["queryName"] = "app.lab.local"
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Resolver pool marked down though DNS works",
+        module="DNS", difficulty="Intermediate", minutes=20,
+        symptom=(
+            f"The DNS VIP {dns_vip} stopped answering. Running 'dig @{BACKEND_IP} app.lab.local' from the BIG-IP returns "
+            "the right A record immediately."
+        ),
+        hints=[
+            "The resolver works for real queries, so look at what the health monitor asks it.",
+            f"Run 'tmsh list ltm monitor dns /{TENANT}/{app}/resolver_monitor' and repeat its exact query with dig against {BACKEND_IP}.",
+            f"Read the query name in /{TENANT}/{app}/resolver_monitor letter by letter.",
+        ],
+        root_cause=(
+            "The DNS monitor queries 'app.lab.lcoal' (typo) and requires an answer of the query type. The resolver returns "
+            "NXDOMAIN, so every probe fails, the only member goes down and the UDP virtual server drops queries."
+        ),
+        remediation=["Fix the monitor queryName to app.lab.local.", "Re-POST the corrected AS3 declaration.", f"Verify with 'dig @{dns_vip} app.lab.local' from client1."],
+        checks=[
+            {
+                "type": "icontrol_rest",
+                "target": f"/mgmt/tm/ltm/pool/~{TENANT}~{app}~resolver_pool/members/~{TENANT}~{BACKEND_IP}:53/stats",
+                "expected_value": "status.availabilityState=available",
+                "description": "Resolver pool member is available",
+            }
+        ],
+        backend_image=DNS_IMAGE,
+        backend_fault_cmd="grep -q app.lab.local /etc/hosts || echo '10.1.20.80 app.lab.local' >> /etc/hosts; kill -HUP 1",
+    )
+
+
+def _waf_transparent(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Portal_WAF_App"
+
+    def policy(mode: str) -> str:
+        return json.dumps(
+            {
+                "policy": {
+                    "name": "portal_waf_policy",
+                    "template": {"name": "POLICY_TEMPLATE_RAPID_DEPLOYMENT"},
+                    "applicationLanguage": "utf-8",
+                    "enforcementMode": mode,
+                    "signature-settings": {"signatureStaging": False},
+                    "response-pages": [
+                        {
+                            "responsePageType": "default",
+                            "responseActionType": "custom",
+                            "responseContent": "<html><body>Request Rejected. Support ID: <%TS.request.ID()%></body></html>",
+                            "responseHeader": "HTTP/1.1 403 Forbidden\r\nCache-Control: no-cache\r\nConnection: close",
+                        }
+                    ],
+                }
+            }
+        )
+
+    broken = {
+        "portal_vs": {"class": "Service_HTTP", "virtualAddresses": [VIP], "virtualPort": 80, "pool": "portal_pool", "snat": "auto", "policyWAF": {"use": "portal_waf"}},
+        "portal_pool": http_pool(),
+        "portal_waf": {"class": "WAF_Policy", "policy": {"text": policy("transparent")}, "ignoreChanges": False},
+    }
+    fixed = copy.deepcopy(broken)
+    fixed["portal_waf"]["policy"] = {"text": policy("blocking")}
+    attack = f"http://{VIP}/?id=1%27%20OR%20%271%27%3D%271"
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Pen test finds SQL injection passing the WAF",
+        module="ASM_WAF", difficulty="Expert", minutes=35,
+        symptom=(
+            f"An external pen test reached the portal at http://{VIP}/ with a classic ' OR '1'='1 payload and got the normal "
+            "page back. The WAF policy is attached and its event log shows the attack signature matched."
+        ),
+        hints=[
+            "Signatures fire, so the policy sees the attack. Ask why it did not act on it.",
+            "Find the request by support ID in Security > Event Logs > Application > Requests and check its enforcement action; also run 'tmsh list asm policy' for the policy.",
+            "Check the enforcement mode of portal_waf_policy.",
+        ],
+        root_cause=(
+            "The WAF policy is in transparent mode. Violations and signature matches are logged, but nothing is blocked, so "
+            "the SQL injection request is forwarded to the application and the 403 blocking page is never sent."
+        ),
+        remediation=[
+            "Set the policy enforcementMode to blocking (staging is already off for signatures).",
+            "Re-POST the corrected AS3 declaration so the policy is re-imported.",
+            "Repeat the attack from client1 and confirm a 403 Request Rejected page, while normal GETs still return 200.",
+        ],
+        checks=[
+            {"type": "http_status", "target": attack, "expected_value": "403", "description": "SQL injection attempt is blocked", "source_node": "client1"},
+            http_check(description="Normal browsing still works"),
+        ],
+        provision={"asm": "nominal"},
+        ram_mb=8192,
+    )
+
+
+def _afm_port_list(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Fw_Port_App"
+
+    def objects(port: str) -> dict[str, Any]:
+        return {
+            "web_vs": {"class": "Service_HTTP", "virtualAddresses": [VIP], "virtualPort": 80, "pool": "web_pool", "snat": "auto", "policyFirewallEnforced": {"use": "edge_policy"}},
+            "web_pool": http_pool(),
+            "client_net": {"class": "Firewall_Address_List", "addresses": [EXTERNAL_SUBNET]},
+            "web_ports": {"class": "Firewall_Port_List", "ports": [port]},
+            "edge_rules": {
+                "class": "Firewall_Rule_List",
+                "rules": [
+                    {
+                        "name": "allow_web",
+                        "action": "accept",
+                        "protocol": "tcp",
+                        "source": {"addressLists": [{"use": "client_net"}]},
+                        "destination": {"portLists": [{"use": "web_ports"}]},
+                    },
+                    {"name": "deny_rest", "action": "drop", "protocol": "any"},
+                ],
+            },
+            "edge_policy": {"class": "Firewall_Policy", "rules": [{"use": "edge_rules"}]},
+        }
+
+    return _lab(
+        lab_id, tmos, app=app, broken=objects("8080"), fixed=objects("80"),
+        title="Firewall change blocks the public web site",
+        module="AFM", difficulty="Beginner", minutes=15,
+        symptom=(
+            f"A firewall standardisation change was pushed to the BIG-IP. Since then clients in {EXTERNAL_SUBNET} time out "
+            f"on http://{VIP}/, and the change owner says the client subnet is explicitly allowed."
+        ),
+        hints=[
+            "Timeouts without resets on a green pool point at a firewall drop. Check which AFM rule the traffic hits.",
+            "Run 'tmsh show security firewall policy' for the enforced policy and look at the per-rule hit counters while you curl the VIP.",
+            f"Inspect the ports in /{TENANT}/{app}/web_ports used by the allow rule.",
+        ],
+        root_cause=(
+            "The allow rule's port list contains 8080 instead of 80. HTTP traffic from the client subnet matches no allow rule "
+            "and falls through to the explicit drop rule, so SYNs are silently discarded."
+        ),
+        remediation=["Change web_ports to 80.", "Re-POST the corrected AS3 declaration.", "Confirm the allow rule's hit counter increases and the VIP answers."],
+        checks=[http_check()],
+        provision={"afm": "nominal"},
+        ram_mb=8192,
+    )
+
+
 SCENARIOS: list[Scenario] = [
     Scenario("monitor-send", Module.LTM, Difficulty.BEGINNER, ("monitor", "send string", "health", "crlf"), _monitor_send_string),
     Scenario("pool-port", Module.LTM, Difficulty.BEGINNER, ("port", "member", "pool down", "migration"), _pool_port_mismatch),
@@ -752,7 +1182,18 @@ SCENARIOS: list[Scenario] = [
     Scenario("dns-port", Module.DNS, Difficulty.BEGINNER, ("dns", "resolver", "udp", "53"), _dns_listener_port),
     Scenario("waf-method", Module.ASM_WAF, Difficulty.INTERMEDIATE, ("waf", "asm", "signature", "blocked", "403", "method"), _waf_method_block),
     Scenario("afm-acl", Module.AFM, Difficulty.INTERMEDIATE, ("afm", "firewall", "acl", "drop"), _afm_wrong_source_list),
+    Scenario("monitor-receive", Module.LTM, Difficulty.BEGINNER, ("receive", "recv", "case"), _monitor_receive_case),
+    Scenario("member-disabled", Module.LTM, Difficulty.BEGINNER, ("disabled", "maintenance", "admin state"), _member_disabled),
+    Scenario("vs-port", Module.LTM, Difficulty.BEGINNER, ("refused", "listener", "virtual port", "8080"), _vs_port_mismatch),
+    Scenario("serverssl-plain", Module.LTM, Difficulty.INTERMEDIATE, ("server-ssl", "serverssl", "re-encrypt", "reencrypt"), _server_ssl_to_plain_http),
+    Scenario("irule-redirect-loop", Module.LTM, Difficulty.EXPERT, ("redirect", "loop", "302", "too many redirects"), _irule_redirect_loop),
+    Scenario("dns-monitor-query", Module.DNS, Difficulty.INTERMEDIATE, ("query name", "nxdomain", "dns monitor", "typo"), _dns_monitor_query_typo),
+    Scenario("waf-transparent", Module.ASM_WAF, Difficulty.EXPERT, ("sql injection", "sqli", "transparent", "pen test", "not blocked"), _waf_transparent),
+    Scenario("afm-port-list", Module.AFM, Difficulty.BEGINNER, ("port list", "firewall change", "standardisation"), _afm_port_list),
 ]
+
+SCENARIO_INDEX: dict[str, Scenario] = {s.key: s for s in SCENARIOS}
+
 
 DIFFICULTY_ORDER = [Difficulty.BEGINNER, Difficulty.INTERMEDIATE, Difficulty.EXPERT]
 
@@ -780,6 +1221,12 @@ def new_lab_id(key: str) -> str:
 
 
 def build_from_template(request: GenerationRequest) -> dict[str, Any]:
+    if request.scenario_key:
+        scenario = SCENARIO_INDEX.get(request.scenario_key)
+        if scenario is None:
+            raise LookupError(f"unknown scenario '{request.scenario_key}'")
+        # A catalog pick keeps the scenario's own module and difficulty.
+        return scenario.build(new_lab_id(scenario.key), request.tmos_version)
     scenario = pick_scenario(request)
     spec = scenario.build(new_lab_id(scenario.key), request.tmos_version)
     # Respect the learner's difficulty choice in the metadata even when the closest template differs.
