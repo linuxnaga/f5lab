@@ -1,6 +1,6 @@
 """F5 LabForge AI backend entry point.
 
-Run with:  uvicorn main:app --reload --port 8000   (from the backend/ directory)
+Run with:  python -m uvicorn main:app --env-file .env --reload --port 8000   (from the backend/ directory)
 """
 
 from __future__ import annotations
