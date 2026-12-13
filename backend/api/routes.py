@@ -1,0 +1,236 @@
+"""REST and WebSocket routes."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Query, WebSocket
+from fastapi.responses import Response
+
+from adapters import get_adapter
+from adapters.bundle import build_bundle_bytes
+from adapters.containerlab import render_clab_yaml
+from adapters.terraform import build_tfvars
+from models.deployment import DeploymentStatus, DeployRequest, PreflightRequest, PreflightResult, VerificationReport
+from models.lab_spec import Difficulty, GenerationRequest, Module
+from services import orchestrator
+from services.ai_generator import GenerationFailed, generate_lab
+from services.console import bridge, build_terminal
+from services.lab_store import LabRecord, store
+from services.scenario_library import SCENARIOS
+
+router = APIRouter(prefix="/api")
+ws_router = APIRouter()
+
+TMOS_VERSIONS = ["17.5.1", "17.1.2", "16.1.5", "15.1.10"]
+PRESETS = [
+    {"label": "SSL Handshake Failure", "module": "LTM", "prompt": "Clients fail the TLS handshake on the HTTPS virtual server after a cipher hardening change."},
+    {"label": "Pool Member Flapping", "module": "LTM", "prompt": "Pool members flap up and down because health monitor timing does not tolerate latency to the backend."},
+    {"label": "Asymmetric Routing", "module": "LTM", "prompt": "Virtual server hangs because SNAT is disabled and return traffic bypasses the BIG-IP (asymmetric routing)."},
+    {"label": "Monitor Send String", "module": "LTM", "prompt": "Custom HTTP monitor send string is malformed so a healthy pool is marked down."},
+    {"label": "iRule TCL Error", "module": "LTM", "prompt": "An iRule triggers a runtime TCL error that resets every HTTP request."},
+    {"label": "DNS Listener", "module": "DNS", "prompt": "DNS virtual server returns no answers because the resolver pool is unavailable."},
+    {"label": "Overly Strict WAF", "module": "ASM_WAF", "prompt": "A new WAF policy blocks legitimate browser traffic with a 403 blocking page."},
+]
+
+
+def _record(lab_id: str) -> LabRecord:
+    record = store.get(lab_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"lab {lab_id} not found")
+    return record
+
+
+def _lab_payload(record: LabRecord) -> dict[str, Any]:
+    guide = record.spec.troubleshooting_guide
+    return {
+        "spec": record.spec.public_view(),
+        "provider": record.provider,
+        "hints": guide.progressive_hints[: record.hints_revealed],
+        "solution": (
+            {
+                "root_cause_explanation": guide.root_cause_explanation,
+                "remediation_steps": guide.remediation_steps,
+                "fixed_as3_json": guide.fixed_as3_json,
+            }
+            if record.solution_revealed
+            else None
+        ),
+        "deployment": record.deployment.model_dump(mode="json") if record.deployment else None,
+        "connected": record.connection is not None,
+    }
+
+
+@router.get("/health")
+async def health() -> dict[str, Any]:
+    return {
+        "status": "ok",
+        "llm": {
+            "openai": bool(os.getenv("OPENAI_API_KEY")),
+            "gemini": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")),
+        },
+    }
+
+
+@router.get("/meta")
+async def meta() -> dict[str, Any]:
+    return {
+        "modules": [m.value for m in Module],
+        "difficulties": [d.value for d in Difficulty],
+        "tmos_versions": TMOS_VERSIONS,
+        "presets": PRESETS,
+        "template_scenarios": [
+            {"key": s.key, "module": s.module.value, "difficulty": s.difficulty.value} for s in SCENARIOS
+        ],
+    }
+
+
+@router.post("/labs/generate")
+async def generate(request: GenerationRequest) -> dict[str, Any]:
+    try:
+        result = await generate_lab(request)
+    except GenerationFailed as exc:
+        raise HTTPException(status_code=422, detail={"message": str(exc), "attempts": [a.model_dump() for a in exc.attempts]})
+    except (LookupError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    record = LabRecord(spec=result.spec, provider=result.provider)
+    store.save(record)
+    payload = _lab_payload(record)
+    payload["attempts"] = [a.model_dump() for a in result.attempts]
+    return payload
+
+
+@router.get("/labs")
+async def list_labs() -> list[dict[str, Any]]:
+    return [
+        {
+            "lab_id": r.spec.metadata.lab_id,
+            "title": r.spec.metadata.title,
+            "module": r.spec.metadata.module.value,
+            "difficulty": r.spec.metadata.difficulty.value,
+            "status": r.deployment.status.value if r.deployment else "generated",
+        }
+        for r in store.all()
+    ]
+
+
+@router.get("/labs/{lab_id}")
+async def get_lab(lab_id: str) -> dict[str, Any]:
+    return _lab_payload(_record(lab_id))
+
+
+@router.get("/labs/{lab_id}/artifacts")
+async def artifacts(lab_id: str) -> dict[str, str]:
+    spec = _record(lab_id).spec
+    return {
+        "do.json": json.dumps(spec.f5_payloads.do_json, indent=2),
+        "as3.json": json.dumps(spec.f5_payloads.as3_json, indent=2),
+        "lab.clab.yml": render_clab_yaml(spec),
+        "terraform.tfvars.json": json.dumps(build_tfvars(spec, "common"), indent=2),
+    }
+
+
+@router.get("/labs/{lab_id}/bundle")
+async def download_bundle(lab_id: str) -> Response:
+    record = _record(lab_id)
+    path = record.deployment.artifacts.get("bundle") if record.deployment else None
+    data = Path(path).read_bytes() if path and Path(path).exists() else build_bundle_bytes(record.spec)
+    return Response(
+        content=data,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{lab_id}.zip"'},
+    )
+
+
+@router.post("/hypervisors/preflight")
+async def preflight(request: PreflightRequest) -> PreflightResult:
+    adapter = get_adapter(request.connection)
+    return await adapter.preflight_check()
+
+
+@router.post("/labs/{lab_id}/deploy")
+async def deploy(lab_id: str, request: DeployRequest) -> dict[str, Any]:
+    record = _record(lab_id)
+    if record.deployment and record.deployment.status in (
+        DeploymentStatus.PROVISIONING,
+        DeploymentStatus.CONFIGURING,
+        DeploymentStatus.DESTROYING,
+    ):
+        raise HTTPException(status_code=409, detail=f"lab is {record.deployment.status.value}")
+    try:
+        orchestrator.start_deployment(record, request.connection)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    return _lab_payload(record)
+
+
+@router.get("/labs/{lab_id}/deployment")
+async def deployment(lab_id: str) -> dict[str, Any]:
+    record = _record(lab_id)
+    return {
+        "deployment": record.deployment.model_dump(mode="json") if record.deployment else None,
+        "connected": record.connection is not None,
+    }
+
+
+@router.post("/labs/{lab_id}/hints/next")
+async def next_hint(lab_id: str) -> dict[str, Any]:
+    record = _record(lab_id)
+    hints = record.spec.troubleshooting_guide.progressive_hints
+    if record.hints_revealed < len(hints):
+        record.hints_revealed += 1
+        store.save(record)
+    return {"hints": hints[: record.hints_revealed], "total": len(hints)}
+
+
+@router.post("/labs/{lab_id}/solution")
+async def reveal_solution(lab_id: str) -> dict[str, Any]:
+    record = _record(lab_id)
+    record.solution_revealed = True
+    record.hints_revealed = len(record.spec.troubleshooting_guide.progressive_hints)
+    store.save(record)
+    return _lab_payload(record)
+
+
+@router.post("/labs/{lab_id}/verify")
+async def verify(lab_id: str) -> VerificationReport:
+    record = _record(lab_id)
+    if record.deployment is None or record.deployment.status != DeploymentStatus.READY:
+        raise HTTPException(status_code=409, detail="the lab must be deployed and ready before it can be verified")
+    if record.connection is not None and not get_adapter(record.connection).supports_live:
+        raise HTTPException(status_code=409, detail="offline bundles are verified with verify.sh inside the bundle")
+    try:
+        return await orchestrator.verify(record)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
+
+@router.post("/labs/{lab_id}/teardown")
+async def teardown(lab_id: str) -> dict[str, Any]:
+    record = _record(lab_id)
+    try:
+        await orchestrator.teardown(record)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    return _lab_payload(record)
+
+
+@ws_router.websocket("/ws/labs/{lab_id}/console")
+async def console(websocket: WebSocket, lab_id: str, node: str = Query(...)) -> None:
+    await websocket.accept()
+    record = store.get(lab_id)
+    if record is None:
+        await websocket.send_text("\r\nUnknown lab.\r\n")
+        await websocket.close()
+        return
+    try:
+        terminal = build_terminal(record, node)
+    except LookupError as exc:
+        await websocket.send_text(f"\r\n\x1b[31m{exc}\x1b[0m\r\n")
+        await websocket.close()
+        return
+    await websocket.send_text(f"\x1b[36mConnecting to {node} ({record.deployment.console_targets.get(node)})...\x1b[0m\r\n")
+    await bridge(websocket, terminal)

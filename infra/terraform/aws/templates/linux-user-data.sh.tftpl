@@ -1,0 +1,13 @@
+#!/bin/bash
+set -x
+hostnamectl set-hostname ${hostname}
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y curl tcpdump netcat-openbsd dnsutils %{ if role == "backend" }nginx%{ endif }
+# The data ENI is the second interface; bring it up with the lab address.
+DATA_IF=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2}' | sed -n 2p)
+ip link set "$DATA_IF" up
+ip addr replace ${data_ip}/${prefix} dev "$DATA_IF"
+%{ for cmd in setup_commands ~}
+${cmd}
+%{ endfor ~}

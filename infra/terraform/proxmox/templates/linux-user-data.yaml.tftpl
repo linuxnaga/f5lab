@@ -1,0 +1,27 @@
+#cloud-config
+hostname: ${hostname}
+users:
+  - name: labforge
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+    plain_text_passwd: "${password}"
+%{ if ssh_public_key != "" ~}
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+%{ endif ~}
+ssh_pwauth: true
+package_update: true
+packages:
+  - curl
+  - tcpdump
+  - netcat-openbsd
+  - dnsutils
+%{ if role == "backend" ~}
+  - nginx
+%{ endif ~}
+runcmd:
+%{ for cmd in setup_commands ~}
+  - ${jsonencode(cmd)}
+%{ endfor ~}

@@ -1,0 +1,330 @@
+"""Hypervisor adapter contract plus the BIG-IP onboarding and verification logic shared by all targets."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import shlex
+import time
+from abc import ABC, abstractmethod
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any, AsyncIterator, Callable
+
+import httpx
+
+from models.deployment import (
+    CheckResult,
+    DeploymentState,
+    HypervisorConnection,
+    PreflightResult,
+    VerificationReport,
+)
+from models.lab_spec import CanonicalLabSpec, NodeRole, VerificationCheck
+from services.remote import CommandResult
+
+logger = logging.getLogger("labforge.adapters")
+
+LogFn = Callable[[str], None]
+
+READY_TIMEOUT = float(os.getenv("BIGIP_READY_TIMEOUT_SECONDS", "1800"))
+TASK_TIMEOUT = float(os.getenv("BIGIP_TASK_TIMEOUT_SECONDS", "900"))
+
+
+class F5InjectionError(RuntimeError):
+    pass
+
+
+def flatten_icontrol(payload: Any) -> dict[str, str]:
+    """Flatten iControl REST resources and nested stats into 'dotted.key' -> value."""
+    flat: dict[str, str] = {}
+
+    def walk(node: Any, prefix: str = "") -> None:
+        if isinstance(node, dict):
+            if "nestedStats" in node:
+                walk(node["nestedStats"].get("entries", {}))
+                return
+            if set(node.keys()) <= {"value", "description"} and node:
+                flat[prefix] = str(node.get("description", node.get("value")))
+                return
+            for key, value in node.items():
+                if key == "entries" and isinstance(value, dict):
+                    walk(value, prefix)
+                    continue
+                if isinstance(key, str) and key.startswith("https://localhost/"):
+                    walk(value, prefix)
+                    continue
+                walk(value, f"{prefix}.{key}" if prefix else key)
+        elif isinstance(node, list):
+            for idx, item in enumerate(node):
+                walk(item, f"{prefix}.{idx}" if prefix else str(idx))
+        else:
+            flat[prefix] = "" if node is None else str(node).lower() if isinstance(node, bool) else str(node)
+
+    walk(payload)
+    return flat
+
+
+class HypervisorAdapter(ABC):
+    """Contract every deployment target implements."""
+
+    kind: str = "abstract"
+    supports_live: bool = True
+
+    def __init__(self, connection: HypervisorConnection, log: LogFn | None = None) -> None:
+        self.conn = connection
+        self._log = log or (lambda line: logger.info(line))
+
+    def log(self, line: str) -> None:
+        self._log(line)
+
+    # ------------------------------------------------------------------ contract
+    @abstractmethod
+    async def preflight_check(self) -> PreflightResult:
+        """Verify connectivity, KVM/RAM capacity and BIG-IP image availability."""
+
+    @abstractmethod
+    async def provision(self, spec: CanonicalLabSpec) -> DeploymentState:
+        """Build the topology and return a state with management IPs populated."""
+
+    @abstractmethod
+    async def destroy(self, state: DeploymentState) -> bool:
+        """Tear the lab down."""
+
+    async def exec_on_node(self, state: DeploymentState, node_id: str, command: str) -> CommandResult | None:
+        """Run a shell command inside a lab node. Return None when the target cannot do that."""
+        return None
+
+    # ------------------------------------------------------------------ BIG-IP onboarding
+    @asynccontextmanager
+    async def bigip_endpoint(self, mgmt_ip: str) -> AsyncIterator[str]:
+        """Yield an https base URL that reaches the BIG-IP management interface.
+
+        Adapters whose management network is not routable from the API server override this
+        (for example with an SSH port-forward through the hypervisor host)."""
+        yield f"https://{mgmt_ip}"
+
+    def _bigip_client(self, base_url: str) -> httpx.AsyncClient:
+        return httpx.AsyncClient(
+            base_url=base_url,
+            auth=(self.conn.bigip_username, self.conn.secret("bigip_password") or ""),
+            verify=False,
+            timeout=httpx.Timeout(30.0, connect=10.0),
+        )
+
+    async def _wait_for(self, client: httpx.AsyncClient, paths: list[str], what: str, timeout: float = READY_TIMEOUT) -> str:
+        deadline = time.monotonic() + timeout
+        last_error = "no response"
+        while time.monotonic() < deadline:
+            for path in paths:
+                try:
+                    response = await client.get(path)
+                except httpx.HTTPError as exc:
+                    last_error = f"{type(exc).__name__}: {exc}"
+                    continue
+                if response.status_code == 200:
+                    if path.endswith("/sys/ready"):
+                        entries = flatten_icontrol(response.json())
+                        if not all(entries.get(k, "yes") == "yes" for k in ("configReady", "licenseReady", "provisionReady")):
+                            last_error = f"{path} not ready: {entries}"
+                            continue
+                    self.log(f"{what} ready ({path})")
+                    return path
+                last_error = f"{path} -> HTTP {response.status_code}"
+            await asyncio.sleep(10)
+        raise F5InjectionError(f"timed out waiting for {what}: {last_error}")
+
+    async def _install_rpm(self, client: httpx.AsyncClient, rpm_path: str) -> None:
+        data = Path(rpm_path).read_bytes()
+        name = Path(rpm_path).name
+        chunk = 1024 * 1024
+        for start in range(0, len(data), chunk):
+            part = data[start : start + chunk]
+            end = start + len(part) - 1
+            response = await client.post(
+                f"/mgmt/shared/file-transfer/uploads/{name}",
+                content=part,
+                headers={"Content-Type": "application/octet-stream", "Content-Range": f"{start}-{end}/{len(data)}"},
+            )
+            response.raise_for_status()
+        task = await client.post(
+            "/mgmt/shared/iapp/package-management-tasks",
+            json={"operation": "INSTALL", "packageFilePath": f"/var/config/rest/downloads/{name}"},
+        )
+        task.raise_for_status()
+        task_id = task.json()["id"]
+        deadline = time.monotonic() + 300
+        while time.monotonic() < deadline:
+            status = (await client.get(f"/mgmt/shared/iapp/package-management-tasks/{task_id}")).json()
+            if status.get("status") == "FINISHED":
+                self.log(f"installed {name}")
+                return
+            if status.get("status") == "FAILED":
+                raise F5InjectionError(f"installing {name} failed: {status.get('errorMessage')}")
+            await asyncio.sleep(5)
+        raise F5InjectionError(f"installing {name} timed out")
+
+    async def _ensure_extension(self, client: httpx.AsyncClient, info_path: str, rpm_env: str, label: str) -> None:
+        try:
+            response = await client.get(info_path)
+            if response.status_code == 200:
+                self.log(f"{label} available: version {response.json().get('version', '?')}")
+                return
+        except httpx.HTTPError:
+            pass
+        rpm = os.getenv(rpm_env)
+        if not rpm or not Path(rpm).is_file():
+            raise F5InjectionError(
+                f"{label} is not installed on the BIG-IP and {rpm_env} does not point to an RPM to install"
+            )
+        self.log(f"{label} missing, installing {Path(rpm).name}")
+        await self._install_rpm(client, rpm)
+        await self._wait_for(client, [info_path], label, timeout=300)
+
+    async def _poll_do(self, client: httpx.AsyncClient, task_id: str | None) -> None:
+        path = f"/mgmt/shared/declarative-onboarding/task/{task_id}" if task_id else "/mgmt/shared/declarative-onboarding"
+        deadline = time.monotonic() + TASK_TIMEOUT
+        while time.monotonic() < deadline:
+            await asyncio.sleep(10)
+            try:
+                response = await client.get(path)
+            except httpx.HTTPError as exc:
+                self.log(f"DO polling: {type(exc).__name__} (BIG-IP may be restarting services)")
+                continue
+            if response.status_code not in (200, 202):
+                continue
+            body = response.json()
+            result = body.get("result", body) if isinstance(body, dict) else {}
+            status = str(result.get("status", "")).upper()
+            if status == "OK":
+                self.log("DO declaration applied")
+                return
+            if status == "ERROR" or result.get("code") in (400, 422, 500):
+                raise F5InjectionError(f"DO failed: {result.get('message')} {result.get('errors', '')}")
+        raise F5InjectionError("DO task timed out")
+
+    async def _post_as3(self, client: httpx.AsyncClient, as3_json: dict[str, Any]) -> None:
+        response = await client.post("/mgmt/shared/appsvcs/declare?async=true", json=as3_json, timeout=120)
+        if response.status_code not in (200, 202):
+            raise F5InjectionError(f"AS3 rejected the declaration: HTTP {response.status_code} {response.text[:800]}")
+        task_id = response.json().get("id")
+        deadline = time.monotonic() + TASK_TIMEOUT
+        while time.monotonic() < deadline:
+            await asyncio.sleep(5)
+            try:
+                task = await client.get(f"/mgmt/shared/appsvcs/task/{task_id}")
+            except httpx.HTTPError:
+                continue
+            results = task.json().get("results", [])
+            if not results or any(r.get("message") == "in progress" for r in results):
+                continue
+            failed = [r for r in results if int(r.get("code", 200)) >= 400]
+            if failed:
+                raise F5InjectionError(f"AS3 task failed: {json.dumps(failed)[:800]}")
+            self.log("AS3 declaration applied: " + ", ".join(f"{r.get('tenant')}={r.get('message')}" for r in results))
+            return
+        raise F5InjectionError("AS3 task timed out")
+
+    async def inject_f5_configs(self, mgmt_ip: str, do_json: dict, as3_json: dict) -> bool:
+        """Wait for iControl REST and AS3 readiness, then POST the DO and AS3 declarations."""
+        async with self.bigip_endpoint(mgmt_ip) as base_url, self._bigip_client(base_url) as client:
+            self.log(f"waiting for iControl REST on {mgmt_ip}")
+            await self._wait_for(client, ["/mgmt/tm/sys/available", "/mgmt/tm/sys/ready"], "iControl REST")
+            await self._ensure_extension(client, "/mgmt/shared/declarative-onboarding/info", "LABFORGE_DO_RPM", "Declarative Onboarding")
+            await self._ensure_extension(client, "/mgmt/shared/appsvcs/info", "LABFORGE_AS3_RPM", "AS3")
+            self.log("posting DO declaration")
+            response = await client.post("/mgmt/shared/declarative-onboarding", json=do_json, timeout=120)
+            if response.status_code not in (200, 202):
+                raise F5InjectionError(f"DO rejected the declaration: HTTP {response.status_code} {response.text[:800]}")
+            body = response.json() if response.content else {}
+            await self._poll_do(client, body.get("id"))
+            await self._wait_for(client, ["/mgmt/shared/appsvcs/info"], "AS3")
+            self.log("posting AS3 declaration")
+            await self._post_as3(client, as3_json)
+        return True
+
+    async def apply_backend_fault(self, state: DeploymentState, spec: CanonicalLabSpec) -> None:
+        cmd = spec.f5_payloads.backend_fault_cmd
+        if not cmd:
+            return
+        for node in spec.nodes_by_role(NodeRole.BACKEND):
+            result = await self.exec_on_node(state, node.id, cmd)
+            if result is None:
+                self.log(f"backend fault command must be run manually on {node.id}: {cmd}")
+            else:
+                self.log(f"backend fault on {node.id}: exit {result.exit_status}")
+
+    # ------------------------------------------------------------------ verification
+    async def _check_http(self, state: DeploymentState, check: VerificationCheck) -> str:
+        source = check.source_node or "client1"
+        cmd = f"curl -sk -o /dev/null -w '%{{http_code}}' --max-time 8 {shlex.quote(check.target)}"
+        result = await self.exec_on_node(state, source, cmd)
+        if result is not None:
+            return result.stdout.strip()[-3:] or "000"
+        try:
+            async with httpx.AsyncClient(verify=False, timeout=8) as client:
+                return str((await client.get(check.target)).status_code)
+        except httpx.HTTPError as exc:
+            return f"error: {type(exc).__name__}"
+
+    async def _check_tcp(self, state: DeploymentState, check: VerificationCheck) -> str:
+        host, _, port = check.target.rpartition(":")
+        source = check.source_node or "client1"
+        cmd = (
+            f"(nc -z -w 5 {shlex.quote(host)} {int(port)} || timeout 5 bash -c '</dev/tcp/{host}/{int(port)}') "
+            ">/dev/null 2>&1 && echo open || echo closed"
+        )
+        result = await self.exec_on_node(state, source, cmd)
+        if result is not None:
+            return "open" if "open" in result.stdout else "closed"
+        try:
+            _, writer = await asyncio.wait_for(asyncio.open_connection(host, int(port)), timeout=5)
+            writer.close()
+            return "open"
+        except (OSError, asyncio.TimeoutError):
+            return "closed"
+
+    async def _check_icontrol(self, state: DeploymentState, check: VerificationCheck) -> str:
+        bigip_id = next((k for k, v in state.console_targets.items() if v.startswith("bigip:")), None)
+        mgmt_ip = state.mgmt_ips.get(bigip_id or "", next(iter(state.mgmt_ips.values()), None))
+        if not mgmt_ip:
+            return "error: no BIG-IP management IP"
+        key, _, _ = check.expected_value.partition("=")
+        try:
+            async with self.bigip_endpoint(mgmt_ip) as base_url, self._bigip_client(base_url) as client:
+                response = await client.get(check.target)
+        except httpx.HTTPError as exc:
+            return f"error: {type(exc).__name__}"
+        if response.status_code != 200:
+            return f"HTTP {response.status_code}"
+        flat = flatten_icontrol(response.json())
+        if key in flat:
+            return f"{key}={flat[key]}"
+        suffix = [k for k in flat if k.endswith("." + key)]
+        return f"{key}={flat[suffix[0]]}" if suffix else f"{key}=<missing>"
+
+    async def verify_solution(self, state: DeploymentState, checks: list[VerificationCheck]) -> VerificationReport:
+        results: list[CheckResult] = []
+        for check in checks:
+            if check.type == "http_status":
+                actual = await self._check_http(state, check)
+                passed = actual == check.expected_value
+            elif check.type == "tcp_connect":
+                actual = await self._check_tcp(state, check)
+                passed = actual == check.expected_value
+            else:
+                actual = await self._check_icontrol(state, check)
+                passed = actual.strip().lower() == check.expected_value.strip().lower()
+            results.append(
+                CheckResult(
+                    type=check.type,
+                    target=check.target,
+                    expected_value=check.expected_value,
+                    actual_value=actual,
+                    passed=passed,
+                    description=check.description,
+                )
+            )
+        return VerificationReport(lab_id=state.lab_id, passed=all(r.passed for r in results), results=results)
