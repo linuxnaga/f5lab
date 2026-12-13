@@ -11,7 +11,7 @@ import type {
   Provider,
 } from "./types";
 
-export const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000").replace(/\/$/, "");
+export const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8005").replace(/\/$/, "");
 
 export function wsUrl(path: string): string {
   return API_BASE.replace(/^http/, "ws") + path;

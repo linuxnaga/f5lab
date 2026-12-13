@@ -1,6 +1,6 @@
 """F5 LabForge AI backend entry point.
 
-Run with:  python -m uvicorn main:app --env-file .env --reload --port 8000   (from the backend/ directory)
+Run with:  python -m uvicorn main:app --env-file .env --reload --port 8005   (from the backend/ directory)
 """
 
 from __future__ import annotations
@@ -28,3 +28,9 @@ app.add_middleware(
 
 app.include_router(router)
 app.include_router(ws_router)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("main:app", host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "8005")))

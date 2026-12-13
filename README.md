@@ -48,12 +48,12 @@ python3 -m venv .venv && . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 cp .env.example .env            # add OPENAI_API_KEY or GEMINI_API_KEY (optional)
 python -m pytest                # 64 tests
-python -m uvicorn main:app --env-file .env --port 8000
+python -m uvicorn main:app --env-file .env --port 8005
 
 # Frontend (second terminal)
 cd frontend
 npm install
-cp .env.example .env.local      # NEXT_PUBLIC_API_BASE=http://localhost:8000
+cp .env.example .env.local      # NEXT_PUBLIC_API_BASE=http://localhost:8005
 npm run dev                     # http://localhost:3000
 ```
 
