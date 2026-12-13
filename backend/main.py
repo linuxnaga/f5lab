@@ -17,11 +17,21 @@ logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(
 
 app = FastAPI(title="F5 LabForge AI", version="1.0.0", description="Generate and deploy F5 BIG-IP troubleshooting labs")
 
-origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",") if o.strip()]
+# Browsers send a CORS preflight before the UI's JSON calls. Any origin not allowed here gets
+# "400 Disallowed CORS origin", so by default every localhost / 127.0.0.1 / private-LAN port is
+# accepted (covers `next dev` falling back to 3001, or opening the UI by LAN IP).
+# CORS_ORIGINS adds exact origins; CORS_ORIGINS=* allows any origin.
+DEFAULT_ORIGIN_REGEX = (
+    r"^https?://(localhost|127\.0\.0\.1|\[::1\]|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}"
+    r"|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2}|[A-Za-z0-9-]+\.local)(:\d+)?$"
+)
+origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+allow_all = "*" in origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
+    allow_origins=["*"] if allow_all else origins,
+    allow_origin_regex=None if allow_all else os.getenv("CORS_ORIGIN_REGEX", DEFAULT_ORIGIN_REGEX),
+    allow_credentials=not allow_all,
     allow_methods=["*"],
     allow_headers=["*"],
 )

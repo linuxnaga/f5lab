@@ -11,7 +11,21 @@ import type {
   Provider,
 } from "./types";
 
-export const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8005").replace(/\/$/, "");
+export const API_PORT = 8005;
+
+/**
+ * Backend base URL. NEXT_PUBLIC_API_BASE wins when set (it is inlined at build time, so restart
+ * `npm run dev` or rebuild after changing it). Otherwise the browser talks to port 8005 on the
+ * same host that served the UI, which also works when the UI is opened by LAN IP.
+ */
+function resolveApiBase(): string {
+  const configured = process.env.NEXT_PUBLIC_API_BASE?.trim();
+  if (configured) return configured.replace(/\/$/, "");
+  if (typeof window !== "undefined") return `${window.location.protocol}//${window.location.hostname}:${API_PORT}`;
+  return `http://localhost:${API_PORT}`;
+}
+
+export const API_BASE = resolveApiBase();
 
 export function wsUrl(path: string): string {
   return API_BASE.replace(/^http/, "ws") + path;
@@ -35,9 +49,10 @@ function describe(detail: unknown): string {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // Only send a JSON content type when there is a body: a plain GET then needs no CORS preflight.
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    headers: { ...(init?.body ? { "Content-Type": "application/json" } : {}), ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
     let detail: unknown = res.statusText;

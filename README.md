@@ -53,7 +53,7 @@ python -m uvicorn main:app --env-file .env --port 8005
 # Frontend (second terminal)
 cd frontend
 npm install
-cp .env.example .env.local      # NEXT_PUBLIC_API_BASE=http://localhost:8005
+cp .env.example .env.local      # optional: leave NEXT_PUBLIC_API_BASE empty to use port 8005 on the same host
 npm run dev                     # http://localhost:3000
 ```
 
@@ -99,6 +99,10 @@ Addressing plan enforced for every lab:
 ## Troubleshooting setup
 
 Use `python -m pip` / `python -m uvicorn` so the commands run inside the virtualenv. A bare `uvicorn` can resolve to a global install that lacks the backend's dependencies (for example `ModuleNotFoundError: No module named 'dotenv'`).
+
+If the UI shows "API unreachable" or the browser console reports a CORS error:
+- The backend accepts browser calls from localhost, 127.0.0.1 and private LAN addresses on any port. For any other origin, add it to `CORS_ORIGINS` in `backend/.env` (or set `CORS_ORIGINS=*`).
+- `NEXT_PUBLIC_API_BASE` is baked in when the frontend starts. After changing `frontend/.env.local`, stop `npm run dev`, delete `frontend/.next`, and start it again.
 
 ## Hypervisor notes
 
