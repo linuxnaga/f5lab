@@ -92,7 +92,7 @@ def compile_clab(spec: CanonicalLabSpec, bigip_image: str | None = None, linux_i
     return {
         "name": spec.metadata.lab_id,
         "prefix": "clab",
-        "mgmt": {"network": f"labforge-{spec.metadata.lab_id}"[:15], "ipv4-subnet": MGMT_SUBNET},
+        "mgmt": {"network": f"labforge-{spec.metadata.lab_id}", "ipv4-subnet": MGMT_SUBNET},
         "topology": {"nodes": nodes, "links": links},
     }
 

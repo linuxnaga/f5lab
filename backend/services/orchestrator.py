@@ -66,6 +66,9 @@ def start_deployment(record: LabRecord, connection: HypervisorConnection) -> Non
     existing = _tasks.get(lab_id)
     if existing and not existing.done():
         raise RuntimeError("a deployment for this lab is already running")
+    record.connection = connection
+    record.deployment = DeploymentState(lab_id=lab_id, hypervisor=connection.kind, status=DeploymentStatus.PENDING)
+    store.save(record)
     _tasks[lab_id] = asyncio.create_task(run_deployment(record, connection))
 
 

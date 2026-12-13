@@ -58,3 +58,32 @@ def test_console_rejects_unknown_lab():
     with TestClient(app) as client:
         with client.websocket_connect("/ws/labs/nope/console?node=bigip1") as ws:
             assert "Unknown lab" in ws.receive_text()
+
+
+def test_console_bridges_pty_over_websocket(monkeypatch):
+    import json as _json
+
+    from api import routes
+    from models.deployment import DeploymentState, HypervisorConnection, HypervisorKind
+    from services.console import LocalPtyTerminal
+    from services.lab_store import LabRecord, store
+    from services.scenario_library import SCENARIOS
+    from services.validators import validate_candidate
+
+    spec, _ = validate_candidate(SCENARIOS[0].build("console-test-abc123", "17.5.1"))
+    record = LabRecord(spec=spec)
+    record.connection = HypervisorConnection(kind=HypervisorKind.CONTAINERLAB, local=True)
+    record.deployment = DeploymentState(lab_id="console-test-abc123", hypervisor=HypervisorKind.CONTAINERLAB, console_targets={"client1": "docker:x"})
+    store.save(record)
+    monkeypatch.setattr(routes, "build_terminal", lambda rec, node: LocalPtyTerminal(["sh", "-c", "read line; echo got:$line"]))
+    with TestClient(app) as client:
+        with client.websocket_connect("/ws/labs/console-test-abc123/console?node=client1") as ws:
+            assert "Connecting to client1" in ws.receive_text()
+            ws.send_text(_json.dumps({"type": "resize", "cols": 100, "rows": 30}))
+            ws.send_text(_json.dumps({"type": "input", "data": "hello\r"}))
+            seen = ""
+            for _ in range(10):
+                seen += ws.receive_text()
+                if "got:hello" in seen:
+                    break
+            assert "got:hello" in seen

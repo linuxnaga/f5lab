@@ -1,3 +1,103 @@
 # F5 LabForge AI
 
-AI-generated F5 BIG-IP troubleshooting labs, deployable to Containerlab, EVE-NG, Proxmox VE, AWS or an offline ZIP bundle.
+LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting labs and deploys them to the hypervisor you pick: Containerlab, EVE-NG, Proxmox VE, AWS, or an offline ZIP bundle. Every lab has a single hidden root cause, a problem ticket, three progressive hints, and deterministic verification checks that pass once the learner fixes the fault.
+
+## Directory tree
+
+```
+.
+├── backend/                         FastAPI service (Python 3.11+)
+│   ├── main.py                      App entry point (uvicorn main:app)
+│   ├── api/routes.py                REST routes + /ws/labs/{id}/console WebSocket
+│   ├── models/
+│   │   ├── lab_spec.py              CanonicalLabSpec and friends (Pydantic v2)
+│   │   └── deployment.py            Hypervisor connection, preflight, deployment, verification models
+│   ├── adapters/
+│   │   ├── base.py                  HypervisorAdapter ABC, BIG-IP onboarding (DO/AS3), verify_solution
+│   │   ├── containerlab.py          .clab.yml compiler, netem, local or SSH execution
+│   │   ├── eveng.py                 EVE-NG REST API driver
+│   │   ├── terraform.py             Proxmox / AWS via infra/terraform modules
+│   │   └── bundle.py                Offline ZIP packager (clab, tfvars, DO, AS3, verify.sh, guide)
+│   ├── services/
+│   │   ├── ai_generator.py          Prompt pipeline, OpenAI/Gemini structured outputs, 3-attempt self-healing loop
+│   │   ├── validators.py            jsonschema validation + addressing consistency checks
+│   │   ├── scenario_library.py      9 curated, pre-validated fault scenarios (offline provider + few-shot example)
+│   │   ├── orchestrator.py          Provision → onboard → backend fault → ready; verify; teardown
+│   │   ├── console.py               SSH / docker-exec PTY bridged to xterm.js
+│   │   ├── lab_store.py             Disk persistence for specs and deployment state
+│   │   └── remote.py                Local / asyncssh command runner
+│   ├── schemas/                     Bundled AS3 and DO JSON schemas used for validation
+│   └── tests/                       pytest suite
+├── frontend/                        Next.js (App Router, TypeScript, Tailwind, Lucide, xterm.js)
+│   └── src/
+│       ├── app/page.tsx             Main operations UI
+│       ├── components/              ScenarioComposer, HypervisorSelector, TopologyView, ConfigViewer, LabWorkspace, WebTerminal
+│       └── lib/                     API client and shared types
+└── infra/terraform/
+    ├── proxmox/                     bpg/proxmox module (bridges, BIG-IP clone, cloud-init Linux VMs)
+    └── aws/                         VPC, subnets, ENIs, BIG-IP Marketplace AMI, Ubuntu client/backend
+```
+
+## Quick start
+
+```bash
+# Backend
+cd backend
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env            # add OPENAI_API_KEY or GEMINI_API_KEY (optional)
+uvicorn main:app --env-file .env --port 8000
+pytest                          # 34 tests
+
+# Frontend (second terminal)
+cd frontend
+npm install
+cp .env.example .env.local      # NEXT_PUBLIC_API_BASE=http://localhost:8000
+npm run dev                     # http://localhost:3000
+```
+
+Without an LLM key the generator uses the built-in scenario library (LTM, DNS, WAF and AFM faults), so the whole UI works offline. APM labs need an LLM key.
+
+## How generation works
+
+1. The UI sends `module`, `difficulty`, `custom_scenario_prompt` and `tmos_version` to `POST /api/labs/generate`.
+2. `ai_generator.py` sends the F5 lab-designer system prompt (fault-design rules and the fixed addressing plan) plus a full example spec to OpenAI (Responses API, JSON-schema output) or Gemini (`response_json_schema`).
+3. The output is validated in three layers: the `CanonicalLabSpec` Pydantic model, the bundled AS3/DO JSON schemas (`jsonschema`), and addressing consistency checks (Self-IPs, VIPs, pool members, link subnets, verification targets).
+4. On failure the exact validation errors are sent back to the model to repair, up to 3 attempts.
+
+Addressing plan enforced for every lab:
+
+| Network | Subnet | BIG-IP | Host |
+|---|---|---|---|
+| Management | 172.20.20.0/24 | 172.20.20.5 | client .10, backends .20+ |
+| External VLAN (1.1) | 10.1.10.0/24 | Self-IP 10.1.10.245 | client 10.1.10.10, VIP 10.1.10.100 |
+| Internal VLAN (1.2) | 10.1.20.0/24 | Self-IP 10.1.20.245 | backend 10.1.20.10 |
+
+## API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/meta` | Modules, difficulties, TMOS versions, preset prompts |
+| POST | `/api/labs/generate` | Generate and validate a lab (solution hidden) |
+| GET | `/api/labs/{id}/artifacts` | `do.json`, `as3.json`, `lab.clab.yml`, `terraform.tfvars.json` |
+| POST | `/api/hypervisors/preflight` | Connectivity, KVM, RAM and BIG-IP image checks |
+| POST | `/api/labs/{id}/deploy` | Start provisioning in the background |
+| GET | `/api/labs/{id}/deployment` | Status and log |
+| POST | `/api/labs/{id}/hints/next` | Reveal the next hint |
+| POST | `/api/labs/{id}/verify` | Run verification checks ("Check My Fix") |
+| POST | `/api/labs/{id}/solution` | Reveal root cause and remediation |
+| POST | `/api/labs/{id}/teardown` | Destroy the lab |
+| GET | `/api/labs/{id}/bundle` | Download the offline ZIP |
+| WS | `/ws/labs/{id}/console?node=bigip1` | Interactive terminal (JSON `input`/`resize` frames in, raw text out) |
+
+## Hypervisor notes
+
+**Containerlab.** Needs containerlab, Docker and `/dev/kvm` on the target host, plus a vrnetlab-built BIG-IP image (default `vrnetlab/f5_bigip-ve:<tmos>`). TMOS interfaces map `1.1 → eth1`, `1.2 → eth2`. Link impairments are applied with `containerlab tools netem`. For a remote host LabForge connects over SSH, uploads the topology with SFTP, and tunnels iControl REST and the BIG-IP console through the same SSH session.
+
+**EVE-NG.** Uses the `bigip` QEMU template and the image folder you name (default `bigip-<tmos>`). Management interfaces attach to `pnet0`, which must be bridged to a network that can reach 172.20.20.0/24. Linux node data-plane addressing is printed in the deployment log for images without cloud-init.
+
+**Proxmox VE.** Requires Terraform on the API host, an API token, a BIG-IP VE template and a cloud-init Linux template (VM IDs), and snippets enabled on the `local` datastore. Lab bridges are created as `vmbr200+`.
+
+**AWS.** Requires Terraform, credentials, and an AWS Marketplace subscription to the BIG-IP AMI. The module creates a dedicated VPC, routes each data subnet through the BIG-IP ENIs, and outputs public management addresses.
+
+**BIG-IP toolchain.** Onboarding waits for `/mgmt/tm/sys/available` (falling back to `/mgmt/tm/sys/ready`), then the DO and AS3 info endpoints. If DO or AS3 is missing, set `LABFORGE_DO_RPM` / `LABFORGE_AS3_RPM` to local RPM files and LabForge installs them before posting the declarations.
