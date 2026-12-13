@@ -21,8 +21,8 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   ├── services/
 │   │   ├── ai_generator.py          Prompt pipeline, OpenAI/Gemini structured outputs, 3-attempt self-healing loop
 │   │   ├── validators.py            jsonschema validation + addressing consistency checks
-│   │   ├── scenario_library.py      17 fully built, pre-validated fault scenarios (offline provider + few-shot example)
-│   │   ├── scenario_catalog.py      101-entry browsable catalog (offline templates + LLM fault briefs)
+│   │   ├── scenario_library.py      33 fully built, pre-validated fault scenarios (offline provider + few-shot example)
+│   │   ├── scenario_catalog.py      151-entry browsable catalog (offline templates + LLM fault briefs)
 │   │   ├── orchestrator.py          Provision → onboard → backend fault → ready; verify; teardown
 │   │   ├── console.py               SSH / docker-exec PTY bridged to xterm.js
 │   │   ├── lab_store.py             Disk persistence for specs and deployment state
@@ -47,7 +47,7 @@ cd backend
 python3 -m venv .venv && . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 cp .env.example .env            # add OPENAI_API_KEY or GEMINI_API_KEY (optional)
-python -m pytest                # 64 tests
+python -m pytest                # 97 tests
 python -m uvicorn main:app --env-file .env --port 8005
 
 # Frontend (second terminal)
@@ -59,7 +59,7 @@ npm run dev                     # http://localhost:3000
 
 ## Scenario catalog
 
-The composer has a **Scenario catalog** tab with 101 ready-made labs (at least 20 each for LTM, DNS, WAF, AFM and APM), filterable by difficulty and searchable. 17 of them are **offline ready**: fully built and pre-validated, so they work with no LLM key. The rest are **AI generated**: the backend sends the LLM a curated fault brief (kept server-side so the root cause never reaches the browser) and validates the result like any other generation. The catalog lives in `backend/services/scenario_catalog.py`; `GET /api/scenarios` lists it and `POST /api/labs/generate` accepts a `scenario_key`.
+The composer has a **Scenario catalog** tab with 151 ready-made labs (at least 30 each for LTM, DNS, WAF, AFM and APM), filterable by difficulty and searchable. 33 of them are **offline ready**: fully built and pre-validated, so they work with no LLM key. The rest are **AI generated**: the backend sends the LLM a curated fault brief (kept server-side so the root cause never reaches the browser) and validates the result like any other generation. The catalog lives in `backend/services/scenario_catalog.py`; `GET /api/scenarios` lists it and `POST /api/labs/generate` accepts a `scenario_key`.
 
 The **Custom prompt** tab still lets users describe their own fault.
 
