@@ -87,3 +87,19 @@ def test_console_bridges_pty_over_websocket(monkeypatch):
                 if "got:hello" in seen:
                     break
             assert "got:hello" in seen
+
+
+def test_cors_preflight_allows_local_dev_origins():
+    with TestClient(app) as client:
+        for origin, expected in (
+            ("http://localhost:3000", 200),
+            ("http://localhost:3001", 200),
+            ("http://127.0.0.1:5173", 200),
+            ("http://192.168.1.20:3000", 200),
+            ("https://evil.example.com", 400),
+        ):
+            resp = client.options(
+                "/api/labs/generate",
+                headers={"Origin": origin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"},
+            )
+            assert resp.status_code == expected, origin
