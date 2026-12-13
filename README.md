@@ -44,10 +44,10 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 # Backend
 cd backend
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt
 cp .env.example .env            # add OPENAI_API_KEY or GEMINI_API_KEY (optional)
-uvicorn main:app --env-file .env --port 8000
-pytest                          # 34 tests
+python -m pytest                # 34 tests
+python -m uvicorn main:app --env-file .env --port 8000
 
 # Frontend (second terminal)
 cd frontend
@@ -89,6 +89,10 @@ Addressing plan enforced for every lab:
 | POST | `/api/labs/{id}/teardown` | Destroy the lab |
 | GET | `/api/labs/{id}/bundle` | Download the offline ZIP |
 | WS | `/ws/labs/{id}/console?node=bigip1` | Interactive terminal (JSON `input`/`resize` frames in, raw text out) |
+
+## Troubleshooting setup
+
+Use `python -m pip` / `python -m uvicorn` so the commands run inside the virtualenv. A bare `uvicorn` can resolve to a global install that lacks the backend's dependencies (for example `ModuleNotFoundError: No module named 'dotenv'`).
 
 ## Hypervisor notes
 
