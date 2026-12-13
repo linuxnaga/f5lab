@@ -1,0 +1,216 @@
+"""Canonical lab schema shared by the AI generator, the adapters and the API."""
+
+from __future__ import annotations
+
+import ipaddress
+import re
+from enum import Enum
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+MGMT_SUBNET = "172.20.20.0/24"
+EXTERNAL_SUBNET = "10.1.10.0/24"
+INTERNAL_SUBNET = "10.1.20.0/24"
+BIGIP_EXTERNAL_SELF_IP = "10.1.10.245"
+BIGIP_INTERNAL_SELF_IP = "10.1.20.245"
+CLIENT_IP = "10.1.10.10"
+BACKEND_IP = "10.1.20.10"
+
+F5_INTERFACE_RE = re.compile(r"^\d+\.\d+$")
+ENDPOINT_RE = re.compile(r"^[a-z][a-z0-9_-]*:[A-Za-z0-9./_-]+$")
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+
+class Module(str, Enum):
+    LTM = "LTM"
+    DNS = "DNS"
+    ASM_WAF = "ASM_WAF"
+    AFM = "AFM"
+    APM = "APM"
+
+
+class Difficulty(str, Enum):
+    BEGINNER = "Beginner"
+    INTERMEDIATE = "Intermediate"
+    EXPERT = "Expert"
+
+
+class NodeRole(str, Enum):
+    CLIENT = "client"
+    F5_BIGIP = "f5_bigip"
+    BACKEND = "backend"
+
+
+class LabMetadata(StrictModel):
+    lab_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{2,47}$", description="DNS-safe lab identifier")
+    title: str = Field(min_length=5, max_length=120)
+    module: Module
+    difficulty: Difficulty
+    symptom_description: str = Field(min_length=20, description="User-facing problem ticket. Must not reveal the root cause.")
+    estimated_minutes: int = Field(ge=5, le=240)
+
+
+class TopologyNode(StrictModel):
+    id: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,30}$")
+    role: NodeRole
+    image: str = Field(min_length=1)
+    vcpu: int = Field(ge=1, le=16)
+    ram_mb: int = Field(ge=256, le=65536)
+    mgmt_ip: str
+    data_ip: str | None = Field(default=None, description="Data-plane IP of a client/backend node")
+    gateway: str | None = Field(default=None, description="Static route next hop for the remote lab subnet")
+
+    @field_validator("mgmt_ip")
+    @classmethod
+    def _mgmt_in_subnet(cls, value: str) -> str:
+        if ipaddress.ip_address(value) not in ipaddress.ip_network(MGMT_SUBNET):
+            raise ValueError(f"mgmt_ip {value} must be inside {MGMT_SUBNET}")
+        return value
+
+    @field_validator("data_ip", "gateway")
+    @classmethod
+    def _valid_ip(cls, value: str | None) -> str | None:
+        if value is not None:
+            ipaddress.ip_address(value)
+        return value
+
+    @model_validator(mode="after")
+    def _role_constraints(self) -> "TopologyNode":
+        if self.role == NodeRole.F5_BIGIP:
+            if self.ram_mb < 4096:
+                raise ValueError("BIG-IP VE needs at least 4096 MB RAM")
+            if self.vcpu < 2:
+                raise ValueError("BIG-IP VE needs at least 2 vCPU")
+        elif self.data_ip is None:
+            raise ValueError(f"node {self.id} ({self.role.value}) requires data_ip")
+        return self
+
+
+class LinkImpairment(StrictModel):
+    delay_ms: int = Field(default=0, ge=0, le=5000)
+    jitter_ms: int = Field(default=0, ge=0, le=1000)
+    loss_percent: float = Field(default=0.0, ge=0.0, le=100.0)
+
+
+class TopologyLink(StrictModel):
+    endpoints: list[str] = Field(min_length=2, max_length=2)
+    subnet: str
+    vlan_name: str | None = Field(default=None, description="BIG-IP VLAN carried on this link")
+    impairment: LinkImpairment | None = None
+
+    @field_validator("endpoints")
+    @classmethod
+    def _endpoint_format(cls, value: list[str]) -> list[str]:
+        for ep in value:
+            if not ENDPOINT_RE.match(ep):
+                raise ValueError(f"endpoint '{ep}' must look like 'node:interface'")
+        return value
+
+    @field_validator("subnet")
+    @classmethod
+    def _subnet(cls, value: str) -> str:
+        return str(ipaddress.ip_network(value, strict=True))
+
+    def node_ids(self) -> list[str]:
+        return [ep.split(":", 1)[0] for ep in self.endpoints]
+
+    def interface_of(self, node_id: str) -> str | None:
+        for ep in self.endpoints:
+            node, iface = ep.split(":", 1)
+            if node == node_id:
+                return iface
+        return None
+
+
+class F5Payloads(StrictModel):
+    do_json: dict[str, Any] = Field(description="F5 Declarative Onboarding declaration")
+    as3_json: dict[str, Any] = Field(description="F5 AS3 declaration containing the intentional fault")
+    backend_fault_cmd: str | None = Field(default=None, description="Optional shell command run on backend nodes")
+
+
+class TroubleshootingGuide(StrictModel):
+    progressive_hints: list[str] = Field(min_length=3, max_length=3)
+    root_cause_explanation: str = Field(min_length=20)
+    remediation_steps: list[str] = Field(min_length=1)
+    fixed_as3_json: dict[str, Any]
+
+
+class VerificationCheck(StrictModel):
+    type: Literal["http_status", "icontrol_rest", "tcp_connect"]
+    target: str = Field(description="URL for http_status, host:port for tcp_connect, iControl REST path for icontrol_rest")
+    expected_value: str = Field(description="Status code, 'open'/'closed', or 'json.path=value' for icontrol_rest")
+    description: str | None = None
+    source_node: str | None = Field(default=None, description="Node the check is executed from (defaults to the client)")
+
+
+class CanonicalLabSpec(StrictModel):
+    metadata: LabMetadata
+    tmos_version: str = Field(pattern=r"^\d+\.\d+(\.\d+)*$")
+    nodes: list[TopologyNode] = Field(min_length=3)
+    links: list[TopologyLink] = Field(min_length=2)
+    f5_payloads: F5Payloads
+    troubleshooting_guide: TroubleshootingGuide
+    verification_checks: list[VerificationCheck] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _topology_integrity(self) -> "CanonicalLabSpec":
+        ids = [n.id for n in self.nodes]
+        if len(ids) != len(set(ids)):
+            raise ValueError("node ids must be unique")
+        mgmt = [n.mgmt_ip for n in self.nodes]
+        if len(mgmt) != len(set(mgmt)):
+            raise ValueError("mgmt_ip values must be unique")
+        roles = {n.role for n in self.nodes}
+        for required in NodeRole:
+            if required not in roles:
+                raise ValueError(f"topology needs at least one '{required.value}' node")
+        id_set = set(ids)
+        by_id = {n.id: n for n in self.nodes}
+        for link in self.links:
+            for ep in link.endpoints:
+                node_id, iface = ep.split(":", 1)
+                if node_id not in id_set:
+                    raise ValueError(f"link endpoint references unknown node '{node_id}'")
+                if by_id[node_id].role == NodeRole.F5_BIGIP and not F5_INTERFACE_RE.match(iface):
+                    raise ValueError(f"BIG-IP interface '{iface}' must use TMOS naming like 1.1")
+        return self
+
+    def nodes_by_role(self, role: NodeRole) -> list[TopologyNode]:
+        return [n for n in self.nodes if n.role == role]
+
+    def node(self, node_id: str) -> TopologyNode:
+        for n in self.nodes:
+            if n.id == node_id:
+                return n
+        raise KeyError(node_id)
+
+    def public_view(self) -> dict[str, Any]:
+        """Spec without the solution, safe to send to the learner."""
+        data = self.model_dump(mode="json")
+        guide = data.pop("troubleshooting_guide")
+        data["hint_count"] = len(guide["progressive_hints"])
+        return data
+
+
+class GenerationRequest(StrictModel):
+    module: Module = Module.LTM
+    difficulty: Difficulty = Difficulty.INTERMEDIATE
+    custom_scenario_prompt: str = Field(default="", max_length=4000)
+    tmos_version: str = Field(default="17.5.1", pattern=r"^\d+\.\d+(\.\d+)*$")
+    provider: Literal["auto", "openai", "gemini", "template"] = "auto"
+
+
+class GenerationAttempt(BaseModel):
+    attempt: int
+    ok: bool
+    errors: list[str] = Field(default_factory=list)
+
+
+class GenerationResult(BaseModel):
+    spec: CanonicalLabSpec
+    provider: str
+    attempts: list[GenerationAttempt]

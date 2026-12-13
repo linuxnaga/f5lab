@@ -1,0 +1,256 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  Eye,
+  Lightbulb,
+  Loader2,
+  Rocket,
+  ShieldCheck,
+  Terminal as TerminalIcon,
+  Ticket,
+  Trash2,
+  XCircle,
+} from "lucide-react";
+import { useState } from "react";
+
+import { api } from "@/lib/api";
+import type { DeploymentState, LabPayload, VerificationReport } from "@/lib/types";
+import { Panel } from "./Panel";
+
+const WebTerminal = dynamic(() => import("./WebTerminal"), {
+  ssr: false,
+  loading: () => <div className="h-80 animate-pulse rounded-lg bg-slate-950" />,
+});
+
+const STATUS_STYLE: Record<DeploymentState["status"], string> = {
+  pending: "bg-slate-800 text-slate-300",
+  provisioning: "bg-amber-900/60 text-amber-200",
+  configuring: "bg-amber-900/60 text-amber-200",
+  ready: "bg-emerald-900/60 text-emerald-200",
+  failed: "bg-rose-900/60 text-rose-200",
+  destroying: "bg-amber-900/60 text-amber-200",
+  destroyed: "bg-slate-800 text-slate-400",
+};
+
+export function LabWorkspace({
+  lab,
+  onLabChange,
+  onDeploy,
+  deploying,
+}: {
+  lab: LabPayload;
+  onLabChange: (lab: LabPayload) => void;
+  onDeploy: () => void;
+  deploying: boolean;
+}) {
+  const labId = lab.spec.metadata.lab_id;
+  const deployment = lab.deployment;
+  const total = lab.spec.hint_count;
+  const [busy, setBusy] = useState<"hint" | "verify" | "teardown" | "solution" | null>(null);
+  const [report, setReport] = useState<VerificationReport | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const consoleNodes = deployment ? Object.keys(deployment.console_targets) : [];
+  const [node, setNode] = useState<string>("");
+  const activeNode = consoleNodes.includes(node) ? node : (consoleNodes.find((n) => deployment?.console_targets[n].startsWith("bigip")) ?? consoleNodes[0]);
+  const live = deployment?.status === "ready" && deployment.hypervisor !== "bundle";
+  const inFlight = deployment && ["pending", "provisioning", "configuring", "destroying"].includes(deployment.status);
+
+  const run = async (kind: NonNullable<typeof busy>, fn: () => Promise<void>) => {
+    setBusy(kind);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const revealHint = () =>
+    run("hint", async () => {
+      const res = await api.nextHint(labId);
+      onLabChange({ ...lab, hints: res.hints });
+    });
+  const checkFix = () =>
+    run("verify", async () => {
+      setReport(await api.verify(labId));
+    });
+  const teardown = () =>
+    run("teardown", async () => {
+      onLabChange(await api.teardown(labId));
+      setReport(null);
+    });
+  const revealSolution = () =>
+    run("solution", async () => {
+      onLabChange(await api.solution(labId));
+    });
+
+  return (
+    <Panel
+      title="Active Lab Workspace"
+      icon={<TerminalIcon className="h-4 w-4 text-rose-400" />}
+      actions={
+        deployment && (
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${STATUS_STYLE[deployment.status]}`}>
+            {deployment.hypervisor} · {deployment.status}
+          </span>
+        )
+      }
+    >
+      <div className="space-y-4">
+        <div className="rounded-lg border border-amber-800/50 bg-amber-950/20 p-4">
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
+            <Ticket className="h-4 w-4" /> Problem ticket · {lab.spec.metadata.module} · {lab.spec.metadata.difficulty} · ~{lab.spec.metadata.estimated_minutes} min
+          </div>
+          <h3 className="text-base font-semibold text-slate-100">{lab.spec.metadata.title}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-slate-300">{lab.spec.metadata.symptom_description}</p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onDeploy}
+            disabled={deploying || Boolean(inFlight) || deployment?.status === "ready"}
+            className="flex items-center gap-2 rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+          >
+            {deploying || inFlight ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
+            {deployment?.status === "ready" ? "Deployed" : "Launch Lab"}
+          </button>
+          <button
+            type="button"
+            onClick={revealHint}
+            disabled={busy !== null || lab.hints.length >= total}
+            className="flex items-center gap-2 rounded-lg border border-amber-700 bg-amber-950/40 px-3 py-2 text-sm font-medium text-amber-100 hover:bg-amber-900/40 disabled:opacity-50"
+          >
+            {busy === "hint" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
+            Reveal Hint ({Math.min(lab.hints.length + 1, total)}/{total})
+          </button>
+          <button
+            type="button"
+            onClick={checkFix}
+            disabled={busy !== null || !live}
+            title={live ? "Run the verification checks" : "Deploy the lab to a live hypervisor first"}
+            className="flex items-center gap-2 rounded-lg border border-emerald-700 bg-emerald-950/40 px-3 py-2 text-sm font-medium text-emerald-100 hover:bg-emerald-900/40 disabled:opacity-50"
+          >
+            {busy === "verify" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+            Check My Fix
+          </button>
+          <button
+            type="button"
+            onClick={teardown}
+            disabled={busy !== null || !deployment || deployment.status === "destroyed" || !lab.connected}
+            className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+          >
+            {busy === "teardown" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+            Teardown Lab
+          </button>
+          <a
+            href={api.bundleUrl(labId)}
+            className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+          >
+            <Download className="h-4 w-4" /> ZIP
+          </a>
+        </div>
+
+        {error && <p className="rounded-md border border-rose-800 bg-rose-950/40 p-2 text-xs text-rose-200">{error}</p>}
+
+        {lab.hints.length > 0 && (
+          <ol className="space-y-2">
+            {lab.hints.map((hint, i) => (
+              <li key={i} className="rounded-md border border-amber-900/50 bg-slate-950/60 p-3 text-sm text-slate-200">
+                <span className="mr-2 text-xs font-semibold text-amber-300">Hint {i + 1}</span>
+                {hint}
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {report && (
+          <div className={`rounded-lg border p-3 ${report.passed ? "border-emerald-700 bg-emerald-950/30" : "border-rose-800 bg-rose-950/30"}`}>
+            <p className={`mb-2 text-sm font-semibold ${report.passed ? "text-emerald-200" : "text-rose-200"}`}>
+              {report.passed ? "Fixed! Every verification check passes." : "Not fixed yet."}
+            </p>
+            <ul className="space-y-1">
+              {report.results.map((r, i) => (
+                <li key={i} className="flex items-start gap-2 text-xs">
+                  {r.passed ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 text-emerald-400" /> : <XCircle className="mt-0.5 h-3.5 w-3.5 text-rose-400" />}
+                  <span className="text-slate-300">
+                    {r.description ?? r.type} <span className="font-mono text-slate-500">({r.target})</span> expected{" "}
+                    <span className="font-mono">{r.expected_value}</span>, got <span className="font-mono">{r.actual_value}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {deployment?.status === "failed" && deployment.error && (
+          <div className="flex items-start gap-2 rounded-md border border-rose-800 bg-rose-950/40 p-3 text-xs text-rose-200">
+            <AlertTriangle className="h-4 w-4 shrink-0" /> {deployment.error}
+          </div>
+        )}
+
+        {deployment?.hypervisor === "bundle" && deployment.status === "ready" && (
+          <p className="rounded-md border border-cyan-800 bg-cyan-950/30 p-3 text-sm text-cyan-100">
+            Bundle ready. Download the ZIP, deploy it with <span className="font-mono">containerlab</span> or Terraform, then run{" "}
+            <span className="font-mono">verify.sh</span> to check your fix.
+          </p>
+        )}
+
+        {live && activeNode && (
+          <div>
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Console</span>
+              {consoleNodes.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setNode(n)}
+                  className={`rounded px-2 py-0.5 font-mono text-xs ${n === activeNode ? "bg-rose-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <WebTerminal key={activeNode} labId={labId} node={activeNode} />
+          </div>
+        )}
+
+        {deployment && deployment.log.length > 0 && (
+          <details className="rounded-lg border border-slate-800 bg-slate-950/60" open={Boolean(inFlight)}>
+            <summary className="cursor-pointer px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Deployment log</summary>
+            <pre className="max-h-56 overflow-auto px-3 pb-3 font-mono text-[11px] text-slate-400">{deployment.log.slice(-80).join("\n")}</pre>
+          </details>
+        )}
+
+        <div className="border-t border-slate-800 pt-3">
+          {lab.solution ? (
+            <div className="space-y-2 text-sm text-slate-300">
+              <p className="font-semibold text-slate-100">Root cause</p>
+              <p>{lab.solution.root_cause_explanation}</p>
+              <ol className="list-decimal space-y-1 pl-5">
+                {lab.solution.remediation_steps.map((s, i) => (
+                  <li key={i}>{s}</li>
+                ))}
+              </ol>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={revealSolution}
+              disabled={busy !== null}
+              className="flex items-center gap-2 text-xs text-slate-500 hover:text-slate-300"
+            >
+              <Eye className="h-3.5 w-3.5" /> Give up and reveal the root cause
+            </button>
+          )}
+        </div>
+      </div>
+    </Panel>
+  );
+}

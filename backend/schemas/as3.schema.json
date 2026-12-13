@@ -1,0 +1,1148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://labforge.local/schemas/as3.schema.json",
+  "title": "F5 AS3 declaration (LabForge validation profile)",
+  "description": "Structural validation for the AS3 classes LabForge labs use. Mirrors the constraints of the official F5 AS3 schema for these classes so AS3 does not answer 422.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "class",
+        "declaration"
+      ],
+      "properties": {
+        "class": {
+          "const": "AS3"
+        },
+        "action": {
+          "enum": [
+            "deploy",
+            "dry-run",
+            "patch",
+            "redeploy",
+            "retrieve",
+            "remove"
+          ]
+        },
+        "persist": {
+          "type": "boolean"
+        },
+        "logLevel": {
+          "type": "string"
+        },
+        "declaration": {
+          "$ref": "#/$defs/ADC"
+        }
+      }
+    },
+    {
+      "$ref": "#/$defs/ADC"
+    }
+  ],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z][0-9A-Za-z_.-]{0,188}$"
+    },
+    "ipAddress": {
+      "type": "string",
+      "pattern": "^((25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(%[0-9]+)?(/[0-9]{1,2})?$|^[0-9a-fA-F:]+(%[0-9]+)?(/[0-9]{1,3})?$"
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "pointer": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "required": [
+            "use"
+          ],
+          "properties": {
+            "use": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "bigip"
+          ],
+          "properties": {
+            "bigip": {
+              "type": "string",
+              "pattern": "^/"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "pointerList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pointer"
+      }
+    },
+    "textOrRef": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "required": [
+            "base64"
+          ],
+          "properties": {
+            "base64": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "url"
+          ],
+          "properties": {
+            "url": {
+              "type": [
+                "string",
+                "object"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "bigip"
+          ],
+          "properties": {
+            "bigip": {
+              "type": "string",
+              "pattern": "^/"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ADC": {
+      "type": "object",
+      "required": [
+        "class",
+        "schemaVersion"
+      ],
+      "properties": {
+        "class": {
+          "const": "ADC"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^3\\.[0-9]+(\\.[0-9]+)?$"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "remark": {
+          "type": "string"
+        },
+        "updateMode": {
+          "enum": [
+            "complete",
+            "selective"
+          ]
+        },
+        "controls": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/Tenant"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "minProperties": 3
+    },
+    "Tenant": {
+      "type": "object",
+      "required": [
+        "class"
+      ],
+      "properties": {
+        "class": {
+          "const": "Tenant"
+        },
+        "label": {
+          "type": "string"
+        },
+        "remark": {
+          "type": "string"
+        },
+        "defaultRouteDomain": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enable": {
+          "type": "boolean"
+        },
+        "optimisticLockKey": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/Application"
+      },
+      "minProperties": 2
+    },
+    "Application": {
+      "type": "object",
+      "required": [
+        "class"
+      ],
+      "properties": {
+        "class": {
+          "const": "Application"
+        },
+        "template": {
+          "enum": [
+            "generic",
+            "http",
+            "https",
+            "tcp",
+            "udp",
+            "l4",
+            "shared"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "remark": {
+          "type": "string"
+        },
+        "enable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/AppObject"
+      },
+      "minProperties": 2
+    },
+    "AppObject": {
+      "type": "object",
+      "required": [
+        "class"
+      ],
+      "properties": {
+        "class": {
+          "enum": [
+            "Service_HTTP",
+            "Service_HTTPS",
+            "Service_TCP",
+            "Service_UDP",
+            "Service_L4",
+            "Service_Generic",
+            "Pool",
+            "Monitor",
+            "TLS_Server",
+            "TLS_Client",
+            "Certificate",
+            "iRule",
+            "WAF_Policy",
+            "HTTP_Profile",
+            "TCP_Profile",
+            "UDP_Profile",
+            "Persist",
+            "SNAT_Pool",
+            "Endpoint_Policy",
+            "Data_Group",
+            "DNS_Profile",
+            "Firewall_Policy",
+            "Firewall_Rule_List",
+            "Firewall_Address_List",
+            "Firewall_Port_List",
+            "Security_Log_Profile",
+            "Log_Destination",
+            "Log_Publisher",
+            "Address_Discovery",
+            "Access_Profile",
+            "Per_Request_Access_Policy",
+            "Analytics_Profile",
+            "Pool_Member",
+            "CA_Bundle"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "remark": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "Service_HTTP",
+                  "Service_HTTPS",
+                  "Service_TCP",
+                  "Service_UDP",
+                  "Service_L4",
+                  "Service_Generic"
+                ]
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Service"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "Service_HTTPS"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "serverTLS"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "Pool"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Pool"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "Monitor"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Monitor"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "TLS_Server"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/TLS_Server"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "TLS_Client"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/TLS_Client"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "Certificate"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Certificate"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "iRule"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/iRule"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "WAF_Policy"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/WAF_Policy"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "SNAT_Pool"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/SNAT_Pool"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "Persist"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Persist"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "Firewall_Policy"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "rules"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "class": {
+                "const": "Firewall_Rule_List"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "rules"
+            ]
+          }
+        }
+      ]
+    },
+    "Service": {
+      "type": "object",
+      "required": [
+        "virtualAddresses"
+      ],
+      "properties": {
+        "virtualAddresses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ipAddress"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2,
+                "items": {
+                  "$ref": "#/$defs/ipAddress"
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "use"
+                ],
+                "properties": {
+                  "use": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "virtualPort": {
+          "$ref": "#/$defs/port"
+        },
+        "pool": {
+          "$ref": "#/$defs/pointer"
+        },
+        "snat": {
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "none",
+                "self"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "use"
+              ],
+              "properties": {
+                "use": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "bigip"
+              ],
+              "properties": {
+                "bigip": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "iRules": {
+          "$ref": "#/$defs/pointerList"
+        },
+        "serverTLS": {
+          "$ref": "#/$defs/pointer"
+        },
+        "clientTLS": {
+          "$ref": "#/$defs/pointer"
+        },
+        "policyWAF": {
+          "$ref": "#/$defs/pointer"
+        },
+        "policyFirewallEnforced": {
+          "$ref": "#/$defs/pointer"
+        },
+        "policyEndpoint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/pointer"
+            },
+            {
+              "$ref": "#/$defs/pointerList"
+            }
+          ]
+        },
+        "profileHTTP": {
+          "anyOf": [
+            {
+              "enum": [
+                "basic"
+              ]
+            },
+            {
+              "$ref": "#/$defs/pointer"
+            }
+          ]
+        },
+        "profileTCP": {
+          "anyOf": [
+            {
+              "enum": [
+                "normal"
+              ]
+            },
+            {
+              "$ref": "#/$defs/pointer"
+            }
+          ]
+        },
+        "profileDNS": {
+          "$ref": "#/$defs/pointer"
+        },
+        "profileAccess": {
+          "$ref": "#/$defs/pointer"
+        },
+        "persistenceMethods": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cookie",
+                  "source-address",
+                  "destination-address",
+                  "msrdp",
+                  "sip-info",
+                  "ssl-session-id",
+                  "tls-session-id",
+                  "universal",
+                  "hash"
+                ]
+              },
+              {
+                "$ref": "#/$defs/pointer"
+              }
+            ]
+          }
+        },
+        "redirect80": {
+          "type": "boolean"
+        },
+        "securityLogProfiles": {
+          "$ref": "#/$defs/pointerList"
+        },
+        "allowVlans": {
+          "$ref": "#/$defs/pointerList"
+        },
+        "rejectVlans": {
+          "$ref": "#/$defs/pointerList"
+        },
+        "translateServerAddress": {
+          "type": "boolean"
+        },
+        "translateServerPort": {
+          "type": "boolean"
+        },
+        "enable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Pool": {
+      "type": "object",
+      "properties": {
+        "loadBalancingMode": {
+          "enum": [
+            "dynamic-ratio-member",
+            "dynamic-ratio-node",
+            "fastest-app-response",
+            "fastest-node",
+            "least-connections-member",
+            "least-connections-node",
+            "least-sessions",
+            "observed-member",
+            "observed-node",
+            "predictive-member",
+            "predictive-node",
+            "ratio-least-connections-member",
+            "ratio-least-connections-node",
+            "ratio-member",
+            "ratio-node",
+            "ratio-session",
+            "round-robin",
+            "weighted-least-connections-member",
+            "weighted-least-connections-node"
+          ]
+        },
+        "minimumMonitors": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "const": "all"
+            }
+          ]
+        },
+        "monitors": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "enum": [
+                  "http",
+                  "https",
+                  "tcp",
+                  "udp",
+                  "icmp",
+                  "gateway-icmp",
+                  "tcp-half-open",
+                  "dns",
+                  "http2",
+                  "ldap",
+                  "smtp"
+                ]
+              },
+              {
+                "$ref": "#/$defs/pointer"
+              }
+            ]
+          }
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "servicePort"
+            ],
+            "properties": {
+              "servicePort": {
+                "$ref": "#/$defs/port"
+              },
+              "serverAddresses": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ipAddress"
+                }
+              },
+              "addressDiscovery": {
+                "enum": [
+                  "static",
+                  "fqdn",
+                  "aws",
+                  "azure",
+                  "gce",
+                  "consul",
+                  "event",
+                  "static-node",
+                  "fqdn-node"
+                ]
+              },
+              "shareNodes": {
+                "type": "boolean"
+              },
+              "enable": {
+                "type": "boolean"
+              },
+              "adminState": {
+                "enum": [
+                  "enable",
+                  "disable",
+                  "offline"
+                ]
+              },
+              "ratio": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "priorityGroup": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "connectionLimit": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "monitors": {
+                "type": "array"
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "serverAddresses"
+                ]
+              },
+              {
+                "required": [
+                  "servers"
+                ]
+              },
+              {
+                "properties": {
+                  "addressDiscovery": {
+                    "not": {
+                      "enum": [
+                        "static"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "addressDiscovery"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "Monitor": {
+      "type": "object",
+      "required": [
+        "monitorType"
+      ],
+      "properties": {
+        "monitorType": {
+          "enum": [
+            "dns",
+            "external",
+            "ftp",
+            "gateway-icmp",
+            "http",
+            "https",
+            "http2",
+            "icmp",
+            "inband",
+            "ldap",
+            "mysql",
+            "postgresql",
+            "radius",
+            "sip",
+            "smtp",
+            "tcp",
+            "tcp-half-open",
+            "udp"
+          ]
+        },
+        "send": {
+          "type": "string"
+        },
+        "receive": {
+          "type": "string"
+        },
+        "receiveDown": {
+          "type": "string"
+        },
+        "interval": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "upInterval": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeUntilUp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "targetAddress": {
+          "type": "string"
+        },
+        "targetPort": {
+          "$ref": "#/$defs/port"
+        },
+        "queryName": {
+          "type": "string"
+        },
+        "queryType": {
+          "enum": [
+            "a",
+            "aaaa"
+          ]
+        },
+        "answerContains": {
+          "enum": [
+            "any-type",
+            "anything",
+            "query-type"
+          ]
+        },
+        "clientTLS": {
+          "$ref": "#/$defs/pointer"
+        },
+        "adaptive": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "monitorType": {
+                "const": "dns"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "queryName"
+            ]
+          }
+        }
+      ]
+    },
+    "TLS_Server": {
+      "type": "object",
+      "required": [
+        "certificates"
+      ],
+      "properties": {
+        "certificates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "certificate"
+            ],
+            "properties": {
+              "certificate": {
+                "type": "string"
+              },
+              "matchToSNI": {
+                "type": "string"
+              },
+              "sniDefault": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "ciphers": {
+          "type": "string"
+        },
+        "cipherGroup": {
+          "$ref": "#/$defs/pointer"
+        },
+        "tls1_0Enabled": {
+          "type": "boolean"
+        },
+        "tls1_1Enabled": {
+          "type": "boolean"
+        },
+        "tls1_2Enabled": {
+          "type": "boolean"
+        },
+        "tls1_3Enabled": {
+          "type": "boolean"
+        },
+        "authenticationMode": {
+          "enum": [
+            "ignore",
+            "require",
+            "request"
+          ]
+        },
+        "authenticationTrustCA": {
+          "$ref": "#/$defs/pointer"
+        },
+        "renegotiationEnabled": {
+          "type": "boolean"
+        }
+      },
+      "not": {
+        "required": [
+          "ciphers",
+          "cipherGroup"
+        ]
+      }
+    },
+    "TLS_Client": {
+      "type": "object",
+      "properties": {
+        "ciphers": {
+          "type": "string"
+        },
+        "cipherGroup": {
+          "$ref": "#/$defs/pointer"
+        },
+        "serverName": {
+          "type": "string"
+        },
+        "validateCertificate": {
+          "type": "boolean"
+        },
+        "trustCA": {
+          "$ref": "#/$defs/pointer"
+        },
+        "tls1_0Enabled": {
+          "type": "boolean"
+        },
+        "tls1_1Enabled": {
+          "type": "boolean"
+        },
+        "tls1_2Enabled": {
+          "type": "boolean"
+        },
+        "tls1_3Enabled": {
+          "type": "boolean"
+        },
+        "clientCertificate": {
+          "type": "string"
+        }
+      },
+      "not": {
+        "required": [
+          "ciphers",
+          "cipherGroup"
+        ]
+      }
+    },
+    "Certificate": {
+      "type": "object",
+      "required": [
+        "certificate"
+      ],
+      "properties": {
+        "certificate": {
+          "$ref": "#/$defs/textOrRef"
+        },
+        "privateKey": {
+          "$ref": "#/$defs/textOrRef"
+        },
+        "chainCA": {
+          "$ref": "#/$defs/textOrRef"
+        },
+        "passphrase": {
+          "type": "object"
+        }
+      }
+    },
+    "iRule": {
+      "type": "object",
+      "required": [
+        "iRule"
+      ],
+      "properties": {
+        "iRule": {
+          "$ref": "#/$defs/textOrRef"
+        },
+        "expand": {
+          "type": "boolean"
+        }
+      }
+    },
+    "WAF_Policy": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": [
+            "string",
+            "object"
+          ]
+        },
+        "file": {
+          "type": "string"
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "ignoreChanges": {
+          "type": "boolean"
+        },
+        "enforcementMode": {
+          "enum": [
+            "blocking",
+            "transparent"
+          ]
+        },
+        "expand": {
+          "type": "array"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        },
+        {
+          "required": [
+            "policy"
+          ]
+        }
+      ]
+    },
+    "SNAT_Pool": {
+      "type": "object",
+      "required": [
+        "snatAddresses"
+      ],
+      "properties": {
+        "snatAddresses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ipAddress"
+          }
+        }
+      }
+    },
+    "Persist": {
+      "type": "object",
+      "required": [
+        "persistenceMethod"
+      ],
+      "properties": {
+        "persistenceMethod": {
+          "enum": [
+            "cookie",
+            "destination-address",
+            "hash",
+            "msrdp",
+            "sip-info",
+            "source-address",
+            "tls-session-id",
+            "universal"
+          ]
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
