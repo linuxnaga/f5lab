@@ -163,3 +163,18 @@ export interface VerificationReport {
   results: CheckResult[];
   checked_at: string;
 }
+
+export interface CatalogScenario {
+  key: string;
+  module: Module;
+  difficulty: Difficulty;
+  title: string;
+  symptom: string;
+  estimated_minutes: number;
+  offline_ready: boolean;
+}
+
+export interface CatalogResponse {
+  llm_available: boolean;
+  scenarios: CatalogScenario[];
+}

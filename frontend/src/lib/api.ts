@@ -1,4 +1,5 @@
 import type {
+  CatalogResponse,
   DeploymentState,
   HypervisorConnection,
   LabPayload,
@@ -66,7 +67,9 @@ export const api = {
     custom_scenario_prompt: string;
     tmos_version: string;
     provider: Provider;
+    scenario_key?: string;
   }) => request<LabPayload>("/api/labs/generate", { method: "POST", body: JSON.stringify(body) }),
+  scenarios: () => request<CatalogResponse>("/api/scenarios"),
   lab: (id: string) => request<LabPayload>(`/api/labs/${id}`),
   artifacts: (id: string) => request<Record<string, string>>(`/api/labs/${id}/artifacts`),
   preflight: (connection: HypervisorConnection) =>

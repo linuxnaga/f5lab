@@ -20,6 +20,8 @@ from services import orchestrator
 from services.ai_generator import GenerationFailed, generate_lab
 from services.console import bridge, build_terminal
 from services.lab_store import LabRecord, store
+from services.ai_generator import llm_available
+from services.scenario_catalog import public_catalog
 from services.scenario_library import SCENARIOS
 
 router = APIRouter(prefix="/api")
@@ -86,6 +88,11 @@ async def meta() -> dict[str, Any]:
             {"key": s.key, "module": s.module.value, "difficulty": s.difficulty.value} for s in SCENARIOS
         ],
     }
+
+
+@router.get("/scenarios")
+async def scenarios() -> dict[str, Any]:
+    return {"llm_available": llm_available(), "scenarios": public_catalog()}
 
 
 @router.post("/labs/generate")

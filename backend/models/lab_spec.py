@@ -202,6 +202,7 @@ class GenerationRequest(StrictModel):
     custom_scenario_prompt: str = Field(default="", max_length=4000)
     tmos_version: str = Field(default="17.5.1", pattern=r"^\d+\.\d+(\.\d+)*$")
     provider: Literal["auto", "openai", "gemini", "template"] = "auto"
+    scenario_key: str | None = Field(default=None, description="Build this catalog scenario instead of generating a new one")
 
 
 class GenerationAttempt(BaseModel):
