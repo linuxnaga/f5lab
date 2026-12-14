@@ -1703,6 +1703,541 @@ def _afm_ipv6_list(lab_id: str, tmos: str) -> dict[str, Any]:
         remediation=[f"Add {EXTERNAL_SUBNET} back to client_net.", "Re-POST the corrected AS3 declaration.", "Curl the VIP from client1."],
     )
 
+# ---------------------------------------------------------------------------
+# Round 2 offline labs
+# ---------------------------------------------------------------------------
+
+def _vs_disabled(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Payroll_App"
+    broken = _simple_http(app, "payroll", enable=False)
+    fixed = copy.deepcopy(broken)
+    fixed["payroll_vs"]["enable"] = True
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Payroll VIP dead after the freeze was lifted",
+        module="LTM", difficulty="Beginner", minutes=10,
+        symptom=(
+            f"The payroll site at http://{VIP}/ was frozen for month-end close. The freeze was lifted this morning, the "
+            "pool is green, but clients still get no answer."
+        ),
+        hints=[
+            "The pool is healthy, so look at the listener itself.",
+            f"Run 'tmsh show ltm virtual /{TENANT}/{app}/payroll_vs' and read the Availability and State lines.",
+            "Check whether the virtual server is administratively enabled.",
+        ],
+        root_cause=(
+            "The virtual server was disabled for the freeze and never re-enabled. A disabled virtual server does not "
+            "accept new connections even though its pool is up."
+        ),
+        remediation=["Set enable to true on payroll_vs.", "Re-POST the corrected AS3 declaration.", "Curl the VIP from client1."],
+        checks=[http_check()],
+    )
+
+
+def _maintenance_irule(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Store_App"
+    rule = (
+        "# Maintenance window CHG-4471: show the outage page\n"
+        "when HTTP_REQUEST {\n"
+        "    HTTP::respond 503 content {<html><body><h1>Scheduled maintenance</h1><p>We will be back soon.</p></body></html>} "
+        "\"Content-Type\" \"text/html\" \"Retry-After\" \"3600\"\n"
+        "}\n"
+    )
+    broken = _simple_http(app, "store", iRules=["maintenance_page"])
+    broken["maintenance_page"] = {"class": "iRule", "iRule": rule}
+    fixed = copy.deepcopy(broken)
+    del fixed["store_vs"]["iRules"]
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Store still shows the maintenance page",
+        module="LTM", difficulty="Beginner", minutes=15,
+        symptom=(
+            f"The overnight maintenance finished hours ago and the servers are back, but every visitor to http://{VIP}/ "
+            "still sees 'Scheduled maintenance' with HTTP 503."
+        ),
+        hints=[
+            "The 503 page is not coming from the web server. Check whether the BIG-IP answers on its own.",
+            f"Curl the backend {BACKEND_IP} directly from the BIG-IP, then run 'tmsh list ltm virtual /{TENANT}/{app}/store_vs rules'.",
+            "Read the iRule attached to store_vs.",
+        ],
+        root_cause=(
+            "An iRule that answers every request with HTTP::respond 503 was attached for the maintenance window and never "
+            "removed, so the BIG-IP replies itself and never load balances to the pool."
+        ),
+        remediation=["Detach maintenance_page from store_vs.", "Re-POST the corrected AS3 declaration.", "Curl the VIP from client1 and expect 200."],
+        checks=[http_check()],
+    )
+
+
+def _min_monitors(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Docs_App"
+    broken = _simple_http(app, "docs")
+    broken["docs_pool"]["monitors"] = ["http", "https"]
+    broken["docs_pool"]["minimumMonitors"] = "all"
+    fixed = copy.deepcopy(broken)
+    fixed["docs_pool"]["monitors"] = ["http"]
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Extra health check takes the docs site down",
+        module="LTM", difficulty="Intermediate", minutes=25,
+        symptom=(
+            f"To 'be safe', an HTTPS monitor was added to the docs pool next to the HTTP one. Since then http://{VIP}/ "
+            "resets every connection, although the web server is fine."
+        ),
+        hints=[
+            "Look at each monitor's result for the member separately rather than the overall pool status.",
+            f"Run 'tmsh show ltm pool /{TENANT}/{app}/docs_pool members detail' and look at the monitor rule and per-monitor state.",
+            "Ask which port the https monitor probes and whether the server speaks TLS there.",
+        ],
+        root_cause=(
+            "The pool requires all monitors to pass. The https monitor probes the member's own port 80, where the server "
+            "speaks plain HTTP, so the TLS handshake fails and the member is marked down."
+        ),
+        remediation=["Remove the https monitor from docs_pool (or point it at a TLS port).", "Re-POST the corrected AS3 declaration.", "Curl the VIP from client1."],
+        checks=[http_check()],
+    )
+
+
+def _vs_vlan(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Hr_App"
+    broken = _simple_http(app, "hr", allowVlans=[{"bigip": "/Common/internal"}])
+    fixed = copy.deepcopy(broken)
+    del fixed["hr_vs"]["allowVlans"]
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="HR portal works for servers but not users",
+        module="LTM", difficulty="Beginner", minutes=15,
+        symptom=(
+            f"Users on {EXTERNAL_SUBNET} cannot open http://{VIP}/. A script running on the server network reaches the "
+            "same VIP without problems."
+        ),
+        hints=[
+            "The VIP works from one network and not another. Check where the client traffic arrives.",
+            f"Run 'tmsh list ltm virtual /{TENANT}/{app}/hr_vs vlans vlans-enabled vlans-disabled'.",
+            "Compare the VLANs the virtual server listens on with the VLAN the users sit on.",
+        ],
+        root_cause=(
+            "hr_vs is enabled only on the internal VLAN. Client SYNs arrive on the external VLAN, match no listener and "
+            "are dropped."
+        ),
+        remediation=["Remove the VLAN restriction (or enable external) on hr_vs.", "Re-POST the corrected AS3 declaration.", "Curl the VIP from client1."],
+        checks=[http_check()],
+    )
+
+
+def _irule_client_reject(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Quote_App"
+    rule = (
+        "# Load test LT-22: keep test clients away from production\n"
+        "when CLIENT_ACCEPTED {\n"
+        "    if { [IP::addr [IP::client_addr] equals 10.1.10.0/24] } {\n"
+        "        reject\n"
+        "    }\n"
+        "}\n"
+    )
+    broken = _simple_http(app, "quote", iRules=["block_test_clients"])
+    broken["block_test_clients"] = {"class": "iRule", "iRule": rule}
+    fixed = copy.deepcopy(broken)
+    del fixed["quote_vs"]["iRules"]
+    return _lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Whole office gets resets after a load test",
+        module="LTM", difficulty="Intermediate", minutes=25,
+        symptom=(
+            f"Since last week's load test, every user in the office gets an immediate connection reset on http://{VIP}/. "
+            "The pool is green and other VIPs work."
+        ),
+        hints=[
+            "The reset comes straight from the BIG-IP before any HTTP is exchanged. Find out why it refuses the connection.",
+            f"Enable 'tmsh modify sys db tm.rstcause.pkt value enable' and capture the reset cause, then list the rules on /{TENANT}/{app}/quote_vs.",
+            "Read the address match in the iRule attached to quote_vs.",
+        ],
+        root_cause=(
+            "An iRule added for the load test rejects every client from 10.1.10.0/24. The office clients live in that "
+            "subnet, so the BIG-IP resets their connections in CLIENT_ACCEPTED."
+        ),
+        remediation=["Detach block_test_clients from quote_vs.", "Re-POST the corrected AS3 declaration.", "Curl the VIP from client1."],
+        checks=[http_check()],
+    )
+
+
+DNS_VIP = "10.1.10.53"
+DNS_FAULT = "grep -q app.lab.local /etc/hosts || echo '10.1.20.80 app.lab.local' >> /etc/hosts; kill -HUP 1"
+
+
+def _dns_objects(monitor: dict[str, Any] | None = None, **vs_extra: Any) -> dict[str, Any]:
+    vs = {"class": "Service_UDP", "virtualAddresses": [DNS_VIP], "virtualPort": 53, "pool": "resolver_pool", "snat": "auto"}
+    vs.update(vs_extra)
+    mon = {"class": "Monitor", "monitorType": "dns", "queryName": "app.lab.local", "queryType": "a",
+           "answerContains": "query-type", "interval": 5, "timeout": 16}
+    mon.update(monitor or {})
+    return {
+        "resolver_vs": vs,
+        "resolver_pool": {
+            "class": "Pool",
+            "loadBalancingMode": "round-robin",
+            "monitors": [{"use": "resolver_monitor"}],
+            "members": [{"servicePort": 53, "serverAddresses": [BACKEND_IP], "shareNodes": True}],
+        },
+        "resolver_monitor": mon,
+    }
+
+
+def _member_available(app: str) -> dict[str, Any]:
+    return {
+        "type": "icontrol_rest",
+        "target": f"/mgmt/tm/ltm/pool/~{TENANT}~{app}~resolver_pool/members/~{TENANT}~{BACKEND_IP}:53/stats",
+        "expected_value": "status.availabilityState=available",
+        "description": "Resolver pool member is available",
+    }
+
+
+def _dns_lab(lab_id: str, tmos: str, *, app: str, broken: dict[str, Any], fixed: dict[str, Any], checks: list[dict[str, Any]], **kw: Any) -> dict[str, Any]:
+    return _lab(lab_id, tmos, app=app, broken=broken, fixed=fixed, module="DNS", checks=checks,
+                backend_image=DNS_IMAGE, backend_fault_cmd=DNS_FAULT, **kw)
+
+
+def _dns_monitor_receive(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Res_Upg_App"
+    broken = _dns_objects({"receive": "10.1.20.70"})
+    fixed = _dns_objects({"receive": "10.1.20.80"})
+    return _dns_lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Resolver marked down after upgrade", difficulty="Beginner", minutes=20,
+        symptom=(
+            f"After the resolver was rebuilt, the DNS VIP {DNS_VIP} stopped answering. 'dig @{BACKEND_IP} app.lab.local' "
+            "from the BIG-IP returns an answer straight away."
+        ),
+        hints=[
+            "The resolver answers, so check what the monitor considers a correct answer.",
+            f"Run 'tmsh list ltm monitor dns /{TENANT}/{app}/resolver_monitor' and compare it with dig's answer section.",
+            "Compare the monitor's expected address with the address app.lab.local resolves to today.",
+        ],
+        root_cause=(
+            "The DNS monitor expects app.lab.local to resolve to 10.1.20.70, the address before the rebuild. The record "
+            "now points to 10.1.20.80, so every probe fails and the only member goes down."
+        ),
+        remediation=["Set the monitor's expected answer (receive) to 10.1.20.80, or remove it.", "Re-POST the corrected AS3 declaration.", f"Run 'dig @{DNS_VIP} app.lab.local' from client1."],
+        checks=[_member_available(app)],
+    )
+
+
+def _dns_vs_port(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Res_Port_App"
+    broken = _dns_objects(virtualPort=5353)
+    fixed = _dns_objects()
+    return _dns_lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Clients configured with the VIP never get answers", difficulty="Beginner", minutes=15,
+        symptom=f"Clients pointing at the DNS VIP {DNS_VIP} time out. The resolver pool is green and the listener shows no hits.",
+        hints=[
+            "The pool is fine and the listener sees nothing, so check what the listener is actually listening on.",
+            f"Run 'tmsh list ltm virtual /{TENANT}/{app}/resolver_vs destination' and 'tcpdump -ni external udp port 53'.",
+            "Compare the listener's port with the port DNS clients use.",
+        ],
+        root_cause="The DNS listener was built on UDP 5353 instead of 53. Client queries to port 53 match no virtual server and are dropped.",
+        remediation=["Set virtualPort to 53 on resolver_vs.", "Re-POST the corrected AS3 declaration.", f"Run 'dig @{DNS_VIP} app.lab.local' from client1."],
+        checks=[{
+            "type": "icontrol_rest",
+            "target": f"/mgmt/tm/ltm/virtual/~{TENANT}~{app}~resolver_vs",
+            "expected_value": f"destination=/{TENANT}/{DNS_VIP}:53",
+            "description": "DNS listener is on port 53",
+        }],
+    )
+
+
+def _dns_monitor_target(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Res_Alias_App"
+    broken = _dns_objects({"targetAddress": "10.1.20.11", "targetPort": 53})
+    fixed = _dns_objects()
+    return _dns_lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Resolver down since the old server was retired", difficulty="Beginner", minutes=20,
+        symptom=(
+            f"The old resolver 10.1.20.11 was switched off last night. Since then the DNS VIP {DNS_VIP} is dead, although "
+            f"the new resolver {BACKEND_IP} is in the pool and answers."
+        ),
+        hints=[
+            "Look at which address the health monitor actually probes.",
+            f"Run 'tmsh list ltm monitor dns /{TENANT}/{app}/resolver_monitor destination' and 'tcpdump -ni internal udp port 53'.",
+            "Check whether the monitor has an alias address that overrides the member address.",
+        ],
+        root_cause=(
+            "The DNS monitor has an alias destination of 10.1.20.11:53, the retired server. It probes that address for every "
+            "member, gets no answer and marks the new resolver down."
+        ),
+        remediation=["Remove the alias address and port from resolver_monitor.", "Re-POST the corrected AS3 declaration.", f"Run 'dig @{DNS_VIP} app.lab.local' from client1."],
+        checks=[_member_available(app)],
+    )
+
+
+def _dns_udp_missing(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Res_Proto_App"
+    broken = _dns_objects()
+    broken["resolver_vs"]["class"] = "Service_TCP"
+    fixed = copy.deepcopy(broken)
+    fixed["resolver_udp_vs"] = {"class": "Service_UDP", "virtualAddresses": [DNS_VIP], "virtualPort": 53, "pool": "resolver_pool", "snat": "auto"}
+    return _dns_lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="Only 'dig +tcp' works against the DNS VIP", difficulty="Beginner", minutes=15,
+        symptom=(
+            f"Normal lookups against {DNS_VIP} time out, but the network team found that 'dig +tcp @{DNS_VIP} app.lab.local' "
+            "works fine."
+        ),
+        hints=[
+            "TCP works and UDP does not, so compare listeners per protocol.",
+            "Run 'tmsh list ltm virtual destination ip-protocol' and look for 10.1.10.53:53.",
+            "Count how many virtual servers listen on the DNS VIP and for which protocols.",
+        ],
+        root_cause="The DNS VIP was built as a TCP virtual server only. Ordinary DNS queries use UDP, match no listener and are dropped.",
+        remediation=["Add a Service_UDP on 10.1.10.53:53 with the same pool.", "Re-POST the corrected AS3 declaration.", f"Run 'dig @{DNS_VIP} app.lab.local' from client1."],
+        checks=[{
+            "type": "icontrol_rest",
+            "target": f"/mgmt/tm/ltm/virtual/~{TENANT}~{app}~resolver_udp_vs",
+            "expected_value": "ipProtocol=udp",
+            "description": "A UDP listener exists on the DNS VIP",
+        }],
+    )
+
+
+def _dns_vip_address(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Res_Vip_App"
+    broken = _dns_objects(virtualAddresses=["10.1.10.54"])
+    fixed = _dns_objects()
+    return _dns_lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="New DNS VIP never answers clients", difficulty="Beginner", minutes=15,
+        symptom=(
+            f"Clients use {DNS_VIP} as their resolver as written in the design document. Every lookup times out, yet the "
+            "BIG-IP shows a green DNS virtual server."
+        ),
+        hints=[
+            "The virtual server is green, so check that clients are talking to it at all.",
+            "Run 'tmsh list ltm virtual destination' and compare with the resolver address in the client's /etc/resolv.conf.",
+            "Compare the listener's IP address with the documented DNS VIP.",
+        ],
+        root_cause=f"The listener was built on 10.1.10.54 instead of {DNS_VIP}. Clients query an address nothing listens on.",
+        remediation=[f"Change resolver_vs virtualAddresses to {DNS_VIP}.", "Re-POST the corrected AS3 declaration.", f"Run 'dig @{DNS_VIP} app.lab.local' from client1."],
+        checks=[{
+            "type": "icontrol_rest",
+            "target": f"/mgmt/tm/ltm/virtual/~{TENANT}~{app}~resolver_vs",
+            "expected_value": f"destination=/{TENANT}/{DNS_VIP}:53",
+            "description": "DNS listener uses the documented VIP",
+        }],
+    )
+
+
+def _dns_monitor_aaaa(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Res_V6_App"
+    broken = _dns_objects({"queryType": "aaaa"})
+    fixed = _dns_objects()
+    return _dns_lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed,
+        title="IPv6 readiness change kills the resolver pool", difficulty="Intermediate", minutes=25,
+        symptom=(
+            f"As part of an IPv6 readiness project the DNS health check was 'modernised'. Since then the DNS VIP "
+            f"{DNS_VIP} stopped answering, though the resolver works for IPv4 lookups."
+        ),
+        hints=[
+            "Repeat exactly the query the monitor sends and look at the answer section.",
+            f"Run 'tmsh list ltm monitor dns /{TENANT}/{app}/resolver_monitor' then 'dig @{BACKEND_IP} AAAA app.lab.local'.",
+            "Check the monitor's query type against the records that exist for app.lab.local.",
+        ],
+        root_cause=(
+            "The monitor asks for an AAAA record and requires an answer of the query type. app.lab.local only has an A "
+            "record, so every probe gets an empty answer and the member is marked down."
+        ),
+        remediation=["Set the monitor queryType back to a (or add an AAAA record).", "Re-POST the corrected AS3 declaration.", f"Run 'dig @{DNS_VIP} app.lab.local' from client1."],
+        checks=[_member_available(app)],
+    )
+
+
+def _waf_staging(lab_id: str, tmos: str) -> dict[str, Any]:
+    base = _block("VIOL_ATTACK_SIGNATURE")
+    attack = f"http://{VIP}/?id=1%27%20OR%20%271%27%3D%271"
+    return _waf_lab(
+        lab_id, tmos, app="Shop_Sig_App",
+        broken_policy={**base, "signature-settings": {"signatureStaging": True}},
+        fixed_policy={**base, "signature-settings": {"signatureStaging": False}},
+        title="New signatures never block", difficulty="Expert", minutes=40,
+        symptom=(
+            f"The policy is in blocking mode and the event log shows SQL injection signatures matching on http://{VIP}/, "
+            "but the attacks still reach the application."
+        ),
+        hints=[
+            "The policy is blocking and signatures match, so look at the state of the signatures themselves.",
+            "Open the logged request and look for 'staging' next to the matched signatures.",
+            "Check the policy's signature staging setting.",
+        ],
+        root_cause=(
+            "Signature staging is enabled. Staged signatures only alarm and never block, so the SQL injection request is "
+            "forwarded even though the policy is in blocking mode."
+        ),
+        remediation=["Disable signature staging (or enforce the staged signatures).", "Re-POST the corrected AS3 declaration.", "Repeat the attack from client1 and expect 403."],
+        checks=[
+            {"type": "http_status", "target": attack, "expected_value": "403", "description": "SQL injection attempt is blocked", "source_node": "client1"},
+            http_check(description="Normal browsing still works"),
+        ],
+    )
+
+
+def _waf_meta_char(lab_id: str, tmos: str) -> dict[str, Any]:
+    base = _block("VIOL_PARAMETER_VALUE_METACHAR")
+
+    def param(allowed: bool) -> dict[str, Any]:
+        return {"parameters": [{
+            "name": "name", "type": "explicit", "valueType": "user-input", "checkMetachars": True,
+            "valueMetacharOverrides": [{"metachar": "0x27", "isAllowed": allowed}],
+        }]}
+
+    return _waf_lab(
+        lab_id, tmos, app="Signup_WAF_App",
+        broken_policy={**base, **param(False)}, fixed_policy={**base, **param(True)},
+        title="Usernames with apostrophes rejected", difficulty="Beginner", minutes=20,
+        symptom=f"Customers called O'Brien or D'Souza cannot register: http://{VIP}/?name=O%27Brien returns the blocking page.",
+        hints=[
+            "Only names with one particular character fail. Find the violation in the request log.",
+            "Look at the parameter definition for 'name' in the policy.",
+            "Check the meta character overrides of 'name' for 0x27 (the apostrophe).",
+        ],
+        root_cause="Parameter 'name' explicitly disallows the apostrophe meta character and VIOL_PARAMETER_VALUE_METACHAR is blocking.",
+        remediation=["Allow 0x27 for parameter 'name'.", "Re-POST the corrected AS3 declaration.", "Repeat the request from client1."],
+        checks=[http_check(url=f"http://{VIP}/?name=O%27Brien", description="Names with an apostrophe pass the WAF")],
+    )
+
+
+def _waf_ip_blocklist(lab_id: str, tmos: str) -> dict[str, Any]:
+    base = _block("VIOL_BLACKLISTED_IP")
+    entry = {"ipAddress": "10.1.10.0", "ipMask": "255.255.255.0"}
+    return _waf_lab(
+        lab_id, tmos, app="Office_WAF_App",
+        broken_policy={**base, "whitelist-ips": [{**entry, "blockRequests": "always"}]},
+        fixed_policy={**base, "whitelist-ips": [{**entry, "blockRequests": "policy-default"}]},
+        title="WAF blocks the whole office", difficulty="Beginner", minutes=15,
+        symptom=f"Since an analyst reacted to an alert last night, every user in the office gets the blocking page on http://{VIP}/.",
+        hints=[
+            "Everyone from one network is blocked for every URL. Look for an address-based violation.",
+            "Open a blocked request and read the violation; then list the policy's IP address exceptions.",
+            "Check the entry for 10.1.10.0/24.",
+        ],
+        root_cause="The office subnet 10.1.10.0/24 was added to the IP address exceptions with 'always block', so VIOL_BLACKLISTED_IP rejects every request from it.",
+        remediation=["Set the entry back to policy default (or remove it).", "Re-POST the corrected AS3 declaration.", "Curl the VIP from client1."],
+        checks=[http_check(description="Office clients pass the WAF")],
+    )
+
+
+def _waf_disallowed_url(lab_id: str, tmos: str) -> dict[str, Any]:
+    base = _block("VIOL_URL")
+
+    def urls(allowed: bool) -> dict[str, Any]:
+        return {"urls": [{"name": "/status.html", "type": "explicit", "protocol": "http", "method": "*", "isAllowed": allowed}]}
+
+    return _waf_lab(
+        lab_id, tmos, app="Status_WAF_App",
+        broken_policy={**base, **urls(False)}, fixed_policy={**base, **urls(True)},
+        title="Status page blocked after policy import", difficulty="Beginner", minutes=15,
+        symptom=f"After a policy was copied from the old site, http://{VIP}/status.html returns the blocking page. Other pages work.",
+        hints=[
+            "Only one URL fails. Read the violation of the blocked request.",
+            "List the explicit URLs in the policy.",
+            "Check whether /status.html is marked as disallowed.",
+        ],
+        root_cause="The imported policy lists /status.html as a disallowed URL and VIOL_URL is blocking, so every request for it is rejected.",
+        remediation=["Mark /status.html as allowed (or delete the entry).", "Re-POST the corrected AS3 declaration.", "Request /status.html from client1."],
+        checks=[http_check(url=f"http://{VIP}/status.html", description="Status page passes the WAF")],
+        backend_fault_cmd="echo '<html><body>OK</body></html>' > /usr/share/nginx/html/status.html",
+    )
+
+
+def _waf_url_length(lab_id: str, tmos: str) -> dict[str, Any]:
+    base = _block("VIOL_URL_LENGTH")
+
+    def ftype(length: int) -> dict[str, Any]:
+        return {"filetypes": [{"name": "html", "type": "explicit", "allowed": True, "checkUrlLength": True, "urlLength": length}]}
+
+    return _waf_lab(
+        lab_id, tmos, app="Reports2_WAF_App",
+        broken_policy={**base, **ftype(20)}, fixed_policy={**base, **ftype(1024)},
+        title="Deep links to reports rejected", difficulty="Intermediate", minutes=25,
+        symptom=f"Short pages load, but http://{VIP}/reports/2026/quarterly-summary.html returns the blocking page.",
+        hints=[
+            "Short URLs pass and long ones fail. Look for a length violation.",
+            "Open the blocked request and note which length was exceeded.",
+            "Check the URL length limit on the html file type.",
+        ],
+        root_cause="The html file type limits URLs to 20 bytes with VIOL_URL_LENGTH blocking, so any deep link to an .html page is rejected.",
+        remediation=["Raise the html file type URL length (for example to 1024).", "Re-POST the corrected AS3 declaration.", "Open the report link from client1."],
+        checks=[http_check(url=f"http://{VIP}/reports/2026/quarterly-summary.html", description="Long report URLs pass the WAF")],
+        backend_fault_cmd="mkdir -p /usr/share/nginx/html/reports/2026 && echo '<html><body>Q</body></html>' > /usr/share/nginx/html/reports/2026/quarterly-summary.html",
+    )
+
+
+ALLOW_PING = {"name": "allow_ping", "action": "accept", "protocol": "icmp", "source": {"addressLists": [{"use": "client_net"}]}}
+
+
+def _afm_icmp_only(lab_id: str, tmos: str) -> dict[str, Any]:
+    return _afm_lab(
+        lab_id, tmos, app="Ping_Fw_App",
+        broken_rules=[ALLOW_PING, DROP_ALL], fixed_rules=[ALLOW_PING, ALLOW_WEB, DROP_ALL],
+        title="Ping works but the website does not", difficulty="Beginner", minutes=15,
+        symptom=f"Clients can ping {VIP} without loss, but http://{VIP}/ times out.",
+        hints=[
+            "ICMP passes and TCP does not, so compare what the firewall allows per protocol.",
+            "Run 'tmsh show security firewall policy' hit counters while you curl the VIP.",
+            "List the accept rules in fw_rules and the protocols they match.",
+        ],
+        root_cause="The rule list only accepts ICMP from the client subnet. HTTP traffic matches nothing but the final drop rule.",
+        remediation=["Add an accept rule for TCP 80 from client_net above the drop rule.", "Re-POST the corrected AS3 declaration.", "Curl the VIP from client1."],
+    )
+
+
+def _afm_address_overlap(lab_id: str, tmos: str) -> dict[str, Any]:
+    deny = {"name": "deny_bad_host", "action": "drop", "protocol": "any", "source": {"addressLists": [{"use": "bad_hosts"}]}}
+
+    def lists(bad: str) -> dict[str, Any]:
+        return {
+            "client_net": {"class": "Firewall_Address_List", "addresses": [EXTERNAL_SUBNET]},
+            "web_ports": {"class": "Firewall_Port_List", "ports": ["80"]},
+            "bad_hosts": {"class": "Firewall_Address_List", "addresses": [bad]},
+        }
+
+    return _afm_lab(
+        lab_id, tmos, app="Deny_Fw_App",
+        broken_rules=[deny, ALLOW_WEB, DROP_ALL], fixed_rules=[deny, ALLOW_WEB, DROP_ALL],
+        lists=lists("10.1.10.0/24"), fixed_lists=lists("10.1.10.66/32"),
+        title="Deny list blocks legitimate users", difficulty="Intermediate", minutes=20,
+        symptom=f"A rule to block one scanning host (10.1.10.66) was added. Now no client can reach http://{VIP}/.",
+        hints=[
+            "Watch which rule's counter increases while a legitimate client connects.",
+            "Run 'tmsh show security firewall policy' and 'tmsh list security firewall address-list'.",
+            "Check the prefix length in bad_hosts.",
+        ],
+        root_cause="The deny address list holds 10.1.10.0/24 instead of 10.1.10.66/32, so the drop rule matches the whole client subnet before the allow rule.",
+        remediation=["Change bad_hosts to 10.1.10.66/32.", "Re-POST the corrected AS3 declaration.", "Curl the VIP from client1."],
+    )
+
+
+def _afm_port_direction(lab_id: str, tmos: str) -> dict[str, Any]:
+    wrong = {
+        "name": "allow_web",
+        "action": "accept",
+        "protocol": "tcp",
+        "source": {"addressLists": [{"use": "client_net"}], "portLists": [{"use": "web_ports"}]},
+    }
+    return _afm_lab(
+        lab_id, tmos, app="Dir_Fw_App",
+        broken_rules=[wrong, DROP_ALL], fixed_rules=[ALLOW_WEB, DROP_ALL],
+        title="Allow rule for port 80 shows zero hits", difficulty="Beginner", minutes=20,
+        symptom=f"A new rule allows web clients on port 80, but its counter stays at zero and http://{VIP}/ times out.",
+        hints=[
+            "The rule never matches. Compare each match field with a real client packet.",
+            "Capture a SYN with 'tcpdump -ni external tcp port 80' and note its source and destination ports.",
+            "Check whether the port list sits under source or destination in allow_web.",
+        ],
+        root_cause="The port list is matched on the source port. Clients connect from random high ports to destination port 80, so the rule never matches and traffic hits the drop rule.",
+        remediation=["Move web_ports from the source to the destination of allow_web.", "Re-POST the corrected AS3 declaration.", "Curl the VIP from client1."],
+    )
+
 
 SCENARIOS: list[Scenario] = [
     Scenario("monitor-send", Module.LTM, Difficulty.BEGINNER, ("monitor", "send string", "health", "crlf"), _monitor_send_string),
@@ -1738,6 +2273,25 @@ SCENARIOS: list[Scenario] = [
     Scenario("afm-dest-address", Module.AFM, Difficulty.BEGINNER, ("destination", "wrong vip"), _afm_dest_address),
     Scenario("afm-port-range", Module.AFM, Difficulty.INTERMEDIATE, ("port range", "cleanup", "8008"), _afm_port_range),
     Scenario("afm-ipv6-list", Module.AFM, Difficulty.EXPERT, ("ipv6", "dual stack", "address family"), _afm_ipv6_list),
+    Scenario("ltm-vs-disabled", Module.LTM, Difficulty.BEGINNER, ("disabled", "freeze", "virtual server"), _vs_disabled),
+    Scenario("ltm-maintenance-irule", Module.LTM, Difficulty.BEGINNER, ("maintenance", "503", "outage page"), _maintenance_irule),
+    Scenario("ltm-min-monitors", Module.LTM, Difficulty.INTERMEDIATE, ("https monitor", "minimum monitors", "two monitors"), _min_monitors),
+    Scenario("ltm-vs-vlan", Module.LTM, Difficulty.BEGINNER, ("vlan", "servers but not users"), _vs_vlan),
+    Scenario("ltm-irule-reject", Module.LTM, Difficulty.INTERMEDIATE, ("reject", "load test", "office"), _irule_client_reject),
+    Scenario("dns-monitor-receive", Module.DNS, Difficulty.BEGINNER, ("expected answer", "upgrade", "receive"), _dns_monitor_receive),
+    Scenario("dns-listener-port", Module.DNS, Difficulty.BEGINNER, ("5353", "listener port"), _dns_vs_port),
+    Scenario("dns-monitor-target", Module.DNS, Difficulty.BEGINNER, ("alias", "retired", "old server"), _dns_monitor_target),
+    Scenario("dns-udp-missing", Module.DNS, Difficulty.BEGINNER, ("dig +tcp", "udp listener"), _dns_udp_missing),
+    Scenario("dns-vip-address", Module.DNS, Difficulty.BEGINNER, ("wrong vip", "10.1.10.54"), _dns_vip_address),
+    Scenario("dns-monitor-aaaa", Module.DNS, Difficulty.INTERMEDIATE, ("aaaa", "ipv6 readiness"), _dns_monitor_aaaa),
+    Scenario("waf-staging", Module.ASM_WAF, Difficulty.EXPERT, ("staging", "signatures never block"), _waf_staging),
+    Scenario("waf-meta-char", Module.ASM_WAF, Difficulty.BEGINNER, ("apostrophe", "meta character"), _waf_meta_char),
+    Scenario("waf-ip-blocklist", Module.ASM_WAF, Difficulty.BEGINNER, ("blacklisted ip", "office blocked", "ip exception"), _waf_ip_blocklist),
+    Scenario("waf-disallowed-url", Module.ASM_WAF, Difficulty.BEGINNER, ("disallowed url", "status page"), _waf_disallowed_url),
+    Scenario("waf-url-length", Module.ASM_WAF, Difficulty.INTERMEDIATE, ("url length", "deep link"), _waf_url_length),
+    Scenario("afm-icmp-only", Module.AFM, Difficulty.BEGINNER, ("ping works", "icmp"), _afm_icmp_only),
+    Scenario("afm-address-overlap", Module.AFM, Difficulty.INTERMEDIATE, ("deny list", "overlap", "prefix"), _afm_address_overlap),
+    Scenario("afm-port-direction", Module.AFM, Difficulty.BEGINNER, ("source port", "zero hits", "direction"), _afm_port_direction),
 ]
 
 SCENARIO_INDEX: dict[str, Scenario] = {s.key: s for s in SCENARIOS}
