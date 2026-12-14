@@ -65,8 +65,8 @@ class CapturingProvider(LLMProvider):
 async def test_llm_scenario_sends_brief_to_model(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "test")
     provider = CapturingProvider()
-    result = await generate_lab(GenerationRequest(scenario_key="connection-limit"), provider)
+    result = await generate_lab(GenerationRequest(scenario_key="snat-exhaustion"), provider)
     prompt = provider.messages[1]["content"]
-    assert "connectionLimit is set to 1" in prompt
-    assert "Difficulty: Intermediate" in prompt
+    assert "single address 10.1.20.250" in prompt
+    assert "Difficulty: Expert" in prompt
     assert result.attempts[-1].ok
