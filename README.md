@@ -31,8 +31,8 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   └── tests/                       pytest suite
 ├── frontend/                        Next.js (App Router, TypeScript, Tailwind, Lucide, xterm.js)
 │   └── src/
-│       ├── app/page.tsx             Main operations UI
-│       ├── components/              ScenarioComposer, HypervisorSelector, TopologyView, ConfigViewer, LabWorkspace, WebTerminal
+│       ├── app/                     Routes: / (LabForge), /apm, /nginx
+│       ├── components/              ToolkitShell (tabs), LabForge, ScenarioComposer, HypervisorSelector, TopologyView, ConfigViewer, LabWorkspace, WebTerminal
 │       └── lib/                     API client and shared types
 └── infra/terraform/
     ├── proxmox/                     bpg/proxmox module (bridges, BIG-IP clone, cloud-init Linux VMs)
@@ -56,6 +56,18 @@ npm install
 cp .env.example .env.local      # optional: leave NEXT_PUBLIC_API_BASE empty to use port 8005 on the same host
 npm run dev                     # http://localhost:3000
 ```
+
+## Toolkit tabs
+
+The web app holds three tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+
+| Route | Tool | Source |
+|---|---|---|
+| `/` | LabForge AI | `frontend/src/components/LabForge.tsx` (needs the backend) |
+| `/apm` | APM policy visualizer | `frontend/tools/apm-visualizer/`, built into `frontend/public/tools/apm-visualizer.html` |
+| `/nginx` | NginxLens | `frontend/tools/nginxlens/`, built into `frontend/public/tools/nginxlens.html` |
+
+The APM and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing NginxLens, run `npm run build:nginx`.
 
 ## Scenario catalog
 
