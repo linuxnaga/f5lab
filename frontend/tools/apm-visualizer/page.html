@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--CSP--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"><!--/CSP-->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APM policy visualizer</title>
+<meta name="claude:search" content="A tool that parses F5 BIG-IP APM configuration (bigip.conf, SCF or tmsh list output) in the browser and draws each access policy as an interactive Visual Policy Editor style flowchart. People paste or drop a config, pan and zoom the diagram, open macros, inspect nodes and branch expressions, audit orphaned objects, and export SVG, PNG or JSON. Dark network-engineering look.">
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pane:#11141a;--raise:#191d24;--line:#2a303a;--line2:#3d4653;--ink:#e8ebf0;--dim:#a0a9b6;--acc:#8fa2ff;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;overflow:hidden}
+[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,.btn{height:36px;padding:0 12px;background:var(--raise);border:1px solid var(--line);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+button:hover,select:hover,.btn:hover{border-color:var(--line2);background:#20252e}
+button[aria-pressed=true],button[aria-expanded=true]{border-color:var(--acc);color:#fff}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button svg,.btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:16px;margin:0;font-weight:650;white-space:nowrap}
+h2{font-size:15px;margin:0;font-weight:650}h3{font-size:13px;margin:20px 0 8px;font-weight:600;color:var(--dim)}
+p{margin:0}.dim{color:var(--dim)}.mono,code{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{margin-right:8px}
+#pol{max-width:300px;font-family:var(--mono);font-size:13px;flex:0 1 auto}
+#find{display:flex;align-items:center;flex:1 1 180px;max-width:360px;position:relative}
+#q{width:100%;height:36px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 76px 0 12px}
+#hits{position:absolute;right:10px;font-size:13px;color:var(--dim);pointer-events:none}
+.sp{flex:1 0 0}
+details.menu{position:relative}details.menu summary{list-style:none}details.menu summary::-webkit-details-marker{display:none}
+details.menu>div{position:absolute;right:0;top:42px;z-index:30;background:var(--raise);border:1px solid var(--line2);border-radius:8px;padding:6px;display:grid;gap:2px;width:230px}
+details.menu>div button{justify-content:flex-start;border-color:transparent;background:none;width:100%}details.menu>div button:hover{background:#262c36}
+main{flex:1;min-height:0;display:flex;position:relative}
+aside{background:var(--pane);display:flex;flex-direction:column;min-height:0;flex:none}
+#cfg{width:340px;border-right:1px solid var(--line)}
+#ins{width:392px;border-left:1px solid var(--line)}
+#stage{flex:1;position:relative;overflow:hidden;background:var(--bg) radial-gradient(#1c2129 1px,transparent 1.2px) 0 0/24px 24px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#stage.pan{cursor:grabbing}#stage>svg{width:100%;height:100%;display:block}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#samples{display:grid;gap:6px;padding:12px;border-bottom:1px solid var(--line)}
+#samples button{height:auto;padding:7px 11px;display:grid;gap:0;text-align:left;white-space:normal;justify-items:start}
+#samples small{color:var(--dim);font-size:13px}
+#src{flex:1;min-height:120px;resize:none;border:0;background:#0d1014;padding:12px;font:13px/1.5 var(--mono);white-space:pre;tab-size:4;outline-offset:-2px}
+#stat{border-top:1px solid var(--line);padding:10px 12px;max-height:34%;overflow:auto;font-size:13px}
+#stat button{height:auto;padding:4px 0;background:none;border:0;text-align:left;white-space:normal;color:#f3c26b;align-items:flex-start}
+#crumb{position:absolute;left:12px;top:12px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:calc(100% - 24px);cursor:default}
+#crumb button,#crumb b{height:32px;padding:0 10px;font:13px var(--mono);display:inline-flex;align-items:center;border-radius:6px}
+#crumb b{background:var(--pane);border:1px solid var(--line2)}
+#zoom{position:absolute;left:12px;bottom:12px;z-index:5;display:flex;gap:4px;cursor:default}#zoom button{min-width:36px;justify-content:center}
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px}
+#empty p{max-width:420px;color:var(--dim)}
+#tip{position:fixed;z-index:50;max-width:min(520px,calc(100vw - 24px));background:#1d222b;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;pointer-events:none;box-shadow:0 8px 28px #000a}
+#tip pre{margin:6px 0 0;border:0;padding:0;background:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8ebf0;color:#12151a;border-radius:8px;padding:9px 14px;z-index:60;max-width:90vw}
+#drop{position:fixed;inset:10px;border:2px dashed var(--acc);border-radius:12px;background:#0b0d10e8;z-index:70;display:grid;place-content:center;font-size:20px;pointer-events:none}
+[role=tablist]{display:flex;flex:1;gap:4px}[role=tab]{background:none;border-color:transparent}[role=tab][aria-selected=true]{background:var(--raise);border-color:var(--line2)}
+.pane{overflow:auto;flex:1;padding:16px;overflow-wrap:anywhere}
+pre{margin:0;font:13px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;tab-size:2}
+pre.raw{white-space:pre;overflow-wrap:normal;overflow:auto;max-height:440px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 9px;border:1px solid var(--line2);border-radius:99px}.tag i{width:9px;height:9px;border-radius:3px}
+dl{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+dl>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;padding:6px 10px}dl>div+div,dl>dd+div,dl>div+dd,dl>dd+dd{border-top:1px solid var(--line)}
+dt{color:var(--dim);font:13px/1.5 var(--mono)}dd{margin:0;font:13px/1.5 var(--mono)}
+dl>dd{padding:6px 10px}dl>dd>dl{margin:5px 0 2px}
+ol.rules{margin:0;padding:0;list-style:none;counter-reset:r;display:grid;gap:8px}
+ol.rules li{border:1px solid var(--line);border-radius:6px;padding:10px;counter-increment:r;display:grid;gap:7px}
+ol.rules li>.row:first-child::before{content:counter(r);font:13px var(--mono);color:var(--dim)}
+.link{height:auto;padding:0;border:0;background:none;color:var(--acc);font:13px/1.5 var(--mono);white-space:normal;text-align:left;overflow-wrap:anywhere;display:inline}.link:hover{background:none;text-decoration:underline}
+ul.l{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:6px}ul.l li{padding:8px 10px}ul.l li+li{border-top:1px solid var(--line)}
+ul.l summary{cursor:pointer;font:13px/1.5 var(--mono)}ul.l summary span{color:var(--dim);font-family:var(--ui)}ul.l details dl,ul.l details pre{margin-top:8px}
+.big{font:600 19px/1.3 var(--mono)}
+.k-c{color:#788494}.k-s{color:#b5d6a0}.k-k{color:#9db3ff}.k-n{color:#8fd3dc}.k-b{color:#7c8798}.k-v{color:#f0bf83}.k-f{color:#c7a7ff}.k-o{color:#ff9aa8}.k-d{color:#f2d28b}
+.x{display:none}
+@media(max-width:1380px){#cfg{width:310px}#ins{width:360px}}
+@media(max-width:1000px){aside{position:absolute;top:0;bottom:0;z-index:20;box-shadow:0 0 40px #000c}#cfg{left:0;width:min(360px,100%)}#ins{right:0;width:min(392px,100%)}.x{display:inline-flex}.sp{display:none}}
+@media(max-width:640px){#ins{top:38%;width:100%;border-left:0;border-top:1px solid var(--line2)}.lbl{display:none}header h1{flex:1 0 calc(100% - 60px)}#pol{flex:1 1 120px}#q{font-size:16px}header button,header .btn,#pol,#q{height:40px}#find{flex-basis:100%;max-width:none;order:9}}
+@media(prefers-reduced-motion:no-preference){#stage>svg #view.glide{transition:transform .22s ease-out}}
+/* Inside the toolkit shell the tab already names the tool. */
+.embed header h1{display:none}
+</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <button id="tCfg" aria-controls="cfg" aria-label="Config and samples panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">Config and samples</span></button>
+  <h1>APM policy visualizer</h1>
+  <select id="pol" aria-label="Policy or macro"></select>
+  <div id="find"><input id="q" type="search" placeholder="Find a node ( / )" aria-label="Find a node" autocomplete="off" spellcheck="false"><span id="hits" aria-live="polite"></span></div>
+  <span class="sp"></span>
+  <button id="split" aria-pressed="false" title="Draw a separate ending box for each branch, as the F5 editor does"><svg viewBox="0 0 24 24"><path d="M3 12h6M9 12c4 0 4-6 8-6h4M9 12c4 0 4 6 8 6h4"/></svg><span class="lbl">Split endings</span></button>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></summary><div><button id="xSvg">Diagram as SVG</button><button id="xPng">Diagram as PNG</button><button id="xJson">Parsed config as JSON</button></div></details>
+  <button id="tIns" aria-controls="ins" aria-label="Inspector panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg><span class="lbl">Inspector</span></button>
+</header>
+<main>
+  <aside id="cfg" aria-label="Config input">
+    <div class="ph"><label class="btn" for="file"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg>Open file</label><input id="file" type="file" accept=".conf,.scf,.txt,text/plain" multiple style="position:absolute;opacity:0;width:1px;height:1px"><button id="clear">Clear</button><span class="sp"></span><button class="x" data-close="cfg">Close</button></div>
+    <div id="samples"></div>
+    <textarea id="src" aria-label="tmsh configuration" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste bigip.conf, an SCF export, or the output of:&#10;tmsh list apm&#10;tmsh list ltm virtual"></textarea>
+    <div id="stat" aria-live="polite"></div>
+  </aside>
+  <section id="stage" aria-label="Policy flowchart">
+    <div id="crumb"></div>
+    <svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Flowchart"><g id="view"></g></svg>
+    <div id="empty" hidden></div>
+    <div id="zoom"><button id="zOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="zPct" title="Reset to 100%"></button><button id="zIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button><button id="zFit">Fit to screen</button></div>
+  </section>
+  <aside id="ins" aria-label="Inspector">
+    <div class="ph"><div role="tablist"><button role="tab" id="tabN" aria-controls="pN">Node</button><button role="tab" id="tabA" aria-controls="pA">Policy audit</button></div><button class="x" data-close="ins">Close</button></div>
+    <div class="pane" id="pN" role="tabpanel" aria-labelledby="tabN"></div>
+    <div class="pane" id="pA" role="tabpanel" aria-labelledby="tabA"></div>
+  </aside>
+</main>
+<div id="tip" role="tooltip" hidden></div><div id="toast" role="status" hidden></div><div id="drop" hidden>Drop the config to read it here, on this device</div>
+<script>
+{
+/*CORE*/
+/*SAMPLES*/
+/*UI*/
+}
+</script>
+</body>
+</html>

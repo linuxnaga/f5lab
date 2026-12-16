@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Standalone tools: plain scripts bundled into public/tools, outside the React app.
+    "tools/**",
+    "public/tools/**",
   ]),
 ]);
 

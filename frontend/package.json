@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:apm": "node tools/apm-visualizer/build.js",
+    "build:nginx": "node tools/nginxlens/build.js",
+    "test:apm": "node tools/apm-visualizer/test.js"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

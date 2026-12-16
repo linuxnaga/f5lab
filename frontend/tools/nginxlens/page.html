@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NginxLens — Config Visualizer, Route Simulator & Linter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              925: '#0d131f',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbars for DevOps IDE feel */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d131f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #283548;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4d68;
+    }
+    .code-line-highlight {
+      background-color: rgba(16, 185, 129, 0.14);
+      border-left: 3px solid #10b981;
+    }
+    .topology-node {
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .topology-node:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col">
+
+  <!-- Top Navigation & Toolbar -->
+  <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-950/50 text-slate-950 font-bold font-mono text-lg">
+          N
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-slate-100 tracking-tight text-base sm:text-lg">NginxLens</h1>
+            <span class="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Client-Side AST</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Config Visualizer, Route Priority Simulator & Static Linter</p>
+        </div>
+      </div>
+
+      <!-- Preset Selector & Config Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center bg-slate-950 border border-slate-800 rounded-lg px-2 py-1">
+          <span class="text-xs text-slate-400 mr-2 hidden md:inline">Preset:</span>
+          <select id="presetSelect" class="bg-transparent text-xs sm:text-sm text-slate-200 font-medium focus:outline-none cursor-pointer pr-1">
+            <option value="reverse_proxy" class="bg-slate-900">1. Reverse Proxy + SSL & Security</option>
+            <option value="api_gateway" class="bg-slate-900">2. Microservices API Gateway</option>
+            <option value="spa_alias" class="bg-slate-900">3. Static SPA + Caching & Alias Pitfall</option>
+          </select>
+        </div>
+
+        <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-750 border border-slate-700 text-xs font-medium text-slate-200 transition">
+          <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span>Upload .conf</span>
+          <input type="file" id="fileUploadInput" accept=".conf,.txt,.nginx" class="hidden" />
+        </label>
+
+        <button id="toggleIncludesBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-750 border border-slate-700 text-xs font-medium text-slate-200 transition">
+          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Includes (<span id="includeCountBadge">2</span>)</span>
+        </button>
+
+        <!-- Export Dropdown -->
+        <div class="relative" id="exportDropdownWrapper">
+          <button id="exportMenuBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold text-xs transition shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span>Export</span>
+          </button>
+          <div id="exportMenu" class="hidden absolute right-0 mt-1.5 w-52 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl py-1.5 z-50 text-xs">
+            <button data-export="conf" class="w-full text-left px-3.5 py-2 hover:bg-slate-800 flex items-center justify-between text-slate-200">
+              <span>Formatted nginx.conf</span>
+              <span class="font-mono text-[10px] text-slate-400">.conf</span>
+            </button>
+            <button data-export="markdown" class="w-full text-left px-3.5 py-2 hover:bg-slate-800 flex items-center justify-between text-slate-200">
+              <span>Route & Upstream Docs</span>
+              <span class="font-mono text-[10px] text-slate-400">.md</span>
+            </button>
+            <button data-export="json" class="w-full text-left px-3.5 py-2 hover:bg-slate-800 flex items-center justify-between text-slate-200">
+              <span>Parsed AST Structure</span>
+              <span class="font-mono text-[10px] text-slate-400">.json</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs & Global Filter Bar -->
+    <div class="bg-slate-925 border-t border-slate-800/80">
+      <div class="max-w-[1600px] mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
+        <nav class="flex items-center gap-1 overflow-x-auto py-1.5" role="tablist">
+          <button data-tab="explorer" class="tab-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition bg-slate-800 text-emerald-400 border border-slate-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg>
+            <span>Editor & Block Explorer</span>
+          </button>
+          <button data-tab="topology" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+            <span>Visual Topology</span>
+          </button>
+          <button data-tab="simulator" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Route Simulator</span>
+          </button>
+          <button data-tab="linter" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            <span>Security & Pitfall Linter</span>
+            <span id="lintBadgeCount" class="px-1.5 py-0.2 rounded-full text-[11px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">0</span>
+          </button>
+        </nav>
+
+        <!-- Global Search & Inline Toggle -->
+        <div class="flex items-center gap-3 py-1.5">
+          <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+            <input type="checkbox" id="inlineIncludesCheckbox" checked class="rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-emerald-500/30">
+            <span>Expand <code class="text-amber-300 font-mono">include</code>s</span>
+          </label>
+          <div class="relative">
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="globalSearchInput" placeholder="Filter directives, ports, paths..." class="bg-slate-900 border border-slate-800 focus:border-emerald-500/60 rounded-lg pl-8 pr-3 py-1 text-xs text-slate-200 placeholder-slate-500 focus:outline-none w-48 sm:w-64 transition" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Status Banner for Parser Errors or Notifications -->
+  <div id="statusBanner" class="hidden bg-rose-950/80 border-b border-rose-800 text-rose-200 px-4 py-2 text-xs font-mono">
+    <div class="max-w-[1600px] mx-auto flex items-center justify-between">
+      <span id="statusBannerText"></span>
+      <button onclick="document.getElementById('statusBanner').classList.add('hidden')" class="text-rose-300 hover:text-white underline">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Virtual Includes Drawer (Collapsible) -->
+  <section id="includesDrawer" class="hidden bg-slate-900 border-b border-slate-800 shadow-inner">
+    <div class="max-w-[1600px] mx-auto p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Virtual Included Files Resolver
+          </h2>
+          <p class="text-xs text-slate-400">Define snippet files referenced by <code class="text-amber-300 font-mono">include &lt;path&gt;;</code> directives in your main configuration.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="newIncludePath" placeholder="e.g. snippets/cors.conf" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono text-slate-200 focus:outline-none focus:border-amber-400" />
+          <button id="addIncludeBtn" class="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-medium transition">+ Add Snippet</button>
+          <button id="closeIncludesBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">Close</button>
+        </div>
+      </div>
+      <div id="includesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 flex flex-col gap-4">
+
+    <!-- Quick Metrics Strip -->
+    <div id="metricsStrip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
+      <!-- Populated dynamically -->
+    </div>
+
+    <!-- TAB 1: EDITOR & BLOCK EXPLORER -->
+    <div id="tab-explorer" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+      <!-- Left Column: AST Block Tree (3 cols) -->
+      <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-xl flex flex-col overflow-hidden min-h-[420px]">
+        <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">AST Block Hierarchy</span>
+          <div class="flex items-center gap-1">
+            <button id="expandAllTreeBtn" class="text-[11px] text-slate-400 hover:text-emerald-400 px-1.5 py-0.5 rounded hover:bg-slate-800">Expand</button>
+            <button id="collapseAllTreeBtn" class="text-[11px] text-slate-400 hover:text-emerald-400 px-1.5 py-0.5 rounded hover:bg-slate-800">Collapse</button>
+          </div>
+        </div>
+        <div id="astTreeContainer" class="p-2 overflow-y-auto flex-1 text-xs font-mono space-y-0.5">
+          <!-- AST Tree rendered here -->
+        </div>
+      </div>
+
+      <!-- Middle Column: Raw Editor & Syntax Highlighted Code View (5 cols) -->
+      <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl flex flex-col overflow-hidden min-h-[520px]">
+        <div class="px-3.5 py-2 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">nginx.conf</span>
+            <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
+              <button id="modeEditBtn" class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-800 text-emerald-400 transition">Edit Raw</button>
+              <button id="modeHighlightBtn" class="px-2.5 py-0.5 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200 transition">Inspect & Tooltips</button>
+            </div>
+          </div>
+          <span id="editorCursorInfo" class="text-[11px] font-mono text-slate-500">Live Parsed</span>
+        </div>
+
+        <!-- Raw Textarea Editor -->
+        <div id="rawEditorWrapper" class="relative flex-1 flex">
+          <textarea id="nginxConfigInput" spellcheck="false" class="w-full h-full min-h-[480px] bg-slate-950 text-slate-200 font-mono text-xs leading-relaxed p-3.5 focus:outline-none resize-y" placeholder="Paste your nginx.conf here..."></textarea>
+        </div>
+
+        <!-- Syntax-Highlighted Interactive Viewer -->
+        <div id="highlightedCodeWrapper" class="hidden flex-1 overflow-auto bg-slate-950 font-mono text-xs leading-relaxed p-2">
+          <!-- Rendered lines with tooltips -->
+        </div>
+      </div>
+
+      <!-- Right Column: Block & Inherited Directives Inspector (4 cols) -->
+      <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-xl flex flex-col overflow-hidden min-h-[420px]">
+        <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Directive & Inheritance Inspector</span>
+          <span id="selectedBlockBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">http</span>
+        </div>
+        <div id="inspectorContainer" class="p-3.5 overflow-y-auto flex-1 space-y-4">
+          <!-- Populated dynamically when a block or directive is clicked -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: VISUAL TOPOLOGY -->
+    <div id="tab-topology" class="tab-panel hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
+          <div>
+            <h2 class="text-base font-semibold text-slate-100">Traffic Flow & Architecture Topology</h2>
+            <p class="text-xs text-slate-400">Visualizing incoming ports &rarr; virtual hosts (<code class="font-mono text-cyan-300">server_name</code>) &rarr; <code class="font-mono text-emerald-300">location</code> routes &rarr; <code class="font-mono text-purple-300">upstream</code> pools & targets. Click any node to inspect.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> Listener</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span> Server Block</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Location Route</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span> Upstream / Target</span>
+          </div>
+        </div>
+
+        <!-- Topology Interactive Canvas -->
+        <div id="topologyContainer" class="overflow-x-auto pb-4">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: LIVE URL & REQUEST ROUTE SIMULATOR -->
+    <div id="tab-simulator" class="tab-panel hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="mb-4">
+          <h2 class="text-base font-semibold text-slate-100">Live Request & Location Priority Simulator</h2>
+          <p class="text-xs text-slate-400">Simulates Nginx's exact server selection (<code class="font-mono text-slate-300">listen</code> + <code class="font-mono text-slate-300">server_name</code>) and location matching precedence (<code class="font-mono text-emerald-300">=</code> &rarr; <code class="font-mono text-emerald-300">^~</code> &rarr; <code class="font-mono text-emerald-300">~ / ~*</code> &rarr; longest prefix).</p>
+        </div>
+
+        <!-- Request Input Bar -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div class="md:col-span-2">
+            <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">HTTP Method</label>
+            <select id="simMethod" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-emerald-400 font-semibold focus:outline-none">
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="PUT">PUT</option>
+              <option value="DELETE">DELETE</option>
+              <option value="OPTIONS">OPTIONS</option>
+              <option value="HEAD">HEAD</option>
+            </select>
+          </div>
+          <div class="md:col-span-7">
+            <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Request URL (Scheme, Host, Port, Path & Query)</label>
+            <input type="text" id="simUrlInput" value="https://api.example.com/v1/users/profile?debug=1" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none" placeholder="https://example.com/api/v1/items" />
+          </div>
+          <div class="md:col-span-3 flex items-end">
+            <button id="runSimulationBtn" class="w-full py-2 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition shadow-lg shadow-emerald-950/40 flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>Simulate Request</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Sample URLs -->
+        <div class="flex flex-wrap items-center gap-2 mt-2.5 text-xs">
+          <span class="text-slate-400 text-[11px]">Quick test URLs:</span>
+          <div id="quickTestUrls" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Simulation Result & Step-by-Step Trace -->
+      <div id="simulationResults" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- TAB 4: SECURITY, PERFORMANCE & PITFALL LINTER -->
+    <div id="tab-linter" class="tab-panel hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
+          <div>
+            <h2 class="text-base font-semibold text-slate-100">Automated Static Security & Pitfall Linter</h2>
+            <p class="text-xs text-slate-400">Detects <code class="font-mono text-amber-300">add_header</code> inheritance drops, <code class="font-mono text-rose-300">alias</code> path traversal vulnerabilities, missing proxy headers, weak TLS ciphers/protocols, and <code class="font-mono text-amber-300">if</code> misuse.</p>
+          </div>
+          <div id="lintSummaryPills" class="flex items-center gap-2 text-xs font-mono">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div id="linterResultsList" class="space-y-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Directive Tooltip Floating Popover -->
+  <div id="directiveTooltip" class="hidden fixed z-50 max-w-sm bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3 text-xs pointer-events-none">
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <span id="tooltipTitle" class="font-mono font-bold text-emerald-400"></span>
+      <span id="tooltipContext" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300"></span>
+    </div>
+    <p id="tooltipDesc" class="text-slate-300 leading-relaxed mb-1.5"></p>
+    <div id="tooltipDefault" class="text-[11px] font-mono text-slate-400"></div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    // =========================================================================
+    // 1. BUILT-IN PRESETS & DIRECTIVE KNOWLEDGE BASE
+    // =========================================================================
+
+    const DIRECTIVE_DOCS = {
+      worker_processes: { ctx: 'main', desc: 'Defines the number of worker processes. Set to "auto" to match available CPU cores.', def: 'Default: 1' },
+      worker_connections: { ctx: 'events', desc: 'Sets the maximum number of simultaneous connections that can be opened by a worker process.', def: 'Default: 512' },
+      include: { ctx: 'any', desc: 'Includes another configuration file or files matching a glob mask into the current context.', def: 'Syntax: include file | mask;' },
+      sendfile: { ctx: 'http, server, location', desc: 'Enables or disables the use of sendfile() for zero-copy file transfers from disk to network socket.', def: 'Default: off' },
+      tcp_nopush: { ctx: 'http, server, location', desc: 'Enables TCP_NOPUSH/TCP_CORK to send response headers and beginning of a file in one packet.', def: 'Default: off' },
+      keepalive_timeout: { ctx: 'http, server, location', desc: 'Sets a timeout during which a keep-alive client connection will stay open on the server side.', def: 'Default: 75s' },
+      client_max_body_size: { ctx: 'http, server, location', desc: 'Sets the maximum allowed size of the client request body (uploads). Exceeding returns 413.', def: 'Default: 1m' },
+      server_tokens: { ctx: 'http, server, location', desc: 'Enables or disables emitting the Nginx version on error pages and in the "Server" response header.', def: 'Default: on (Security: set off)' },
+      gzip: { ctx: 'http, server, location', desc: 'Enables or disables gzipping of responses on the fly.', def: 'Default: off' },
+      upstream: { ctx: 'http', desc: 'Defines a group of backend servers that can be referenced by proxy_pass, fastcgi_pass, etc.', def: 'Context: http' },
+      server: { ctx: 'http, upstream', desc: 'In http: defines a virtual host configuration. In upstream: defines a backend node address and parameters.', def: 'Syntax: server address [parameters];' },
+      listen: { ctx: 'server', desc: 'Sets the IP address and port (or UNIX-domain socket) on which the server will accept requests.', def: 'Default: *:80 | *:8000' },
+      server_name: { ctx: 'server', desc: 'Sets names of a virtual server (exact names, wildcard names, or regular expressions).', def: 'Default: ""' },
+      ssl_certificate: { ctx: 'http, server', desc: 'Specifies a file with the certificate in the PEM format for the given virtual server.', def: 'Context: http, server' },
+      ssl_certificate_key: { ctx: 'http, server', desc: 'Specifies a file with the secret key in the PEM format for the given virtual server.', def: 'Context: http, server' },
+      ssl_protocols: { ctx: 'http, server', desc: 'Enables the specified TLS protocol versions. TLSv1.2 and TLSv1.3 are recommended.', def: 'Default: TLSv1.2 TLSv1.3' },
+      add_header: { ctx: 'http, server, location', desc: 'Adds the specified field to a response header (200, 201, 204, 206, 301, 302, 303, 304, 307, 308). NOTE: Inherited ONLY if there are no add_header directives at the current level!', def: 'Trap: Overwrites parent headers!' },
+      location: { ctx: 'server, location', desc: 'Sets configuration depending on a request URI. Precedence: = (exact), ^~ (preferential prefix), ~ / ~* (regex), prefix.', def: 'Syntax: location [ = | ~ | ~* | ^~ ] uri { ... }' },
+      proxy_pass: { ctx: 'location, if', desc: 'Sets the protocol and address of a proxied server and an optional URI to which a location should be mapped.', def: 'Syntax: proxy_pass URL;' },
+      proxy_set_header: { ctx: 'http, server, location', desc: 'Allows redefining or appending fields to the request header passed to the proxied server.', def: 'Default: Host $proxy_host; Connection close;' },
+      proxy_http_version: { ctx: 'http, server, location', desc: 'Sets the HTTP protocol version for proxying. Version 1.1 is recommended for keepalive and WebSockets.', def: 'Default: 1.0' },
+      proxy_read_timeout: { ctx: 'http, server, location', desc: 'Defines a timeout for reading a response from the proxied server between two successive read operations.', def: 'Default: 60s' },
+      root: { ctx: 'http, server, location', desc: 'Sets the root directory for requests. The full path is formed by appending the URI to the root value.', def: 'Default: html' },
+      alias: { ctx: 'location', desc: 'Defines a replacement for the specified location. Warning: If location ends with /, alias must also end with /!', def: 'Security sensitive!' },
+      try_files: { ctx: 'server, location', desc: 'Checks the existence of files in the specified order and uses the first found file for request processing.', def: 'Syntax: try_files file ... uri | =code;' },
+      return: { ctx: 'server, location, if', desc: 'Stops processing and returns the specified code (or redirect URL) to a client.', def: 'Syntax: return code [text] | URL;' },
+      rewrite: { ctx: 'server, location, if', desc: 'Changes the request URI using a PCRE regular expression.', def: 'Syntax: rewrite regex replacement [flag];' },
+      expires: { ctx: 'http, server, location', desc: 'Enables or disables adding or modifying the "Expires" and "Cache-Control" response header fields.', def: 'Default: off' },
+      limit_req_zone: { ctx: 'http', desc: 'Sets parameters for a shared memory zone that keeps states for various keys (used for rate limiting).', def: 'Context: http' },
+      limit_req: { ctx: 'http, server, location', desc: 'Sets the shared memory zone and the maximum burst size of requests.', def: 'Syntax: limit_req zone=name [burst=number] [nodelay];' },
+      if: { ctx: 'server, location', desc: 'Evaluates a condition. Caution: "If Is Evil" inside location contexts—prefer try_files, return, or map.', def: 'Use with caution in location' }
+    };
+
+    const PRESETS = {
+      reverse_proxy: {
+        name: 'Reverse Proxy + SSL & Security Headers',
+        sampleUrls: [
+          'https://app.example.com/',
+          'https://app.example.com/api/v1/orders',
+          'https://app.example.com/healthz',
+          'http://app.example.com/login',
+          'https://app.example.com/assets/app.8f92a.js'
+        ],
+        includes: {
+          'snippets/proxy_params.conf': `# Standard reverse proxy headers
+proxy_http_version 1.1;
+proxy_set_header Host $host;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;`,
+          'snippets/ssl_params.conf': `# Modern TLS configuration
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_prefer_server_ciphers off;
+ssl_session_cache shared:SSL:10m;
+ssl_session_timeout 1d;`
+        },
+        config: `worker_processes auto;
+
+events {
+    worker_connections 2048;
+}
+
+http {
+    include mime.types;
+    default_type application/octet-stream;
+    sendfile on;
+    tcp_nopush on;
+    keepalive_timeout 65;
+    client_max_body_size 10m;
+    server_tokens off;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript;
+
+    upstream backend_app {
+        least_conn;
+        server 10.0.1.10:8080 weight=3 max_fails=3 fail_timeout=15s;
+        server 10.0.1.11:8080 weight=2;
+        server 10.0.1.12:8080 backup;
+        keepalive 32;
+    }
+
+    # HTTP -> HTTPS Redirect
+    server {
+        listen 80 default_server;
+        listen [::]:80 default_server;
+        server_name app.example.com www.example.com;
+
+        return 301 https://app.example.com$request_uri;
+    }
+
+    # Primary HTTPS Virtual Host
+    server {
+        listen 443 ssl http2;
+        listen [::]:443 ssl http2;
+        server_name app.example.com;
+
+        ssl_certificate /etc/letsencrypt/live/app.example.com/fullchain.pem;
+        ssl_certificate_key /etc/letsencrypt/live/app.example.com/privkey.pem;
+        include snippets/ssl_params.conf;
+
+        # Security headers defined at server level
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+
+        # Exact match healthcheck
+        location = /healthz {
+            access_log off;
+            return 200 "healthy\\n";
+        }
+
+        # Preferential prefix for immutable static assets
+        location ^~ /assets/ {
+            root /var/www/app/public;
+            expires 30d;
+            # WARNING: Defining add_header here drops parent HSTS/X-Frame-Options!
+            add_header Cache-Control "public, immutable";
+        }
+
+        # API routes with larger upload limit & custom timeout
+        location /api/ {
+            client_max_body_size 50m;
+            proxy_read_timeout 120s;
+            include snippets/proxy_params.conf;
+            proxy_pass http://backend_app;
+        }
+
+        # Default application catch-all
+        location / {
+            include snippets/proxy_params.conf;
+            proxy_pass http://backend_app;
+        }
+    }
+}`
+      },
+      api_gateway: {
+        name: 'Microservices API Gateway',
+        sampleUrls: [
+          'https://api.example.com/v1/users/profile?debug=1',
+          'https://api.example.com/v1/payments/checkout',
+          'https://api.example.com/v2/auth/token',
+          'https://api.example.com/metrics',
+          'https://api.example.com/files/report.PDF'
+        ],
+        includes: {
+          'snippets/cors.conf': `add_header Access-Control-Allow-Origin "https://dashboard.example.com" always;
+add_header Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS" always;`
+        },
+        config: `worker_processes auto;
+
+events {
+    worker_connections 4096;
+}
+
+http {
+    server_tokens off;
+    client_max_body_size 5m;
+    proxy_read_timeout 30s;
+
+    limit_req_zone $binary_remote_addr zone=api_limit:10m rate=20r/s;
+
+    upstream auth_service {
+        server 10.20.1.5:4000;
+        server 10.20.1.6:4000;
+    }
+
+    upstream users_service {
+        server 10.20.2.10:5000 weight=2;
+        server 10.20.2.11:5000 weight=1;
+    }
+
+    upstream payments_service {
+        ip_hash;
+        server 10.20.3.20:6000;
+        server 10.20.3.21:6000;
+    }
+
+    server {
+        listen 443 ssl;
+        server_name api.example.com *.api.example.com;
+
+        ssl_certificate /etc/ssl/certs/api.crt;
+        ssl_certificate_key /etc/ssl/private/api.key;
+        ssl_protocols TLSv1.2 TLSv1.3;
+
+        # Regex route for auth endpoints (v1 or v2)
+        location ~ ^/v[12]/auth/(.*)$ {
+            limit_req zone=api_limit burst=10 nodelay;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_pass http://auth_service/$1$is_args$args;
+        }
+
+        # Users microservice
+        location /v1/users/ {
+            limit_req zone=api_limit burst=20;
+            include snippets/cors.conf;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_pass http://users_service/;
+        }
+
+        # Payments microservice with extended timeout
+        location /v1/payments/ {
+            proxy_read_timeout 90s;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_pass http://payments_service/;
+        }
+
+        # Case-insensitive regex for media/docs
+        location ~* \\.(pdf|csv|xlsx)$ {
+            root /var/data/exports;
+            expires 1h;
+        }
+
+        # Internal metrics endpoint
+        location = /metrics {
+            allow 10.0.0.0/8;
+            deny all;
+            proxy_pass http://127.0.0.1:9113/metrics;
+        }
+    }
+}`
+      },
+      spa_alias: {
+        name: 'Static SPA + Caching & Alias Pitfall',
+        sampleUrls: [
+          'http://portal.local/dashboard/settings',
+          'http://portal.local/static/logo.png',
+          'http://portal.local/static../etc/passwd',
+          'http://portal.local/legacy/info.php'
+        ],
+        includes: {},
+        config: `worker_processes 2;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    # Notice missing server_tokens off; (Linter warning)
+    sendfile on;
+    gzip on;
+
+    server {
+        listen 80;
+        server_name portal.local;
+        root /var/www/spa/dist;
+        index index.html;
+
+        # Intentional pitfall for Linter: location lacks trailing slash while alias has one!
+        location /static {
+            alias /var/www/shared-assets/;
+            expires 7d;
+        }
+
+        # Legacy TLS example if SSL were enabled, plus "if is evil" example
+        location /legacy/ {
+            if ($request_method = POST) {
+                return 405;
+            }
+            proxy_pass http://127.0.0.1:9000;
+        }
+
+        # Single Page App fallback routing
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+    }
+}`
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+
+    const state = {
+      currentPreset: 'reverse_proxy',
+      rawConfig: PRESETS.reverse_proxy.config,
+      virtualIncludes: JSON.parse(JSON.stringify(PRESETS.reverse_proxy.includes)),
+      expandIncludes: true,
+      activeTab: 'explorer',
+      editorMode: 'edit', // 'edit' | 'highlight'
+      ast: null,
+      flatNodes: [],
+      selectedNodeId: null,
+      searchQuery: '',
+      lintIssues: [],
+      collapsedNodes: new Set(),
+      lastSimulation: null
+    };
+
+    // =========================================================================
+    // 3. NGINX CONFIG TOKENIZER & AST PARSER
+    // =========================================================================
+
+    /**
+     * Tokenizes Nginx configuration text into structured tokens with line numbers.
+     * Supports comments (#), single/double quotes, escaped chars, braces { }, and semicolons ;
+     */
+    function tokenizeNginx(text, sourceFile = 'nginx.conf') {
+      const tokens = [];
+      let i = 0;
+      let line = 1;
+      const len = text.length;
+
+      while (i < len) {
+        const ch = text[i];
+
+        // Whitespace
+        if (ch === ' ' || ch === '\t' || ch === '\r') {
+          i++;
+          continue;
+        }
+        if (ch === '\n') {
+          line++;
+          i++;
+          continue;
+        }
+
+        // Comment until end of line
+        if (ch === '#') {
+          const startLine = line;
+          let comment = '';
+          while (i < len && text[i] !== '\n') {
+            comment += text[i];
+            i++;
+          }
+          tokens.push({ type: 'COMMENT', value: comment, line: startLine, file: sourceFile });
+          continue;
+        }
+
+        // Block delimiters & semicolon
+        if (ch === '{' || ch === '}' || ch === ';') {
+          tokens.push({ type: ch, value: ch, line, file: sourceFile });
+          i++;
+          continue;
+        }
+
+        // Quoted string
+        if (ch === '"' || ch === "'") {
+          const quote = ch;
+          const startLine = line;
+          let val = quote;
+          i++;
+          while (i < len) {
+            const c = text[i];
+            if (c === '\n') line++;
+            if (c === '\\' && i + 1 < len) {
+              val += c + text[i + 1];
+              i += 2;
+              continue;
+            }
+            val += c;
+            i++;
+            if (c === quote) break;
+          }
+          tokens.push({ type: 'WORD', value: val, line: startLine, file: sourceFile, quoted: true });
+          continue;
+        }
+
+        // Unquoted word / regex / variable / path
+        const startLine = line;
+        let word = '';
+        let braceDepthInRegex = 0;
+        while (i < len) {
+          const c = text[i];
+          if (c === '\\' && i + 1 < len) {
+            word += c + text[i + 1];
+            i += 2;
+            continue;
+          }
+          // Handle regex quantifiers like {1,2} inside location regex patterns
+          if (c === '{') {
+            // If preceded by regex token or inside regex quantifier like [0-9]{1,3}
+            if (/\d$/.test(word) || /\[[^\]]*$/.test(word)) {
+              braceDepthInRegex++;
+              word += c;
+              i++;
+              continue;
+            } else if (braceDepthInRegex === 0) {
+              break;
+            }
+          }
+          if (c === '}' && braceDepthInRegex > 0) {
+            braceDepthInRegex--;
+            word += c;
+            i++;
+            continue;
+          }
+          if (braceDepthInRegex === 0 && (c === ' ' || c === '\t' || c === '\r' || c === '\n' || c === '{' || c === '}' || c === ';')) {
+            break;
+          }
+          word += c;
+          i++;
+        }
+        if (word.length > 0) {
+          tokens.push({ type: 'WORD', value: word, line: startLine, file: sourceFile });
+        }
+      }
+
+      return tokens;
+    }
+
+    /**
+     * Parses tokenized Nginx config into a hierarchical AST.
+     * Optionally resolves virtual `include` files inline.
+     */
+    function parseNginxConfig(rawText, virtualIncludes = {}, expandIncludes = true) {
+      let idCounter = 1;
+      const flatNodes = [];
+      const parseErrors = [];
+
+      function buildBlock(tokens, startIndex, parentNode, contextName, depth = 0, visitedIncludes = new Set(), isFile = false) {
+        // isFile: this call reads a whole file (main or include), which ends at EOF, not at "}".
+        let idx = startIndex;
+        let currentWords = [];
+        let startLine = tokens[idx] ? tokens[idx].line : 1;
+
+        while (idx < tokens.length) {
+          const tok = tokens[idx];
+
+          if (tok.type === 'COMMENT') {
+            idx++;
+            continue;
+          }
+
+          if (tok.type === '}') {
+            if (currentWords.length > 0) {
+              parseErrors.push(`Unclosed directive "${currentWords.join(' ')}" before "}" at line ${tok.line}`);
+            }
+            if (isFile) {
+              parseErrors.push(`Unexpected "}" in ${tok.file} at line ${tok.line}`);
+              currentWords = [];
+              idx++;
+              continue;
+            }
+            return { nextIndex: idx + 1, endLine: tok.line };
+          }
+
+          if (tok.type === ';') {
+            if (currentWords.length > 0) {
+              const name = currentWords[0];
+              const args = currentWords.slice(1);
+              const directiveLine = startLine;
+              const directiveFile = tok.file;
+
+              // Check if this is an `include` directive that matches a virtual file
+              if (name === 'include' && args.length >= 1 && expandIncludes) {
+                const incPath = stripQuotes(args[0]);
+                if (Object.prototype.hasOwnProperty.call(virtualIncludes, incPath) && !visitedIncludes.has(incPath)) {
+                  const nextVisited = new Set(visitedIncludes);
+                  nextVisited.add(incPath);
+                  const incTokens = tokenizeNginx(virtualIncludes[incPath], incPath);
+                  // Add a marker directive for the include itself
+                  const incNode = {
+                    id: `node_${idCounter++}`,
+                    type: 'directive',
+                    name: 'include',
+                    args,
+                    raw: `include ${args.join(' ')};`,
+                    line: directiveLine,
+                    file: directiveFile,
+                    context: contextName,
+                    parentId: parentNode.id,
+                    isExpandedInclude: true
+                  };
+                  parentNode.children.push(incNode);
+                  flatNodes.push(incNode);
+
+                  // Parse the included content directly into parentNode
+                  buildBlock(incTokens, 0, parentNode, contextName, depth, nextVisited, true);
+                  currentWords = [];
+                  idx++;
+                  continue;
+                }
+              }
+
+              const dirNode = {
+                id: `node_${idCounter++}`,
+                type: 'directive',
+                name,
+                args,
+                raw: `${name}${args.length ? ' ' + args.join(' ') : ''};`,
+                line: directiveLine,
+                file: directiveFile,
+                context: contextName,
+                parentId: parentNode.id
+              };
+              parentNode.children.push(dirNode);
+              flatNodes.push(dirNode);
+              currentWords = [];
+            }
+            idx++;
+            continue;
+          }
+
+          if (tok.type === '{') {
+            const name = currentWords[0] || 'anonymous';
+            const args = currentWords.slice(1);
+            const blockNode = {
+              id: `node_${idCounter++}`,
+              type: 'block',
+              name,
+              args,
+              label: formatBlockLabel(name, args),
+              line: startLine,
+              endLine: tok.line,
+              file: tok.file,
+              context: contextName,
+              depth,
+              parentId: parentNode.id,
+              children: []
+            };
+            parentNode.children.push(blockNode);
+            flatNodes.push(blockNode);
+            currentWords = [];
+
+            const res = buildBlock(tokens, idx + 1, blockNode, name, depth + 1, visitedIncludes);
+            blockNode.endLine = res.endLine;
+            idx = res.nextIndex;
+            continue;
+          }
+
+          if (tok.type === 'WORD') {
+            if (currentWords.length === 0) {
+              startLine = tok.line;
+            }
+            currentWords.push(tok.value);
+            idx++;
+          }
+        }
+
+        if (!isFile) {
+          parseErrors.push(`Missing closing "}" for block "${parentNode.label}" started at line ${parentNode.line}`);
+        }
+        return { nextIndex: idx, endLine: tokens.length ? tokens[tokens.length - 1].line : 1 };
+      }
+
+      const rootTokens = tokenizeNginx(rawText, 'nginx.conf');
+      const rootNode = {
+        id: 'node_0',
+        type: 'block',
+        name: 'main',
+        args: [],
+        label: 'main (global context)',
+        line: 1,
+        endLine: rootTokens.length ? rootTokens[rootTokens.length - 1].line : 1,
+        file: 'nginx.conf',
+        context: 'root',
+        depth: 0,
+        parentId: null,
+        children: []
+      };
+      flatNodes.push(rootNode);
+      buildBlock(rootTokens, 0, rootNode, 'main', 1, new Set(), true);
+
+      return { root: rootNode, flatNodes, errors: parseErrors };
+    }
+
+    function stripQuotes(str) {
+      if (!str) return '';
+      if ((str.startsWith('"') && str.endsWith('"')) || (str.startsWith("'") && str.endsWith("'"))) {
+        return str.slice(1, -1);
+      }
+      return str;
+    }
+
+    function formatBlockLabel(name, args) {
+      if (name === 'location') {
+        return `location ${args.join(' ')}`;
+      }
+      if (name === 'upstream') {
+        return `upstream ${args[0] || ''}`;
+      }
+      if (name === 'if') {
+        return `if ${args.join(' ')}`;
+      }
+      if (args.length > 0) {
+        return `${name} ${args.join(' ')}`;
+      }
+      return name;
+    }
+
+    // =========================================================================
+    // 4. INHERITANCE & EFFECTIVE DIRECTIVE RESOLVER
+    // =========================================================================
+
+    // Directives that Nginx inherits downward unless overridden
+    const INHERITABLE_DIRECTIVES = new Set([
+      'root', 'index', 'client_max_body_size', 'keepalive_timeout', 'sendfile',
+      'tcp_nopush', 'gzip', 'gzip_types', 'server_tokens', 'proxy_read_timeout',
+      'proxy_connect_timeout', 'proxy_send_timeout', 'proxy_http_version',
+      'ssl_protocols', 'ssl_ciphers', 'ssl_prefer_server_ciphers', 'access_log',
+      'error_log', 'expires', 'default_type'
+    ]);
+
+    // Array-accumulating directives with special Nginx inheritance rules
+    const ARRAY_INHERITABLE_DIRECTIVES = new Set([
+      'add_header', 'proxy_set_header', 'fastcgi_param'
+    ]);
+
+    function getAncestorChain(nodeId) {
+      const chain = [];
+      let curr = state.flatNodes.find(n => n.id === nodeId);
+      while (curr) {
+        chain.unshift(curr);
+        curr = curr.parentId ? state.flatNodes.find(n => n.id === curr.parentId) : null;
+      }
+      return chain;
+    }
+
+    /**
+     * Computes local directives, inherited directives, overridden directives,
+     * and special Nginx array-inheritance warnings (add_header / proxy_set_header).
+     */
+    function resolveEffectiveDirectives(blockNode) {
+      const targetBlock = blockNode.type === 'block'
+        ? blockNode
+        : state.flatNodes.find(n => n.id === blockNode.parentId) || state.ast.root;
+
+      const chain = getAncestorChain(targetBlock.id);
+      const localDirectives = targetBlock.children.filter(c => c.type === 'directive');
+
+      // Track single-value inherited directives
+      const inheritedMap = new Map(); // name -> { value, sourceBlock, line }
+      const overriddenList = [];
+
+      // Walk ancestors before targetBlock
+      for (let i = 0; i < chain.length - 1; i++) {
+        const anc = chain[i];
+        const dirs = anc.children.filter(c => c.type === 'directive');
+        for (const d of dirs) {
+          if (INHERITABLE_DIRECTIVES.has(d.name)) {
+            inheritedMap.set(d.name, {
+              name: d.name,
+              value: d.args.join(' '),
+              sourceLabel: anc.label,
+              sourceId: anc.id,
+              line: d.line
+            });
+          }
+        }
+      }
+
+      // Check local overrides against inheritedMap
+      const localNames = new Set(localDirectives.map(d => d.name));
+      for (const d of localDirectives) {
+        if (inheritedMap.has(d.name)) {
+          overriddenList.push({
+            name: d.name,
+            newValue: d.args.join(' '),
+            oldValue: inheritedMap.get(d.name).value,
+            fromSource: inheritedMap.get(d.name).sourceLabel
+          });
+          inheritedMap.delete(d.name);
+        }
+      }
+
+      // Handle add_header & proxy_set_header special array inheritance
+      const arrayAnalysis = {};
+      for (const arrDir of ARRAY_INHERITABLE_DIRECTIVES) {
+        let activeHeaders = [];
+        let activeSource = null;
+        const droppedHeaders = [];
+
+        for (let i = 0; i < chain.length; i++) {
+          const blk = chain[i];
+          const matches = blk.children.filter(c => c.type === 'directive' && c.name === arrDir);
+          if (matches.length > 0) {
+            if (activeHeaders.length > 0 && blk.id === targetBlock.id) {
+              // Parent had headers, and current block defines its own -> parent headers are dropped!
+              droppedHeaders.push(...activeHeaders.map(h => ({ ...h, droppedFrom: activeSource })));
+            }
+            activeHeaders = matches.map(m => ({
+              args: m.args.join(' '),
+              line: m.line,
+              sourceLabel: blk.label,
+              isLocal: blk.id === targetBlock.id
+            }));
+            activeSource = blk.label;
+          }
+        }
+
+        arrayAnalysis[arrDir] = {
+          effective: activeHeaders,
+          dropped: droppedHeaders
+        };
+      }
+
+      return {
+        block: targetBlock,
+        chain,
+        localDirectives,
+        inheritedSingle: Array.from(inheritedMap.values()),
+        overriddenSingle: overriddenList,
+        arrayAnalysis
+      };
+    }
+
+    // =========================================================================
+    // 5. LIVE URL & REQUEST ROUTE SIMULATOR ENGINE
+    // =========================================================================
+
+    function parseLocationModifier(locationNode) {
+      const args = locationNode.args;
+      if (!args || args.length === 0) return { modifier: '', pattern: '/', priorityRank: 4 };
+      const first = args[0];
+      if (first === '=' && args[1]) {
+        return { modifier: '=', pattern: stripQuotes(args[1]), priorityRank: 1, label: 'Exact Match (=)' };
+      }
+      if (first === '^~' && args[1]) {
+        return { modifier: '^~', pattern: stripQuotes(args[1]), priorityRank: 2, label: 'Preferential Prefix (^~)' };
+      }
+      if (first === '~' && args[1]) {
+        return { modifier: '~', pattern: stripQuotes(args[1]), priorityRank: 3, label: 'Regex Case-Sensitive (~)' };
+      }
+      if (first === '~*' && args[1]) {
+        return { modifier: '~*', pattern: stripQuotes(args[1]), priorityRank: 3, label: 'Regex Case-Insensitive (~*)' };
+      }
+      return { modifier: '', pattern: stripQuotes(first), priorityRank: 4, label: 'Standard Prefix' };
+    }
+
+    function matchServerName(pattern, hostname) {
+      const p = stripQuotes(pattern).toLowerCase();
+      const h = hostname.toLowerCase();
+      if (p === h) return { matched: true, score: 100, type: 'Exact name' };
+      if (p.startsWith('*.') && h.endsWith(p.slice(1)) && h.length > p.length - 1) {
+        return { matched: true, score: 80, type: 'Leading wildcard (*.domain)' };
+      }
+      if (p.endsWith('.*') && h.startsWith(p.slice(0, -1))) {
+        return { matched: true, score: 70, type: 'Trailing wildcard (domain.*)' };
+      }
+      if (p.startsWith('~')) {
+        try {
+          const rx = new RegExp(p.slice(1));
+          if (rx.test(h)) return { matched: true, score: 60, type: 'Regex server_name' };
+        } catch (e) {}
+      }
+      return { matched: false, score: 0, type: 'No match' };
+    }
+
+    function simulateHttpRequest(method, rawUrl) {
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(rawUrl.trim());
+      } catch (e) {
+        return { error: 'Invalid URL format. Please include scheme and host (e.g., https://app.example.com/api/v1/users).' };
+      }
+
+      const scheme = parsedUrl.protocol.replace(':', '');
+      const hostname = parsedUrl.hostname;
+      const port = parsedUrl.port || (scheme === 'https' ? '443' : '80');
+      const uriPath = parsedUrl.pathname || '/';
+      const queryString = parsedUrl.search || '';
+
+      const httpBlock = state.ast.root.children.find(c => c.type === 'block' && c.name === 'http');
+      if (!httpBlock) {
+        return { error: 'No http { ... } context found in the active Nginx configuration.' };
+      }
+
+      const serverBlocks = httpBlock.children.filter(c => c.type === 'block' && c.name === 'server');
+      if (serverBlocks.length === 0) {
+        return { error: 'No server { ... } blocks found inside http { ... }.' };
+      }
+
+      // Step 1: Filter servers by listening port
+      const serverCandidates = serverBlocks.map((srv, idx) => {
+        const listens = srv.children.filter(c => c.type === 'directive' && c.name === 'listen');
+        const namesDirs = srv.children.filter(c => c.type === 'directive' && c.name === 'server_name');
+        const serverNames = namesDirs.flatMap(d => d.args.map(stripQuotes));
+
+        let portMatches = false;
+        let isDefault = false;
+        const listenPorts = [];
+
+        if (listens.length === 0) {
+          // Default port 80 if no listen directive
+          listenPorts.push('80');
+          if (port === '80') portMatches = true;
+        } else {
+          for (const l of listens) {
+            const addrArg = l.args[0] || '80';
+            const extractedPort = addrArg.includes(':') ? addrArg.split(':').pop() : addrArg;
+            listenPorts.push(extractedPort);
+            if (extractedPort === port) portMatches = true;
+            if (l.args.includes('default_server') || l.args.includes('default')) isDefault = true;
+          }
+        }
+
+        let bestNameMatch = { matched: false, score: 0, type: 'None', matchedName: '' };
+        for (const sn of serverNames) {
+          const m = matchServerName(sn, hostname);
+          if (m.matched && m.score > bestNameMatch.score) {
+            bestNameMatch = { ...m, matchedName: sn };
+          }
+        }
+
+        return {
+          server: srv,
+          index: idx + 1,
+          listenPorts,
+          serverNames,
+          portMatches,
+          isDefault,
+          nameMatch: bestNameMatch
+        };
+      });
+
+      const portMatchingServers = serverCandidates.filter(s => s.portMatches);
+      if (portMatchingServers.length === 0) {
+        return {
+          error: `No server block is listening on port ${port} (${scheme.toUpperCase()}). Available ports: ${[...new Set(serverCandidates.flatMap(s => s.listenPorts))].join(', ')}`
+        };
+      }
+
+      // Pick best server_name match, fallback to default_server, fallback to first port-matching server
+      let winningServerObj = portMatchingServers
+        .filter(s => s.nameMatch.matched)
+        .sort((a, b) => b.nameMatch.score - a.nameMatch.score)[0];
+
+      let serverSelectionReason = '';
+      if (winningServerObj) {
+        serverSelectionReason = `Matched server_name "${winningServerObj.nameMatch.matchedName}" (${winningServerObj.nameMatch.type}) on port ${port}.`;
+      } else {
+        winningServerObj = portMatchingServers.find(s => s.isDefault) || portMatchingServers[0];
+        serverSelectionReason = winningServerObj.isDefault
+          ? `No server_name matched "${hostname}"; fell back to default_server on port ${port}.`
+          : `No server_name matched "${hostname}"; fell back to first server listening on port ${port}.`;
+      }
+
+      const winningServer = winningServerObj.server;
+
+      // Check server-level immediate return
+      const serverReturn = winningServer.children.find(c => c.type === 'directive' && c.name === 'return');
+      if (serverReturn) {
+        const retCode = serverReturn.args[0];
+        let retTarget = serverReturn.args.slice(1).map(stripQuotes).join(' ');
+        retTarget = substituteNginxVars(retTarget, { hostname, uriPath, queryString, scheme, captures: [] });
+        return {
+          request: { method, rawUrl, scheme, hostname, port, uriPath, queryString },
+          serverCandidates,
+          winningServerObj,
+          serverSelectionReason,
+          serverImmediateReturn: { code: retCode, target: retTarget, line: serverReturn.line },
+          locationTrace: [],
+          winningLocation: null,
+          resolution: {
+            type: 'Server-Level Return / Redirect',
+            status: retCode,
+            target: retTarget,
+            captures: []
+          }
+        };
+      }
+
+      // Step 2: Evaluate Location blocks following exact Nginx algorithm
+      const locations = winningServer.children.filter(c => c.type === 'block' && c.name === 'location');
+      const trace = [];
+      let exactMatch = null;
+      let longestPrefixMatch = null; // covers both ^~ and standard prefix
+      const regexLocations = [];
+
+      for (const loc of locations) {
+        const parsedLoc = parseLocationModifier(loc);
+        const item = {
+          location: loc,
+          ...parsedLoc,
+          tested: true,
+          matched: false,
+          reason: '',
+          captures: []
+        };
+
+        if (parsedLoc.modifier === '=') {
+          if (uriPath === parsedLoc.pattern) {
+            item.matched = true;
+            item.reason = `Exact match (=) with "${parsedLoc.pattern}". Nginx stops searching immediately.`;
+            exactMatch = item;
+          } else {
+            item.reason = `URI "${uriPath}" !== "${parsedLoc.pattern}"`;
+          }
+        } else if (parsedLoc.modifier === '^~' || parsedLoc.modifier === '') {
+          if (uriPath.startsWith(parsedLoc.pattern)) {
+            item.matched = true;
+            item.reason = `Prefix matched "${parsedLoc.pattern}" (length ${parsedLoc.pattern.length}).`;
+            if (!longestPrefixMatch || parsedLoc.pattern.length > longestPrefixMatch.pattern.length) {
+              longestPrefixMatch = item;
+            }
+          } else {
+            item.reason = `URI does not start with "${parsedLoc.pattern}"`;
+          }
+        } else if (parsedLoc.modifier === '~' || parsedLoc.modifier === '~*') {
+          regexLocations.push(item);
+        }
+
+        trace.push(item);
+      }
+
+      let winningLocItem = null;
+      let winnerReason = '';
+
+      if (exactMatch) {
+        winningLocItem = exactMatch;
+        winnerReason = 'Step 1 (Exact Match "="): Highest priority match found; regex and prefix checks skipped.';
+      } else if (longestPrefixMatch && longestPrefixMatch.modifier === '^~') {
+        winningLocItem = longestPrefixMatch;
+        winnerReason = `Step 2 (Preferential Prefix "^~"): Longest prefix "${longestPrefixMatch.pattern}" has "^~" modifier, skipping regex evaluation.`;
+        for (const rxItem of regexLocations) {
+          rxItem.tested = false;
+          rxItem.reason = 'Skipped because longest prefix match had "^~" modifier.';
+        }
+      } else {
+        // Step 3: Evaluate regex locations in order of appearance
+        let matchedRegex = null;
+        for (const rxItem of regexLocations) {
+          if (matchedRegex) {
+            rxItem.tested = false;
+            rxItem.reason = 'Skipped because an earlier regex location already matched.';
+            continue;
+          }
+          try {
+            const flags = rxItem.modifier === '~*' ? 'i' : '';
+            const regex = new RegExp(rxItem.pattern, flags);
+            const m = uriPath.match(regex);
+            if (m) {
+              rxItem.matched = true;
+              rxItem.captures = m.slice(1);
+              rxItem.reason = `Matched regex /${rxItem.pattern}/${flags}${rxItem.captures.length ? ` (captures: ${rxItem.captures.map((c, i) => `$${i + 1}="${c}"`).join(', ')})` : ''}. First matching regex wins!`;
+              matchedRegex = rxItem;
+            } else {
+              rxItem.reason = `Regex /${rxItem.pattern}/${flags} did not match "${uriPath}".`;
+            }
+          } catch (e) {
+            rxItem.reason = `Invalid regex syntax: ${e.message}`;
+          }
+        }
+
+        if (matchedRegex) {
+          winningLocItem = matchedRegex;
+          winnerReason = `Step 3 (Regex Match "${matchedRegex.modifier}"): First matching regular expression in configuration order wins.`;
+        } else if (longestPrefixMatch) {
+          winningLocItem = longestPrefixMatch;
+          winnerReason = `Step 4 (Standard Prefix): No regex matched; fell back to longest prefix match "${longestPrefixMatch.pattern}".`;
+        }
+      }
+
+      // Step 3: Compute final target resolution inside winning location
+      let resolution = {
+        type: 'Default Static Root / 404',
+        target: '/usr/share/nginx/html' + uriPath,
+        upstreamDetails: null,
+        captures: winningLocItem ? winningLocItem.captures : [],
+        notes: []
+      };
+
+      if (winningLocItem) {
+        const eff = resolveEffectiveDirectives(winningLocItem.location);
+        const allDirs = [
+          ...eff.localDirectives,
+          ...eff.inheritedSingle.map(i => ({ name: i.name, args: i.value.split(' ') }))
+        ];
+
+        const locReturn = winningLocItem.location.children.find(c => c.type === 'directive' && c.name === 'return');
+        const locProxy = winningLocItem.location.children.find(c => c.type === 'directive' && c.name === 'proxy_pass');
+        const locAlias = winningLocItem.location.children.find(c => c.type === 'directive' && c.name === 'alias');
+        const locTryFiles = winningLocItem.location.children.find(c => c.type === 'directive' && c.name === 'try_files');
+        const effectiveRoot = allDirs.find(d => d.name === 'root');
+
+        const vars = {
+          hostname,
+          uriPath,
+          queryString,
+          scheme,
+          captures: winningLocItem.captures
+        };
+
+        if (locReturn) {
+          const code = locReturn.args[0];
+          const target = substituteNginxVars(locReturn.args.slice(1).map(stripQuotes).join(' '), vars);
+          resolution = {
+            type: `Direct Return (${code})`,
+            target: target || `HTTP Status ${code}`,
+            captures: winningLocItem.captures,
+            notes: [`Terminates request immediately with HTTP ${code}.`]
+          };
+        } else if (locProxy) {
+          let rawProxy = stripQuotes(locProxy.args[0]);
+          let resolvedProxy = substituteNginxVars(rawProxy, vars);
+
+          // Nginx URI replacement rule for proxy_pass with trailing slash/URI
+          const proxyUrlMatch = resolvedProxy.match(/^(https?:\/\/[^/]+)(\/.*)?$/);
+          if (proxyUrlMatch && proxyUrlMatch[2] && !winningLocItem.modifier.startsWith('~')) {
+            const locPrefix = winningLocItem.pattern;
+            if (uriPath.startsWith(locPrefix)) {
+              const remainder = uriPath.slice(locPrefix.length);
+              const base = proxyUrlMatch[1];
+              const proxyPath = proxyUrlMatch[2];
+              resolvedProxy = base + (proxyPath.endsWith('/') && remainder.startsWith('/') ? proxyPath + remainder.slice(1) : proxyPath + remainder) + queryString;
+              resolution.notes.push(`proxy_pass contains a URI component ("${proxyPath}"), so Nginx replaced matched prefix "${locPrefix}" with "${proxyPath}".`);
+            }
+          } else if (!resolvedProxy.includes(uriPath) && !winningLocItem.modifier.startsWith('~')) {
+            resolvedProxy = resolvedProxy.replace(/\/$/, '') + uriPath + queryString;
+            resolution.notes.push('proxy_pass has no URI component; original request URI is forwarded intact.');
+          }
+
+          // Check if proxy_pass points to an upstream block
+          let upstreamInfo = null;
+          if (proxyUrlMatch) {
+            const hostPart = proxyUrlMatch[1].replace(/^https?:\/\//, '');
+            const upstreamBlock = httpBlock.children.find(c => c.type === 'block' && c.name === 'upstream' && c.args[0] === hostPart);
+            if (upstreamBlock) {
+              const servers = upstreamBlock.children
+                .filter(c => c.type === 'directive' && c.name === 'server')
+                .map(s => s.args.join(' '));
+              const lbAlgo = upstreamBlock.children.find(c => c.type === 'directive' && ['least_conn', 'ip_hash', 'hash', 'random'].includes(c.name));
+              upstreamInfo = {
+                name: hostPart,
+                algorithm: lbAlgo ? lbAlgo.raw.replace(';', '') : 'round-robin (default)',
+                servers
+              };
+            }
+          }
+
+          resolution = {
+            type: 'Reverse Proxy (proxy_pass)',
+            target: resolvedProxy,
+            upstreamDetails: upstreamInfo,
+            captures: winningLocItem.captures,
+            notes: resolution.notes
+          };
+        } else if (locAlias) {
+          const aliasPath = stripQuotes(locAlias.args[0]);
+          const remainder = uriPath.startsWith(winningLocItem.pattern) ? uriPath.slice(winningLocItem.pattern.length) : uriPath;
+          resolution = {
+            type: 'Filesystem Alias (alias)',
+            target: aliasPath + remainder,
+            captures: winningLocItem.captures,
+            notes: [`Replaced matched location prefix "${winningLocItem.pattern}" with "${aliasPath}".`]
+          };
+        } else if (locTryFiles) {
+          const rootDir = effectiveRoot ? stripQuotes(effectiveRoot.args[0]) : '/var/www/html';
+          const candidates = locTryFiles.args.map(a => substituteNginxVars(stripQuotes(a), vars));
+          resolution = {
+            type: 'Static File Lookup (try_files)',
+            target: `${rootDir} -> [${candidates.join(' -> ')}]`,
+            captures: winningLocItem.captures,
+            notes: [`Checks paths relative to root "${rootDir}" in sequence until one exists.`]
+          };
+        } else if (effectiveRoot) {
+          const rootDir = stripQuotes(effectiveRoot.args[0]);
+          resolution = {
+            type: 'Static Filesystem Root',
+            target: rootDir.replace(/\/$/, '') + uriPath,
+            captures: winningLocItem.captures,
+            notes: [`Appends request URI "${uriPath}" to root "${rootDir}".`]
+          };
+        }
+      }
+
+      return {
+        request: { method, rawUrl, scheme, hostname, port, uriPath, queryString },
+        serverCandidates,
+        winningServerObj,
+        serverSelectionReason,
+        locationTrace: trace,
+        winningLocation: winningLocItem,
+        winnerReason,
+        resolution
+      };
+    }
+
+    function substituteNginxVars(str, vars) {
+      if (!str) return '';
+      let out = str
+        .replace(/\$host/g, vars.hostname)
+        .replace(/\$scheme/g, vars.scheme)
+        .replace(/\$uri/g, vars.uriPath)
+        .replace(/\$request_uri/g, vars.uriPath + vars.queryString)
+        .replace(/\$args/g, vars.queryString.replace(/^\?/, ''))
+        .replace(/\$is_args/g, vars.queryString ? '?' : '');
+
+      if (vars.captures && vars.captures.length > 0) {
+        vars.captures.forEach((cap, idx) => {
+          out = out.replace(new RegExp(`\\$${idx + 1}`, 'g'), cap || '');
+        });
+      }
+      return out;
+    }
+
+    // =========================================================================
+    // 6. STATIC SECURITY & PITFALL LINTER ENGINE
+    // =========================================================================
+
+    function runStaticLinter(ast) {
+      const issues = [];
+      if (!ast || !ast.root) return issues;
+
+      const httpBlock = ast.root.children.find(c => c.type === 'block' && c.name === 'http');
+
+      // Rule 1: server_tokens off check
+      if (httpBlock) {
+        const tokensDirs = state.flatNodes.filter(n => n.type === 'directive' && n.name === 'server_tokens');
+        const hasOff = tokensDirs.some(d => d.args[0] === 'off');
+        const hasOn = tokensDirs.find(d => d.args[0] === 'on');
+        if (hasOn) {
+          issues.push({
+            severity: 'warning',
+            code: 'SEC-001',
+            title: 'Server Version Exposure (server_tokens on)',
+            line: hasOn.line,
+            file: hasOn.file,
+            nodeId: hasOn.id,
+            description: 'server_tokens is explicitly enabled, broadcasting your exact Nginx version in HTTP headers and default error pages.',
+            fix: 'Set "server_tokens off;" inside the http { ... } block.'
+          });
+        } else if (!hasOff) {
+          issues.push({
+            severity: 'info',
+            code: 'SEC-001',
+            title: 'Missing "server_tokens off;" Directive',
+            line: httpBlock.line,
+            file: httpBlock.file,
+            nodeId: httpBlock.id,
+            description: 'By default, Nginx sends its version number in the Server header, aiding attacker fingerprinting.',
+            fix: 'Add "server_tokens off;" inside the http { ... } block.'
+          });
+        }
+      }
+
+      // Rule 2: Weak SSL/TLS protocols
+      const sslProtoDirs = state.flatNodes.filter(n => n.type === 'directive' && n.name === 'ssl_protocols');
+      for (const dir of sslProtoDirs) {
+        const weak = dir.args.filter(a => ['SSLv2', 'SSLv3', 'TLSv1', 'TLSv1.1'].includes(a));
+        if (weak.length > 0) {
+          issues.push({
+            severity: 'error',
+            code: 'TLS-001',
+            title: `Deprecated TLS Protocol(s) Enabled: ${weak.join(', ')}`,
+            line: dir.line,
+            file: dir.file,
+            nodeId: dir.id,
+            description: 'TLSv1.0 and TLSv1.1 are deprecated (RFC 8996) and vulnerable to downgrade and cryptographic attacks.',
+            fix: 'Update directive to: ssl_protocols TLSv1.2 TLSv1.3;'
+          });
+        }
+      }
+
+      // Rule 3: alias path traversal pitfall
+      const locationBlocks = state.flatNodes.filter(n => n.type === 'block' && n.name === 'location');
+      for (const loc of locationBlocks) {
+        const parsedLoc = parseLocationModifier(loc);
+        const aliasDir = loc.children.find(c => c.type === 'directive' && c.name === 'alias');
+        if (aliasDir && parsedLoc.modifier === '') {
+          const aliasVal = stripQuotes(aliasDir.args[0] || '');
+          if (!parsedLoc.pattern.endsWith('/') && aliasVal.endsWith('/')) {
+            issues.push({
+              severity: 'error',
+              code: 'SEC-ALIAS',
+              title: 'Critical Path Traversal Vulnerability in "alias"',
+              line: aliasDir.line,
+              file: aliasDir.file,
+              nodeId: loc.id,
+              description: `Location "${parsedLoc.pattern}" lacks a trailing slash while alias "${aliasVal}" ends with a slash. A request to "${parsedLoc.pattern}../etc/passwd" resolves to "${aliasVal}../etc/passwd"!`,
+              fix: `Add a trailing slash to the location URI: location ${parsedLoc.pattern}/ { alias ${aliasVal}; }`
+            });
+          }
+        }
+
+        // Rule 4: add_header inheritance trap
+        const eff = resolveEffectiveDirectives(loc);
+        if (eff.arrayAnalysis.add_header && eff.arrayAnalysis.add_header.dropped.length > 0) {
+          const droppedList = eff.arrayAnalysis.add_header.dropped.map(d => d.args.split(' ')[0]).join(', ');
+          issues.push({
+            severity: 'warning',
+            code: 'CFG-HDR',
+            title: 'add_header Inheritance Trap (Parent Headers Silently Dropped)',
+            line: loc.line,
+            file: loc.file,
+            nodeId: loc.id,
+            description: `Defining "add_header" inside "${loc.label}" causes Nginx to drop all parent add_header directives (${droppedList}) inherited from "${eff.arrayAnalysis.add_header.dropped[0].droppedFrom}".`,
+            fix: 'Re-declare your parent security headers inside this location block, or manage headers uniformly via a snippet include.'
+          });
+        }
+
+        // Rule 5: Missing essential proxy_set_header directives in proxy_pass locations
+        const proxyPassDir = loc.children.find(c => c.type === 'directive' && c.name === 'proxy_pass');
+        if (proxyPassDir) {
+          const effectiveProxyHeaders = eff.arrayAnalysis.proxy_set_header
+            ? eff.arrayAnalysis.proxy_set_header.effective.map(h => h.args.split(/\s+/)[0].toLowerCase())
+            : [];
+          const missingHeaders = ['host', 'x-real-ip', 'x-forwarded-proto'].filter(h => !effectiveProxyHeaders.includes(h));
+          if (missingHeaders.length > 0) {
+            issues.push({
+              severity: 'warning',
+              code: 'PRX-001',
+              title: `Missing Recommended Proxy Headers in "${loc.label}"`,
+              line: proxyPassDir.line,
+              file: proxyPassDir.file,
+              nodeId: loc.id,
+              description: `Proxied requests in this block do not set: ${missingHeaders.map(h => h.toUpperCase()).join(', ')}. Backend applications may generate incorrect redirect URLs or log the reverse proxy IP instead of the client IP.`,
+              fix: 'Add proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-Proto $scheme;'
+            });
+          }
+        }
+
+        // Rule 6: "If Is Evil" inside location blocks
+        const ifBlocks = loc.children.filter(c => c.type === 'block' && c.name === 'if');
+        for (const ifBlk of ifBlocks) {
+          const safeChild = ifBlk.children.length === 1 && ['return', 'rewrite'].includes(ifBlk.children[0].name);
+          if (!safeChild) {
+            issues.push({
+              severity: 'warning',
+              code: 'CFG-IF',
+              title: '"if" Directive Inside Location Context ("If Is Evil")',
+              line: ifBlk.line,
+              file: ifBlk.file,
+              nodeId: ifBlk.id,
+              description: 'Using "if" inside a location block with directives other than "return" or "rewrite ... last" can cause unpredictable routing behavior and bypass try_files.',
+              fix: 'Refactor conditional logic using "map" at the http level, "try_files", or separate location blocks.'
+            });
+          } else {
+            issues.push({
+              severity: 'info',
+              code: 'CFG-IF',
+              title: '"if" Used Inside Location (Safe Pattern Detected)',
+              line: ifBlk.line,
+              file: ifBlk.file,
+              nodeId: ifBlk.id,
+              description: `The "${ifBlk.label}" block only uses "${ifBlk.children[0].name}", which is considered safe in Nginx, though "limit_except" is preferred for HTTP method restrictions.`,
+              fix: 'Consider using "limit_except GET HEAD { deny all; }" for method-based access control.'
+            });
+          }
+        }
+      }
+
+      return issues;
+    }
+
+    // =========================================================================
+    // 7. UI RENDERING FUNCTIONS
+    // =========================================================================
+
+    function reparseAndRenderAll() {
+      const parsed = parseNginxConfig(state.rawConfig, state.virtualIncludes, state.expandIncludes);
+      state.ast = parsed;
+      state.flatNodes = parsed.flatNodes;
+
+      // Status banner for syntax warnings
+      const banner = document.getElementById('statusBanner');
+      if (parsed.errors.length > 0) {
+        document.getElementById('statusBannerText').textContent = `Parser Notice: ${parsed.errors[0]}`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Ensure valid selectedNodeId
+      if (!state.selectedNodeId || !state.flatNodes.some(n => n.id === state.selectedNodeId)) {
+        const defaultTarget = state.flatNodes.find(n => n.type === 'block' && n.name === 'server') || state.ast.root;
+        state.selectedNodeId = defaultTarget.id;
+      }
+
+      // Run Linter
+      state.lintIssues = runStaticLinter(state.ast);
+      document.getElementById('lintBadgeCount').textContent = state.lintIssues.length;
+      document.getElementById('includeCountBadge').textContent = Object.keys(state.virtualIncludes).length;
+
+      renderMetricsStrip();
+      renderAstTree();
+      renderHighlightedCode();
+      renderInspector();
+      renderTopology();
+      renderLinter();
+      renderQuickTestUrls();
+
+      // Re-run simulation if user is on simulator tab or already ran one
+      if (state.activeTab === 'simulator' || state.lastSimulation) {
+        runSimulationUI();
+      }
+    }
+
+    function renderMetricsStrip() {
+      const blocks = state.flatNodes.filter(n => n.type === 'block');
+      const servers = blocks.filter(b => b.name === 'server');
+      const locations = blocks.filter(b => b.name === 'location');
+      const upstreams = blocks.filter(b => b.name === 'upstream');
+      const directives = state.flatNodes.filter(n => n.type === 'directive');
+      const errors = state.lintIssues.filter(i => i.severity === 'error').length;
+      const warnings = state.lintIssues.filter(i => i.severity === 'warning').length;
+
+      const cards = [
+        { label: 'Virtual Servers', val: servers.length, color: 'text-indigo-400' },
+        { label: 'Location Routes', val: locations.length, color: 'text-emerald-400' },
+        { label: 'Upstream Pools', val: upstreams.length, color: 'text-purple-400' },
+        { label: 'Total Directives', val: directives.length, color: 'text-cyan-400' },
+        { label: 'Lint Errors', val: errors, color: errors > 0 ? 'text-rose-400' : 'text-slate-400' },
+        { label: 'Lint Warnings', val: warnings, color: warnings > 0 ? 'text-amber-400' : 'text-slate-400' },
+      ];
+
+      document.getElementById('metricsStrip').innerHTML = cards.map(c => `
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2 flex items-center justify-between">
+          <span class="text-[11px] text-slate-400">${c.label}</span>
+          <span class="font-mono font-bold text-base ${c.color}">${c.val}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAstTree() {
+      const container = document.getElementById('astTreeContainer');
+      const query = state.searchQuery.trim().toLowerCase();
+
+      function nodeMatchesSearch(node) {
+        if (!query) return true;
+        const text = `${node.name} ${node.args ? node.args.join(' ') : ''}`.toLowerCase();
+        if (text.includes(query)) return true;
+        if (node.children) {
+          return node.children.some(child => nodeMatchesSearch(child));
+        }
+        return false;
+      }
+
+      function renderNode(node, indent = 0) {
+        if (!nodeMatchesSearch(node)) return '';
+
+        const isSelected = node.id === state.selectedNodeId;
+        const isBlock = node.type === 'block';
+        const isCollapsed = state.collapsedNodes.has(node.id);
+
+        let badgeColor = 'text-slate-300';
+        let icon = '•';
+        if (node.name === 'http') { badgeColor = 'text-cyan-400 font-semibold'; icon = '🌐'; }
+        else if (node.name === 'server') { badgeColor = 'text-indigo-400 font-semibold'; icon = '🖥️'; }
+        else if (node.name === 'location') { badgeColor = 'text-emerald-400 font-semibold'; icon = '📍'; }
+        else if (node.name === 'upstream') { badgeColor = 'text-purple-400 font-semibold'; icon = '⚖️'; }
+        else if (node.name === 'events') { badgeColor = 'text-amber-400 font-semibold'; icon = '⚡'; }
+        else if (node.name === 'if') { badgeColor = 'text-rose-400 font-semibold'; icon = '🔀'; }
+
+        const paddingLeft = indent * 14 + 6;
+        const rowClass = isSelected
+          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/40'
+          : 'hover:bg-slate-800/80 text-slate-300 border border-transparent';
+
+        let html = `
+          <div data-node-id="${node.id}" style="padding-left: ${paddingLeft}px"
+               class="tree-row flex items-center justify-between py-1 pr-2 rounded-md cursor-pointer transition ${rowClass}">
+            <div class="flex items-center gap-1.5 truncate">
+              ${isBlock
+                ? `<button data-toggle-id="${node.id}" class="tree-toggle w-4 h-4 flex items-center justify-center text-slate-400 hover:text-white rounded">${isCollapsed ? '▸' : '▾'}</button>`
+                : `<span class="w-4 text-center text-slate-600">·</span>`
+              }
+              <span class="truncate ${isBlock ? badgeColor : 'text-slate-300'}">
+                ${isBlock ? escapeHtml(node.label) : `<span class="text-sky-300">${escapeHtml(node.name)}</span> <span class="text-slate-400">${escapeHtml(node.args.join(' '))}</span>`}
+              </span>
+            </div>
+            <span class="text-[10px] text-slate-500 ml-2 shrink-0">L${node.line}</span>
+          </div>
+        `;
+
+        if (isBlock && !isCollapsed && node.children) {
+          for (const child of node.children) {
+            html += renderNode(child, indent + 1);
+          }
+        }
+        return html;
+      }
+
+      container.innerHTML = renderNode(state.ast.root, 0);
+
+      // Attach click handlers
+      container.querySelectorAll('.tree-toggle').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-toggle-id');
+          if (state.collapsedNodes.has(id)) state.collapsedNodes.delete(id);
+          else state.collapsedNodes.add(id);
+          renderAstTree();
+        });
+      });
+
+      container.querySelectorAll('.tree-row').forEach(row => {
+        row.addEventListener('click', () => {
+          const id = row.getAttribute('data-node-id');
+          selectNode(id);
+        });
+      });
+    }
+
+    function renderHighlightedCode() {
+      const container = document.getElementById('highlightedCodeWrapper');
+      const selectedNode = state.flatNodes.find(n => n.id === state.selectedNodeId);
+      const highlightStart = selectedNode ? selectedNode.line : -1;
+      const highlightEnd = selectedNode ? (selectedNode.endLine || selectedNode.line) : -1;
+
+      const lines = state.rawConfig.split('\n');
+      container.innerHTML = lines.map((lineText, idx) => {
+        const lineNum = idx + 1;
+        const isHighlighted = selectedNode && selectedNode.file === 'nginx.conf' && lineNum >= highlightStart && lineNum <= highlightEnd;
+        return `
+          <div data-line="${lineNum}" class="flex items-start px-2 py-0.5 rounded ${isHighlighted ? 'code-line-highlight' : 'hover:bg-slate-900'}">
+            <span class="w-10 shrink-0 text-right pr-3 select-none text-slate-600">${lineNum}</span>
+            <pre class="flex-1 whitespace-pre-wrap break-all">${syntaxHighlightLine(lineText)}</pre>
+          </div>
+        `;
+      }).join('');
+
+      // Attach directive tooltip listeners
+      container.querySelectorAll('[data-directive]').forEach(el => {
+        el.addEventListener('mouseenter', (e) => showDirectiveTooltip(e, el.getAttribute('data-directive')));
+        el.addEventListener('mousemove', moveDirectiveTooltip);
+        el.addEventListener('mouseleave', hideDirectiveTooltip);
+      });
+    }
+
+    function syntaxHighlightLine(line) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('#')) {
+        return `<span class="text-slate-500 italic">${escapeHtml(line)}</span>`;
+      }
+      // Split comment if inline
+      let codePart = line;
+      let commentPart = '';
+      const commentIdx = line.indexOf('#');
+      if (commentIdx !== -1 && !line.slice(0, commentIdx).includes('~')) {
+        codePart = line.slice(0, commentIdx);
+        commentPart = `<span class="text-slate-500 italic">${escapeHtml(line.slice(commentIdx))}</span>`;
+      }
+
+      // Highlight leading directive keyword
+      const match = codePart.match(/^(\s*)([a-zA-Z0-9_]+)(.*)$/);
+      if (match) {
+        const [, indent, keyword, rest] = match;
+        const hasDoc = Boolean(DIRECTIVE_DOCS[keyword]);
+        const isBlockKw = ['http', 'events', 'server', 'location', 'upstream', 'if', 'limit_except'].includes(keyword);
+        const kwColor = isBlockKw ? 'text-emerald-400 font-semibold' : 'text-sky-300';
+        const formattedRest = escapeHtml(rest)
+          .replace(/(\$[a-zA-Z0-9_]+)/g, '<span class="text-amber-300">$1</span>')
+          .replace(/(".*?")/g, '<span class="text-emerald-200">$1</span>');
+
+        return `${escapeHtml(indent)}<span ${hasDoc ? `data-directive="${keyword}"` : ''} class="${kwColor} ${hasDoc ? 'underline decoration-dotted decoration-slate-600 cursor-help' : ''}">${escapeHtml(keyword)}</span>${formattedRest}${commentPart}`;
+      }
+      return escapeHtml(codePart) + commentPart;
+    }
+
+    function renderInspector() {
+      const container = document.getElementById('inspectorContainer');
+      const node = state.flatNodes.find(n => n.id === state.selectedNodeId) || state.ast.root;
+      const eff = resolveEffectiveDirectives(node);
+
+      document.getElementById('selectedBlockBadge').textContent = eff.block.label;
+
+      // Breadcrumb path
+      const breadcrumbHtml = eff.chain.map((b, i) => `
+        <button data-jump-id="${b.id}" class="jump-node-btn hover:text-emerald-400 transition ${i === eff.chain.length - 1 ? 'text-emerald-300 font-semibold' : 'text-slate-400'}">
+          ${escapeHtml(b.label)}
+        </button>
+      `).join('<span class="text-slate-600 mx-1">/</span>');
+
+      // Local directives
+      const localHtml = eff.localDirectives.length > 0
+        ? eff.localDirectives.map(d => {
+            const doc = DIRECTIVE_DOCS[d.name];
+            return `
+              <div class="bg-slate-950 border border-slate-800/90 rounded-lg p-2.5 text-xs">
+                <div class="flex items-center justify-between gap-2 font-mono">
+                  <span class="text-sky-300 font-semibold">${escapeHtml(d.name)}</span>
+                  <span class="text-[10px] text-slate-500">${escapeHtml(d.file)}:L${d.line}</span>
+                </div>
+                <div class="font-mono text-slate-200 mt-1 break-all">${escapeHtml(d.args.join(' ')) || '(no args)'}</div>
+                ${doc ? `<p class="text-[11px] text-slate-400 mt-1.5 leading-snug">${escapeHtml(doc.desc)}</p>` : ''}
+              </div>
+            `;
+          }).join('')
+        : `<p class="text-xs text-slate-500 italic">No direct directives inside this block.</p>`;
+
+      // Overridden directives
+      const overriddenHtml = eff.overriddenSingle.length > 0 ? `
+        <div class="space-y-2">
+          <h4 class="text-[11px] font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <span>Overridden Parent Directives (${eff.overriddenSingle.length})</span>
+          </h4>
+          ${eff.overriddenSingle.map(ov => `
+            <div class="bg-amber-950/20 border border-amber-500/30 rounded-lg p-2.5 text-xs font-mono">
+              <div class="text-amber-300 font-semibold">${escapeHtml(ov.name)}</div>
+              <div class="text-emerald-300 mt-0.5">+ Local: ${escapeHtml(ov.newValue)}</div>
+              <div class="text-slate-500 line-through text-[11px]">- Parent (${escapeHtml(ov.fromSource)}): ${escapeHtml(ov.oldValue)}</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
+
+      // Inherited single-value directives
+      const inheritedHtml = eff.inheritedSingle.length > 0 ? `
+        <div class="space-y-1.5">
+          <h4 class="text-[11px] font-semibold uppercase tracking-wider text-cyan-400">Inherited Directives (${eff.inheritedSingle.length})</h4>
+          <div class="divide-y divide-slate-800/80 bg-slate-950 border border-slate-800 rounded-lg overflow-hidden">
+            ${eff.inheritedSingle.map(inh => `
+              <div class="px-2.5 py-2 text-xs flex items-start justify-between gap-2">
+                <div class="font-mono">
+                  <span class="text-cyan-300">${escapeHtml(inh.name)}</span>
+                  <span class="text-slate-300 ml-1">${escapeHtml(inh.value)}</span>
+                </div>
+                <span class="text-[10px] text-slate-500 shrink-0">from ${escapeHtml(inh.sourceLabel)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      // Array header inheritance (add_header & proxy_set_header)
+      let headersHtml = '';
+      for (const [dirName, info] of Object.entries(eff.arrayAnalysis)) {
+        if (info.effective.length > 0 || info.dropped.length > 0) {
+          headersHtml += `
+            <div class="space-y-1.5">
+              <h4 class="text-[11px] font-semibold uppercase tracking-wider text-purple-400">Effective <code class="font-mono">${dirName}</code> (${info.effective.length})</h4>
+              ${info.dropped.length > 0 ? `
+                <div class="bg-rose-950/30 border border-rose-500/40 rounded-lg p-2 text-[11px] text-rose-200">
+                  <strong>Inheritance Warning:</strong> Local <code class="font-mono">${dirName}</code> overrode and dropped ${info.dropped.length} parent header(s) from <code class="font-mono">${escapeHtml(info.dropped[0].droppedFrom)}</code>!
+                </div>
+              ` : ''}
+              <div class="bg-slate-950 border border-slate-800 rounded-lg p-2 space-y-1 text-xs font-mono">
+                ${info.effective.map(h => `
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-slate-200 break-all">${escapeHtml(h.args)}</span>
+                    <span class="text-[10px] px-1.5 py-0.2 rounded ${h.isLocal ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400'} shrink-0">${h.isLocal ? 'local' : 'inherited'}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      container.innerHTML = `
+        <div class="text-[11px] font-mono bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 flex flex-wrap items-center">
+          ${breadcrumbHtml}
+        </div>
+        <div class="space-y-2">
+          <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Local Directives (${eff.localDirectives.length})</h4>
+          ${localHtml}
+        </div>
+        ${overriddenHtml}
+        ${headersHtml}
+        ${inheritedHtml}
+      `;
+
+      container.querySelectorAll('.jump-node-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectNode(btn.getAttribute('data-jump-id')));
+      });
+    }
+
+    function renderTopology() {
+      const container = document.getElementById('topologyContainer');
+      const httpBlock = state.ast.root.children.find(c => c.type === 'block' && c.name === 'http');
+
+      if (!httpBlock) {
+        container.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">No <code class="font-mono">http</code> block found to visualize.</div>`;
+        return;
+      }
+
+      const servers = httpBlock.children.filter(c => c.type === 'block' && c.name === 'server');
+      const upstreams = httpBlock.children.filter(c => c.type === 'block' && c.name === 'upstream');
+
+      if (servers.length === 0) {
+        container.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">No <code class="font-mono">server</code> blocks defined inside <code class="font-mono">http</code>.</div>`;
+        return;
+      }
+
+      // Render Upstream Pools Bar at top if any exist
+      let upstreamsHtml = '';
+      if (upstreams.length > 0) {
+        upstreamsHtml = `
+          <div class="mb-6">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-purple-400 mb-2.5">Backend Upstream Pools (${upstreams.length})</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${upstreams.map(up => {
+                const nodes = up.children.filter(c => c.type === 'directive' && c.name === 'server');
+                const algo = up.children.find(c => c.type === 'directive' && ['least_conn', 'ip_hash', 'hash', 'random'].includes(c.name));
+                return `
+                  <div data-topo-id="${up.id}" class="topology-node cursor-pointer bg-slate-950 border border-purple-500/30 hover:border-purple-400 rounded-xl p-3">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="font-mono font-semibold text-sm text-purple-300">upstream ${escapeHtml(up.args[0] || '')}</span>
+                      <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-300">${algo ? escapeHtml(algo.name) : 'round-robin'}</span>
+                    </div>
+                    <div class="space-y-1">
+                      ${nodes.map(n => `
+                        <div class="text-xs font-mono text-slate-300 bg-slate-900 px-2 py-1 rounded flex items-center justify-between">
+                          <span>${escapeHtml(n.args[0])}</span>
+                          <span class="text-[10px] text-slate-400">${escapeHtml(n.args.slice(1).join(' '))}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // Render Server -> Locations -> Targets flow cards
+      const serversFlowHtml = servers.map((srv, idx) => {
+        const listens = srv.children.filter(c => c.type === 'directive' && c.name === 'listen').map(l => l.args.join(' '));
+        const names = srv.children.filter(c => c.type === 'directive' && c.name === 'server_name').flatMap(s => s.args.map(stripQuotes));
+        const hasSsl = listens.some(l => l.includes('ssl')) || srv.children.some(c => c.name === 'ssl_certificate');
+        const srvReturn = srv.children.find(c => c.type === 'directive' && c.name === 'return');
+        const locations = srv.children.filter(c => c.type === 'block' && c.name === 'location');
+
+        return `
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 mb-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <!-- Column 1: Listener & Virtual Server -->
+              <div class="lg:col-span-4 space-y-2">
+                <div data-topo-id="${srv.id}" class="topology-node cursor-pointer bg-slate-900 border border-indigo-500/40 hover:border-indigo-400 rounded-xl p-3.5">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-xs font-mono uppercase tracking-wider text-indigo-400 font-semibold">Server #${idx + 1}</span>
+                    ${hasSsl
+                      ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">TLS / HTTPS</span>`
+                      : `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">Plain HTTP</span>`
+                    }
+                  </div>
+                  <div class="font-mono text-sm font-bold text-slate-100 mb-2 break-all">
+                    ${names.length > 0 ? escapeHtml(names.join(', ')) : '<span class="text-slate-500 italic">_ (catch-all)</span>'}
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${(listens.length ? listens : ['80']).map(l => `
+                      <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">listen ${escapeHtml(l)}</span>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Column 2: Routes (Locations or Server Return) -->
+              <div class="lg:col-span-8 space-y-2">
+                ${srvReturn ? `
+                  <div class="bg-slate-900 border border-amber-500/40 rounded-xl p-3 flex items-center justify-between gap-3 font-mono text-xs">
+                    <span class="text-amber-300 font-semibold">Server-Level Return</span>
+                    <span class="text-slate-400">&rarr;</span>
+                    <span class="text-slate-100 break-all">HTTP ${escapeHtml(srvReturn.args.join(' '))}</span>
+                  </div>
+                ` : ''}
+
+                ${locations.length > 0 ? locations.map(loc => {
+                  const parsedLoc = parseLocationModifier(loc);
+                  const proxy = loc.children.find(c => c.type === 'directive' && c.name === 'proxy_pass');
+                  const root = loc.children.find(c => c.type === 'directive' && c.name === 'root');
+                  const alias = loc.children.find(c => c.type === 'directive' && c.name === 'alias');
+                  const ret = loc.children.find(c => c.type === 'directive' && c.name === 'return');
+                  const tryF = loc.children.find(c => c.type === 'directive' && c.name === 'try_files');
+
+                  let targetBadge = `<span class="text-slate-400">Inherited root / default</span>`;
+                  if (proxy) targetBadge = `<span class="text-purple-300">proxy_pass ${escapeHtml(proxy.args[0])}</span>`;
+                  else if (ret) targetBadge = `<span class="text-amber-300">return ${escapeHtml(ret.args.join(' '))}</span>`;
+                  else if (alias) targetBadge = `<span class="text-cyan-300">alias ${escapeHtml(alias.args[0])}</span>`;
+                  else if (tryF) targetBadge = `<span class="text-emerald-300">try_files ${escapeHtml(tryF.args.join(' '))}</span>`;
+                  else if (root) targetBadge = `<span class="text-cyan-300">root ${escapeHtml(root.args[0])}</span>`;
+
+                  return `
+                    <div data-topo-id="${loc.id}" class="topology-node cursor-pointer bg-slate-900 border border-slate-800 hover:border-emerald-500/50 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 font-mono text-xs">
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
+                          ${parsedLoc.modifier ? escapeHtml(parsedLoc.modifier) : 'prefix'}
+                        </span>
+                        <span class="text-slate-100 font-semibold break-all">${escapeHtml(parsedLoc.pattern)}</span>
+                      </div>
+                      <div class="flex items-center gap-2 font-mono text-xs">
+                        <span class="text-slate-600 hidden sm:inline">&rarr;</span>
+                        <div class="bg-slate-950 px-2.5 py-1 rounded border border-slate-800 break-all">
+                          ${targetBadge}
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('') : (!srvReturn ? `<div class="text-xs text-slate-500 italic p-3">No location blocks defined in this server.</div>` : '')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = upstreamsHtml + `<h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2.5">Virtual Servers & Route Mappings (${servers.length})</h3>` + serversFlowHtml;
+
+      container.querySelectorAll('[data-topo-id]').forEach(el => {
+        el.addEventListener('click', () => {
+          selectNode(el.getAttribute('data-topo-id'));
+          switchTab('explorer');
+        });
+      });
+    }
+
+    function renderQuickTestUrls() {
+      const container = document.getElementById('quickTestUrls');
+      const urls = PRESETS[state.currentPreset]?.sampleUrls || [];
+      container.innerHTML = urls.map(u => `
+        <button data-sample-url="${escapeHtml(u)}" class="sample-url-btn font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
+          ${escapeHtml(u)}
+        </button>
+      `).join('');
+
+      container.querySelectorAll('.sample-url-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('simUrlInput').value = btn.getAttribute('data-sample-url');
+          runSimulationUI();
+        });
+      });
+    }
+
+    function runSimulationUI() {
+      const method = document.getElementById('simMethod').value;
+      const url = document.getElementById('simUrlInput').value;
+      const res = simulateHttpRequest(method, url);
+      state.lastSimulation = res;
+
+      const container = document.getElementById('simulationResults');
+
+      if (res.error) {
+        container.innerHTML = `
+          <div class="lg:col-span-12 bg-rose-950/40 border border-rose-500/40 rounded-xl p-4 text-xs font-mono text-rose-200">
+            <strong>Simulation Error:</strong> ${escapeHtml(res.error)}
+          </div>
+        `;
+        return;
+      }
+
+      // Left column: Final Routing Outcome & Server Selection
+      const upstreamHtml = res.resolution.upstreamDetails ? `
+        <div class="mt-3 pt-3 border-t border-slate-800">
+          <div class="text-[11px] uppercase tracking-wider text-purple-400 font-semibold mb-1.5">
+            Upstream Pool: ${escapeHtml(res.resolution.upstreamDetails.name)} (${escapeHtml(res.resolution.upstreamDetails.algorithm)})
+          </div>
+          <div class="space-y-1">
+            ${res.resolution.upstreamDetails.servers.map(s => `
+              <div class="text-xs font-mono bg-slate-900 px-2.5 py-1 rounded border border-slate-800 text-slate-200">
+                backend &rarr; ${escapeHtml(s)}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const capturesHtml = res.resolution.captures && res.resolution.captures.length > 0 ? `
+        <div class="mt-3 pt-3 border-t border-slate-800">
+          <div class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold mb-1.5">Extracted Regex Capture Groups</div>
+          <div class="flex flex-wrap gap-2">
+            ${res.resolution.captures.map((cap, idx) => `
+              <span class="text-xs font-mono px-2 py-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                $${idx + 1} = "${escapeHtml(cap || '')}"
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const leftCol = `
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-slate-900 border border-emerald-500/40 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Final Resolved Target</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">${escapeHtml(res.resolution.type)}</span>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 font-mono text-xs sm:text-sm text-emerald-200 break-all font-semibold">
+              ${escapeHtml(res.resolution.target)}
+            </div>
+            ${res.resolution.notes && res.resolution.notes.length > 0 ? `
+              <ul class="mt-2.5 space-y-1 text-xs text-slate-300 list-disc list-inside">
+                ${res.resolution.notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}
+              </ul>
+            ` : ''}
+            ${capturesHtml}
+            ${upstreamHtml}
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Step 1: Virtual Host Selection</h3>
+            <p class="text-xs text-slate-300">${escapeHtml(res.serverSelectionReason)}</p>
+            <div class="space-y-1.5 pt-1">
+              ${res.serverCandidates.map(sc => {
+                const isWinner = sc.server.id === res.winningServerObj.server.id;
+                return `
+                  <div class="text-xs font-mono p-2 rounded-lg border ${isWinner ? 'bg-indigo-500/15 border-indigo-500/40 text-indigo-200' : 'bg-slate-950 border-slate-800 text-slate-400'}">
+                    <div class="flex items-center justify-between">
+                      <span>Server #${sc.index} (${escapeHtml(sc.serverNames.join(', ') || '_')})</span>
+                      <span>${isWinner ? '✔ SELECTED' : (sc.portMatches ? 'Port match' : 'Wrong port')}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">Ports: ${escapeHtml(sc.listenPorts.join(', '))} | Line ${sc.server.line}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Right column: Step-by-Step Location Evaluation Trace
+      const rightCol = `
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Step 2: Location Priority Evaluation Trace</h3>
+            <span class="text-[11px] font-mono text-slate-400">URI: ${escapeHtml(res.request.uriPath)}</span>
+          </div>
+          ${res.winnerReason ? `
+            <div class="bg-cyan-950/30 border border-cyan-500/30 rounded-lg p-2.5 text-xs text-cyan-200 mb-3">
+              ${escapeHtml(res.winnerReason)}
+            </div>
+          ` : ''}
+
+          <div class="space-y-2">
+            ${res.locationTrace.length > 0 ? res.locationTrace.map(item => {
+              const isWinner = res.winningLocation && item.location.id === res.winningLocation.location.id;
+              return `
+                <div class="p-3 rounded-xl border transition ${isWinner ? 'bg-emerald-500/15 border-emerald-500/50' : (item.matched ? 'bg-slate-950 border-slate-700' : 'bg-slate-950/60 border-slate-800/80 opacity-80')}">
+                  <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                    <div class="flex items-center gap-2">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] ${isWinner ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300'}">
+                        ${escapeHtml(item.label)}
+                      </span>
+                      <span class="font-semibold text-slate-100">${escapeHtml(item.location.label)}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] text-slate-500">Line ${item.location.line}</span>
+                      ${isWinner
+                        ? `<span class="text-emerald-400 font-bold">★ WINNER</span>`
+                        : (item.matched ? `<span class="text-cyan-400">Matched (Outranked)</span>` : `<span class="text-slate-500">No Match</span>`)
+                      }
+                    </div>
+                  </div>
+                  <p class="text-xs text-slate-300 mt-1.5">${escapeHtml(item.reason)}</p>
+                </div>
+              `;
+            }).join('') : `<p class="text-xs text-slate-400">No location blocks evaluated (handled at server level).</p>`}
+          </div>
+        </div>
+      `;
+
+      container.innerHTML = leftCol + rightCol;
+    }
+
+    function renderLinter() {
+      const container = document.getElementById('linterResultsList');
+      const pillsContainer = document.getElementById('lintSummaryPills');
+
+      const errors = state.lintIssues.filter(i => i.severity === 'error');
+      const warnings = state.lintIssues.filter(i => i.severity === 'warning');
+      const infos = state.lintIssues.filter(i => i.severity === 'info');
+
+      pillsContainer.innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">${errors.length} Errors</span>
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">${warnings.length} Warnings</span>
+        <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">${infos.length} Info</span>
+      `;
+
+      if (state.lintIssues.length === 0) {
+        container.innerHTML = `
+          <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-6 text-center">
+            <div class="text-emerald-400 font-semibold text-sm mb-1">✔ Zero Configuration Pitfalls Detected</div>
+            <p class="text-xs text-slate-400">Your Nginx configuration passed all static security, header inheritance, TLS, and proxy header checks.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.lintIssues.map(issue => {
+        const badgeStyles = {
+          error: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+          warning: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+          info: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+        }[issue.severity];
+
+        const borderStyle = {
+          error: 'border-rose-500/30',
+          warning: 'border-amber-500/30',
+          info: 'border-slate-800'
+        }[issue.severity];
+
+        return `
+          <div class="bg-slate-950 border ${borderStyle} rounded-xl p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded border font-bold ${badgeStyles}">${issue.severity}</span>
+                <span class="text-xs font-mono text-slate-400">${issue.code}</span>
+                <h3 class="text-sm font-semibold text-slate-100">${escapeHtml(issue.title)}</h3>
+              </div>
+              <button data-lint-node="${issue.nodeId}" class="lint-jump-btn text-xs font-mono px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 transition">
+                Jump to ${escapeHtml(issue.file)}:L${issue.line} &rarr;
+              </button>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(issue.description)}</p>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-emerald-300">
+              <span class="text-slate-400">Recommended Fix:</span> ${escapeHtml(issue.fix)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.lint-jump-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nid = btn.getAttribute('data-lint-node');
+          selectNode(nid);
+          switchTab('explorer');
+          setEditorMode('highlight');
+        });
+      });
+    }
+
+    function renderIncludesDrawer() {
+      const grid = document.getElementById('includesGrid');
+      const entries = Object.entries(state.virtualIncludes);
+
+      if (entries.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-xs text-slate-400 italic py-2">No virtual include files defined. Add one above to test <code class="font-mono">include</code> expansion.</div>`;
+        return;
+      }
+
+      grid.innerHTML = entries.map(([path, content]) => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono text-amber-300 font-semibold truncate">${escapeHtml(path)}</span>
+            <button data-del-inc="${escapeHtml(path)}" class="del-inc-btn text-[11px] text-rose-400 hover:text-rose-300">Remove</button>
+          </div>
+          <textarea data-edit-inc="${escapeHtml(path)}" rows="5" spellcheck="false" class="edit-inc-textarea w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-amber-400">${escapeHtml(content)}</textarea>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.del-inc-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.getAttribute('data-del-inc');
+          delete state.virtualIncludes[p];
+          renderIncludesDrawer();
+          reparseAndRenderAll();
+        });
+      });
+
+      grid.querySelectorAll('.edit-inc-textarea').forEach(ta => {
+        ta.addEventListener('input', () => {
+          const p = ta.getAttribute('data-edit-inc');
+          state.virtualIncludes[p] = ta.value;
+          reparseAndRenderAll();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. EXPORT & FORMATTING HELPERS
+    // =========================================================================
+
+    function formatAstToConf(node, indent = 0) {
+      const pad = '    '.repeat(indent);
+      if (node.type === 'directive') {
+        return `${pad}${node.name}${node.args.length ? ' ' + node.args.join(' ') : ''};`;
+      }
+      if (node.name === 'main') {
+        return node.children.map(c => formatAstToConf(c, 0)).join('\n');
+      }
+      const header = `${pad}${node.name}${node.args.length ? ' ' + node.args.join(' ') : ''} {`;
+      const body = node.children.map(c => formatAstToConf(c, indent + 1)).join('\n');
+      const footer = `${pad}}`;
+      return `${header}\n${body}\n${footer}`;
+    }
+
+    function generateMarkdownDocs() {
+      const httpBlock = state.ast.root.children.find(c => c.type === 'block' && c.name === 'http');
+      const servers = httpBlock ? httpBlock.children.filter(c => c.type === 'block' && c.name === 'server') : [];
+      const upstreams = httpBlock ? httpBlock.children.filter(c => c.type === 'block' && c.name === 'upstream') : [];
+
+      let md = `# Nginx Configuration Documentation\n\nGenerated by NginxLens.\n\n`;
+      md += `## Upstreams (${upstreams.length})\n\n`;
+      for (const up of upstreams) {
+        md += `### \`${up.args[0]}\`\n`;
+        const srvs = up.children.filter(c => c.name === 'server');
+        for (const s of srvs) md += `- \`${s.args.join(' ')}\`\n`;
+        md += `\n`;
+      }
+
+      md += `## Virtual Servers (${servers.length})\n\n`;
+      servers.forEach((srv, i) => {
+        const names = srv.children.filter(c => c.name === 'server_name').flatMap(c => c.args).join(', ') || '_';
+        const listens = srv.children.filter(c => c.name === 'listen').map(c => c.args.join(' ')).join(', ') || '80';
+        md += `### Server #${i + 1}: \`${names}\`\n- **Listen:** \`${listens}\`\n\n| Modifier | Pattern | Target |\n| :--- | :--- | :--- |\n`;
+        const locs = srv.children.filter(c => c.name === 'location');
+        for (const loc of locs) {
+          const p = parseLocationModifier(loc);
+          const targetDir = loc.children.find(c => ['proxy_pass', 'root', 'alias', 'return', 'try_files'].includes(c.name));
+          md += `| \`${p.modifier || 'prefix'}\` | \`${p.pattern}\` | \`${targetDir ? targetDir.raw : 'default'}\` |\n`;
+        }
+        md += `\n`;
+      });
+
+      return md;
+    }
+
+    function triggerDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 9. INTERACTION CONTROLLERS & EVENT BINDINGS
+    // =========================================================================
+
+    function selectNode(nodeId) {
+      state.selectedNodeId = nodeId;
+      renderAstTree();
+      renderHighlightedCode();
+      renderInspector();
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tabName;
+        btn.className = active
+          ? 'tab-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition bg-slate-800 text-emerald-400 border border-slate-700'
+          : 'tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent';
+      });
+
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+      });
+
+      if (tabName === 'simulator') runSimulationUI();
+    }
+
+    function setEditorMode(mode) {
+      state.editorMode = mode;
+      const editBtn = document.getElementById('modeEditBtn');
+      const hlBtn = document.getElementById('modeHighlightBtn');
+      const rawWrap = document.getElementById('rawEditorWrapper');
+      const hlWrap = document.getElementById('highlightedCodeWrapper');
+
+      if (mode === 'edit') {
+        editBtn.className = 'px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-800 text-emerald-400 transition';
+        hlBtn.className = 'px-2.5 py-0.5 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200 transition';
+        rawWrap.classList.remove('hidden');
+        hlWrap.classList.add('hidden');
+      } else {
+        hlBtn.className = 'px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-800 text-emerald-400 transition';
+        editBtn.className = 'px-2.5 py-0.5 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200 transition';
+        hlWrap.classList.remove('hidden');
+        rawWrap.classList.add('hidden');
+        renderHighlightedCode();
+      }
+    }
+
+    function showDirectiveTooltip(e, directiveName) {
+      const doc = DIRECTIVE_DOCS[directiveName];
+      if (!doc) return;
+      const tip = document.getElementById('directiveTooltip');
+      document.getElementById('tooltipTitle').textContent = directiveName;
+      document.getElementById('tooltipContext').textContent = `Context: ${doc.ctx}`;
+      document.getElementById('tooltipDesc').textContent = doc.desc;
+      document.getElementById('tooltipDefault').textContent = doc.def;
+      tip.classList.remove('hidden');
+      moveDirectiveTooltip(e);
+    }
+
+    function moveDirectiveTooltip(e) {
+      const tip = document.getElementById('directiveTooltip');
+      const x = Math.min(e.clientX + 14, window.innerWidth - 360);
+      const y = Math.min(e.clientY + 14, window.innerHeight - 160);
+      tip.style.left = `${x}px`;
+      tip.style.top = `${y}px`;
+    }
+
+    function hideDirectiveTooltip() {
+      document.getElementById('directiveTooltip').classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Wire up DOM events on load
+    document.addEventListener('DOMContentLoaded', () => {
+      const editor = document.getElementById('nginxConfigInput');
+      editor.value = state.rawConfig;
+
+      // Live editor input
+      editor.addEventListener('input', () => {
+        state.rawConfig = editor.value;
+        reparseAndRenderAll();
+      });
+
+      // Preset switcher
+      document.getElementById('presetSelect').addEventListener('change', (e) => {
+        const key = e.target.value;
+        state.currentPreset = key;
+        state.rawConfig = PRESETS[key].config;
+        state.virtualIncludes = JSON.parse(JSON.stringify(PRESETS[key].includes));
+        state.selectedNodeId = null;
+        editor.value = state.rawConfig;
+        document.getElementById('simUrlInput').value = PRESETS[key].sampleUrls[0] || 'https://example.com/';
+        renderIncludesDrawer();
+        reparseAndRenderAll();
+      });
+
+      // File upload
+      document.getElementById('fileUploadInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.rawConfig = ev.target.result;
+          editor.value = state.rawConfig;
+          state.selectedNodeId = null;
+          reparseAndRenderAll();
+        };
+        reader.readAsText(file);
+      });
+
+      // Tab buttons
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      // Editor modes
+      document.getElementById('modeEditBtn').addEventListener('click', () => setEditorMode('edit'));
+      document.getElementById('modeHighlightBtn').addEventListener('click', () => setEditorMode('highlight'));
+
+      // Tree expand / collapse
+      document.getElementById('expandAllTreeBtn').addEventListener('click', () => {
+        state.collapsedNodes.clear();
+        renderAstTree();
+      });
+      document.getElementById('collapseAllTreeBtn').addEventListener('click', () => {
+        state.flatNodes.filter(n => n.type === 'block' && n.id !== 'node_0').forEach(n => state.collapsedNodes.add(n.id));
+        renderAstTree();
+      });
+
+      // Global search
+      document.getElementById('globalSearchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderAstTree();
+      });
+
+      // Inline includes toggle
+      document.getElementById('inlineIncludesCheckbox').addEventListener('change', (e) => {
+        state.expandIncludes = e.target.checked;
+        reparseAndRenderAll();
+      });
+
+      // Includes drawer controls
+      const drawer = document.getElementById('includesDrawer');
+      document.getElementById('toggleIncludesBtn').addEventListener('click', () => {
+        drawer.classList.toggle('hidden');
+        renderIncludesDrawer();
+      });
+      document.getElementById('closeIncludesBtn').addEventListener('click', () => drawer.classList.add('hidden'));
+      document.getElementById('addIncludeBtn').addEventListener('click', () => {
+        const pathInput = document.getElementById('newIncludePath');
+        const p = pathInput.value.trim();
+        if (!p) return;
+        state.virtualIncludes[p] = `# Virtual include: ${p}\n`;
+        pathInput.value = '';
+        renderIncludesDrawer();
+        reparseAndRenderAll();
+      });
+
+      // Simulator controls
+      document.getElementById('runSimulationBtn').addEventListener('click', runSimulationUI);
+      document.getElementById('simUrlInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') runSimulationUI();
+      });
+      document.getElementById('simMethod').addEventListener('change', runSimulationUI);
+
+      // Export dropdown
+      const exportMenu = document.getElementById('exportMenu');
+      document.getElementById('exportMenuBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        exportMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => exportMenu.classList.add('hidden'));
+
+      exportMenu.querySelectorAll('[data-export]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.getAttribute('data-export');
+          if (type === 'conf') {
+            triggerDownload('nginx.formatted.conf', formatAstToConf(state.ast.root), 'text/plain');
+          } else if (type === 'markdown') {
+            triggerDownload('nginx-routes.md', generateMarkdownDocs(), 'text/markdown');
+          } else if (type === 'json') {
+            triggerDownload('nginx-ast.json', JSON.stringify(state.ast.root, null, 2), 'application/json');
+          }
+        });
+      });
+
+      // Initial render
+      renderIncludesDrawer();
+      reparseAndRenderAll();
+    });
+  </script>
+</body>
+</html>
