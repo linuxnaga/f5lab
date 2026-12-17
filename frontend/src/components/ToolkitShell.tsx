@@ -1,6 +1,6 @@
 "use client";
 
-import { Braces, FlaskConical, GitCompare, Globe, Network, ServerCog, Workflow } from "lucide-react";
+import { Braces, FlaskConical, GitCompare, Globe, Network, ScrollText, ServerCog, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -14,6 +14,7 @@ const TOOLS = [
   { href: "/gtm", label: "GTM viewer", short: "GTM", Icon: Globe, src: "/tools/gtm-viewer.html" },
   { href: "/diff", label: "Config diff", short: "Diff", Icon: GitCompare, src: "/tools/config-diff.html" },
   { href: "/as3", label: "AS3 converter", short: "AS3", Icon: Braces, src: "/tools/as3-converter.html" },
+  { href: "/logs", label: "Log timeline", short: "Logs", Icon: ScrollText, src: "/tools/log-timeline.html" },
   { href: "/nginx", label: "NginxLens", short: "Nginx", Icon: ServerCog, src: "/tools/nginxlens.html" },
 ] as const;
 

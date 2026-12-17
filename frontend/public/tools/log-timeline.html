@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Log timeline</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pane:#11141a;--raise:#191d24;--line:#2a303a;--line2:#3d4653;--ink:#e8ebf0;--dim:#a0a9b6;--acc:#8fa2ff;--err:#ff6b81;--warn:#f3c26b;--info:#8fd3dc;--ok:#3ccf91;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;overflow:hidden}
+[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,.btn{height:36px;padding:0 12px;background:var(--raise);border:1px solid var(--line);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+button:hover,select:hover,.btn:hover{border-color:var(--line2);background:#20252e}
+button[aria-pressed=true],button[aria-expanded=true]{border-color:var(--acc);color:#fff}
+input[type=text],input[type=search]{height:36px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 10px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button svg,.btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:16px;margin:0;font-weight:650;white-space:nowrap}
+h2{font-size:15px;margin:0;font-weight:650}h3{font-size:13px;margin:20px 0 8px;font-weight:600;color:var(--dim)}
+p{margin:0}.dim{color:var(--dim)}.mono,code{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{margin-right:4px}
+#views{display:flex;gap:4px;flex:none}#views button{background:none;border-color:transparent}#views button[aria-selected=true]{background:var(--raise);border-color:var(--line2);color:#fff}
+.cnt{font:12px var(--mono);padding:0 6px;border-radius:99px;background:#3a1620;color:#ffb3bf}.cnt.w{background:#3a2c10;color:var(--warn)}.cnt.z{background:#12301f;color:#9ee6c1}
+#find{display:flex;align-items:center;flex:1 1 140px;max-width:320px;position:relative}
+#q{width:100%;padding-right:64px}
+#hits{position:absolute;right:10px;font-size:13px;color:var(--dim);pointer-events:none}
+.sp{flex:1 0 0}
+details.menu{position:relative}details.menu summary{list-style:none}details.menu summary::-webkit-details-marker{display:none}
+details.menu>div{position:absolute;right:0;top:42px;z-index:30;background:var(--raise);border:1px solid var(--line2);border-radius:8px;padding:6px;display:grid;gap:2px;width:240px}
+details.menu>div button{justify-content:flex-start;border-color:transparent;background:none;width:100%}details.menu>div button:hover{background:#262c36}
+main{flex:1;min-height:0;display:flex;position:relative}
+aside{background:var(--pane);display:flex;flex-direction:column;min-height:0;flex:none}
+#cfg{width:330px;border-right:1px solid var(--line)}
+#ins{width:400px;border-left:1px solid var(--line)}
+#stage{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+[role=tablist]{display:flex;flex:1;gap:4px}[role=tab]{background:none;border-color:transparent}[role=tab][aria-selected=true]{background:var(--raise);border-color:var(--line2)}
+#samples{display:grid;gap:6px;padding:12px;border-bottom:1px solid var(--line)}
+#samples button{height:auto;padding:7px 11px;display:grid;gap:0;text-align:left;white-space:normal;justify-items:start}
+#samples small{color:var(--dim);font-size:13px}
+#pCfg{display:flex;flex-direction:column;flex:1;min-height:0}
+#src{flex:1;min-height:120px;resize:none;border:0;background:#0d1014;padding:12px;font:13px/1.5 var(--mono);white-space:pre;tab-size:4;outline-offset:-2px}
+#stat{border-top:1px solid var(--line);padding:10px 12px;max-height:34%;overflow:auto;font-size:13px}
+#stat button{height:auto;padding:4px 0;background:none;border:0;text-align:left;white-space:normal;color:var(--warn);align-items:flex-start}
+#pObj{overflow:auto;flex:1;padding:8px 8px 16px}
+#pObj details{margin-top:6px}#pObj summary{cursor:pointer;padding:6px 8px;font-weight:600;font-size:13px;color:var(--dim);border-radius:6px}#pObj summary:hover{background:var(--raise)}
+#pObj summary span{font:12px var(--mono);margin-left:4px}
+.ol{list-style:none;margin:0;padding:0}
+.ol button{width:100%;height:auto;min-height:34px;padding:5px 8px 5px 10px;border-color:transparent;background:none;text-align:left;display:flex;align-items:center;gap:8px;white-space:normal}
+.ol button:hover{background:var(--raise)}.ol button[aria-current=true]{background:#232a36;border-color:var(--line2)}
+.ol b{font:500 13px/1.35 var(--mono);flex:1;overflow-wrap:anywhere}.ol small{color:var(--dim);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--line2)}.dot.error{background:var(--err)}.dot.warn{background:var(--warn)}.dot.info{background:var(--info)}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+#mapbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+#mapbar .grp{display:flex;gap:4px}#mapbar .grp button{min-width:36px;justify-content:center}
+#scope{flex:1 1 220px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mapw{flex:1;overflow:auto;background:var(--bg) radial-gradient(#1c2129 1px,transparent 1.2px) 0 0/24px 24px;position:relative}
+#mapw svg{display:block}
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;color:var(--dim)}
+#legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--dim)}#legend span{display:inline-flex;align-items:center;gap:5px}#legend i{width:10px;height:10px;border-radius:3px}
+.pane{overflow:auto;flex:1;padding:16px;overflow-wrap:anywhere}
+#vIss .pane,#vRes .pane{max-width:1100px;width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+ul.iss{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.iss li{border:1px solid var(--line);border-left-width:4px;border-radius:6px;padding:10px 12px;display:grid;gap:6px;background:var(--pane)}
+ul.iss li.error{border-left-color:var(--err)}ul.iss li.warn{border-left-color:var(--warn)}ul.iss li.info{border-left-color:var(--info)}
+ul.iss .t{font-weight:600}ul.iss .fx{font-size:13px;color:#cfd6e0}ul.iss .fx::before{content:"Fix: ";color:var(--dim)}
+.sev{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.04em}.sev.error{color:var(--err)}.sev.warn{color:var(--warn)}.sev.info{color:var(--info)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.link{height:auto;padding:0;border:0;background:none;color:var(--acc);font:13px/1.5 var(--mono);white-space:normal;text-align:left;overflow-wrap:anywhere;display:inline}.link:hover{background:none;text-decoration:underline}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:1px 9px;border:1px solid var(--line2);border-radius:99px;white-space:nowrap}.tag i{width:9px;height:9px;border-radius:3px}
+.tag.bad{border-color:#6b2a37;color:#ffb3bf}.tag.ok{border-color:#1d5a3e;color:#9ee6c1}
+dl{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+dl>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;padding:6px 10px}dl>div+div{border-top:1px solid var(--line)}
+dt{color:var(--dim);font-size:13px}dd{margin:0;font:13px/1.5 var(--mono)}
+table{border-collapse:collapse;width:100%;font-size:13px}th{color:var(--dim);font-weight:500;text-align:left;white-space:nowrap}td .link{overflow-wrap:break-word;word-break:normal}td .tag{white-space:normal}th,td{padding:5px 8px;border-top:1px solid var(--line);vertical-align:top}td.n{font-family:var(--mono);color:var(--dim)}
+.tbl{border:1px solid var(--line);border-radius:6px;overflow:auto}.tbl tr:first-child th{border-top:0}
+pre{margin:0;font:13px/1.55 var(--mono);white-space:pre;overflow:auto;background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;max-height:440px;tab-size:4}
+.big{font:600 19px/1.3 var(--mono);overflow-wrap:anywhere}
+.k-c{color:#788494}.k-s{color:#b5d6a0}.k-k{color:#9db3ff}.k-n{color:#8fd3dc}.k-b{color:#7c8798}.k-d{color:#f2d28b}
+#rq{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.6fr) minmax(0,1.3fr);gap:10px;align-items:end;margin-bottom:16px}#rq .w2{grid-column:span 2}#rq .ex{grid-column:span 3}
+#rq label{display:grid;gap:4px;font-size:13px;color:var(--dim)}#rq input,#rq select{width:100%;color:var(--ink)}
+.rgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.ans{border:1px solid var(--line2);border-radius:8px;padding:12px 14px;background:var(--pane);margin-bottom:12px;display:grid;gap:6px}
+.ans.good{border-color:#1d5a3e}.ans.bad{border-color:#6b2a37}
+.ans .v{font:600 17px/1.4 var(--mono);overflow-wrap:anywhere}
+ol.tr{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+ol.tr li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:6px 8px;border-radius:6px;font-size:13.5px}
+ol.tr li::before{font:700 13px var(--mono);text-align:center}
+ol.tr li.ok::before{content:"✓";color:var(--ok)}ol.tr li.no::before{content:"✕";color:var(--err)}ol.tr li.info::before{content:"i";color:var(--info)}ol.tr li.end::before{content:"→";color:#fff}
+ol.tr li.end{background:var(--raise);font-weight:600}
+.hl{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--pane)}
+.hl h3:first-child{margin-top:0}
+.hl label{display:flex;align-items:center;gap:8px;padding:3px 0;font:13px var(--mono);cursor:pointer}.hl label.off{color:var(--dim);cursor:default}
+.hl input{width:16px;height:16px;accent-color:#3ccf91}
+#tip{position:fixed;z-index:50;max-width:min(420px,calc(100vw - 24px));background:#1d222b;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;pointer-events:none;box-shadow:0 8px 28px #000a;font-size:13px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8ebf0;color:#12151a;border-radius:8px;padding:9px 14px;z-index:60;max-width:90vw}
+#drop{position:fixed;inset:10px;border:2px dashed var(--acc);border-radius:12px;background:#0b0d10e8;z-index:70;display:grid;place-content:center;font-size:20px;pointer-events:none}
+.x{display:none}
+@media(max-width:1380px){#cfg{width:300px}#ins{width:360px}}
+@media(max-width:1000px){aside{position:absolute;top:0;bottom:0;z-index:20;box-shadow:0 0 40px #000c}#cfg{left:0;width:min(360px,100%)}#ins{right:0;width:min(400px,100%)}.x{display:inline-flex}.sp{display:none}.rgrid{grid-template-columns:1fr}#rq{grid-template-columns:1fr 1fr}#rq .w2,#rq .ex{grid-column:1/-1}}
+@media(max-width:820px){.lbl{display:none}}
+@media(max-width:640px){#ins{top:34%;width:100%;border-left:0;border-top:1px solid var(--line2)}.lbl{display:none}header h1{flex:1 0 calc(100% - 60px)}#q{font-size:16px}header button,header .btn,#q{height:40px}#find{flex-basis:100%;max-width:none;order:9}#views{order:8;flex:1 0 100%}#views button{flex:1;justify-content:center}#legend{display:none}}
+.embed header h1{display:none}
+
+#cfg{width:360px}
+#tbar{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+#histw{padding:8px 16px 0;border-bottom:1px solid var(--line);background:var(--pane);user-select:none;touch-action:none}
+#hist{display:block;width:100%;height:118px;cursor:crosshair}
+#hist .ax{font:11px var(--mono);fill:#7d8796}
+#lanes{flex:1;overflow:auto;padding:6px 0 24px}
+.lg{font-weight:600;font-size:12.5px;color:var(--dim);padding:12px 16px 4px;text-transform:none}
+.ln{display:grid;grid-template-columns:280px minmax(0,1fr);align-items:center;min-height:28px;padding:0 16px;gap:10px;cursor:pointer}
+.ln:hover{background:var(--raise)}.ln[aria-current=true]{background:#232a36}
+.ln .lb{font:12.5px/1.3 var(--mono);overflow-wrap:anywhere;display:flex;gap:6px;align-items:center}.ln .lb small{color:var(--dim);font-family:var(--ui);white-space:nowrap}
+.tr2{position:relative;height:16px;border-radius:3px;background:repeating-linear-gradient(90deg,#1a1f27 0 6px,#151920 6px 12px);overflow:hidden}
+.tr2 i{position:absolute;top:0;bottom:0}.tr2 i.up{background:#1f6b45}.tr2 i.down{background:#c2445a}.tr2 i.disabled{background:repeating-linear-gradient(45deg,#4a5361 0 4px,#2a303a 4px 8px)}.tr2 i.unknown{background:transparent}
+.mk{position:relative;height:18px}.mk b{position:absolute;top:0;width:2px;height:18px;border-radius:1px;cursor:pointer}.mk b.cfg{background:#8fa2ff}.mk b.fo{background:#ff9aa8}.mk b.err{background:#f3c26b;width:1px}
+.lgd{display:flex;gap:12px;flex-wrap:wrap;color:var(--dim);font-size:12.5px}.lgd span{display:inline-flex;align-items:center;gap:5px}.lgd i{width:12px;height:10px;border-radius:2px;display:inline-block}
+#evs{width:100%;border-collapse:collapse;font-size:13px}#evs td{border-top:1px solid var(--line);padding:4px 8px;vertical-align:top}#evs td.tm{font:12.5px var(--mono);white-space:nowrap;color:var(--dim)}#evs td.msg{font:12.5px/1.45 var(--mono);overflow-wrap:anywhere}
+#evs td.sv{white-space:nowrap}#evs tr.hit td{background:#2a2410}
+.filt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+@media(max-width:820px){.ln{grid-template-columns:150px minmax(0,1fr);padding:0 10px}.ln .lb{display:block}.ln .lb .dot{display:inline-block;margin-right:6px}.ln .lb small{display:block}.lg{padding-left:10px}}
+</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <button id="tCfg" aria-controls="cfg" aria-label="Logs panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">Logs</span></button>
+  <h1>Log timeline</h1>
+  <div id="views" role="tablist" aria-label="View">
+    <button role="tab" data-v="tl" aria-controls="vTl">Timeline</button>
+    <button role="tab" data-v="fi" aria-controls="vFi">Findings <span id="nFi" class="cnt z"></span></button>
+    <button role="tab" data-v="ev" aria-controls="vEv">Events <span id="nEv" class="cnt z"></span></button>
+  </div>
+  <div id="find"><input id="q" type="search" placeholder="Filter by name or text ( / )" aria-label="Filter" autocomplete="off" spellcheck="false"><span id="hits" aria-live="polite"></span></div>
+  <span class="sp"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></summary><div><button id="xMd">Findings (Markdown)</button><button id="xCsv">Events shown (CSV)</button></div></details>
+</header>
+<main>
+  <aside id="cfg" aria-label="Logs">
+    <div class="ph"><h2 style="flex:1">Logs</h2><button class="x" data-close="cfg">Close</button></div>
+    <div id="samples"></div>
+    <div class="ph"><label class="btn" for="file"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg>Open files</label><input id="file" type="file" multiple style="position:absolute;opacity:0;width:1px;height:1px"><button id="clear">Clear</button></div>
+    <textarea id="src" aria-label="Log text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste /var/log/ltm, /var/log/gtm or daemon.log lines, or open the files (ltm, ltm.1, ltm.2.gz and so on)."></textarea>
+    <div id="stat" aria-live="polite"></div>
+  </aside>
+  <section id="stage" aria-label="Log views">
+    <div class="view" id="vTl" role="tabpanel">
+      <div id="tbar"></div>
+      <div id="histw"><svg id="hist" role="img" aria-label="Events over time. Drag to zoom."></svg></div>
+      <div id="lanes"></div>
+    </div>
+    <div class="view" id="vFi" role="tabpanel"><div class="pane" id="fi"></div></div>
+    <div class="view" id="vEv" role="tabpanel"><div class="pane" id="ev"></div></div>
+  </section>
+</main>
+<div id="tip" role="tooltip" hidden></div><div id="toast" role="status" hidden></div><div id="drop" hidden>Drop log files to read them here, on this device</div>
+<script>
+{
+/* ---------- 1. Log reading ----------
+ * Reads BIG-IP syslog lines (/var/log/ltm, gtm, daemon.log; classic "Dec 18 06:12:03" or ISO
+ * timestamps). Each line becomes an event; lines about pool members, nodes, pools, virtual
+ * addresses and GTM objects also carry a subject and a state, which the timeline turns into
+ * up and down periods. Times are kept as written in the log (no time zone conversion).
+ */
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const SEV_WORD = { emerg: 0, alert: 1, crit: 2, err: 3, error: 3, warning: 4, warn: 4, notice: 5, info: 6, debug: 7 };
+const SEV_NAME = ['emerg', 'alert', 'crit', 'err', 'warning', 'notice', 'info', 'debug'];
+const short = n => String(n || '').replace(/^\/Common\//, '');
+const plural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
+const LINE = /^(?:<\d+>)?(?:(\w{3})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})|(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\s+(\S+)\s+(?:(emerg|alert|crit|err|error|warning|warn|notice|info|debug)\s+)?([^\s:[]+)(?:\[(\d+)\])?:\s*(?:([0-9a-f]{8}):(\d):\s*)?(.*)$/i;
+const STATE = s => { s = String(s).toLowerCase(); return /^(up|available|green|enabled|user-enabled)$/.test(s) ? 'up' : /^(down|red|unavailable|offline|forced down|forced offline|node down)$/.test(s) ? 'down' : /disabled|yellow/.test(s) ? 'disabled' : 'unknown'; };
+
+function durText(ms) {
+  if (!Number.isFinite(ms)) return '';
+  const s = Math.round(ms / 1000); if (s < 60) return s + 's';
+  const m = Math.floor(s / 60); if (m < 60) return `${m}m ${s % 60}s`;
+  const h = Math.floor(m / 60); if (h < 48) return `${h}h ${m % 60}m`;
+  return `${Math.floor(h / 24)}d ${h % 24}h`;
+}
+const pad = n => String(n).padStart(2, '0');
+const fmtTime = (t, withDate) => { const d = new Date(t); return (withDate ? `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ` : '') + `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
+// "was up for 2hrs:1min:4sec" -> ms
+function wasFor(t) { const m = /was (up|down|disabled|unchecked|checking)\s+for\s+([^\]]+)/i.exec(t); if (!m) return null; let ms = 0; for (const [, n, u] of m[2].matchAll(/(\d+)\s*(day|hr|min|sec)/gi)) ms += +n * { day: 864e5, hr: 36e5, min: 6e4, sec: 1e3 }[u.toLowerCase()]; return { state: STATE(m[1]), ms }; }
+const lastError = t => { const m = /last error:\s*(?:\/[^:]+:\s*)?(.*?)\s*(?:@\d{4}\/\d|\]|$)/i.exec(t); return m ? m[1].replace(/\.$/, '').trim() : ''; };
+
+// What the message says, if it is one we know.
+function classify(e) {
+  const t = e.text; let m;
+  if ((m = /^Pool (\S+) member (\S+) monitor status (forced down|node down|up|down|unchecked|checking|disabled|enabled)/i.exec(t)))
+    return { kind: 'member', key: `member ${m[1]} ${m[2]}`, label: `${short(m[1])} ${short(m[2])}`, group: m[1], state: STATE(m[3]), why: lastError(t) || (/forced down/i.test(m[3]) ? 'forced down' : /node down/i.test(m[3]) ? 'node down' : ''), was: wasFor(t) };
+  if ((m = /^Pool (\S+) member (\S+) session status (\S+(?: \S+)?)/i.exec(t)))
+    return { kind: 'member', key: `member ${m[1]} ${m[2]}`, label: `${short(m[1])} ${short(m[2])}`, group: m[1], state: /disabled/i.test(m[3]) ? 'disabled' : 'up', admin: true, why: 'session ' + m[3] };
+  if ((m = /^Node (\S+) address (\S+) monitor status (up|down|unchecked|checking|forced down)/i.exec(t)))
+    return { kind: 'node', key: `node ${m[1]}`, label: short(m[1]) === m[2] ? m[2] : `${short(m[1])} (${m[2]})`, state: STATE(m[3]), why: lastError(t), was: wasFor(t) };
+  if ((m = /^Node (\S+) address (\S+) session status (\S+(?: \S+)?)/i.exec(t)))
+    return { kind: 'node', key: `node ${m[1]}`, label: short(m[1]) === m[2] ? m[2] : `${short(m[1])} (${m[2]})`, state: /disabled/i.test(m[3]) ? 'disabled' : 'up', admin: true, why: 'session ' + m[3] };
+  if ((m = /No members available for pool (\S+)/i.exec(t))) return { kind: 'pool', key: `pool ${m[1]}`, label: short(m[1]), state: 'down', why: 'no members available' };
+  if ((m = /Pool (\S+) now has available members/i.exec(t))) return { kind: 'pool', key: `pool ${m[1]}`, label: short(m[1]), state: 'up' };
+  if ((m = /^Virtual Address (\S+) general status changed from (\w+) to (\w+)/i.exec(t))) return { kind: 'vaddr', key: `vaddr ${m[1]}`, label: short(m[1]), state: STATE(m[3]) };
+  if ((m = /^Virtual (\S+) has (?:become )?(available|unavailable)/i.exec(t))) return { kind: 'vs', key: `vs ${m[1]}`, label: short(m[1]), state: STATE(m[2]) };
+  if ((m = /^(?:SNMP_TRAP:\s*)?(VS|Pool|Wide IP|Server|Data ?center|Link|Pool member)\s+(\S+)(?:\s+\([^)]*\))*\s+state change (\w+) --> (\w+)(?:\s*\((.*)\))?/i.exec(t))) {
+    const ty = m[1].replace(/\s+/g, ' ');
+    return { kind: 'gtm', key: `gtm ${ty.toLowerCase()} ${m[2]}`, label: `${ty} ${short(m[2])}`, state: STATE(m[4]), why: (m[5] || '').replace(/^\s*|\s*$/g, '') };
+  }
+  if ((m = /Monitor instance (\S+) (\S+) (\w+) --> (\w+)/i.exec(t))) return { kind: 'gtm', key: `gtm monitor ${m[2]}`, label: `Monitor ${short(m[1])} ${m[2]}`, state: STATE(m[4]), why: (/\(([^)]*)\)\s*$/.exec(t) || [0, ''])[1] };
+  if ((m = /TCL error:\s*(\S+)\s*<(\w+)>\s*-\s*(.*)/i.exec(t))) return { kind: 'irule', rule: m[1], event: m[2], msg: m[3].replace(/\s+while executing[\s\S]*$/i, '').replace(/\s+invoked from[\s\S]*$/i, '') };
+  if ((m = /SSL Handshake failed for (?:TCP|UDP) (\S+) -> (\S+)/i.exec(t))) return { kind: 'ssl', client: m[1], vip: m[2] };
+  if (/^sod$/i.test(e.proc) || /traffic group|failover|HA (?:connection|group)/i.test(t)) {
+    if ((m = /^(?:Active|Standby|Offline|Forced offline)\b(?: for traffic group (\S+))?/i.exec(t)) || (m = /(Active|Standby) for traffic group (\S+)/i.exec(t))) return { kind: 'failover', state: (/^(\w+)/.exec(m[0]) || [])[1], tg: (m[1] && /\//.test(m[1]) ? m[1] : m[2] || '').replace(/\.$/, '') };
+    return { kind: 'failover' };
+  }
+  if (/AUDIT\s*-/.test(t) || /load sys config|save sys config|Configuration (?:loaded|saved)|config sync|ConfigSync/i.test(t)) {
+    const u = /user\s+(\S+?)(?:\s|$|-)/.exec(t) || /user=(\S+)/.exec(t);
+    return { kind: 'config', user: u ? u[1] : '', what: (/(?:cmd|command)=([^]*?)(?:$|\s+status=)/.exec(t) || /transaction #\d+ - (.*)/.exec(t) || [0, ''])[1].replace(/^object \d+ - /, '').slice(0, 200) };
+  }
+  return { kind: 'other' };
+}
+
+function parseLogs(text, opts = {}) {
+  const lines = String(text || '').split(/\r?\n/), events = [], bad = [];
+  let year = opts.year || new Date().getUTCFullYear(), lastMonth = -1, cont = null;
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i]; if (!ln.trim()) continue;
+    const m = LINE.exec(ln);
+    if (!m) { if (cont && /^\s/.test(ln)) { cont.text += ' ' + ln.trim(); continue; } if (bad.length < 2000) bad.push({ line: i + 1, text: ln.slice(0, 300) }); else bad.n = (bad.n || 0) + 1; continue; }
+    let t;
+    if (m[1]) {
+      const mo = MONTHS[m[1].toLowerCase()]; if (mo === undefined) { bad.push({ line: i + 1, text: ln.slice(0, 300) }); continue; }
+      if (lastMonth === 11 && mo === 0) year++;                  // logs that run over New Year
+      lastMonth = mo; t = Date.UTC(year, mo, +m[2], +m[3], +m[4], +m[5]);
+    } else t = Date.UTC(+m[6], +m[7] - 1, +m[8], +m[9], +m[10], +m[11]);
+    const sevWord = m[13] ? SEV_WORD[m[13].toLowerCase()] : undefined, lvl = m[17] !== undefined ? +m[17] : undefined;
+    const text = m[18];
+    const sev = sevWord !== undefined ? sevWord : lvl !== undefined ? lvl : /\b(error|fail|failed|exceeded|denied)\b/i.test(text) ? 3 : 6;
+    const e = { i: events.length, t, line: i + 1, host: m[12], sev, proc: m[14], pid: m[15] || '', id: m[16] || '', text };
+    events.push(e); cont = e;
+  }
+  for (const e of events) Object.assign(e, classify(e));
+  events.sort((a, b) => a.t - b.t || a.i - b.i);
+  events.forEach((e, k) => { e.i = k; });            // ids follow time order, so A.events[id] is the event
+  return { events, bad, lines: lines.length };
+}
+
+/* ---------- 2. Timelines and findings ---------- */
+function analyse(L) {
+  const ev = L.events, t0 = ev.length ? ev[0].t : 0, t1 = ev.length ? ev[ev.length - 1].t : 0;
+  const subjects = new Map();
+  for (const e of ev) {
+    if (!e.key) continue;
+    if (!subjects.has(e.key)) subjects.set(e.key, { key: e.key, kind: e.kind, label: e.label, group: e.group || '', events: [] });
+    subjects.get(e.key).events.push(e);
+  }
+  // Periods: from one state change to the next. Before the first change, "was up for ..." tells the earlier state.
+  for (const s of subjects.values()) {
+    const seg = [], f = s.events[0];
+    if (f.was) { const prev = f.t - f.was.ms; if (prev > t0) seg.push({ from: t0, to: prev, state: 'unknown' }); seg.push({ from: Math.max(t0, prev), to: f.t, state: f.was.state }); }
+    else if (f.t > t0) seg.push({ from: t0, to: f.t, state: 'unknown' });
+    let cur = null;
+    for (const e of s.events) {
+      if (cur && cur.state === e.state) { if (e.why && !cur.why) cur.why = e.why; continue; }
+      if (cur) { cur.to = e.t; seg.push(cur); }
+      cur = { from: e.t, to: t1, state: e.state, why: e.why || '', ev: e };
+    }
+    if (cur) { cur.to = t1; seg.push(cur); }
+    s.seg = seg.filter(x => x.to >= x.from);
+    s.down = s.seg.filter(x => x.state === 'down');
+    s.downMs = s.down.reduce((a, x) => a + (x.to - x.from), 0);
+    s.drops = s.events.filter((e, i, a) => e.state === 'down' && (i === 0 || a[i - 1].state !== 'down')).length;
+    s.end = s.seg.length ? s.seg[s.seg.length - 1].state : 'unknown';
+  }
+  const findings = [], add = (sev, title, detail, at, keys = [], extra = {}) => findings.push({ sev, title, detail, at, keys, ...extra });
+
+  // Pool outages: an explicit "no members available", or every member of a pool down at the same time.
+  const pools = new Map();
+  for (const s of subjects.values()) if (s.kind === 'member') (pools.get(s.group) || pools.set(s.group, []).get(s.group)).push(s);
+  const outages = [];
+  for (const s of subjects.values()) if (s.kind === 'pool') for (const d of s.down) outages.push({ pool: s.key.slice(5), from: d.from, to: d.to, open: d.to === t1 && s.end === 'down', keys: [s.key] });
+  for (const [pool, ms] of pools) {
+    if (outages.some(o => o.pool === pool) || ms.length < 2) continue;      // with one member seen, the rest of the pool is unknown
+    const pts = [...new Set(ms.flatMap(s => s.seg.flatMap(x => [x.from, x.to])))].sort((a, b) => a - b);
+    let start = null;
+    for (const p of pts) {
+      const allDown = ms.every(s => { const x = s.seg.find(y => y.from <= p && p < y.to); return x && (x.state === 'down' || x.state === 'disabled'); }) && ms.some(s => s.seg.some(y => y.from <= p && p < y.to && y.state === 'down'));
+      if (allDown && start === null) start = p; else if (!allDown && start !== null) { outages.push({ pool, from: start, to: p, open: false, keys: ms.map(s => s.key), derived: true }); start = null; }
+    }
+    if (start !== null) outages.push({ pool, from: start, to: t1, open: true, keys: ms.map(s => s.key), derived: true });
+  }
+  const configs = ev.filter(e => e.kind === 'config');
+  for (const o of outages) {
+    const before = configs.filter(c => c.t <= o.from && o.from - c.t <= 10 * 6e4);
+    add('error', `Pool ${short(o.pool)} had no available members${o.open ? ' (still down at the end of the log)' : ` for ${durText(o.to - o.from)}`}`,
+      `${fmtTime(o.from)} to ${o.open ? 'end of log' : fmtTime(o.to)}.${o.derived ? ' Every member in this log was down at once.' : ''} Clients of virtual servers that use it got resets or the fallback page.${before.length ? ` ${plural(before.length, 'config change')} in the 10 minutes before: ${before.slice(-3).map(c => `${fmtTime(c.t)}${c.user ? ' by ' + c.user : ''}`).join(', ')}.` : ''}`,
+      o.from, o.keys, { to: o.to, related: before.map(c => c.i) });
+  }
+  // Flapping: three or more drops within 15 minutes.
+  for (const s of subjects.values()) {
+    const drops = s.events.filter((e, i, a) => e.state === 'down' && (i === 0 || a[i - 1].state !== 'down'));
+    let best = 0, at = 0;
+    for (let i = 0; i < drops.length; i++) { let j = i; while (j + 1 < drops.length && drops[j + 1].t - drops[i].t <= 15 * 6e4) j++; if (j - i + 1 > best) { best = j - i + 1; at = drops[i].t; } }
+    if (best >= 3) {
+      const why = [...new Set(s.down.map(d => d.why).filter(Boolean))];
+      add('warn', `${s.label} is flapping: down ${best} times in 15 minutes`, `${plural(s.drops, 'drop')} in the whole log, down for ${durText(s.downMs)} in total.${why.length ? ' Reasons: ' + why.slice(0, 3).join('; ') + '.' : ''} A monitor timeout that is too short, a slow health page or an overloaded server usually causes this.`, at, [s.key]);
+    }
+  }
+  // Long or open downtime
+  const longest = [...subjects.values()].filter(s => s.downMs && !findings.some(f => f.keys.length === 1 && f.keys[0] === s.key)).sort((a, b) => b.downMs - a.downMs);
+  for (const s of longest.slice(0, 6)) {
+    const why = [...new Set(s.down.map(d => d.why).filter(Boolean))];
+    add(s.end === 'down' || (s.kind === 'gtm' && /^(Pool|Wide IP)/.test(s.label)) ? 'warn' : 'info', `${s.label} was down for ${durText(s.downMs)}${s.end === 'down' ? ' and is still down at the end of the log' : ''}`, `${plural(s.drops, 'drop')}.${why.length ? ' Reasons: ' + why.slice(0, 3).join('; ') + '.' : ''}`, s.down[0].from, [s.key]);
+  }
+  // Failovers
+  const fo = ev.filter(e => e.kind === 'failover' && e.state);
+  if (fo.length) add('error', `${plural(fo.length, 'failover state change')}`, fo.slice(0, 8).map(e => `${fmtTime(e.t)} ${e.host}: ${e.state}${e.tg ? ' for ' + short(e.tg) : ''}`).join('; ') + (fo.length > 8 ? '; and more' : '') + '.', fo[0].t, [], { related: fo.map(e => e.i) });
+  const ha = ev.filter(e => e.kind === 'failover' && !e.state && e.sev <= 4);
+  if (ha.length) add('warn', `${plural(ha.length, 'high availability warning')}`, ha.slice(0, 3).map(e => `${fmtTime(e.t)} ${e.text}`).join(' | '), ha[0].t, [], { related: ha.map(e => e.i) });
+  // iRule errors grouped by rule, event and message shape
+  const tcl = new Map(); for (const e of ev.filter(e => e.kind === 'irule')) { const k = `${e.rule}|${e.event}|${tmpl(e.msg)}`; (tcl.get(k) || tcl.set(k, []).get(k)).push(e); }
+  for (const l of tcl.values()) add('warn', `iRule ${short(l[0].rule)} fails in ${l[0].event} (${plural(l.length, 'time')})`, `${l[0].msg}. Each Tcl error resets that connection. First ${fmtTime(l[0].t)}, last ${fmtTime(l[l.length - 1].t)}.`, l[0].t, [], { related: l.map(e => e.i) });
+  // SSL handshake failures per virtual server
+  const ssl = new Map(); for (const e of ev.filter(e => e.kind === 'ssl')) (ssl.get(e.vip) || ssl.set(e.vip, []).get(e.vip)).push(e);
+  for (const [vip, l] of ssl) {
+    const clients = new Map(); for (const e of l) { const c = e.client.replace(/[:.]\d+$/, ''); clients.set(c, (clients.get(c) || 0) + 1); }
+    const top = [...clients].sort((a, b) => b[1] - a[1]);
+    add(l.length >= 10 ? 'warn' : 'info', `${plural(l.length, 'SSL handshake failure')} on ${vip}`, `From ${plural(clients.size, 'client')}${top.length ? `, most from ${top.slice(0, 3).map(([c, n]) => `${c} (${n})`).join(', ')}` : ''}. Old clients, a cipher or TLS version mismatch, or scanners are the usual cause.`, l[0].t, [], { related: l.map(e => e.i) });
+  }
+  // Repeated warnings and errors that no rule above explains
+  const known = new Set(['member', 'node', 'pool', 'vaddr', 'vs', 'gtm', 'irule', 'ssl', 'failover']);
+  const rep = new Map(); for (const e of ev.filter(e => e.sev <= 4 && !known.has(e.kind))) { const k = `${e.proc}|${tmpl(e.text)}`; (rep.get(k) || rep.set(k, []).get(k)).push(e); }
+  for (const l of [...rep.values()].filter(l => l.length >= 3).sort((a, b) => b.length - a.length).slice(0, 8)) add(l[0].sev <= 3 ? 'warn' : 'info', `Repeated ${SEV_NAME[l[0].sev]} from ${l[0].proc} (${plural(l.length, 'time')})`, l[0].text.slice(0, 300), l[0].t, [], { related: l.map(e => e.i) });
+  if (configs.length) add('info', `${plural(configs.length, 'config change')}`, configs.slice(0, 6).map(c => `${fmtTime(c.t)}${c.user ? ' ' + c.user : ''}${c.what ? ': ' + c.what.slice(0, 80) : ''}`).join('; ') + (configs.length > 6 ? '; and more' : '') + '.', configs[0].t, [], { related: configs.map(e => e.i) });
+  if (L.bad.length) add('info', `${plural(L.bad.length + (L.bad.n || 0), 'line')} not in syslog format`, `First: line ${L.bad[0].line}: ${L.bad[0].text.slice(0, 160)}`, null, []);
+  const rank = { error: 0, warn: 1, info: 2 };
+  findings.sort((a, b) => rank[a.sev] - rank[b.sev] || (a.at || 0) - (b.at || 0));
+  const hosts = [...new Set(ev.map(e => e.host))];
+  return { ...L, t0, t1, subjects: [...subjects.values()], findings, hosts };
+}
+const tmpl = s => String(s).replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?:[:.%]\d+)*\b/g, '<ip>').replace(/\b[0-9a-f]{8,}\b/gi, '<hex>').replace(/\d+/g, '#').slice(0, 160);
+
+/* Buckets for the histogram: about 60 to 120 across the range. */
+function buckets(events, a, b) {
+  const steps = [1, 5, 15, 30, 60, 300, 900, 1800, 3600, 10800, 21600, 43200, 86400].map(s => s * 1000), span = Math.max(1000, b - a);
+  const size = steps.find(s => span / s <= 100) || 86400e3 * Math.ceil(span / 100 / 86400e3), start = Math.floor(a / size) * size, n = Math.max(1, Math.ceil((b - start + 1) / size));
+  const bins = Array.from({ length: n }, (_, i) => ({ from: start + i * size, to: start + (i + 1) * size, err: 0, warn: 0, info: 0 }));
+  for (const e of events) { if (e.t < a || e.t > b) continue; const k = Math.min(n - 1, Math.floor((e.t - start) / size)); bins[k][e.sev <= 3 ? 'err' : e.sev === 4 ? 'warn' : 'info']++; }
+  return { size, bins };
+}
+
+function exportFindings(A) {
+  const s = A.findings.map(f => `- **${f.sev === 'error' ? 'Error' : f.sev === 'warn' ? 'Warning' : 'Note'}**${f.at ? ` (${fmtTime(f.at, true)})` : ''}: ${f.title}\n  ${f.detail}`).join('\n');
+  return `# Log timeline findings\n\n${plural(A.events.length, 'event')} from ${A.hosts.join(', ') || 'no hosts'}, ${A.events.length ? `${fmtTime(A.t0, true)} to ${fmtTime(A.t1, true)}` : 'no time range'} (times as written in the log).\n\n${s || 'No findings.'}\n`;
+}
+const csvCell = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+const exportCsv = events => 'time,host,severity,process,message_id,message\n' + events.map(e => [fmtTime(e.t, true), e.host, SEV_NAME[e.sev], e.proc, e.id, e.text].map(csvCell).join(',')).join('\n') + '\n';
+
+/* ---------- Samples: generated syslog lines that tell a known story ---------- */
+const LOG_SAMPLES = (() => {
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], P = n => String(n).padStart(2, '0');
+  const classic = t => { const d = new Date(t); return `${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, ' ')} ${P(d.getUTCHours())}:${P(d.getUTCMinutes())}:${P(d.getUTCSeconds())}`; };
+  const iso = t => new Date(t).toISOString().replace(/\.\d+Z$/, '.' + String(t % 997).padStart(6, '0') + '+00:00');
+  const make = (fmt, rows) => rows.sort((a, b) => a[0] - b[0]).map(([t, host, sev, proc, text]) => `${fmt(t)} ${host} ${sev} ${proc}: ${text}`).join('\n') + '\n';
+
+  // Sample 1: a change window on one BIG-IP.
+  const b1 = Date.UTC(2026, 11, 17, 5, 50, 0), s = (m, sec = 0) => b1 + (m * 60 + sec) * 1000, rows = [];
+  const H = 'bigip1', mcpd = 'mcpd[6123]', tmm = 'tmm1[11234]';
+  const down = (t, pool, mem, mon, err, was) => rows.push([t, H, 'notice', mcpd, `01070638:5: Pool ${pool} member ${mem} monitor status down. [ ${mon}: down; last error: ${mon}: ${err} @2026/12/17 ${classic(t).slice(7)}.  ]  [ was up for ${was} ]`]);
+  const up = (t, pool, mem, mon, was) => rows.push([t, H, 'notice', mcpd, `01070727:5: Pool ${pool} member ${mem} monitor status up. [ ${mon}: up ]  [ was down for ${was} ]`]);
+  for (let m = 0; m <= 60; m += 7) rows.push([s(m, 13), H, 'notice', tmm, `01010029:5: Clock advanced by ${100 + m} ticks`]);
+  for (const m of [3, 17, 29, 44]) rows.push([s(m, 2), H, 'warning', 'tmm[11234]', `011e0001:4: Limiting closed port RST response from ${280 + m} to 250 packets/sec`]);
+  rows.push([s(8, 10), H, 'notice', mcpd, '01070417:5: AUDIT - client tmsh, user admin - transaction #4421 - object 0 - modify { ltm_pool { ltm_pool_name "/Common/pool_web" ltm_pool_slow_ramp_time 30 } } [Status=Command OK]']);
+  const web = '/Common/pool_web', mon = '/Common/http_web_health';
+  down(s(11, 5), web, '/Common/10.1.20.12:80', mon, 'No successful responses received before deadline', '2hrs:14mins:3sec');
+  up(s(12, 20), web, '/Common/10.1.20.12:80', mon, '0hr:1min:15sec');
+  down(s(15, 40), web, '/Common/10.1.20.12:80', mon, 'No successful responses received before deadline', '0hr:3mins:20sec');
+  up(s(16, 30), web, '/Common/10.1.20.12:80', mon, '0hr:0min:50sec');
+  down(s(19, 10), web, '/Common/10.1.20.12:80', mon, 'No successful responses received before deadline', '0hr:2mins:40sec');
+  up(s(21, 0), web, '/Common/10.1.20.12:80', mon, '0hr:1min:50sec');
+  rows.push([s(25, 0), H, 'notice', mcpd, '01070417:5: AUDIT - client tmsh, user admin - transaction #4430 - object 0 - modify { ltm_pool_member { ltm_pool_member_pool_name "/Common/pool_web" ltm_pool_member_node_name "/Common/10.1.20.12" ltm_pool_member_port 80 ltm_pool_member_session_status "user-disabled" } } [Status=Command OK]']);
+  rows.push([s(25, 2), H, 'notice', mcpd, '01070639:5: Pool /Common/pool_web member /Common/10.1.20.12:80 session status disabled.']);
+  rows.push([s(29, 40), H, 'notice', mcpd, '01070417:5: AUDIT - client tmsh, user jdoe - transaction #4437 - object 0 - modify { monitor_param { monitor_param_monitor_name "/Common/http_web_health" monitor_param_name "RECV" monitor_param_value "healthy" } } [Status=Command OK]']);
+  down(s(30, 1), web, '/Common/10.1.20.11:80', mon, 'Response Code: 200 (OK)', '6hrs:2mins:11sec');
+  down(s(30, 5), web, '/Common/10.1.20.13:80', mon, 'Response Code: 200 (OK)', '6hrs:2mins:15sec');
+  rows.push([s(30, 5), H, 'err', tmm, '01010028:3: No members available for pool /Common/pool_web']);
+  rows.push([s(33, 30), H, 'notice', mcpd, '01070417:5: AUDIT - client tmsh, user jdoe - transaction #4440 - object 0 - modify { monitor_param { monitor_param_monitor_name "/Common/http_web_health" monitor_param_name "RECV" monitor_param_value "200 OK" } } [Status=Command OK]']);
+  up(s(33, 40), web, '/Common/10.1.20.11:80', mon, '0hr:3mins:39sec');
+  rows.push([s(33, 40), H, 'err', tmm, '01010221:3: Pool /Common/pool_web now has available members']);
+  up(s(34, 10), web, '/Common/10.1.20.13:80', mon, '0hr:4mins:5sec');
+  for (let i = 0; i < 6; i++) rows.push([s(40 + i * 2, 7 + i), H, 'err', tmm, '01220001:3: TCL error: /Common/irule_block_clients <HTTP_REQUEST> - Operation not supported (line 6)     invoked from within "HTTP::respond 403 content "Forbidden""']);
+  const clients = ['198.51.100.23', '198.51.100.23', '203.0.113.77', '198.51.100.23', '192.0.2.150', '203.0.113.77', '198.51.100.23'];
+  for (let i = 0; i < 14; i++) rows.push([s(36 + i, (i * 17) % 60), H, 'warning', 'tmm[11234]', `01260013:4: SSL Handshake failed for TCP ${clients[i % clients.length]}:${50000 + i * 37} -> 10.1.10.100:443`]);
+  rows.push([s(50, 0), H, 'notice', mcpd, '01070640:5: Node /Common/api_dr address 10.1.30.21 monitor status down. [ /Common/icmp: down ]  [ was up for 5hrs:2mins:0sec ]']);
+  rows.push([s(50, 1), H, 'notice', mcpd, '01070638:5: Pool /Common/pool_api member /Common/api_dr:8080 monitor status node down. [ /Common/http_api_health: up ]  [ was up for 5hrs:2mins:1sec ]']);
+  rows.push([s(60, 0), H, 'info', 'logger[3311]', '[ssl_acc] 10.1.20.5 - - [17/Dec/2026:06:50:00 +0000] "/iControl/iControlPortal.cgi" 200 655']);
+
+  // Sample 2: an HA failover at night, logged with ISO timestamps from both units and GTM.
+  const b2 = Date.UTC(2026, 11, 18, 2, 0, 0), u = (m, sec = 0) => b2 + (m * 60 + sec) * 1000, r2 = [];
+  for (let m = 0; m <= 40; m += 6) { r2.push([u(m, 30), 'bigip1', 'notice', 'tmm[11234]', `01010029:5: Clock advanced by ${120 + m} ticks`]); r2.push([u(m, 45), 'bigip2', 'notice', 'tmm[10988]', `01010029:5: Clock advanced by ${90 + m} ticks`]); }
+  r2.push([u(13, 52), 'bigip1', 'warning', 'tmm[11234]', '01010038:4: Syncookie counter 30500 exceeded vip threshold 30000 for virtual = 10.1.10.100:443']);
+  r2.push([u(13, 58), 'bigip1', 'err', 'sod[5532]', '01140029:3: HA daemon_heartbeat tmm fails action is go offline and down links.']);
+  r2.push([u(14, 0), 'bigip1', 'notice', 'sod[5532]', '010c0018:5: Standby']);
+  r2.push([u(14, 1), 'bigip1', 'notice', 'sod[5532]', '010c007e:5: Offline']);
+  r2.push([u(14, 1), 'bigip2', 'err', 'sod[4410]', '01340011:3: HA Connection with peer 10.10.0.1:1029 for traffic-group /Common/traffic-group-1 lost.']);
+  r2.push([u(14, 2), 'bigip2', 'notice', 'sod[4410]', '010c0052:5: Active for traffic group /Common/traffic-group-1.']);
+  r2.push([u(14, 2), 'bigip2', 'notice', 'sod[4410]', '010c0019:5: Active']);
+  r2.push([u(14, 3), 'bigip1', 'notice', 'mcpd[6123]', '01071681:5: Virtual Address /Common/10.1.10.100 general status changed from GREEN to RED.']);
+  const g = (t, lvl, id, text) => r2.push([t, 'bigip2', lvl, 'gtmd[9087]', `${id}: ${text}`]);
+  g(u(14, 5), 'alert', '011a6005:1', 'SNMP_TRAP: VS /Common/vs_www_https (ip:port=10.1.10.100:443) (Server /Common/bigip1) state change green --> red ( Monitor /Common/bigip from 10.10.0.2 : no reply from big3d: timed out)');
+  g(u(14, 5), 'alert', '011a5003:1', 'SNMP_TRAP: Server /Common/bigip1 (ip=10.10.0.1) state change green --> red ( Monitor /Common/bigip from 10.10.0.2 : no reply from big3d: timed out)');
+  g(u(14, 6), 'notice', '011ae0f2:5', 'Monitor instance /Common/http_portal 172.16.10.11:443 UP --> DOWN from 10.10.0.2 (no reply from big3d: timed out)');
+  g(u(14, 6), 'notice', '011ae0f2:5', 'Monitor instance /Common/http_portal 172.16.10.12:443 UP --> DOWN from 10.10.0.2 (no reply from big3d: timed out)');
+  g(u(14, 7), 'alert', '011a5003:1', 'SNMP_TRAP: Pool /Common/pool_portal_primary state change green --> red ( No enabled pool members available )');
+  r2.push([u(29, 40), 'bigip1', 'notice', 'sod[5532]', '010c0018:5: Standby']);
+  r2.push([u(29, 41), 'bigip2', 'notice', 'sod[4410]', '01340012:5: HA Connection with peer 10.10.0.1:1029 for traffic-group /Common/traffic-group-1 established.']);
+  r2.push([u(30, 2), 'bigip1', 'notice', 'mcpd[6123]', '01071681:5: Virtual Address /Common/10.1.10.100 general status changed from RED to GREEN.']);
+  g(u(31, 20), 'alert', '011a5004:1', 'SNMP_TRAP: Server /Common/bigip1 (ip=10.10.0.1) state change red --> green ( Monitor /Common/bigip from 10.10.0.2 : UP)');
+  g(u(31, 20), 'alert', '011a6006:1', 'SNMP_TRAP: VS /Common/vs_www_https (ip:port=10.1.10.100:443) (Server /Common/bigip1) state change red --> green ( Monitor /Common/bigip from 10.10.0.2 : UP)');
+  g(u(31, 22), 'notice', '011ae0f2:5', 'Monitor instance /Common/http_portal 172.16.10.11:443 DOWN --> UP from 10.10.0.2 (state: ok)');
+  g(u(31, 23), 'notice', '011ae0f2:5', 'Monitor instance /Common/http_portal 172.16.10.12:443 DOWN --> UP from 10.10.0.2 (state: ok)');
+  g(u(31, 24), 'alert', '011a5004:1', 'SNMP_TRAP: Pool /Common/pool_portal_primary state change red --> green ( Pool member available )');
+
+  return [
+    { name: 'Change window gone wrong', note: 'flapping member, pool outage, iRule and SSL errors', text: make(classic, rows) },
+    { name: 'Failover at night', note: 'two units, ISO times, GTM state changes', text: make(iso, r2) },
+  ];
+})();
+
+/* ---------- 3. Interface ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KINDS = [['member', 'Pool members'], ['pool', 'Pools'], ['node', 'Nodes'], ['vs', 'Virtual servers'], ['vaddr', 'Virtual addresses'], ['gtm', 'GTM objects']];
+const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' };
+let A = null, view = 'tl', win = null, query = '', sel = null, focusIds = null, focusLabel = '', limit = 500, name = '';
+const sevOn = { err: true, warn: true, info: true };
+let kindSel = '';
+const src = $('src');
+const span = () => win || [A.t0, Math.max(A.t1, A.t0 + 1000)];
+const withDate = () => A && new Date(A.t0).toISOString().slice(0, 10) !== new Date(A.t1).toISOString().slice(0, 10);
+const T = t => fmtTime(t, withDate());
+const sevClass = s => s <= 3 ? 'err' : s === 4 ? 'warn' : 'info';
+
+/* ---------- Histogram ---------- */
+function hist() {
+  const svg = $('hist'), W = Math.max(300, svg.clientWidth || 800), H = 118, P = 8, top = 6, h = 82;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!A || !A.events.length) { svg.innerHTML = `<text class="ax" x="${P}" y="50">No events yet.</text>`; return; }
+  const [a, b] = span(), { bins, size } = buckets(A.events, a, b), max = Math.max(1, ...bins.map(x => x.err + x.warn + x.info)), bw = (W - 2 * P) / bins.length;
+  const x = t => P + (t - a) / (b - a) * (W - 2 * P);
+  let s = '';
+  bins.forEach((bn, i) => {
+    let y = top + h; const parts = [['info', '#4a5361'], ['warn', '#f3c26b'], ['err', '#ff6b81']];
+    for (const [k, c] of parts) { if (!bn[k]) continue; const hh = Math.max(1.5, bn[k] / max * h); y -= hh; s += `<rect x="${(P + i * bw + 0.5).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${hh.toFixed(1)}" fill="${c}"/>`; }
+    s += `<rect x="${(P + i * bw).toFixed(1)}" y="${top}" width="${bw.toFixed(1)}" height="${h}" fill="transparent"><title>${esc(`${T(bn.from)}: ${bn.err} errors, ${bn.warn} warnings, ${bn.info} other`)}</title></rect>`;
+  });
+  const n = Math.max(2, Math.min(8, Math.floor(W / 130))), step = (b - a) / n;
+  for (let i = 0; i <= n; i++) { const t = a + i * step, xx = x(t); s += `<line x1="${xx}" x2="${xx}" y1="${top + h}" y2="${top + h + 4}" stroke="#4a5361"/><text class="ax" x="${xx}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n ? 'end' : 'middle'}">${esc(fmtTime(t, withDate() && (i === 0 || i === n)))}</text>`; }
+  s += `<rect id="brush" x="0" y="${top}" width="0" height="${h}" fill="#8fa2ff33" stroke="#8fa2ff" hidden/>`;
+  svg.innerHTML = s; svg.dataset.a = a; svg.dataset.b = b; svg.dataset.size = size;
+}
+let drag = null;
+$('hist').addEventListener('pointerdown', e => { if (!A || !A.events.length) return; const r = $('hist').getBoundingClientRect(); drag = { x0: e.clientX - r.left, r }; $('hist').setPointerCapture(e.pointerId); });
+$('hist').addEventListener('pointermove', e => {
+  if (!drag) return; const x1 = e.clientX - drag.r.left, br = $('brush'), k = (+$('hist').viewBox.baseVal.width || drag.r.width) / drag.r.width;
+  br.removeAttribute('hidden'); br.setAttribute('x', Math.min(drag.x0, x1) * k); br.setAttribute('width', Math.abs(x1 - drag.x0) * k);
+});
+$('hist').addEventListener('pointerup', e => {
+  if (!drag) return; const r = drag.r, x1 = e.clientX - r.left, P = 8 * r.width / (+$('hist').viewBox.baseVal.width || r.width), [a, b] = span();
+  const tAt = px => a + Math.min(1, Math.max(0, (px - P) / (r.width - 2 * P))) * (b - a);
+  if (Math.abs(x1 - drag.x0) > 5) zoomTo(tAt(Math.min(drag.x0, x1)), tAt(Math.max(drag.x0, x1)));
+  else { const size = +$('hist').dataset.size, t = tAt(x1), f = Math.floor(t / size) * size; zoomTo(f, f + size); }
+  drag = null;
+});
+function zoomTo(a, b) { if (b - a < 2000) { const m = (a + b) / 2; a = m - 1000; b = m + 1000; } win = [Math.max(A.t0 - 60e3, a), Math.min(A.t1 + 60e3, b)]; limit = 500; render(); }
+
+/* ---------- Lanes ---------- */
+function lanes() {
+  const L = $('lanes');
+  if (!A || !A.events.length) { L.innerHTML = `<div class="empty" style="display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:40px 24px;color:var(--dim)"><h2>No log loaded</h2><p>Paste BIG-IP log lines in the Logs panel, open files (ltm, ltm.1, ltm.2.gz…), or pick a sample.</p><p>Nothing you load leaves this page.</p></div>`; return; }
+  const [a, b] = span(), pct = t => ((Math.min(b, Math.max(a, t)) - a) / (b - a) * 100).toFixed(3), q = query.toLowerCase();
+  const subj = A.subjects.filter(s => !q || s.label.toLowerCase().includes(q) || s.key.toLowerCase().includes(q));
+  const marks = A.events.filter(e => (e.kind === 'config' || (e.kind === 'failover' && e.state)) && e.t >= a && e.t <= b);
+  let html = `<div class="ln" style="cursor:default"><div class="lb"><small>Config changes and failovers</small></div><div class="mk">${marks.map(e => `<b class="${e.kind === 'config' ? 'cfg' : 'fo'}" style="left:${pct(e.t)}%" data-ev="${e.i}" title="${esc(`${T(e.t)} ${e.host}: ${e.kind === 'config' ? 'config change' + (e.user ? ' by ' + e.user : '') : e.state + (e.tg ? ' for ' + short(e.tg) : '')}`)}"></b>`).join('')}</div></div>`;
+  for (const [k, title] of KINDS) {
+    const l = subj.filter(s => s.kind === k).sort((x, y) => y.downMs - x.downMs || x.label.localeCompare(y.label));
+    if (!l.length) continue;
+    html += `<div class="lg">${esc(title)} (${l.length})</div>` + l.map(s => `<div class="ln" data-subj="${esc(s.key)}" ${sel === s.key ? 'aria-current="true"' : ''} role="button" tabindex="0"><div class="lb"><span class="dot ${s.end === 'down' ? 'error' : s.drops ? 'warn' : ''}"></span>${esc(s.label)}${s.drops ? `<small>${plural(s.drops, 'drop')}</small>` : ''}</div><div class="tr2">${s.seg.filter(g => g.to >= a && g.from <= b && g.state !== 'unknown').map(g => `<i class="${g.state}" style="left:${pct(g.from)}%;width:${Math.max(0.15, pct(g.to) - pct(g.from))}%" title="${esc(`${g.state} ${T(g.from)} to ${T(g.to)} (${durText(g.to - g.from)})${g.why ? '\n' + g.why : ''}`)}"></i>`).join('')}</div></div>`).join('');
+  }
+  if (!subj.length) html += `<p class="dim" style="padding:12px 16px">${A.subjects.length ? 'No names match the filter.' : 'No status changes in this log. See Findings and Events.'}</p>`;
+  html += `<div class="ln" style="cursor:default;margin-top:12px"><div></div><div class="lgd"><span><i style="background:#1f6b45"></i>up</span><span><i style="background:#c2445a"></i>down</span><span><i style="background:repeating-linear-gradient(45deg,#4a5361 0 3px,#2a303a 3px 6px)"></i>disabled</span><span><i style="background:repeating-linear-gradient(90deg,#1a1f27 0 3px,#151920 3px 6px)"></i>not known</span><span><i style="background:#8fa2ff;width:3px"></i>config change</span><span><i style="background:#ff9aa8;width:3px"></i>failover</span></div></div>`;
+  L.innerHTML = html;
+}
+function tbar() {
+  const [a, b] = A && A.events.length ? span() : [0, 0];
+  $('tbar').innerHTML = A && A.events.length ? `<span>${esc(T(a))} to ${esc(T(b))} <span class="dim">(${durText(b - a)}${win ? ', zoomed' : ''}, times as written in the log)</span></span>${win ? '<button id="unzoom">Show the whole log</button>' : '<span class="dim">Drag across the chart to zoom in.</span>'}<span class="sp"></span><span class="dim">${plural(A.hosts.length, 'host')}: ${esc(A.hosts.join(', '))}</span>` : '';
+}
+
+/* ---------- Findings ---------- */
+function findings() {
+  const P = $('fi');
+  if (!A || !A.events.length) { P.innerHTML = '<p class="dim">Load a log to see findings.</p>'; return; }
+  const q = query.toLowerCase(), l = A.findings.filter(f => !q || (f.title + ' ' + f.detail).toLowerCase().includes(q));
+  P.innerHTML = `<p style="margin-bottom:14px">${plural(A.events.length, 'event')} from ${esc(A.hosts.join(', '))}, ${esc(T(A.t0))} to ${esc(T(A.t1))}.</p>`
+    + (l.length ? `<ul class="iss">${l.map((f, i) => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span>${f.at ? `<span class="dim mono">${esc(T(f.at))}</span>` : ''}</div><p>${esc(f.detail)}</p><div class="row">${f.at ? `<button class="link" data-fz="${A.findings.indexOf(f)}">Show on the timeline</button>` : ''}${(f.related && f.related.length) || f.keys.length ? `<button class="link" data-fe="${A.findings.indexOf(f)}">Show the events</button>` : ''}</div></li>`).join('')}</ul>` : `<p class="dim">${A.findings.length ? 'No findings match the filter.' : 'Nothing stands out in this log.'}</p>`)
+    + '<p class="dim" style="margin-top:16px;font-size:13px">Findings come from BIG-IP status messages (monitor up and down, pool availability, failover, GTM state changes), iRule Tcl errors, SSL handshake failures and repeated warnings. Logs show only changes, so a member\'s state before its first message is "not known" unless the message says how long it had been up.</p>';
+}
+
+/* ---------- Events ---------- */
+function shownEvents() {
+  if (!A) return [];
+  const [a, b] = span(), q = query.toLowerCase();
+  return A.events.filter(e => (!focusIds || focusIds.has(e.i)) && e.t >= a && e.t <= b && sevOn[sevClass(e.sev)] && (!kindSel || e.kind === kindSel) && (!q || e.text.toLowerCase().includes(q) || e.host.toLowerCase().includes(q) || e.proc.toLowerCase().includes(q)));
+}
+function events() {
+  const P = $('ev');
+  if (!A || !A.events.length) { P.innerHTML = '<p class="dim">Load a log to see its events.</p>'; return; }
+  const l = shownEvents(), c = k => A.events.filter(e => sevClass(e.sev) === k).length;
+  const chip = (k, t) => `<button data-sv="${k}" aria-pressed="${sevOn[k]}"><span class="sev ${k === 'err' ? 'error' : k === 'warn' ? 'warn' : 'info'}">${t}</span> ${c(k)}</button>`;
+  const kinds = [['', 'All kinds'], ['member', 'Pool members'], ['node', 'Nodes'], ['pool', 'Pools'], ['vaddr', 'Virtual addresses'], ['gtm', 'GTM'], ['failover', 'Failover and HA'], ['config', 'Config changes'], ['irule', 'iRule errors'], ['ssl', 'SSL handshakes'], ['other', 'Other']];
+  P.innerHTML = `<div class="filt">${chip('err', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Other')}<select id="kind" aria-label="Kind">${kinds.map(([v, t]) => `<option value="${v}" ${kindSel === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${focusIds ? `<span class="tag">${esc(focusLabel)} <button class="link" id="unfocus" aria-label="Clear this filter">✕</button></span>` : ''}${win ? '<span class="tag">zoomed time range <button class="link" id="unzoom2" aria-label="Show the whole log">✕</button></span>' : ''}<span class="dim">${plural(l.length, 'event')}</span></div>`
+    + (l.length ? `<div class="tbl"><table id="evs"><tr><th>Time</th><th>Host</th><th>Level</th><th>Process</th><th>Message</th></tr>${l.slice(0, limit).map(e => `<tr class="${sel && e.key === sel ? 'hit' : ''}"><td class="tm">${esc(T(e.t))}</td><td class="tm">${esc(e.host)}</td><td class="sv"><span class="sev ${sevClass(e.sev) === 'err' ? 'error' : sevClass(e.sev) === 'warn' ? 'warn' : 'info'}">${esc(SEV_NAME[e.sev])}</span></td><td class="tm">${esc(e.proc)}</td><td class="msg">${e.id ? `<span class="dim">${esc(e.id)}</span> ` : ''}${esc(e.text)}</td></tr>`).join('')}</table></div>${l.length > limit ? `<p style="margin-top:10px"><button id="more">Show ${Math.min(500, l.length - limit)} more</button></p>` : ''}` : '<p class="dim">No events match these filters.</p>');
+}
+
+/* ---------- State ---------- */
+function render() {
+  for (const b of $('views').children) b.setAttribute('aria-selected', b.dataset.v === view);
+  $('vTl').hidden = view !== 'tl'; $('vFi').hidden = view !== 'fi'; $('vEv').hidden = view !== 'ev';
+  const nf = A ? A.findings.filter(f => f.sev !== 'info').length : 0;
+  $('nFi').textContent = nf; $('nFi').className = 'cnt' + (A && A.findings.some(f => f.sev === 'error') ? '' : nf ? ' w' : ' z');
+  $('nEv').textContent = A ? A.events.length : 0;
+  if (view === 'tl') { tbar(); hist(); lanes(); } else if (view === 'fi') findings(); else events();
+}
+function load() {
+  const L = parseLogs(src.value);
+  A = analyse(L); win = null; sel = null; focusIds = null; limit = 500;
+  $('stat').innerHTML = src.value.trim() ? `<p>${plural(A.events.length, 'event')} from ${plural(A.hosts.length, 'host')}${A.bad.length ? `, ${plural(A.bad.length + (A.bad.n || 0), 'line')} not understood` : ''}.</p>${A.bad.slice(0, 5).map(b => `<p class="dim mono" style="font-size:12px">Line ${b.line}: ${esc(b.text.slice(0, 120))}</p>`).join('')}<p class="dim">Lines without a year get the current year. Nothing you load leaves this page.</p>` : '<p class="dim">Nothing you load leaves this page.</p>';
+  render();
+}
+$('views').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; render(); } };
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-subj],[data-ev],[data-fz],[data-fe],[data-sv],#unzoom,#unzoom2,#unfocus,#more'); if (!t) return;
+  if (t.dataset.subj) { const s = A.subjects.find(x => x.key === t.dataset.subj); sel = s.key; focusIds = new Set(s.events.map(x => x.i)); focusLabel = s.label; win = null; view = 'ev'; limit = 500; render(); }
+  else if (t.dataset.ev) { const ev = A.events[+t.dataset.ev]; zoomTo(ev.t - 5 * 6e4, ev.t + 5 * 6e4); focusIds = null; view = 'ev'; render(); }
+  else if (t.dataset.fz) { const f = A.findings[+t.dataset.fz], pad = Math.max(5 * 6e4, ((f.to || f.at) - f.at) * 0.6); zoomTo(f.at - pad, (f.to || f.at) + pad); view = 'tl'; render(); }
+  else if (t.dataset.fe) { const f = A.findings[+t.dataset.fe]; const ids = new Set(f.related || []); for (const k of f.keys) for (const ev of A.events) if (ev.key === k) ids.add(ev.i); focusIds = ids; focusLabel = f.title.slice(0, 60); win = null; view = 'ev'; limit = 500; render(); }
+  else if (t.dataset.sv) { sevOn[t.dataset.sv] = !sevOn[t.dataset.sv]; limit = 500; render(); }
+  else if (t.id === 'unzoom' || t.id === 'unzoom2') { win = null; render(); }
+  else if (t.id === 'unfocus') { focusIds = null; sel = null; render(); }
+  else if (t.id === 'more') { limit += 500; render(); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'kind') { kindSel = e.target.value; limit = 500; render(); } });
+document.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('[data-subj]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); } });
+$('q').oninput = e => { query = e.target.value.trim(); limit = 500; render(); };
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === '/') { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') { $('exp').open = false; if (win) { win = null; render(); } }
+});
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (view === 'tl') hist(); }, 150); });
+let deb; src.addEventListener('input', () => { clearTimeout(deb); for (const b of $('samples').children) b.setAttribute('aria-pressed', false); name = ''; deb = setTimeout(load, 400); });
+function showCfg(on) { $('cfg').hidden = !on; $('tCfg').setAttribute('aria-expanded', on); if (view === 'tl') setTimeout(hist, 0); }
+$('tCfg').onclick = () => showCfg($('cfg').hidden);
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
+const setText = (t, label) => { src.value = t; src.scrollTop = 0; name = label || ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.s === name); load(); };
+$('clear').onclick = () => { setText(''); src.focus(); };
+
+/* ---------- Files (rotated .gz logs are unpacked here) ---------- */
+async function readOne(f) {
+  if (/\.(tgz|tar|zip|qkview|ucs)$/i.test(f.name)) throw new Error(`${f.name} is an archive. Extract the log files from it first.`);
+  if (/\.gz$/i.test(f.name)) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot unpack .gz files. Unpack them first.');
+    return await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  const t = await f.text(); if (t.slice(0, 4000).includes('\0')) throw new Error(`${f.name} is not a text file.`);
+  return t;
+}
+async function files(fs) {
+  // Oldest first: ltm.3.gz, ltm.2.gz, ltm.1, ltm. Events are sorted by time afterwards anyway.
+  const order = f => { const m = /\.(\d+)(?:\.gz)?$/.exec(f.name); return m ? -+m[1] : 0; };
+  const l = [...fs].sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name)), out = [];
+  toast(`Reading ${plural(l.length, 'file')}…`);
+  try { for (const f of l) out.push(await readOne(f)); } catch (err) { toast(err.message); return; }
+  setText(out.join('\n').replace(/^\uFEFF/, ''), l.map(f => f.name).join(', ')); toast(`${plural(A.events.length, 'event')} read.`);
+}
+$('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
+let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
+addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
+addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
+addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files([...e.dataTransfer.files]); });
+let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3200); };
+
+/* ---------- Export ---------- */
+let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
+async function save(filename, data, type) {
+  $('exp').open = false;
+  const blob = new Blob([data], { type });
+  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const ready = () => A && A.events.length ? true : (toast('Load a log first.'), $('exp').open = false, false);
+const base = () => (name.split(',')[0] || 'bigip-log').replace(/\.gz$/, '').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'bigip-log';
+$('xMd').onclick = () => ready() && save(base() + '-findings.md', exportFindings(A), 'text/markdown');
+$('xCsv').onclick = () => ready() && save(base() + '-events.csv', exportCsv(shownEvents()), 'text/csv');
+addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
+
+$('samples').innerHTML = LOG_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(LOG_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) showCfg(false); };
+showCfg(innerWidth >= 1280);
+setText(LOG_SAMPLES[0].text, LOG_SAMPLES[0].name);
+
+}
+</script>
+</body>
+</html>
