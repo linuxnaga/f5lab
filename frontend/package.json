@@ -19,7 +19,9 @@
     "build:as3": "node tools/as3-converter/build.js",
     "test:as3": "node tools/as3-converter/test.js",
     "build:logs": "node tools/log-timeline/build.js",
-    "test:logs": "node tools/log-timeline/test.js"
+    "test:logs": "node tools/log-timeline/test.js",
+    "build:waf": "node tools/waf-viewer/build.js",
+    "test:waf": "node tools/waf-viewer/test.js"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

@@ -31,7 +31,7 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   └── tests/                       pytest suite
 ├── frontend/                        Next.js (App Router, TypeScript, Tailwind, Lucide, xterm.js)
 │   └── src/
-│       ├── app/                     Routes: / (LabForge), /apm, /ltm, /gtm, /diff, /as3, /logs, /nginx
+│       ├── app/                     Routes: / (LabForge), /apm, /ltm, /gtm, /waf, /diff, /as3, /logs, /nginx
 │       ├── components/              ToolkitShell (tabs), LabForge, ScenarioComposer, HypervisorSelector, TopologyView, ConfigViewer, LabWorkspace, WebTerminal
 │       └── lib/                     API client and shared types
 └── infra/terraform/
@@ -59,7 +59,7 @@ npm run dev                     # http://localhost:3000
 
 ## Toolkit tabs
 
-The web app holds eight tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app holds nine tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
@@ -67,12 +67,13 @@ The web app holds eight tools behind one navigation bar. Each stays open when yo
 | `/apm` | APM policy visualizer | `frontend/tools/apm-visualizer/`, built into `frontend/public/tools/apm-visualizer.html` |
 | `/ltm` | LTM viewer and troubleshooter | `frontend/tools/ltm-viewer/`, built into `frontend/public/tools/ltm-viewer.html` |
 | `/gtm` | GTM viewer and troubleshooter | `frontend/tools/gtm-viewer/`, built into `frontend/public/tools/gtm-viewer.html` |
+| `/waf` | WAF policy viewer | `frontend/tools/waf-viewer/`, built into `frontend/public/tools/waf-viewer.html` |
 | `/diff` | Config diff | `frontend/tools/config-diff/`, built into `frontend/public/tools/config-diff.html` |
 | `/as3` | tmsh to AS3 converter | `frontend/tools/as3-converter/`, built into `frontend/public/tools/as3-converter.html` |
 | `/logs` | Log timeline | `frontend/tools/log-timeline/`, built into `frontend/public/tools/log-timeline.html` |
 | `/nginx` | NginxLens | `frontend/tools/nginxlens/`, built into `frontend/public/tools/nginxlens.html` |
 
-The APM, LTM, GTM, Config diff, AS3 converter, Log timeline and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing the LTM or GTM viewer, run `npm run build:ltm` and `npm run test:ltm`, or `npm run build:gtm` and `npm run test:gtm`. Both viewers reuse the APM visualizer's tmsh parser, so rebuild them too after changing that parser. Config diff includes the parser and both viewers' models, so run `npm run build:diff` and `npm run test:diff` after changing any of them. The AS3 converter includes the parser and the LTM model: run `npm run build:as3` and `npm run test:as3` after changing them. After editing the log timeline, run `npm run build:logs` and `npm run test:logs`. After editing NginxLens, run `npm run build:nginx`.
+The APM, LTM, GTM, WAF, Config diff, AS3 converter, Log timeline and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing the LTM or GTM viewer, run `npm run build:ltm` and `npm run test:ltm`, or `npm run build:gtm` and `npm run test:gtm`. Both viewers reuse the APM visualizer's tmsh parser, so rebuild them too after changing that parser. Config diff includes the parser and both viewers' models, so run `npm run build:diff` and `npm run test:diff` after changing any of them. The AS3 converter includes the parser and the LTM model: run `npm run build:as3` and `npm run test:as3` after changing them. After editing the log timeline, run `npm run build:logs` and `npm run test:logs`; for the WAF viewer, `npm run build:waf` and `npm run test:waf`. After editing NginxLens, run `npm run build:nginx`.
 
 The LTM viewer reads `bigip.conf`, plus `bigip_base.conf` for VLANs, self IPs and routes, or `tmsh list ltm`, `tmsh list net` and `tmsh list sys file ssl-cert` output (multi-line or one-line, with or without partitions). It has three views:
 
@@ -95,6 +96,15 @@ The log timeline reads `/var/log/ltm`, `/var/log/gtm` and `daemon.log`. You can 
 - **Timeline**: an event histogram you can drag across to zoom, and one lane per pool member, node, pool, virtual address and GTM object showing when it was up, down or disabled, with markers for config changes and failovers.
 - **Findings**: pool outages (with config changes in the 10 minutes before), flapping members, long downtime, failovers and HA warnings, iRule Tcl errors grouped by rule and event, SSL handshake failures by virtual server and client, and repeated warnings.
 - **Events**: a filterable table. It exports findings as Markdown and the filtered events as CSV.
+
+The WAF policy viewer reads F5 Advanced WAF / ASM policies exported as JSON. It accepts both the declarative format (also used by NGINX App Protect) and BIG-IP's full JSON export, and makes a best effort at classic XML exports. It shows:
+
+- **Overview**: enforcement mode, template and learning mode, plus a hardening checklist. The checklist flags transparent mode, signature staging, signature sets that do not block, key violations left at alarm only, evasion checks that are off, wildcard entities in staging, entities with signature checks off, risky file types and methods, password-like parameters that are not masked, broad IP exceptions, trusting X-Forwarded-For, and Data Guard and brute force gaps.
+- **Violations**: alarm, block and learn settings with plain descriptions, plus evasion and HTTP protocol checks.
+- **Entities**: URLs, parameters, file types, cookies, headers, methods and IP exceptions, with their staging and signature-check settings.
+- **Signatures**: signature sets and per-signature overrides.
+
+For JSON policies it writes a hardened copy with only the fixes you pick applied. IP exceptions and X-Forwarded-For are left for a person to decide. It also exports the checklist as Markdown.
 
 ## Scenario catalog
 
