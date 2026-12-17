@@ -15,7 +15,9 @@
     "build:ltm": "node tools/ltm-viewer/build.js",
     "test:ltm": "node tools/ltm-viewer/test.js",
     "build:diff": "node tools/config-diff/build.js",
-    "test:diff": "node tools/config-diff/test.js"
+    "test:diff": "node tools/config-diff/test.js",
+    "build:as3": "node tools/as3-converter/build.js",
+    "test:as3": "node tools/as3-converter/test.js"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

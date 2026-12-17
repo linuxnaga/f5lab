@@ -117,6 +117,15 @@ when CLIENTSSL_HANDSHAKE { log local0. [SSL::cipher name] }`);
   assert.deepEqual(a.snats, ['/Common/sp1']); assert.deepEqual(a.dgs.sort(), ['/Common/addr_dg', '/Common/host_dg']);
   assert.deepEqual(a.events, ['HTTP_REQUEST', 'CLIENTSSL_HANDSHAKE']); assert(a.http && a.cssl && !a.sssl && !a.globals);
 });
+t('iRule names resolve in their own partition first', () => {
+  const M = buildModel(`ltm pool /App1/pool_a { members { /App1/10.0.0.1:80 { address 10.0.0.1 } } monitor /Common/tcp }
+ltm data-group internal /App1/dg1 { records { a { } } type string }
+ltm rule /App1/r1 {
+when HTTP_REQUEST { if { [class match [HTTP::host] equals dg1] } { pool pool_a } }
+}`, { now: NOW });
+  const r = M.rules.get('rule:/App1/r1'); assert.deepEqual(r.an.pools, ['/App1/pool_a']); assert.deepEqual(r.an.dgs, ['/App1/dg1']);
+  assert(!M.issues.some(i => /does not exist/.test(i.title)));
+});
 t('policy evaluation', () => {
   const M = buildModel(`ltm policy /Common/p { requires { http } controls { forwarding } strategy /Common/first-match rules {
   img { conditions { 0 { http-uri path ends-with values { .png .jpg } } } actions { 0 { forward select pool /Common/img } } ordinal 2 }

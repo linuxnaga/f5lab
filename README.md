@@ -31,7 +31,7 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   └── tests/                       pytest suite
 ├── frontend/                        Next.js (App Router, TypeScript, Tailwind, Lucide, xterm.js)
 │   └── src/
-│       ├── app/                     Routes: / (LabForge), /apm, /ltm, /gtm, /diff, /nginx
+│       ├── app/                     Routes: / (LabForge), /apm, /ltm, /gtm, /diff, /as3, /nginx
 │       ├── components/              ToolkitShell (tabs), LabForge, ScenarioComposer, HypervisorSelector, TopologyView, ConfigViewer, LabWorkspace, WebTerminal
 │       └── lib/                     API client and shared types
 └── infra/terraform/
@@ -59,7 +59,7 @@ npm run dev                     # http://localhost:3000
 
 ## Toolkit tabs
 
-The web app holds six tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app holds seven tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
@@ -68,9 +68,10 @@ The web app holds six tools behind one navigation bar. Each stays open when you 
 | `/ltm` | LTM viewer and troubleshooter | `frontend/tools/ltm-viewer/`, built into `frontend/public/tools/ltm-viewer.html` |
 | `/gtm` | GTM viewer and troubleshooter | `frontend/tools/gtm-viewer/`, built into `frontend/public/tools/gtm-viewer.html` |
 | `/diff` | Config diff | `frontend/tools/config-diff/`, built into `frontend/public/tools/config-diff.html` |
+| `/as3` | tmsh to AS3 converter | `frontend/tools/as3-converter/`, built into `frontend/public/tools/as3-converter.html` |
 | `/nginx` | NginxLens | `frontend/tools/nginxlens/`, built into `frontend/public/tools/nginxlens.html` |
 
-The APM, LTM, GTM, Config diff and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing the LTM or GTM viewer, run `npm run build:ltm` and `npm run test:ltm`, or `npm run build:gtm` and `npm run test:gtm`. Both viewers reuse the APM visualizer's tmsh parser, so rebuild them too after changing that parser. Config diff includes the parser and both viewers' models, so run `npm run build:diff` and `npm run test:diff` after changing any of them. After editing NginxLens, run `npm run build:nginx`.
+The APM, LTM, GTM, Config diff, AS3 converter and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing the LTM or GTM viewer, run `npm run build:ltm` and `npm run test:ltm`, or `npm run build:gtm` and `npm run test:gtm`. Both viewers reuse the APM visualizer's tmsh parser, so rebuild them too after changing that parser. Config diff includes the parser and both viewers' models, so run `npm run build:diff` and `npm run test:diff` after changing any of them. The AS3 converter includes the parser and the LTM model: run `npm run build:as3` and `npm run test:as3` after changing them. After editing NginxLens, run `npm run build:nginx`.
 
 The LTM viewer reads `bigip.conf`, plus `bigip_base.conf` for VLANs, self IPs and routes, or `tmsh list ltm`, `tmsh list net` and `tmsh list sys file ssl-cert` output (multi-line or one-line, with or without partitions). It has three views:
 
@@ -85,6 +86,8 @@ The GTM viewer reads `bigip_gtm.conf` or `tmsh list gtm` output (multi-line or o
 - **Resolve**: type a name, a client DNS address and optionally a country or continent, and it walks through wide IP match, pool choice, and the preferred, alternate and fallback modes to the answer. Untick data centers, servers or virtual servers to see what happens when they fail. It cannot see live metrics or run iRules.
 
 Config diff compares two BIG-IP configs, such as before and after a change window. Paste or open them (drop two files at once to fill both sides). It writes every object in one layout first, so one-line and multi-line `tmsh` output compare equal and timestamps are ignored. It then matches objects by type and name and finds renames. For each changed object it shows a line diff, with the changed part of each line marked, and the virtual servers or wide IPs that depend on it. The Issues view runs the LTM and GTM checks on both configs and lists the issues the change adds and fixes. It exports a Markdown change report and a unified diff.
+
+The AS3 converter turns `bigip.conf` (or `tmsh list ltm` output) into an AS3 declaration. Virtual servers become Service_HTTPS, Service_HTTP, Service_TCP, Service_UDP, Service_L4 or Service_Forwarding. It also converts pools and members (priority groups, ratios, admin state), http, https, tcp, udp, icmp and dns monitors (with inherited settings), HTTP profiles, client and server SSL profiles (TLS_Server, TLS_Client and Certificate references), persistence, iRules, data groups, SNAT pools and LTM policies with path and Host rules. Persistence and `redirect80` are always set explicitly, because AS3's defaults differ from BIG-IP's. Partitions become tenants. /Common objects go into a tenant you name, either one application per virtual server or one per tenant, and objects used by several applications go into Shared. Pool and data group names inside iRules are rewritten to AS3 paths. Objects in /Common that it does not convert stay as `{"bigip": path}` references. The report lists what was converted, what was kept as a reference, what needs checking and what was left out. Test the declaration on a lab BIG-IP before deploying it.
 
 ## Scenario catalog
 

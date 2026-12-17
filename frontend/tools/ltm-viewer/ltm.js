@@ -230,6 +230,9 @@ function buildModel(text, opts = {}) {
     for (const x of v.vlans) use(v.id, 'vlan:' + x);
   }
   for (const r of [...M.rules.values()].filter(r => !r.ghost)) {
+    // A name without a partition means the iRule's own partition first, then /Common.
+    const local = (map, pre, n) => { const alt = partOf(r.name) + n.replace(/^\/Common\//, ''); return !map.has(pre + n) && map.has(pre + alt) ? alt : n; };
+    r.an.pools = r.an.pools.map(n => local(M.pools, 'pool:', n)); r.an.dgs = r.an.dgs.map(n => local(M.dgroups, 'dg:', n)); r.an.snats = r.an.snats.map(n => local(M.snatpools, 'snat:', n));
     for (const p of r.an.pools) { poolRef(p); edge(r.id, 'pool:' + p, 'select'); }
     for (const s of r.an.snats) use(r.id, 'snat:' + s);
     for (const d of r.an.dgs) use(r.id, 'dg:' + d);
