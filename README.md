@@ -31,7 +31,7 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   └── tests/                       pytest suite
 ├── frontend/                        Next.js (App Router, TypeScript, Tailwind, Lucide, xterm.js)
 │   └── src/
-│       ├── app/                     Routes: / (LabForge), /apm, /nginx
+│       ├── app/                     Routes: / (LabForge), /apm, /gtm, /nginx
 │       ├── components/              ToolkitShell (tabs), LabForge, ScenarioComposer, HypervisorSelector, TopologyView, ConfigViewer, LabWorkspace, WebTerminal
 │       └── lib/                     API client and shared types
 └── infra/terraform/
@@ -59,15 +59,22 @@ npm run dev                     # http://localhost:3000
 
 ## Toolkit tabs
 
-The web app holds three tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app holds four tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
 | `/` | LabForge AI | `frontend/src/components/LabForge.tsx` (needs the backend) |
 | `/apm` | APM policy visualizer | `frontend/tools/apm-visualizer/`, built into `frontend/public/tools/apm-visualizer.html` |
+| `/gtm` | GTM viewer and troubleshooter | `frontend/tools/gtm-viewer/`, built into `frontend/public/tools/gtm-viewer.html` |
 | `/nginx` | NginxLens | `frontend/tools/nginxlens/`, built into `frontend/public/tools/nginxlens.html` |
 
-The APM and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing NginxLens, run `npm run build:nginx`.
+The APM, GTM and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing the GTM viewer, run `npm run build:gtm` and `npm run test:gtm`. The GTM viewer reuses the APM visualizer's tmsh parser, so rebuild it too after changing that parser. After editing NginxLens, run `npm run build:nginx`.
+
+The GTM viewer reads `bigip_gtm.conf` or `tmsh list gtm` output (multi-line or one-line, v11 and later, and older untyped pools and wide IPs). It has three views:
+
+- **Map**: wide IPs → pools → virtual servers → servers → data centers. Double-click an object to see only what connects to it.
+- **Issues**: about 50 checks, such as missing or mistyped pools, servers and data centers, members that can never come up, topology modes without records, fallback-ip with no address, CNAME loops, duplicate aliases and addresses, monitor timing, and TTLs.
+- **Resolve**: type a name, a client DNS address and optionally a country or continent, and it walks through wide IP match, pool choice, and the preferred, alternate and fallback modes to the answer. Untick data centers, servers or virtual servers to see what happens when they fail. It cannot see live metrics or run iRules.
 
 ## Scenario catalog
 

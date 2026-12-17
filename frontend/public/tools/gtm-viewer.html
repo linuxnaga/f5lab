@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GTM viewer and troubleshooter</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--pane:#11141a;--raise:#191d24;--line:#2a303a;--line2:#3d4653;--ink:#e8ebf0;--dim:#a0a9b6;--acc:#8fa2ff;--err:#ff6b81;--warn:#f3c26b;--info:#8fd3dc;--ok:#3ccf91;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;overflow:hidden}
+[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,.btn{height:36px;padding:0 12px;background:var(--raise);border:1px solid var(--line);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+button:hover,select:hover,.btn:hover{border-color:var(--line2);background:#20252e}
+button[aria-pressed=true],button[aria-expanded=true]{border-color:var(--acc);color:#fff}
+input[type=text],input[type=search]{height:36px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 10px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button svg,.btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:16px;margin:0;font-weight:650;white-space:nowrap}
+h2{font-size:15px;margin:0;font-weight:650}h3{font-size:13px;margin:20px 0 8px;font-weight:600;color:var(--dim)}
+p{margin:0}.dim{color:var(--dim)}.mono,code{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{margin-right:4px}
+#views{display:flex;gap:4px;flex:none}#views button{background:none;border-color:transparent}#views button[aria-selected=true]{background:var(--raise);border-color:var(--line2);color:#fff}
+.cnt{font:12px var(--mono);padding:0 6px;border-radius:99px;background:#3a1620;color:#ffb3bf}.cnt.w{background:#3a2c10;color:var(--warn)}.cnt.z{background:#12301f;color:#9ee6c1}
+#find{display:flex;align-items:center;flex:1 1 140px;max-width:320px;position:relative}
+#q{width:100%;padding-right:64px}
+#hits{position:absolute;right:10px;font-size:13px;color:var(--dim);pointer-events:none}
+.sp{flex:1 0 0}
+details.menu{position:relative}details.menu summary{list-style:none}details.menu summary::-webkit-details-marker{display:none}
+details.menu>div{position:absolute;right:0;top:42px;z-index:30;background:var(--raise);border:1px solid var(--line2);border-radius:8px;padding:6px;display:grid;gap:2px;width:240px}
+details.menu>div button{justify-content:flex-start;border-color:transparent;background:none;width:100%}details.menu>div button:hover{background:#262c36}
+main{flex:1;min-height:0;display:flex;position:relative}
+aside{background:var(--pane);display:flex;flex-direction:column;min-height:0;flex:none}
+#cfg{width:330px;border-right:1px solid var(--line)}
+#ins{width:400px;border-left:1px solid var(--line)}
+#stage{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+[role=tablist]{display:flex;flex:1;gap:4px}[role=tab]{background:none;border-color:transparent}[role=tab][aria-selected=true]{background:var(--raise);border-color:var(--line2)}
+#samples{display:grid;gap:6px;padding:12px;border-bottom:1px solid var(--line)}
+#samples button{height:auto;padding:7px 11px;display:grid;gap:0;text-align:left;white-space:normal;justify-items:start}
+#samples small{color:var(--dim);font-size:13px}
+#pCfg{display:flex;flex-direction:column;flex:1;min-height:0}
+#src{flex:1;min-height:120px;resize:none;border:0;background:#0d1014;padding:12px;font:13px/1.5 var(--mono);white-space:pre;tab-size:4;outline-offset:-2px}
+#stat{border-top:1px solid var(--line);padding:10px 12px;max-height:34%;overflow:auto;font-size:13px}
+#stat button{height:auto;padding:4px 0;background:none;border:0;text-align:left;white-space:normal;color:var(--warn);align-items:flex-start}
+#pObj{overflow:auto;flex:1;padding:8px 8px 16px}
+#pObj details{margin-top:6px}#pObj summary{cursor:pointer;padding:6px 8px;font-weight:600;font-size:13px;color:var(--dim);border-radius:6px}#pObj summary:hover{background:var(--raise)}
+#pObj summary span{font:12px var(--mono);margin-left:4px}
+.ol{list-style:none;margin:0;padding:0}
+.ol button{width:100%;height:auto;min-height:34px;padding:5px 8px 5px 10px;border-color:transparent;background:none;text-align:left;display:flex;align-items:center;gap:8px;white-space:normal}
+.ol button:hover{background:var(--raise)}.ol button[aria-current=true]{background:#232a36;border-color:var(--line2)}
+.ol b{font:500 13px/1.35 var(--mono);flex:1;overflow-wrap:anywhere}.ol small{color:var(--dim);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--line2)}.dot.error{background:var(--err)}.dot.warn{background:var(--warn)}.dot.info{background:var(--info)}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+#mapbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+#mapbar .grp{display:flex;gap:4px}#mapbar .grp button{min-width:36px;justify-content:center}
+#scope{flex:1 1 220px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mapw{flex:1;overflow:auto;background:var(--bg) radial-gradient(#1c2129 1px,transparent 1.2px) 0 0/24px 24px;position:relative}
+#mapw svg{display:block}
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;color:var(--dim)}
+#legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--dim)}#legend span{display:inline-flex;align-items:center;gap:5px}#legend i{width:10px;height:10px;border-radius:3px}
+.pane{overflow:auto;flex:1;padding:16px;overflow-wrap:anywhere}
+#vIss .pane,#vRes .pane{max-width:1100px;width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+ul.iss{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.iss li{border:1px solid var(--line);border-left-width:4px;border-radius:6px;padding:10px 12px;display:grid;gap:6px;background:var(--pane)}
+ul.iss li.error{border-left-color:var(--err)}ul.iss li.warn{border-left-color:var(--warn)}ul.iss li.info{border-left-color:var(--info)}
+ul.iss .t{font-weight:600}ul.iss .fx{font-size:13px;color:#cfd6e0}ul.iss .fx::before{content:"Fix: ";color:var(--dim)}
+.sev{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.04em}.sev.error{color:var(--err)}.sev.warn{color:var(--warn)}.sev.info{color:var(--info)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.link{height:auto;padding:0;border:0;background:none;color:var(--acc);font:13px/1.5 var(--mono);white-space:normal;text-align:left;overflow-wrap:anywhere;display:inline}.link:hover{background:none;text-decoration:underline}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:1px 9px;border:1px solid var(--line2);border-radius:99px;white-space:nowrap}.tag i{width:9px;height:9px;border-radius:3px}
+.tag.bad{border-color:#6b2a37;color:#ffb3bf}.tag.ok{border-color:#1d5a3e;color:#9ee6c1}
+dl{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+dl>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;padding:6px 10px}dl>div+div{border-top:1px solid var(--line)}
+dt{color:var(--dim);font-size:13px}dd{margin:0;font:13px/1.5 var(--mono)}
+table{border-collapse:collapse;width:100%;font-size:13px}th{color:var(--dim);font-weight:500;text-align:left;white-space:nowrap}td .link{overflow-wrap:break-word;word-break:normal}td .tag{white-space:normal}th,td{padding:5px 8px;border-top:1px solid var(--line);vertical-align:top}td.n{font-family:var(--mono);color:var(--dim)}
+.tbl{border:1px solid var(--line);border-radius:6px;overflow:auto}.tbl tr:first-child th{border-top:0}
+pre{margin:0;font:13px/1.55 var(--mono);white-space:pre;overflow:auto;background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;max-height:440px;tab-size:4}
+.big{font:600 19px/1.3 var(--mono);overflow-wrap:anywhere}
+.k-c{color:#788494}.k-s{color:#b5d6a0}.k-k{color:#9db3ff}.k-n{color:#8fd3dc}.k-b{color:#7c8798}.k-d{color:#f2d28b}
+#rq{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,.9fr) minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end;margin-bottom:16px}
+#rq label{display:grid;gap:4px;font-size:13px;color:var(--dim)}#rq input,#rq select{width:100%;color:var(--ink)}
+.rgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.ans{border:1px solid var(--line2);border-radius:8px;padding:12px 14px;background:var(--pane);margin-bottom:12px;display:grid;gap:6px}
+.ans.good{border-color:#1d5a3e}.ans.bad{border-color:#6b2a37}
+.ans .v{font:600 17px/1.4 var(--mono);overflow-wrap:anywhere}
+ol.tr{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+ol.tr li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:6px 8px;border-radius:6px;font-size:13.5px}
+ol.tr li::before{font:700 13px var(--mono);text-align:center}
+ol.tr li.ok::before{content:"✓";color:var(--ok)}ol.tr li.no::before{content:"✕";color:var(--err)}ol.tr li.info::before{content:"i";color:var(--info)}ol.tr li.end::before{content:"→";color:#fff}
+ol.tr li.end{background:var(--raise);font-weight:600}
+.hl{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--pane)}
+.hl h3:first-child{margin-top:0}
+.hl label{display:flex;align-items:center;gap:8px;padding:3px 0;font:13px var(--mono);cursor:pointer}.hl label.off{color:var(--dim);cursor:default}
+.hl input{width:16px;height:16px;accent-color:#3ccf91}
+#tip{position:fixed;z-index:50;max-width:min(420px,calc(100vw - 24px));background:#1d222b;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;pointer-events:none;box-shadow:0 8px 28px #000a;font-size:13px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8ebf0;color:#12151a;border-radius:8px;padding:9px 14px;z-index:60;max-width:90vw}
+#drop{position:fixed;inset:10px;border:2px dashed var(--acc);border-radius:12px;background:#0b0d10e8;z-index:70;display:grid;place-content:center;font-size:20px;pointer-events:none}
+.x{display:none}
+@media(max-width:1380px){#cfg{width:300px}#ins{width:360px}}
+@media(max-width:1000px){aside{position:absolute;top:0;bottom:0;z-index:20;box-shadow:0 0 40px #000c}#cfg{left:0;width:min(360px,100%)}#ins{right:0;width:min(400px,100%)}.x{display:inline-flex}.sp{display:none}.rgrid{grid-template-columns:1fr}#rq{grid-template-columns:1fr 1fr}#rq label:first-child{grid-column:1/-1}}
+@media(max-width:820px){.lbl{display:none}}
+@media(max-width:640px){#ins{top:34%;width:100%;border-left:0;border-top:1px solid var(--line2)}.lbl{display:none}header h1{flex:1 0 calc(100% - 60px)}#q{font-size:16px}header button,header .btn,#q{height:40px}#find{flex-basis:100%;max-width:none;order:9}#views{order:8;flex:1 0 100%}#views button{flex:1;justify-content:center}#legend{display:none}}
+.embed header h1{display:none}
+</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <button id="tCfg" aria-controls="cfg" aria-label="Objects and config panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">Objects and config</span></button>
+  <h1>GTM viewer</h1>
+  <div id="views" role="tablist" aria-label="View">
+    <button role="tab" data-v="map" aria-controls="vMap">Map</button>
+    <button role="tab" data-v="iss" aria-controls="vIss">Issues <span id="nIss" class="cnt"></span></button>
+    <button role="tab" data-v="res" aria-controls="vRes">Resolve</button>
+  </div>
+  <div id="find"><input id="q" type="search" placeholder="Find an object ( / )" aria-label="Find an object" autocomplete="off" spellcheck="false"><span id="hits" aria-live="polite"></span></div>
+  <span class="sp"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></summary><div><button id="xSvg">Map as SVG</button><button id="xPng">Map as PNG</button><button id="xMd">Issues report (Markdown)</button><button id="xJson">Parsed config (JSON)</button></div></details>
+  <button id="tIns" aria-controls="ins" aria-label="Inspector panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg><span class="lbl">Inspector</span></button>
+</header>
+<main>
+  <aside id="cfg" aria-label="Objects and config">
+    <div class="ph"><div role="tablist" aria-label="Panel"><button role="tab" id="tabObj" aria-controls="pObj">Objects</button><button role="tab" id="tabCfg" aria-controls="pCfg">Config</button></div><button class="x" data-close="cfg">Close</button></div>
+    <div id="pObj" role="tabpanel" aria-labelledby="tabObj"></div>
+    <div id="pCfg" role="tabpanel" aria-labelledby="tabCfg">
+      <div class="ph"><label class="btn" for="file"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg>Open file</label><input id="file" type="file" accept=".conf,.scf,.txt,text/plain" multiple style="position:absolute;opacity:0;width:1px;height:1px"><button id="clear">Clear</button></div>
+      <div id="samples"></div>
+      <textarea id="src" aria-label="GTM configuration" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste bigip_gtm.conf, or the output of:&#10;tmsh list gtm one-line&#10;tmsh list gtm recursive"></textarea>
+      <div id="stat" aria-live="polite"></div>
+    </div>
+  </aside>
+  <section id="stage" aria-label="GTM views">
+    <div class="view" id="vMap" role="tabpanel">
+      <div id="mapbar"><div id="scope"></div><div id="legend"></div><div class="grp"><button id="zOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="zPct" title="Reset to 100%"></button><button id="zIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button><button id="zFit">Fit</button></div></div>
+      <div id="mapw"><div id="empty" hidden></div><svg id="map" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="GTM object map"></svg></div>
+    </div>
+    <div class="view" id="vIss" role="tabpanel"><div class="pane" id="iss"></div></div>
+    <div class="view" id="vRes" role="tabpanel"><div class="pane">
+      <form id="rq" autocomplete="off">
+        <label>Query name<input id="rName" type="text" list="rNames" spellcheck="false" autocapitalize="off"></label>
+        <label>Record type<select id="rType"><option value="a">A</option><option value="aaaa">AAAA</option><option value="cname">CNAME</option><option value="mx">MX</option><option value="srv">SRV</option><option value="naptr">NAPTR</option></select></label>
+        <label>Client DNS server IP<input id="rIp" type="text" placeholder="for topology, e.g. 10.2.3.4" spellcheck="false"></label>
+        <label>Country<input id="rCountry" type="text" placeholder="e.g. US" maxlength="40" spellcheck="false"></label>
+        <label>Continent<select id="rCont"><option value="">Unknown</option><option>AF</option><option>AN</option><option>AS</option><option>EU</option><option>NA</option><option>OC</option><option>SA</option></select></label>
+        <datalist id="rNames"></datalist>
+      </form>
+      <div class="rgrid"><section id="rOut" aria-live="polite"></section><section id="rHealth" class="hl"></section></div>
+    </div></div>
+  </section>
+  <aside id="ins" aria-label="Inspector">
+    <div class="ph"><h2 style="flex:1">Inspector</h2><button class="x" data-close="ins">Close</button></div>
+    <div class="pane" id="pIns"></div>
+  </aside>
+</main>
+<div id="tip" role="tooltip" hidden></div><div id="toast" role="status" hidden></div><div id="drop" hidden>Drop the config to read it here, on this device</div>
+<script>
+{
+/* ---------- 1. TMSH parser ---------- */
+const TOP = /^(apm|ltm|sys|net|auth|cm|gtm|asm|security|pem|wom|wam|cli|analytics|ilx|vcmp|api-protection|saas|transaction)\s+[^\n]*\{/;
+// Bodies that are Tcl, not tmsh: only braces and backslashes matter there.
+const RAW_KIND = /^(ltm rule|gtm rule|cli script|cli alias|sys icall script|sys application (template|apl-script)|pem irule)$/;
+
+function parseConfig(text) {
+  const s = text, n = s.length, objects = [], warnings = [];
+  let p = 0, scanned = 0, line = 1;
+  const lineAt = pos => {                       // forward-only most of the time
+    if (pos < scanned) { scanned = 0; line = 1; }
+    for (let i = s.indexOf('\n', scanned); i !== -1 && i < pos; i = s.indexOf('\n', i + 1)) { line++; scanned = i + 1; }
+    return line;
+  };
+  const warn = (pos, msg) => warnings.push({ line: lineAt(pos), msg });
+  const eol = i => { const e = s.indexOf('\n', i); return e === -1 ? n : e; };
+  const isWs = c => c === ' ' || c === '\t' || c === '\r' || c === '\n';
+
+  // Reads the body of a Tcl brace group; i is just past "{". Returns index of the matching "}" or -1.
+  function tclEnd(i) {
+    for (let d = 1; i < n; i++) {
+      const c = s[i];
+      if (c === '\\') i++;
+      else if (c === '{') d++;
+      else if (c === '}' && --d === 0) return i;
+    }
+    return -1;
+  }
+  function word() {
+    if (s[p] === '"') {
+      const at = p++; let out = '';
+      while (p < n && s[p] !== '"') {
+        if (s[p] === '\\' && p + 1 < n) {
+          const c = s[p + 1];
+          // Keep escapes that are not for tmsh itself (regex \d, \. and so on).
+          out += c === '"' || c === '\\' || c === '{' || c === '}' || c === '[' || c === ']' || c === '$' || c === '?' ? c : c === '\n' ? ' ' : '\\' + c;
+          p += 2;
+        } else out += s[p++];
+      }
+      if (p >= n) throw { pos: at, msg: 'Quoted string is never closed' };
+      p++;
+      return out;
+    }
+    const a = p;
+    while (p < n && !isWs(s[p]) && s[p] !== '{' && s[p] !== '}') p += s[p] === '\\' ? 2 : 1;
+    if (p > n) p = n;
+    return s.slice(a, p).replace(/\\(.)/g, '$1');
+  }
+  const skipSp = () => { while (p < n && (s[p] === ' ' || s[p] === '\t' || s[p] === '\r' || (s[p] === '\\' && s[p + 1] === '\n' && ++p))) p++; };
+
+  // Unquoted  expression expr { ... }  including multi-line forms.
+  function rawExpr(inline) {
+    const a = p; let d = 0;
+    while (p < n) {
+      const c = s[p];
+      if (c === '\\') { p += 2; continue; }
+      if (c === '{') d++;
+      else if (c === '}') {
+        if (d === 0) break;
+        if (--d === 0 && inline) { p++; break; }
+      } else if (c === '\n' && d === 0) break;
+      p++;
+    }
+    if (d > 0) throw { pos: a, msg: 'Expression has an unclosed brace' };
+    let v = s.slice(a, p).trim();
+    if (v[0] === '{' && tclEnd(a + 1) === a + v.length - 1) v = v.slice(1, -1).trim();
+    return v;
+  }
+
+  // p is just past "{". Leaves p just past the matching "}".
+  function block(openPos, depth) {
+    if (depth > 200) throw { pos: openPos, msg: 'Nesting is too deep' };
+    const entries = [];
+    let q = p; while (s[q] === ' ' || s[q] === '\t' || s[q] === '\r') q++;
+    const inline = q < n && s[q] !== '\n';      // tmsh one-line format
+    for (;;) {
+      while (p < n && isWs(s[p])) p++;
+      if (p >= n) throw { pos: openPos, msg: 'Block is never closed', entries };
+      const c = s[p];
+      if (c === '}') { p++; return entries; }
+      if (c === '#') { p = eol(p); continue; }
+      if (s.startsWith('---(less', p)) { p = eol(p); continue; }
+      if (p && s[p - 1] === '\n' && TOP.test(s.slice(p, eol(p)))) throw { pos: openPos, msg: 'Block is missing a closing brace', entries, resume: p };
+      if (c === '{') { const at = p++; entries.push({ key: null, vals: [], block: block(at, depth + 1) }); continue; }
+      const e = { key: word(), vals: [], block: null };
+      entries.push(e);
+      for (;;) {
+        skipSp();
+        const c2 = s[p];
+        if (p >= n || c2 === '\n' || c2 === '}') break;
+        if (e.key === 'expression' && c2 !== '"' && !e.vals.length) { e.vals.push(rawExpr(inline)); break; }
+        if (c2 === '{') { const at = p++; e.block = block(at, depth + 1); break; }
+        if (inline && e.key[0] === '/') break;  // a one-line list of object names
+        e.vals.push(word());
+        if (inline) break;
+      }
+    }
+  }
+
+  while (p < n) {
+    while (p < n && isWs(s[p])) p++;
+    if (p >= n) break;
+    const start = p, end = eol(p), ln = s.slice(p, end);
+    if (s[p] === '#') { p = end; continue; }
+    if (s[p] === '}') { warn(p, 'Unexpected closing brace ignored'); p++; continue; }
+    if (!TOP.test(ln)) { p = end; continue; }   // prompts, banners, pager noise
+    const head = [];
+    let obj = null;
+    try {
+      for (;;) { skipSp(); if (s[p] === '{') break; if (p >= end) throw { pos: start, msg: 'Header has no opening brace' }; head.push(word()); }
+      const open = p++;
+      const named = head.length > 2;
+      const name = named ? head[head.length - 1] : '', kind = (named ? head.slice(0, -1) : head).join(' ');
+      obj = { kind, name, entries: [], raw: null, start, end: 0, line: lineAt(start) };
+      if (RAW_KIND.test(kind)) {
+        const e = tclEnd(p);
+        if (e === -1) throw { pos: open, msg: 'Script body is never closed' };
+        obj.raw = s.slice(p, e).replace(/^\r?\n/, '').replace(/\s+$/, ''); p = e + 1;
+      } else obj.entries = block(open, 0);
+      obj.end = p; objects.push(obj);
+    } catch (err) {
+      if (!err || err.msg === undefined) throw err;
+      warn(err.pos, `${err.msg}${obj ? ` (in ${obj.kind} ${obj.name})` : ''}`);
+      let r = err.resume;
+      if (r === undefined) {                    // resync at the next top-level header
+        r = n;
+        for (let i = eol(start) + 1; i < n; i = eol(i) + 1) if (TOP.test(s.slice(i, eol(i)))) { r = i; break; }
+      }
+      if (obj && err.entries && err.resume !== undefined) { obj.entries = err.entries; obj.end = r; obj.partial = true; objects.push(obj); }
+      p = Math.max(r, start + 1);
+    }
+  }
+  return { objects, warnings };
+}
+
+const ent = (es, k) => es && es.find(e => e.key === k);
+const val = (es, k) => { const e = ent(es, k); return e && e.vals.length ? e.vals.join(' ') : ''; };
+const sub = (es, k) => { const e = ent(es, k); return (e && e.block) || []; };
+const canon = (name, part = '/Common/') => !name ? '' : name[0] === '/' ? name : part + name;
+const partOf = id => { const m = /^(\/[^/]+\/)/.exec(id); return m ? m[1] : '/Common/'; };
+const short = id => id.replace(/^\/Common\//, '');
+
+
+/* ---------- 2. GTM model ----------
+ * The tmsh parser above (shared with the APM visualizer) gives objects with entries.
+ * This turns the gtm objects into wide IPs, pools, servers, virtual servers and data centers,
+ * links them, and keeps placeholders ("ghosts") for names that are used but never defined.
+ */
+const num = (s, d) => { const v = parseFloat(s); return Number.isFinite(v) ? v : d; };
+const fqdn = id => id.replace(/^\/[^/]+\//, '');
+const words = es => { const w = []; const go = l => { for (const e of l || []) { if (e.key) w.push(e.key); w.push(...e.vals); if (e.block) go(e.block); } }; go(es); return w.flatMap(x => String(x).split(/\s+/)).filter(x => x && x !== '{' && x !== '}'); };
+const plural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
+const BUILTIN_MON = new Set(['bigip', 'bigip_link', 'http', 'https', 'http_head_f5', 'https_head_f5', 'https_443', 'gateway_icmp', 'icmp', 'tcp', 'tcp_half_open', 'udp', 'none', 'real_server', 'snmp', 'snmp_link', 'external', 'ftp', 'imap', 'ldap', 'mssql', 'mysql', 'nntp', 'oracle', 'pop3', 'postgresql', 'radius', 'radius_accounting', 'scripted', 'sip', 'smtp', 'wap', 'wmi', 'firepass', 'gtp', 'dns', 'module_score'].map(m => '/Common/' + m));
+const WIP_LB = ['global-availability', 'ratio', 'round-robin', 'topology'];
+const STATIC_LB = new Set(['round-robin', 'ratio', 'global-availability', 'topology', 'static-persistence', 'fallback-ip', 'drop-packet', 'return-to-dns', 'none']);
+const LB_NOTE = {
+  'round-robin': 'rotates through available members in order',
+  ratio: 'rotates through members in proportion to their ratio',
+  'global-availability': 'always the first available member in order',
+  topology: 'the member whose topology record scores highest for the client DNS server',
+  'static-persistence': 'hashes the client DNS address so it always gets the same member',
+  'fallback-ip': 'returns the fallback IP address',
+  'return-to-dns': 'stops and hands the query back to DNS (BIND or the DNS profile)',
+  'drop-packet': 'drops the query; the client gets no reply',
+  none: 'skips this step',
+};
+
+/* IP helpers. Addresses become BigInt so IPv4 and IPv6 use the same subnet test. */
+function parseIp(s) {
+  s = String(s || '').trim().replace(/%\d+$/, '');
+  let m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s);
+  if (m) { let v = 0n; for (let i = 1; i <= 4; i++) { if (+m[i] > 255) return null; v = v * 256n + BigInt(+m[i]); } return { v, bits: 32 }; }
+  if (!s.includes(':') || !/^[0-9a-f:.]+$/i.test(s) || s.split('::').length > 2) return null;
+  const [h, t] = s.split('::'), part = x => x ? x.split(':') : [], v4 = g => { const r = parseIp(g); return r && r.bits === 32 ? [(r.v >> 16n).toString(16), (r.v & 0xffffn).toString(16)] : null; };
+  const fix = a => { const o = []; for (const g of a) { if (g.includes('.')) { const x = v4(g); if (!x) return null; o.push(...x); } else o.push(g); } return o; };
+  const a = fix(part(h)), b = fix(t === undefined ? [] : part(t));
+  if (!a || !b) return null;
+  const fill = t === undefined ? 0 : 8 - a.length - b.length;
+  if (t === undefined ? a.length !== 8 : fill < 1) return null;
+  const g = [...a, ...Array(fill).fill('0'), ...b];
+  if (!g.every(x => /^[0-9a-f]{1,4}$/i.test(x))) return null;
+  return { v: g.reduce((v, x) => (v << 16n) + BigInt(parseInt(x, 16)), 0n), bits: 128 };
+}
+function parseCidr(s) {
+  const [a, l] = String(s || '').split('/'), ip = parseIp(a);
+  if (!ip) return null;
+  const len = l === undefined ? ip.bits : +l;
+  return Number.isInteger(len) && len >= 0 && len <= ip.bits ? { ...ip, len } : null;
+}
+const ipIn = (ip, net) => !!ip && !!net && ip.bits === net.bits && (ip.v >> BigInt(ip.bits - net.len)) === (net.v >> BigInt(net.bits - net.len));
+function splitDest(d) {                            // 10.1.1.1:443, 2001:db8::1.443, /Common/10.1.1.1:443
+  d = String(d || '').replace(/^\/[^/]+\//, '');
+  if (!d) return { ip: '', port: '' };
+  const i = (d.match(/:/g) || []).length > 1 ? d.lastIndexOf('.') : d.lastIndexOf(':');
+  return i < 0 ? { ip: d, port: '' } : { ip: d.slice(0, i).replace(/%\d+$/, ''), port: d.slice(i + 1) };
+}
+function monRefs(e) {
+  if (!e) return [];
+  return words([e]).slice(1).filter(x => !/^(and|min|of|\d+|default)$/i.test(x)).map(x => canon(x));
+}
+
+function buildModel(text) {
+  const { objects, warnings } = parseConfig(text);
+  const M = { text, objects, warnings, wideips: new Map(), pools: new Map(), servers: new Map(), vss: new Map(), dcs: new Map(), monitors: new Map(), rules: new Map(), regions: new Map(), probers: new Map(), links: new Map(), targets: new Map(), topo: [], listeners: [], longest: true, gtmCount: 0 };
+  const base = (o, t, id, name) => ({ id, t, name, obj: o, line: o ? o.line : 0 });
+  for (const o of objects) {
+    const k = o.kind, es = o.entries; let m;
+    if (k.startsWith('gtm ')) M.gtmCount++;
+    if ((m = /^gtm wideip(?: (a|aaaa|cname|mx|naptr|srv))?$/.exec(k))) {
+      const rtype = m[1] || 'a', name = canon(o.name), pools = [];
+      const add = (key, t) => sub(es, key).forEach((e, i) => e.key && pools.push({ rtype: t, name: canon(e.key), order: num(val(e.block, 'order'), pools.length), ratio: num(val(e.block, 'ratio'), 1), i }));
+      add('pools', rtype); add('pools-cname', 'cname');
+      pools.sort((a, b) => a.order - b.order || a.i - b.i);
+      const lr = ent(es, 'last-resort-pool'), lv = lr ? lr.vals.filter(x => x !== 'none') : [];
+      M.wideips.set(`wideip:${rtype}:${name}`, { ...base(o, 'wideip', `wideip:${rtype}:${name}`, name), rtype, fqdn: fqdn(name).toLowerCase(), pools,
+        aliases: words(sub(es, 'aliases')).map(x => fqdn(x).toLowerCase()), lb: val(es, 'pool-lb-mode') || 'round-robin',
+        lastResort: lv.length ? { rtype: lv.length > 1 ? lv[0] : rtype, name: canon(lv[lv.length - 1]) } : null,
+        persist: val(es, 'persistence') === 'enabled', persistTtl: num(val(es, 'ttl-persistence'), 3600),
+        rules: words(sub(es, 'rules')).map(x => canon(x)), disabled: !!ent(es, 'disabled'), minimal: val(es, 'minimal-response'), failRcode: val(es, 'failure-rcode-response') === 'enabled' ? val(es, 'failure-rcode') || 'nxdomain' : '' });
+    } else if ((m = /^gtm pool(?: (a|aaaa|cname|mx|naptr|srv))?$/.exec(k))) {
+      const rtype = m[1] || 'a', name = canon(o.name), id = `pool:${rtype}:${name}`, members = [];
+      sub(es, 'members').forEach(e => {
+        if (!e.key) return;
+        const b = e.block || [], mem = { id: `member:${id}|${e.key}`, key: e.key, order: num(val(b, 'member-order') || val(b, 'order'), members.length), ratio: num(val(b, 'ratio'), 1), disabled: !!ent(b, 'disabled'), i: members.length };
+        if (rtype === 'a' || rtype === 'aaaa') {
+          const c = e.key.indexOf(':'), left = c < 0 ? e.key : e.key.slice(0, c);
+          if (parseIp(splitDest(e.key).ip) && !e.key.startsWith('/')) mem.dest = e.key;       // pre-11 "ip:port" members
+          else { mem.server = canon(left); mem.vs = c < 0 ? '' : canon(e.key.slice(c + 1)); }
+        } else { mem.target = fqdn(e.key).toLowerCase(); mem.static = val(b, 'static-target') === 'yes'; mem.priority = val(b, 'priority'); mem.port = val(b, 'port'); }
+        members.push(mem);
+      });
+      members.sort((a, b) => a.order - b.order || a.i - b.i);
+      M.pools.set(id, { ...base(o, 'pool', id, name), rtype, members, lb: val(es, 'load-balancing-mode') || 'round-robin', alt: val(es, 'alternate-mode') || 'round-robin', fb: val(es, 'fallback-mode') || 'return-to-dns',
+        fbIp: (v => v && v !== 'any' && v !== 'any6' && v !== '0.0.0.0' && v !== '::' ? v : '')(val(es, 'fallback-ip')), ttl: num(val(es, 'ttl'), 30), max: num(val(es, 'max-answers-returned'), 1),
+        verify: val(es, 'verify-member-availability') !== 'disabled', manual: val(es, 'manual-resume') === 'enabled', monitor: monRefs(ent(es, 'monitor')), disabled: !!ent(es, 'disabled') });
+    } else if (k === 'gtm server') {
+      const name = canon(o.name), vsIds = [];
+      for (const e of sub(es, 'virtual-servers')) {
+        if (!e.key) continue;
+        const b = e.block || [], vn = canon(e.key), id = `vs:${name}:${vn}`, d = val(b, 'destination');
+        M.vss.set(id, { ...base(o, 'vs', id, vn), server: name, dest: d, ...splitDest(d), monitor: monRefs(ent(b, 'monitor')), disabled: !!ent(b, 'disabled'), dependsOn: words(sub(b, 'depends-on')).map(x => x.includes(':') ? x : canon(x)), ltm: val(b, 'ltm-name'), translation: val(b, 'translation-address') });
+        vsIds.push(id);
+      }
+      M.servers.set('server:' + name, { ...base(o, 'server', 'server:' + name, name), dc: val(es, 'datacenter') ? canon(val(es, 'datacenter')) : '', product: val(es, 'product') || 'bigip',
+        addresses: sub(es, 'addresses').filter(e => e.key).map(e => ({ ip: e.key, device: val(e.block, 'device-name'), translation: val(e.block, 'translation') })),
+        monitor: monRefs(ent(es, 'monitor')), disabled: !!ent(es, 'disabled'), discovery: val(es, 'virtual-server-discovery') || 'disabled', prober: val(es, 'prober-pool') ? canon(val(es, 'prober-pool')) : '', vs: vsIds });
+    } else if (k === 'gtm datacenter') {
+      const name = canon(o.name);
+      M.dcs.set('dc:' + name, { ...base(o, 'dc', 'dc:' + name, name), location: val(es, 'location'), contact: val(es, 'contact'), disabled: !!ent(es, 'disabled'), prober: val(es, 'prober-pool') ? canon(val(es, 'prober-pool')) : '' });
+    } else if ((m = /^gtm monitor (\S+)$/.exec(k))) {
+      const name = canon(o.name);
+      M.monitors.set('mon:' + name, { ...base(o, 'monitor', 'mon:' + name, name), type: m[1], parent: val(es, 'defaults-from') ? canon(val(es, 'defaults-from')) : '', interval: num(val(es, 'interval'), NaN), timeout: num(val(es, 'timeout'), NaN), dest: val(es, 'destination'), send: val(es, 'send'), recv: val(es, 'recv') });
+    } else if (k === 'gtm rule') {
+      const name = canon(o.name); M.rules.set('rule:' + name, { ...base(o, 'rule', 'rule:' + name, name), raw: o.raw || '' });
+    } else if (k === 'gtm region') {
+      const name = canon(o.name);
+      M.regions.set('region:' + name, { ...base(o, 'region', 'region:' + name, name), members: sub(es, 'region-members').filter(e => e.key).map(e => side(e.key === 'not' ? ['not', ...e.vals] : [e.key, ...e.vals])) });
+    } else if (k.startsWith('gtm topology')) {
+      const full = (k.slice(12) + ' ' + o.name).trim(), mm = /^ldns:\s*(.*?)\s+server:\s*(.*)$/.exec(full);
+      if (!mm) { M.warnings.push({ line: o.line, msg: `Topology record not understood: ${full}` }); continue; }
+      M.topo.push({ ...base(o, 'topo', 'topo:' + (M.topo.length + 1), full), ldns: side(mm[1].split(/\s+/)), server: side(mm[2].split(/\s+/)), order: num(val(es, 'order'), NaN), score: num(val(es, 'score') || val(es, 'weight'), 1), i: M.topo.length });
+    } else if (k === 'gtm global-settings' && o.name === 'load-balancing') {
+      M.longest = val(es, 'topology-longest-match') !== 'no';
+    } else if (k === 'gtm listener' || (k === 'ltm virtual' && words(sub(es, 'profiles')).some(p => /(^|\/)dns(_|$|\b)/i.test(p)))) {
+      const d = k === 'gtm listener' ? `${val(es, 'address')}:${val(es, 'port') || '53'}` : val(es, 'destination');
+      M.listeners.push({ ...base(o, 'listener', 'listener:' + canon(o.name), canon(o.name)), dest: d, ...splitDest(d), disabled: !!ent(es, 'disabled'), ltm: k === 'ltm virtual' });
+    } else if (k === 'gtm prober-pool') {
+      const name = canon(o.name); M.probers.set(name, { ...base(o, 'prober', 'prober:' + name, name) });
+    } else if (k === 'gtm link') {
+      const name = canon(o.name); M.links.set(name, { ...base(o, 'link', 'link:' + name, name), dc: val(es, 'datacenter') ? canon(val(es, 'datacenter')) : '' });
+    }
+  }
+  function side(w) {                               // "not country US" -> { neg, type, value }
+    w = w.filter(Boolean); const neg = w[0] === 'not'; if (neg) w = w.slice(1);
+    const type = w[0] || '', v = w.slice(1).join(' ');
+    return { neg, type, value: /^(region|pool|datacenter|server)$/.test(type) ? canon(v) : v };
+  }
+
+  /* Links. A name that is used but not defined gets a ghost so it still shows on the map. */
+  const ghost = (map, id, mk) => { if (!map.has(id)) map.set(id, { ...mk, id, ghost: true, line: 0, obj: null }); return map.get(id); };
+  M.poolId = (rtype, name) => `pool:${rtype}:${name}`;
+  M.down = new Map(); M.up = new Map(); M.uses = new Map(); M.usedBy = new Map();
+  const edge = (a, b, kind, extra) => { const e = { from: a, to: b, kind, ...extra }; (M.down.get(a) || M.down.set(a, []).get(a)).push(e); (M.up.get(b) || M.up.set(b, []).get(b)).push(e); };
+  const use = (a, b) => { (M.uses.get(a) || M.uses.set(a, new Set()).get(a)).add(b); (M.usedBy.get(b) || M.usedBy.set(b, new Set()).get(b)).add(a); };
+  const byDest = new Map(); for (const v of M.vss.values()) if (v.ip) byDest.set(`${parseIp(v.ip) ? parseIp(v.ip).v : v.ip}|${v.port}`, v.id);
+  for (const w of M.wideips.values()) {
+    for (const r of w.pools) { const id = M.poolId(r.rtype, r.name); ghost(M.pools, id, { t: 'pool', name: r.name, rtype: r.rtype, members: [], lb: '', alt: '', fb: '', monitor: [] }); edge(w.id, id, 'pool', { ref: r }); }
+    if (w.lastResort) { const id = M.poolId(w.lastResort.rtype, w.lastResort.name); ghost(M.pools, id, { t: 'pool', name: w.lastResort.name, rtype: w.lastResort.rtype, members: [], lb: '', alt: '', fb: '', monitor: [] }); edge(w.id, id, 'last-resort'); }
+    for (const r of w.rules) use(w.id, 'rule:' + r);
+  }
+  const names = new Map(); for (const w of M.wideips.values()) for (const n of [w.fqdn, ...w.aliases]) (names.get(n) || names.set(n, []).get(n)).push(w);
+  M.names = names;
+  for (const p of [...M.pools.values()].filter(p => !p.ghost)) {
+    for (const m of p.members) {
+      if (m.target !== undefined) {
+        const id = 'target:' + m.target, local = (names.get(m.target) || []).filter(w => !w.ghost);
+        if (!M.targets.has(id)) M.targets.set(id, { id, t: 'target', name: m.target, wideips: local.map(w => w.id), line: 0 });
+        m.tid = id; edge(p.id, id, 'member', { m });
+        continue;
+      }
+      if (m.dest) { const d = splitDest(m.dest), ip = parseIp(d.ip); m.vsId = byDest.get(`${ip ? ip.v : d.ip}|${d.port}`) || ''; if (m.vsId) { m.server = M.vss.get(m.vsId).server; m.vs = M.vss.get(m.vsId).name; } else { m.server = ''; m.vs = m.dest; } }
+      if (!m.vsId) {
+        if (m.server) ghost(M.servers, 'server:' + m.server, { t: 'server', name: m.server, dc: '', addresses: [], monitor: [], vs: [], product: '' });
+        m.vsId = `vs:${m.server}:${m.vs}`;
+        if (!M.vss.has(m.vsId)) { ghost(M.vss, m.vsId, { t: 'vs', name: m.vs, server: m.server, monitor: [], dest: '', ip: '', port: '', dependsOn: [] }); if (m.server) M.servers.get('server:' + m.server).vs.push(m.vsId); }
+      }
+      edge(p.id, m.vsId, 'member', { m });
+    }
+    for (const x of p.monitor) use(p.id, 'mon:' + x);
+  }
+  for (const v of M.vss.values()) { if (v.server) edge(v.id, 'server:' + v.server, 'on'); for (const x of v.monitor) use(v.id, 'mon:' + x); }
+  for (const s of [...M.servers.values()]) {
+    if (s.dc) { ghost(M.dcs, 'dc:' + s.dc, { t: 'dc', name: s.dc }); edge(s.id, 'dc:' + s.dc, 'in'); }
+    for (const x of s.monitor || []) use(s.id, 'mon:' + x);
+  }
+  for (const r of M.topo) for (const sd of [r.ldns, r.server]) { if (sd.type === 'region') use(r.id, 'region:' + sd.value); if (sd.type === 'datacenter') use(r.id, 'dc:' + sd.value); if (sd.type === 'pool') use(r.id, 'poolname:' + sd.value); }
+  for (const g of M.regions.values()) for (const x of g.members) { if (x.type === 'region') use(g.id, 'region:' + x.value); if (x.type === 'datacenter') use(g.id, 'dc:' + x.value); if (x.type === 'pool') use(g.id, 'poolname:' + x.value); }
+  for (const mo of M.monitors.values()) if (mo.parent) use(mo.id, 'mon:' + mo.parent);
+  // Pools that an iRule names, so they are not reported as unused.
+  M.rulePools = new Set(); for (const r of M.rules.values()) for (const x of r.raw.matchAll(/\bpool\s+(?:-\w+\s+)*"?([\w./-]+)/g)) if (!x[1].startsWith('$')) M.rulePools.add(canon(x[1]));
+  // Topology records in the order BIG-IP evaluates them.
+  const W = { subnet: 1000, region: 900, isp: 800, 'geoip-isp': 800, state: 700, country: 600, continent: 500, pool: 450, datacenter: 400, server: 350 };
+  // Longer subnets first; a catch-all /0 goes last. The exact weights BIG-IP uses are not public, so this is close, not exact.
+  const wt = s => { if (s.type !== 'subnet') return W[s.type] || 0; const c = parseCidr(s.value); return !c || !c.len ? 10 : W.subnet + c.len * (c.bits === 32 ? 4 : 1); };
+  M.topoSorted = [...M.topo].sort(M.longest ? (a, b) => wt(b.ldns) - wt(a.ldns) || wt(b.server) - wt(a.server) || (a.order || 0) - (b.order || 0) || a.i - b.i : (a, b) => (a.order || 0) - (b.order || 0) || a.i - b.i);
+  M.all = new Map(); for (const mp of [M.wideips, M.pools, M.vss, M.servers, M.dcs, M.targets, M.monitors, M.rules, M.regions]) for (const [k, v] of mp) M.all.set(k, v);
+  for (const r of M.topo) M.all.set(r.id, r); for (const l of M.listeners) M.all.set(l.id, l);
+  M.issues = checks(M);
+  M.issuesFor = new Map(); for (const i of M.issues) for (const id of i.ids) (M.issuesFor.get(id) || M.issuesFor.set(id, []).get(id)).push(i);
+  return M;
+}
+
+/* ---------- 3. Troubleshooting checks ---------- */
+function checks(M) {
+  const out = [], add = (sev, title, ids, detail, fix) => out.push({ sev, title, ids: ids.filter(Boolean), detail, fix: fix || '' });
+  const live = mp => [...mp.values()].filter(x => !x.ghost);
+  const n = id => short(id.replace(/^[a-z]+:(?:(?:a|aaaa|cname|mx|naptr|srv):)?/, ''));
+  const monOk = x => M.monitors.has('mon:' + x) || BUILTIN_MON.has(x) || x === '/Common/none';
+  const hasMon = l => l && l.some(x => x !== '/Common/none');
+  const used = new Set(); for (const w of M.wideips.values()) { for (const r of w.pools) used.add(M.poolId(r.rtype, r.name)); if (w.lastResort) used.add(M.poolId(w.lastResort.rtype, w.lastResort.name)); }
+  const poolByName = name => live(M.pools).filter(p => p.name === name);
+  // Static view: is a member usable at all, before health monitors decide?
+  const memberStatic = m => { if (m.disabled) return false; if (m.target !== undefined) return true; const v = M.vss.get(m.vsId), s = v && M.servers.get('server:' + v.server), d = s && s.dc && M.dcs.get('dc:' + s.dc); return !!(v && !v.ghost && !v.disabled && s && !s.ghost && !s.disabled && d && !d.ghost && !d.disabled); };
+  const poolStatic = p => p && !p.ghost && !p.disabled && p.members.some(memberStatic);
+
+  for (const w of M.warnings) add('error', `Config could not be read cleanly (line ${w.line})`, [], w.msg, 'Fix the braces or quotes near that line. Objects after it may be missing from this view.');
+  if (!M.gtmCount) return out;
+  if (!M.wideips.size) add('info', 'No wide IPs in this config', [], 'Nothing here answers DNS queries. Paste bigip_gtm.conf or the output of tmsh list gtm to see wide IPs.');
+  if (!M.listeners.length) add('info', 'No DNS listener in this config', [], 'BIG-IP DNS answers only on a listener (a virtual server with a DNS profile). Listeners are kept in bigip.conf, not bigip_gtm.conf, so this is expected if you pasted only bigip_gtm.conf.', 'Add the output of tmsh list gtm listener to check them too.');
+  for (const l of M.listeners) if (l.disabled) add('warn', `Listener ${short(l.name)} is disabled`, [l.id], `Queries sent to ${l.dest} get no answer from BIG-IP DNS.`);
+
+  // Wide IPs
+  for (const w of live(M.wideips)) {
+    const label = `Wide IP ${fqdn(w.name)} (${w.rtype.toUpperCase()})`;
+    if (w.disabled) add('warn', `${label} is disabled`, [w.id], 'BIG-IP DNS does not answer for this name. Queries fall through to the listener\'s DNS profile: BIND if it is turned on, otherwise the unhandled-query action.', 'Enable it with tmsh modify gtm wideip ' + w.rtype + ' ' + w.name + ' enabled');
+    if (!w.pools.length) add('error', `${label} has no pools`, [w.id], 'A wide IP without pools never answers from GTM' + (w.lastResort ? ', except through its last-resort pool.' : '. Every query falls through to the DNS profile.'), 'Add a pool: tmsh modify gtm wideip ' + w.rtype + ' ' + w.name + ' pools add { <pool> }');
+    for (const r of w.pools) {
+      const p = M.pools.get(M.poolId(r.rtype, r.name));
+      if (p.ghost) { const other = poolByName(r.name); add('error', `${label} uses pool ${short(r.name)}, which does not exist`, [w.id, p.id], other.length ? `A pool with that name exists, but as type ${other.map(x => x.rtype.toUpperCase()).join(', ')}. A wide IP can use only pools of its own record type (or CNAME pools).` : 'The pool is not in this config, so the wide IP skips it.', other.length ? '' : 'Create the pool, or remove it from the wide IP. If the pool is in another partition, paste that partition\'s config too.'); }
+    }
+    const real = w.pools.map(r => M.pools.get(M.poolId(r.rtype, r.name)));
+    if (w.pools.length && !real.some(poolStatic)) add('error', `${label} can never answer from its pools`, [w.id, ...real.map(p => p.id)], 'Every pool is missing, disabled, empty, or has only members that are disabled (or whose server or data center is disabled). Health monitors cannot bring any of them up.' + (w.lastResort ? ' Only the last-resort pool is left.' : ''), 'Enable a pool and its members, or add a working pool.');
+    if (!WIP_LB.includes(w.lb)) add('warn', `${label} uses an unknown pool load-balancing mode "${w.lb}"`, [w.id], 'Wide IPs choose pools with global-availability, ratio, round-robin or topology.');
+    if (w.lb === 'ratio' && w.pools.length && w.pools.every(r => r.ratio <= 0)) add('error', `${label} uses ratio, but every pool has ratio 0`, [w.id], 'With ratio 0 a pool is never picked, so no pool is chosen.', 'Give the pools a ratio above 0.');
+    if (w.lb === 'topology' && w.pools.length > 1 && !M.topo.some(r => r.server.type === 'pool' && w.pools.some(p => p.name === r.server.value)) && !M.topo.some(r => r.server.type === 'region')) add('error', `${label} picks pools by topology, but no topology record names its pools`, [w.id], 'Every pool scores 0, so topology cannot pick one. GTM then answers from the last-resort pool, if there is one, or falls through to DNS.', 'Add records like: tmsh create gtm topology ldns: subnet 10.0.0.0/8 server: pool ' + w.pools[0].name + ' score 100');
+    if (w.lastResort) {
+      const p = M.pools.get(M.poolId(w.lastResort.rtype, w.lastResort.name));
+      if (p.ghost) add('error', `${label} has a last-resort pool that does not exist`, [w.id, p.id], `Pool ${short(w.lastResort.name)} (${w.lastResort.rtype.toUpperCase()}) is not in this config, so there is no safety net when every pool is down.`);
+      if (w.pools.some(r => r.name === w.lastResort.name && r.rtype === w.lastResort.rtype)) add('info', `${label} uses the same pool as a normal pool and as last resort`, [w.id, p.id], 'The last-resort pool is tried only after every pool is down. Since it is one of those pools, it adds nothing.');
+    }
+    if (w.persist && w.persistTtl <= 0) add('warn', `${label} has persistence on with a 0-second timeout`, [w.id], 'Persistence records expire at once, so persistence does nothing.');
+    for (const r of w.rules) if (!M.rules.has('rule:' + r)) add('error', `${label} uses iRule ${short(r)}, which does not exist`, [w.id], 'BIG-IP refuses a config that names a missing iRule, so the paste may be incomplete.');
+    if (!/[.*?]/.test(w.fqdn)) add('info', `${label} is not a fully qualified name`, [w.id], 'Wide IP names are normally full DNS names such as www.example.com.');
+  }
+  for (const [nm, ws] of M.names) {
+    const byType = new Map(); for (const w of ws) (byType.get(w.rtype) || byType.set(w.rtype, []).get(w.rtype)).push(w);
+    for (const [t, l] of byType) if (l.length > 1 || (l.length === 1 && l[0].aliases.filter(a => a === nm).length > 1)) add('error', `More than one ${t.toUpperCase()} wide IP answers for ${nm}`, l.map(w => w.id), 'A name or alias may belong to only one wide IP of each type. Which one answers is not what you expect.', 'Remove the duplicate alias.');
+  }
+  // CNAME loops between local wide IPs
+  const next = w => w.pools.flatMap(r => { const p = M.pools.get(M.poolId(r.rtype, r.name)); return p && r.rtype === 'cname' ? p.members.flatMap(m => (M.names.get(m.target) || [])) : []; });
+  const seenLoop = new Set();
+  for (const w of live(M.wideips)) {
+    const path = [], on = new Set();
+    (function dfs(x) {
+      if (on.has(x.id)) { const cyc = path.slice(path.indexOf(x.id)); const key = [...cyc].sort().join(); if (!seenLoop.has(key)) { seenLoop.add(key); add('error', 'CNAME loop between wide IPs', cyc, cyc.map(id => fqdn(M.wideips.get(id).name)).join(' → ') + ' → ' + fqdn(x.name) + '. Resolvers give up after a few hops and the client gets SERVFAIL.', 'Make one of these CNAME pools point outside the loop.'); } return; }
+      if (path.length > 20) return; on.add(x.id); path.push(x.id); for (const y of next(x)) dfs(y); path.pop(); on.delete(x.id);
+    })(w);
+  }
+
+  // Pools
+  for (const p of live(M.pools)) {
+    const label = `Pool ${short(p.name)} (${p.rtype.toUpperCase()})`, isUsed = used.has(p.id), uses = [...(M.up.get(p.id) || [])].map(e => e.from);
+    if (!isUsed && !M.rulePools.has(p.name) && !M.topo.some(r => r.server.type === 'pool' && r.server.value === p.name)) add('info', `${label} is not used by any wide IP`, [p.id], 'No wide IP, last-resort setting, topology record or iRule names it.');
+    if (p.disabled) add(isUsed ? 'warn' : 'info', `${label} is disabled`, [p.id, ...uses], 'Wide IPs skip a disabled pool.');
+    if (!p.members.length) add(isUsed ? 'error' : 'warn', `${label} has no members`, [p.id, ...uses], 'An empty pool can only answer through its fallback mode.' + (p.fb === 'fallback-ip' && p.fbIp ? ` Here that is the fallback IP ${p.fbIp}.` : ''));
+    else if (!p.members.some(memberStatic) && !p.disabled) add(isUsed ? 'error' : 'warn', `${label} has no member that can come up`, [p.id, ...uses], 'Each member is disabled, missing, or sits on a disabled server or data center.');
+    for (const m of p.members) {
+      if (m.target !== undefined) continue;
+      const v = M.vss.get(m.vsId), s = M.servers.get('server:' + m.server);
+      if (m.dest && !m.server) add('error', `${label} member ${m.dest} matches no virtual server`, [p.id], 'Older configs name members by IP and port. No GTM server has a virtual server with that destination.');
+      else if (!s || s.ghost) add('error', `${label} uses server ${short(m.server)}, which does not exist`, [p.id, 'server:' + m.server], 'The member can never be available.', 'Create the server, or remove the member.');
+      else if (v.ghost) add(/^enabled/.test(s.discovery) ? 'warn' : 'error', `${label} uses virtual server ${short(m.vs)}, which server ${short(m.server)} does not have`, [p.id, m.vsId, s.id], /^enabled/.test(s.discovery) ? 'Virtual server discovery is on for that server, so it may appear at run time if the LTM has it.' : 'The member can never be available.', 'Add the virtual server to the server, or fix the member name.');
+      else if (v.ip && ((p.rtype === 'a' && parseIp(v.ip) && parseIp(v.ip).bits !== 32) || (p.rtype === 'aaaa' && parseIp(v.ip) && parseIp(v.ip).bits !== 128))) add('error', `${label} member ${short(m.vs)} has an ${p.rtype === 'a' ? 'IPv6' : 'IPv4'} address`, [p.id, v.id], `${p.rtype.toUpperCase()} records need ${p.rtype === 'a' ? 'IPv4' : 'IPv6'} addresses, but this virtual server is ${v.dest}.`);
+      if (m.disabled) add('info', `${label} member ${short(m.vs || m.key)} is disabled`, [p.id, m.vsId], 'It is never returned.');
+    }
+    for (const [mode, what] of [[p.lb, 'preferred'], [p.alt, 'alternate'], [p.fb, 'fallback']]) {
+      if (mode === 'topology' && !M.topo.length) add('error', `${label} uses topology as its ${what} mode, but there are no topology records`, [p.id], 'Every member scores 0, so this step never picks a member.', 'Add topology records, or use another mode.');
+      if (mode === 'ratio' && p.members.length && p.members.every(m => m.ratio <= 0)) add('error', `${label} uses ratio as its ${what} mode, but every member has ratio 0`, [p.id], 'This step never picks a member.');
+      if (mode === 'fallback-ip' && !p.fbIp) add('error', `${label} uses fallback-ip as its ${what} mode, but has no fallback IP`, [p.id], 'With fallback-ip set to "any" this step returns nothing.', 'Set one: tmsh modify gtm pool ' + p.rtype + ' ' + p.name + ' fallback-ip <address>');
+    }
+    if (p.fbIp && ![p.lb, p.alt, p.fb].includes('fallback-ip')) add('info', `${label} has a fallback IP that is never used`, [p.id], `${p.fbIp} is returned only when a mode is fallback-ip.`);
+    if (!STATIC_LB.has(p.alt)) add('warn', `${label} uses ${p.alt} as its alternate mode`, [p.id], 'The alternate mode should be a static mode, because it runs when live metrics are missing.');
+    if (p.members.length) {
+      const bare = p.members.filter(m => m.target === undefined && !hasMon(p.monitor) && !hasMon((M.vss.get(m.vsId) || {}).monitor) && !hasMon((M.servers.get('server:' + m.server) || {}).monitor));
+      if (bare.length) add('warn', `${label}: ${plural(bare.length, 'member has', 'members have')} no health monitor`, [p.id, ...bare.map(m => m.vsId)], 'Neither the pool, the virtual server nor its server has a monitor. The status stays "unknown" and GTM keeps handing out the address even when the service is down.', 'Add a monitor to the pool, for example: tmsh modify gtm pool ' + p.rtype + ' ' + p.name + ' monitor /Common/gateway_icmp');
+    }
+    for (const x of p.monitor) if (!monOk(x)) add('error', `${label} uses monitor ${short(x)}, which does not exist`, [p.id, 'mon:' + x], 'BIG-IP refuses a config that names a missing monitor, so the paste may be incomplete.');
+    if (p.ttl === 0) add('warn', `${label} has a TTL of 0`, [p.id], 'Resolvers cannot cache the answer, so every lookup reaches BIG-IP DNS. Some resolvers also misbehave with TTL 0.');
+    else if (p.ttl > 3600) add('warn', `${label} has a TTL of ${p.ttl} seconds`, [p.id], 'After a failover, clients keep using the old address until the TTL runs out. Most GSLB pools use 30 to 300 seconds.');
+    if (p.max > 1 && p.max > p.members.length && p.members.length) add('info', `${label} returns up to ${p.max} answers but has ${plural(p.members.length, 'member')}`, [p.id], 'It can never return that many.');
+    if (p.manual) add('info', `${label} has manual resume on`, [p.id], 'After a member goes down and comes back, it stays down until someone enables it again.');
+    if (!p.verify && p.fb !== 'fallback-ip' && p.fb !== 'return-to-dns' && p.fb !== 'none') add('warn', `${label} does not check member health in fallback`, [p.id], 'verify-member-availability is disabled, so the fallback mode can return members that are down.');
+  }
+
+  // Servers and virtual servers
+  const addrSeen = new Map();
+  for (const s of live(M.servers)) {
+    const label = `Server ${short(s.name)}`, usedVs = s.vs.filter(id => (M.up.get(id) || []).length);
+    if (s.disabled) add(usedVs.length ? 'warn' : 'info', `${label} is disabled`, [s.id], `Its ${plural(s.vs.length, 'virtual server')} are never returned.`);
+    if (!s.dc) add('error', `${label} has no data center`, [s.id], 'Every GTM server must belong to a data center.');
+    else if (M.dcs.get('dc:' + s.dc).ghost) add('error', `${label} is in data center ${short(s.dc)}, which does not exist`, [s.id, 'dc:' + s.dc], 'BIG-IP refuses this, so the paste may be incomplete.');
+    if (!s.addresses.length) add('error', `${label} has no addresses`, [s.id], 'GTM cannot probe or reach a server without an address.');
+    if (!s.vs.length && !/^enabled/.test(s.discovery)) add('warn', `${label} has no virtual servers`, [s.id], 'Pools have nothing on this server to point to.');
+    const idle = s.vs.filter(id => !M.vss.get(id).ghost && !(M.up.get(id) || []).length);
+    if (idle.length) add('info', `${label}: ${plural(idle.length, 'virtual server is', 'virtual servers are')} not in any pool`, [s.id, ...idle], idle.map(id => short(M.vss.get(id).name)).join(', '));
+    if (s.product === 'bigip' || s.product === 'redundant-bigip') { if (!hasMon(s.monitor)) add('warn', `${label} is a BIG-IP without the bigip monitor`, [s.id], 'Without it GTM does not get virtual server status over iQuery, so their status depends only on other monitors.', 'tmsh modify gtm server ' + s.name + ' monitor /Common/bigip'); }
+    for (const x of s.monitor) if (!monOk(x)) add('error', `${label} uses monitor ${short(x)}, which does not exist`, [s.id, 'mon:' + x], '');
+    if (s.prober && !M.probers.has(s.prober)) add('warn', `${label} uses prober pool ${short(s.prober)}, which is not in this config`, [s.id], '');
+    for (const a of s.addresses) { const k = (parseIp(a.ip) || { v: a.ip }).v; if (addrSeen.has(k)) add('error', `Servers ${short(addrSeen.get(k).name)} and ${short(s.name)} share address ${a.ip}`, [addrSeen.get(k).id, s.id], 'Each server address must be unique. GTM cannot tell which one answered a probe.'); else addrSeen.set(k, s); }
+    for (const id of s.vs) {
+      const v = M.vss.get(id); if (v.ghost) continue;
+      if (!v.dest) add('warn', `Virtual server ${short(v.name)} on ${short(s.name)} has no destination`, [v.id, s.id], 'GTM has no address to return for it.');
+      else if (!parseIp(v.ip)) add('warn', `Virtual server ${short(v.name)} has an address GTM cannot use`, [v.id], `Destination "${v.dest}" is not an IP address and port.`);
+      if (v.disabled && (M.up.get(id) || []).length) add('warn', `Virtual server ${short(v.name)} on ${short(s.name)} is disabled`, [v.id, ...(M.up.get(id) || []).map(e => e.from)], 'Pools that use it never return it.');
+      for (const x of v.monitor) if (!monOk(x)) add('error', `Virtual server ${short(v.name)} uses monitor ${short(x)}, which does not exist`, [v.id, 'mon:' + x], '');
+      for (const d of v.dependsOn) { const [ds, dv] = d.includes(':') ? [canon(d.slice(0, d.indexOf(':'))), canon(d.slice(d.indexOf(':') + 1))] : [s.name, d]; if (!M.vss.has(`vs:${ds}:${dv}`) || M.vss.get(`vs:${ds}:${dv}`).ghost) add('error', `Virtual server ${short(v.name)} depends on ${short(d)}, which does not exist`, [v.id], 'A dependency that is missing keeps this virtual server down.'); }
+    }
+  }
+  const dest = new Map(); for (const v of live(M.vss)) if (v.ip) { const k = `${(parseIp(v.ip) || { v: v.ip }).v}|${v.port}`; if (dest.has(k) && M.vss.get(dest.get(k)).server !== v.server) add('info', `Virtual servers on two servers share ${v.dest}`, [dest.get(k), v.id], 'This is normal behind NAT or for redundant pairs, but a mistake otherwise.'); else dest.set(k, v.id); }
+
+  // Data centers
+  for (const d of live(M.dcs)) {
+    const srv = (M.up.get(d.id) || []).map(e => e.from);
+    if (d.disabled) add(srv.length ? 'warn' : 'info', `Data center ${short(d.name)} is disabled`, [d.id, ...srv], `Every server in it (${srv.length}) and all their virtual servers are unavailable.`);
+    if (!srv.length) add('info', `Data center ${short(d.name)} has no servers`, [d.id], '');
+    if (d.prober && !M.probers.has(d.prober)) add('warn', `Data center ${short(d.name)} uses prober pool ${short(d.prober)}, which is not in this config`, [d.id], '');
+  }
+  for (const l of M.links.values()) if (l.dc && (!M.dcs.has('dc:' + l.dc) || M.dcs.get('dc:' + l.dc).ghost)) add('error', `Link ${short(l.name)} is in data center ${short(l.dc)}, which does not exist`, [], '');
+
+  // Monitors
+  for (const mo of M.monitors.values()) {
+    const label = `Monitor ${short(mo.name)}`;
+    const i = Number.isNaN(mo.interval) ? 30 : mo.interval, t = Number.isNaN(mo.timeout) ? 120 : mo.timeout;
+    if (t <= i) add('error', `${label}: timeout (${t}s) is not longer than interval (${i}s)`, [mo.id], 'One late probe marks objects down, so they flap between up and down.', `A common setting is timeout = 3 × interval + 1 (${3 * i + 1}s).`);
+    else if (t < 3 * i) add('info', `${label}: timeout (${t}s) allows fewer than 3 probes`, [mo.id], 'Two missed probes mark objects down.', `A common setting is timeout = 3 × interval + 1 (${3 * i + 1}s).`);
+    if (mo.parent && !monOk(mo.parent)) add('error', `${label} inherits from ${short(mo.parent)}, which does not exist`, [mo.id], '');
+    if (/^https?$/.test(mo.type) && !mo.recv) add('info', `${label} has no receive string`, [mo.id], 'Any reply, even an error page, marks the object up.', 'Set recv to text that only a healthy page returns, such as "200 OK".');
+    if (!(M.usedBy.get(mo.id) || new Set()).size) add('info', `${label} is not used`, [mo.id], '');
+  }
+  // Topology and regions
+  const exists = (t, v) => t === 'pool' ? poolByName(v).length > 0 : t === 'datacenter' ? M.dcs.has('dc:' + v) && !M.dcs.get('dc:' + v).ghost : t === 'region' ? M.regions.has('region:' + v) : true;
+  const seenRec = new Map();
+  for (const r of M.topo) {
+    for (const sd of [r.ldns, r.server]) if (!exists(sd.type, sd.value)) add('error', `Topology record names ${sd.type} ${short(sd.value)}, which does not exist`, [r.id], r.name);
+    if (r.ldns.type === 'subnet' && !parseCidr(r.ldns.value)) add('error', 'Topology record has a bad subnet', [r.id], r.name);
+    if (r.score === 0) add('info', 'Topology record scores 0', [r.id], `${r.name}: a matching candidate gets score 0, which means it is never picked by topology.`);
+    const k = JSON.stringify([r.ldns, r.server]); if (seenRec.has(k)) add('warn', 'Two topology records have the same condition', [seenRec.get(k), r.id], `${r.name}: only the first one that BIG-IP evaluates ever counts.`); else seenRec.set(k, r.id);
+  }
+  for (const g of M.regions.values()) {
+    for (const x of g.members) if (!exists(x.type, x.value)) add('error', `Region ${short(g.name)} names ${x.type} ${short(x.value)}, which does not exist`, [g.id], '');
+    if (!(M.usedBy.get(g.id) || new Set()).size) add('info', `Region ${short(g.name)} is not used`, [g.id], 'No topology record or region names it.');
+  }
+  for (const r of M.rules.values()) {
+    if (!(M.usedBy.get(r.id) || new Set()).size) add('info', `iRule ${short(r.name)} is not used by any wide IP`, [r.id], '');
+    for (const x of r.raw.matchAll(/\bpool\s+(?:-\w+\s+)*"?([\w./-]+)/g)) if (!x[1].startsWith('$') && !poolByName(canon(x[1])).length) add('warn', `iRule ${short(r.name)} names pool ${x[1]}, which does not exist`, [r.id], 'The pool command fails at run time and the query gets the normal wide IP answer, or none.');
+  }
+  const rank = { error: 0, warn: 1, info: 2 };
+  return out.sort((a, b) => rank[a.sev] - rank[b.sev]);
+}
+
+/* ---------- 4. Answer simulator ----------
+ * Walks the same decisions BIG-IP DNS makes for a query: wide IP match, pool choice, then
+ * preferred, alternate and fallback modes inside the pool. Health comes from the config
+ * (disabled objects) plus what the person marks down; live metrics cannot be known here.
+ */
+function health(M, down) {
+  const no = why => [false, why], ok = [true, ''];
+  const dc = id => { if (!id) return no('its server has no data center'); const d = M.dcs.get('dc:' + id); if (!d || d.ghost) return no(`data center ${short(id)} is not defined`); if (d.disabled) return no(`data center ${short(id)} is disabled`); if (down.has(d.id)) return no(`data center ${short(id)} is marked down`); return ok; };
+  const srv = id => { const s = M.servers.get('server:' + id); if (!s || s.ghost) return no(`server ${short(id)} is not defined`); if (s.disabled) return no(`server ${short(id)} is disabled`); if (down.has(s.id)) return no(`server ${short(id)} is marked down`); return dc(s.dc); };
+  const vs = id => { const v = M.vss.get(id); if (!v || v.ghost) return no(v ? `virtual server ${short(v.name)} is not defined on ${short(v.server) || 'any server'}` : 'virtual server is not defined'); if (v.disabled) return no(`virtual server ${short(v.name)} is disabled`); if (down.has(v.id)) return no(`virtual server ${short(v.name)} is marked down`); return srv(v.server); };
+  const member = m => { if (m.disabled) return no('the member is disabled'); if (down.has(m.id)) return no('the member is marked down'); if (m.target !== undefined) return down.has(m.tid) ? no(`${m.target} is marked down`) : ok; return vs(m.vsId); };
+  const pool = p => { if (!p || p.ghost) return no('the pool is not defined'); if (p.disabled) return no('the pool is disabled'); if (down.has(p.id)) return no('the pool is marked down'); return p.members.some(m => member(m)[0]) ? ok : no(p.members.length ? 'no member is available' : 'the pool has no members'); };
+  return { dc, srv, vs, member, pool };
+}
+function matchLdns(M, s, ld, seen = new Set()) {
+  let r = false;
+  if (s.type === 'subnet') r = ipIn(ld.ip, parseCidr(s.value));
+  else if (s.type === 'region') { const g = M.regions.get('region:' + s.value); if (g && !seen.has(g.id)) { seen.add(g.id); r = g.members.some(x => matchLdns(M, x, ld, seen)); } }
+  else if (/^(country|continent|state|isp|geoip-isp)$/.test(s.type)) { const k = s.type === 'geoip-isp' ? 'isp' : s.type, have = (ld[k] || '').trim().toLowerCase(), want = s.value.replace(/^"|"$/g, '').toLowerCase(); r = !!have && (have === want || (k === 'state' && want.endsWith('/' + have))); }
+  return s.neg ? !r : r;
+}
+function matchServer(M, s, c, seen = new Set()) {   // c: { pool, dc, ip, server }
+  let r = false;
+  if (s.type === 'pool') r = c.pool === s.value;
+  else if (s.type === 'datacenter') r = !!c.dc && c.dc === s.value;
+  else if (s.type === 'server') r = !!c.server && c.server === s.value;
+  else if (s.type === 'subnet') r = !!c.ip && ipIn(c.ip, parseCidr(s.value));
+  else if (s.type === 'region') { const g = M.regions.get('region:' + s.value); if (g && !seen.has(g.id)) { seen.add(g.id); r = g.members.some(x => matchServer(M, x, c, seen)); } }
+  return s.neg ? !r : r;
+}
+function topoScore(M, ld, c) {
+  for (const r of M.topoSorted) if (matchLdns(M, r.ldns, ld) && matchServer(M, r.server, c)) return { score: r.score, rec: r };
+  return { score: 0, rec: null };
+}
+const memberCand = (M, p, m) => { const v = M.vss.get(m.vsId) || {}, s = M.servers.get('server:' + v.server) || {}; return { pool: p.name, dc: s.dc || '', server: v.server || '', ip: parseIp(v.ip) }; };
+const memberLabel = (M, m) => { if (m.target !== undefined) return m.target; const v = M.vss.get(m.vsId) || {}; return v.ip ? v.ip : short(m.vs || m.key); };
+
+function resolve(M, q) {
+  const steps = [], path = new Set(), down = q.down || new Set(), H = health(M, down), ld = { ...q.ldns, ip: parseIp(q.ldns && q.ldns.ip) };
+  const say = (s, t, ids = []) => steps.push({ s, t, ids });
+  const name = String(q.name || '').trim().toLowerCase().replace(/\.$/, ''), qt = (q.type || 'a').toLowerCase();
+  if (!name) return { steps, path, result: { kind: 'empty' } };
+  // 1. Which wide IP answers?
+  const glob = p => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
+  const types = qt === 'cname' ? ['cname'] : [qt, 'cname'];
+  let w = null, how = '';
+  for (const t of types) {
+    const l = [...M.wideips.values()].filter(x => !x.ghost && x.rtype === t);
+    w = l.find(x => x.fqdn === name) || l.find(x => x.aliases.includes(name));
+    if (w) { how = w.fqdn === name ? 'its name' : 'an alias'; break; }
+    const wild = l.flatMap(x => [x.fqdn, ...x.aliases].filter(n => /[*?]/.test(n) && glob(n).test(name)).map(n => ({ x, n }))).sort((a, b) => b.n.replace(/[*?]/g, '').length - a.n.replace(/[*?]/g, '').length);
+    if (wild.length) { w = wild[0].x; how = `the wildcard ${wild[0].n}`; break; }
+  }
+  if (!w) { say('no', `No ${qt.toUpperCase()} or CNAME wide IP matches ${name}.`); say('end', 'BIG-IP DNS does not handle this name. The listener\'s DNS profile decides what happens next: BIND (if enabled) answers from its zones, otherwise the unhandled-query action applies (by default the query is passed on or refused).'); return { steps, path, result: { kind: 'nomatch' } }; }
+  path.add(w.id);
+  say('ok', `${name} matches ${w.rtype.toUpperCase()} wide IP ${fqdn(w.name)} by ${how}.`, [w.id]);
+  if (w.rtype === 'cname' && qt !== 'cname') say('info', `There is no ${qt.toUpperCase()} wide IP for this name, so the answer is a CNAME.`);
+  if (w.disabled) { say('no', 'The wide IP is disabled.', [w.id]); say('end', 'The query falls through to the DNS profile (BIND or the unhandled-query action).'); return { steps, path, wideip: w, result: { kind: 'dns' } }; }
+  if (w.rules.length) say('info', `iRule${w.rules.length > 1 ? 's' : ''} ${w.rules.map(short).join(', ')} run${w.rules.length > 1 ? '' : 's'} first and can change or replace this answer. The steps below ignore ${w.rules.length > 1 ? 'them' : 'it'}.`, w.rules.map(r => 'rule:' + r));
+  if (w.persist) say('info', `Persistence is on: after the first answer, this client DNS server keeps getting the same answer for ${w.persistTtl} seconds while it stays available.`);
+
+  // 2. Pool choice
+  const refs = w.pools.map(r => ({ r, p: M.pools.get(M.poolId(r.rtype, r.name)) }));
+  for (const x of refs) { const [ok, why] = H.pool(x.p); x.ok = ok; say(ok ? 'ok' : 'no', `Pool ${short(x.r.name)} (${x.r.rtype.toUpperCase()}${w.lb === 'ratio' ? `, ratio ${x.r.ratio}` : ''}${w.lb === 'global-availability' ? `, order ${x.r.order}` : ''}) is ${ok ? 'available' : 'unavailable: ' + why}.`, [x.p.id]); }
+  if (!refs.length) say('no', 'The wide IP has no pools.', [w.id]);
+  let groups = [];                                   // each group is a set of pools BIG-IP rotates between
+  const up = refs.filter(x => x.ok);
+  if (w.lb === 'global-availability') { groups = up.map(x => [x]); if (up.length) say('info', 'Pool mode global-availability: use the first available pool in order.'); }
+  else if (w.lb === 'topology') {
+    if (!ld.ip && !ld.country && !ld.continent) say('info', 'Pool mode topology: enter the client DNS server address (and country or continent if your records use them) to score the pools.');
+    for (const x of up) { const t = topoScore(M, ld, { pool: x.r.name }); x.score = t.score; say(t.score > 0 ? 'ok' : 'no', `Topology: pool ${short(x.r.name)} scores ${t.score}${t.rec ? ` (record ${t.rec.name})` : ' (no record matches)'}.`, [x.p.id, ...(t.rec ? [t.rec.id] : [])]); }
+    const sc = [...new Set(up.filter(x => x.score > 0).map(x => x.score))].sort((a, b) => b - a);
+    groups = sc.map(s => up.filter(x => x.score === s));
+  } else {
+    const l = w.lb === 'ratio' ? up.filter(x => x.r.ratio > 0) : up;
+    if (l.length) { groups = [l]; say('info', l.length === 1 ? `Pool ${short(l[0].r.name)} is the only available pool.` : w.lb === 'ratio' ? `Pool mode ratio: queries are spread ${l.map(x => `${short(x.r.name)} ${x.r.ratio}`).join(' : ')}.` : `Pool mode ${w.lb}: queries rotate between ${l.map(x => short(x.r.name)).join(', ')}.`); }
+  }
+  for (const g of groups) {
+    if (g.length > 1 && w.lb === 'topology') say('info', `Pools ${g.map(x => short(x.r.name)).join(' and ')} tie on score; BIG-IP alternates between them.`);
+    const opts = [];
+    for (const x of g) { const r = poolAnswer(M, x.p, ld, H, say, path); if (r) opts.push({ pool: x.p, ...r }); }
+    if (opts.length) return finish(opts, g.length > 1);
+    if (w.lb === 'global-availability' || w.lb === 'topology') say('info', 'Trying the next pool.');
+  }
+  // 3. Last resort
+  if (w.lastResort) {
+    const p = M.pools.get(M.poolId(w.lastResort.rtype, w.lastResort.name));
+    say('info', `No pool answered, so GTM uses the last-resort pool ${short(w.lastResort.name)}.`, [p.id]);
+    const r = poolAnswer(M, p, ld, H, say, path, true); if (r) return finish([{ pool: p, ...r }], false);
+  }
+  say('end', 'GTM has no answer for this query. The DNS profile decides what happens next: BIND (if enabled) answers from its zones, otherwise the client usually gets an empty answer.' + (w.failRcode ? ` This wide IP is set to return ${w.failRcode.toUpperCase()} instead.` : ''));
+  return { steps, path, wideip: w, result: { kind: 'none' } };
+
+  function finish(opts, rotate) {
+    const r = opts.length === 1 ? opts[0] : null;
+    if (r && r.dns) { say('end', 'The pool hands the query back to DNS: BIND (if enabled) answers, otherwise the unhandled-query action applies.'); return { steps, path, wideip: w, result: { kind: 'dns', pool: r.pool } }; }
+    if (r && r.drop) { say('end', 'The query is dropped. The client gets no reply and times out.'); return { steps, path, wideip: w, result: { kind: 'drop', pool: r.pool } }; }
+    const ttl = opts.map(o => o.pool.ttl).filter(x => x !== undefined);
+    say('end', `Answer${rotate || opts.some(o => o.rotate) ? ' (one of these per query)' : ''}: ${opts.map(o => o.answers.map(a => a.text).join(', ')).join(' | ')}${ttl.length ? `, TTL ${Math.min(...ttl)}s` : ''}.`);
+    return { steps, path, wideip: w, result: { kind: 'answer', opts, rotate: rotate || opts.some(o => o.rotate) } };
+  }
+}
+function poolAnswer(M, p, ld, H, say, path, force) {
+  if (!p || p.ghost) { say('no', 'The pool is not defined.', p ? [p.id] : []); return null; }
+  path.add(p.id);
+  const [ok, why] = H.pool(p);
+  if (!ok && !force) return null;
+  say('info', `Inside pool ${short(p.name)}: preferred ${p.lb}, alternate ${p.alt}, fallback ${p.fb}.`, [p.id]);
+  if (p.disabled) { say('no', 'The pool is disabled.', [p.id]); return null; }
+  for (const [mode, step] of [[p.lb, 'Preferred'], [p.alt, 'Alternate'], [p.fb, 'Fallback']]) {
+    const anyHealth = step === 'Fallback' && !p.verify;
+    const avail = p.members.filter(m => anyHealth ? !m.disabled : H.member(m)[0]);
+    const r = pickMembers(M, p, mode, avail, ld, say);
+    if (r && r.dns) { say('ok', `${step} mode ${mode}: ${LB_NOTE[mode]}.`, [p.id]); return { dns: true }; }
+    if (r && r.drop) { say('ok', `${step} mode ${mode}: ${LB_NOTE[mode]}.`, [p.id]); return { drop: true }; }
+    if (r) {
+      const n = Math.max(1, p.max);
+      const answers = r.ip ? [{ text: r.ip, ids: [p.id] }] : r.set.map(m => ({ text: memberLabel(M, m), ids: [m.vsId || m.tid].filter(Boolean), m }));
+      say('ok', `${step} mode ${mode}: ${r.note}${anyHealth ? ' Health is not checked here because verify-member-availability is disabled.' : ''}`, answers.flatMap(a => a.ids));
+      for (const a of answers) for (const id of a.ids) { path.add(id); const v = M.vss.get(id); if (v) { path.add('server:' + v.server); const s = M.servers.get('server:' + v.server); if (s && s.dc) path.add('dc:' + s.dc); } }
+      const rotate = !r.ip && r.set.length > n;
+      if (n > 1 && r.set.length > 1) say('info', `The pool returns up to ${n} records per answer.`);
+      for (const a of answers) if (a.m && a.m.target !== undefined && M.names.has(a.m.target)) say('info', `${a.m.target} is itself a wide IP here, so the resolver asks BIG-IP DNS again for it.`, M.names.get(a.m.target).map(x => x.id));
+      return { answers, rotate };
+    }
+    const skip = p.members.filter(m => !avail.includes(m));
+    say('no', `${step} mode ${mode}: no answer${mode === 'none' ? ' (mode is none)' : ''}.${skip.length && !['fallback-ip', 'return-to-dns', 'drop-packet', 'none'].includes(mode) ? ' Unavailable: ' + skip.map(m => `${memberLabel(M, m)} (${H.member(m)[1]})`).join('; ') + '.' : ''}`, [p.id]);
+  }
+  return null;
+}
+function pickMembers(M, p, mode, avail, ld, say) {
+  switch (mode) {
+    case 'return-to-dns': return { dns: true };
+    case 'drop-packet': return { drop: true };
+    case 'none': return null;
+    case 'fallback-ip': return p.fbIp ? { ip: p.fbIp, note: `returns the fallback IP ${p.fbIp}. It is not health checked.` } : null;
+  }
+  if (!avail.length) return null;
+  switch (mode) {
+    case 'global-availability': return { set: [avail[0]], note: `${memberLabel(M, avail[0])} is the first available member in order.` };
+    case 'round-robin': return { set: avail, note: avail.length > 1 ? `rotates between ${avail.map(m => memberLabel(M, m)).join(', ')}.` : `${memberLabel(M, avail[0])} is the only available member.` };
+    case 'ratio': { const l = avail.filter(m => m.ratio > 0); return l.length ? { set: l, note: `spreads queries ${l.map(m => `${memberLabel(M, m)} ${m.ratio}`).join(' : ')}.` } : null; }
+    case 'static-persistence': return { set: avail, note: 'a hash of the client DNS address picks one of these members and keeps it.' };
+    case 'topology': {
+      if (p.rtype !== 'a' && p.rtype !== 'aaaa') return null;
+      const sc = avail.map(m => ({ m, ...topoScore(M, ld, memberCand(M, p, m)) }));
+      for (const x of sc) say(x.score > 0 ? 'ok' : 'no', `Topology: ${memberLabel(M, x.m)} scores ${x.score}${x.rec ? ` (record ${x.rec.name})` : ' (no record matches)'}.`, [x.m.vsId, ...(x.rec ? [x.rec.id] : [])]);
+      const best = Math.max(0, ...sc.map(x => x.score)); if (best <= 0) return null;
+      const set = sc.filter(x => x.score === best).map(x => x.m);
+      return { set, note: set.length > 1 ? `${set.map(m => memberLabel(M, m)).join(' and ')} tie with score ${best}.` : `${memberLabel(M, set[0])} has the best score (${best}).` };
+    }
+    default: return { set: avail, note: `${mode} picks by live metrics, which this page cannot see. One of: ${avail.map(m => memberLabel(M, m)).join(', ')}. If metrics are missing, BIG-IP moves on to the alternate mode.` };
+  }
+}
+
+/* ---------- 5. JSON export ---------- */
+function exportModel(M) {
+  const red = s => String(s).replace(/((?:password|secret|passphrase)\s+)\S+/gi, '$1<redacted>');
+  const pick = (x, keys) => Object.fromEntries(keys.filter(k => x[k] !== undefined && x[k] !== '').map(k => [k, x[k]]));
+  const live = mp => [...mp.values()].filter(x => !x.ghost);
+  return {
+    generator: 'F5 Toolkit GTM viewer', note: 'Read in the browser; nothing was sent anywhere.',
+    wideIps: live(M.wideips).map(w => ({ ...pick(w, ['name', 'rtype', 'aliases', 'lb', 'persist', 'persistTtl', 'rules', 'disabled']), lastResort: w.lastResort, pools: w.pools.map(r => pick(r, ['name', 'rtype', 'order', 'ratio'])) })),
+    pools: live(M.pools).map(p => ({ ...pick(p, ['name', 'rtype', 'lb', 'alt', 'fb', 'fbIp', 'ttl', 'max', 'verify', 'monitor', 'disabled']), members: p.members.map(m => pick(m, ['server', 'vs', 'target', 'order', 'ratio', 'disabled'])) })),
+    servers: live(M.servers).map(s => ({ ...pick(s, ['name', 'dc', 'product', 'addresses', 'monitor', 'disabled', 'discovery']), virtualServers: s.vs.map(id => M.vss.get(id)).filter(v => !v.ghost).map(v => pick(v, ['name', 'dest', 'monitor', 'disabled'])) })),
+    datacenters: live(M.dcs).map(d => pick(d, ['name', 'location', 'disabled'])),
+    monitors: [...M.monitors.values()].map(m => ({ ...pick(m, ['name', 'type', 'parent', 'interval', 'timeout', 'dest']), send: m.send ? red(m.send) : undefined, recv: m.recv || undefined })),
+    topology: M.topo.map(r => pick(r, ['name', 'order', 'score'])), regions: [...M.regions.values()].map(g => pick(g, ['name', 'members'])),
+    issues: M.issues.map(i => ({ severity: i.sev, title: i.title, detail: i.detail, fix: i.fix || undefined, objects: i.ids })),
+  };
+}
+
+/* ---------- Samples (bigip_gtm.conf style) ---------- */
+const SAMPLES = [
+{ name: 'Two data centers', note: 'topology, IPv6, CNAME', text: String.raw`#TMSH-VERSION: 17.1.0
+
+gtm datacenter /Common/DC_East {
+    location "Ashburn, VA"
+}
+gtm datacenter /Common/DC_West {
+    location "San Jose, CA"
+}
+gtm global-settings load-balancing {
+    topology-longest-match yes
+}
+gtm listener /Common/dns_listener {
+    address 10.10.0.53
+    mask 255.255.255.255
+    port domain
+    profiles {
+        /Common/dns { }
+        /Common/udp_gtm_dns { }
+    }
+}
+gtm monitor https /Common/https_www {
+    defaults-from /Common/https
+    destination *:*
+    interval 10
+    timeout 31
+    send "GET /health HTTP/1.1\r\nHost: www.example.com\r\nConnection: close\r\n\r\n"
+    recv "200 OK"
+}
+gtm pool a /Common/pool_api {
+    alternate-mode round-robin
+    fallback-mode return-to-dns
+    load-balancing-mode global-availability
+    members {
+        /Common/bigip_east:/Common/vs_api_443 {
+            member-order 0
+        }
+        /Common/bigip_west:/Common/vs_api_443 {
+            member-order 1
+        }
+    }
+    monitor /Common/https
+    ttl 30
+}
+gtm pool a /Common/pool_www_east {
+    alternate-mode round-robin
+    fallback-mode return-to-dns
+    load-balancing-mode round-robin
+    members {
+        /Common/bigip_east:/Common/vs_www_443 {
+            member-order 0
+        }
+        /Common/bigip_east:/Common/vs_www2_443 {
+            member-order 1
+        }
+    }
+    monitor /Common/https_www
+    ttl 30
+}
+gtm pool a /Common/pool_www_west {
+    alternate-mode round-robin
+    fallback-mode return-to-dns
+    load-balancing-mode round-robin
+    members {
+        /Common/bigip_west:/Common/vs_www_443 {
+            member-order 0
+        }
+    }
+    monitor /Common/https_www
+    ttl 30
+}
+gtm pool aaaa /Common/pool_www6 {
+    alternate-mode round-robin
+    fallback-mode return-to-dns
+    load-balancing-mode topology
+    members {
+        /Common/bigip_east:/Common/vs_www_v6 {
+            member-order 0
+        }
+        /Common/bigip_west:/Common/vs_www_v6 {
+            member-order 1
+        }
+    }
+    monitor /Common/https_www
+    ttl 60
+}
+gtm pool cname /Common/pool_cdn {
+    members {
+        static.example.com.cdn.example.net {
+            member-order 0
+            static-target yes
+        }
+    }
+    ttl 300
+}
+gtm region /Common/rgn_east_clients {
+    region-members {
+        subnet 10.1.0.0/16 { }
+        subnet 192.0.2.0/25 { }
+        continent EU { }
+    }
+}
+gtm region /Common/rgn_west_clients {
+    region-members {
+        subnet 10.2.0.0/16 { }
+        subnet 192.0.2.128/25 { }
+        continent AS { }
+    }
+}
+gtm server /Common/bigip_east {
+    addresses {
+        10.10.0.10 {
+            device-name bigip-east.example.com
+        }
+    }
+    datacenter /Common/DC_East
+    monitor /Common/bigip
+    product bigip
+    virtual-server-discovery disabled
+    virtual-servers {
+        /Common/vs_api_443 {
+            destination 203.0.113.20:443
+        }
+        /Common/vs_www2_443 {
+            destination 203.0.113.11:443
+        }
+        /Common/vs_www_443 {
+            destination 203.0.113.10:443
+        }
+        /Common/vs_www_v6 {
+            destination 2001:db8:10::10.443
+        }
+    }
+}
+gtm server /Common/bigip_west {
+    addresses {
+        10.20.0.10 {
+            device-name bigip-west.example.com
+        }
+    }
+    datacenter /Common/DC_West
+    monitor /Common/bigip
+    product bigip
+    virtual-server-discovery disabled
+    virtual-servers {
+        /Common/vs_api_443 {
+            destination 198.51.100.20:443
+        }
+        /Common/vs_www_443 {
+            destination 198.51.100.10:443
+        }
+        /Common/vs_www_v6 {
+            destination 2001:db8:20::10.443
+        }
+    }
+}
+gtm topology ldns: region /Common/rgn_east_clients server: pool /Common/pool_www_east {
+    order 1
+    score 200
+}
+gtm topology ldns: region /Common/rgn_west_clients server: pool /Common/pool_www_west {
+    order 2
+    score 200
+}
+gtm topology ldns: region /Common/rgn_east_clients server: datacenter /Common/DC_East {
+    order 3
+    score 200
+}
+gtm topology ldns: region /Common/rgn_west_clients server: datacenter /Common/DC_West {
+    order 4
+    score 200
+}
+gtm topology ldns: subnet 0.0.0.0/0 server: pool /Common/pool_www_east {
+    order 5
+    score 10
+}
+gtm topology ldns: subnet 0.0.0.0/0 server: pool /Common/pool_www_west {
+    order 6
+    score 10
+}
+gtm wideip a /Common/api.example.com {
+    persistence enabled
+    pool-lb-mode global-availability
+    pools {
+        /Common/pool_api {
+            order 0
+        }
+    }
+    ttl-persistence 600
+}
+gtm wideip a /Common/www.example.com {
+    aliases {
+        example.com
+        www2.example.com
+    }
+    pool-lb-mode topology
+    pools {
+        /Common/pool_www_east {
+            order 0
+        }
+        /Common/pool_www_west {
+            order 1
+        }
+    }
+}
+gtm wideip aaaa /Common/www.example.com {
+    pools {
+        /Common/pool_www6 {
+            order 0
+        }
+    }
+}
+gtm wideip cname /Common/static.example.com {
+    pools {
+        /Common/pool_cdn {
+            order 0
+        }
+    }
+}
+` },
+{ name: 'Active and standby', note: 'failover, sorry server, MX', text: String.raw`#TMSH-VERSION: 16.1.4
+
+gtm datacenter /Common/DC_Primary {
+    location "Dallas"
+}
+gtm datacenter /Common/DC_DR {
+    location "Chicago"
+}
+gtm monitor http /Common/http_portal {
+    defaults-from /Common/http
+    destination *:*
+    interval 15
+    timeout 46
+    send "GET /status HTTP/1.0\r\n\r\n"
+    recv "portal ok"
+}
+gtm pool a /Common/pool_portal_dr {
+    alternate-mode round-robin
+    fallback-mode return-to-dns
+    load-balancing-mode round-robin
+    members {
+        /Common/web_dr:web1 {
+            member-order 0
+        }
+        /Common/web_dr:web2 {
+            member-order 1
+        }
+    }
+    monitor /Common/http_portal
+    ttl 30
+}
+gtm pool a /Common/pool_portal_primary {
+    alternate-mode round-robin
+    fallback-mode return-to-dns
+    load-balancing-mode round-robin
+    members {
+        /Common/web_primary:web1 {
+            member-order 0
+        }
+        /Common/web_primary:web2 {
+            member-order 1
+        }
+    }
+    monitor /Common/http_portal
+    ttl 30
+}
+gtm pool a /Common/pool_sorry {
+    alternate-mode none
+    fallback-ip 192.0.2.250
+    fallback-mode fallback-ip
+    load-balancing-mode global-availability
+    members {
+        /Common/web_dr:sorry {
+            member-order 0
+        }
+    }
+    monitor /Common/http_portal
+    ttl 10
+}
+gtm pool a /Common/pool_vpn_dr {
+    load-balancing-mode round-robin
+    members {
+        /Common/web_dr:vpn {
+            member-order 0
+        }
+    }
+    monitor /Common/gateway_icmp
+}
+gtm pool a /Common/pool_vpn_primary {
+    load-balancing-mode round-robin
+    members {
+        /Common/web_primary:vpn {
+            member-order 0
+        }
+    }
+    monitor /Common/gateway_icmp
+}
+gtm pool mx /Common/pool_mail {
+    members {
+        mx1.example.com {
+            member-order 0
+            priority 10
+        }
+        mx2.example.com {
+            member-order 1
+            priority 20
+        }
+    }
+}
+gtm rule /Common/rule_log_queries {
+    when DNS_REQUEST {
+        log local0. "GSLB query [DNS::question name] from [IP::client_addr]"
+    }
+}
+gtm server /Common/web_dr {
+    addresses {
+        172.16.20.5 { }
+    }
+    datacenter /Common/DC_DR
+    monitor /Common/gateway_icmp
+    product generic-host
+    virtual-servers {
+        sorry {
+            destination 172.16.20.250:443
+        }
+        vpn {
+            destination 172.16.20.40:443
+        }
+        web1 {
+            destination 172.16.20.11:443
+        }
+        web2 {
+            destination 172.16.20.12:443
+        }
+    }
+}
+gtm server /Common/web_primary {
+    addresses {
+        172.16.10.5 { }
+    }
+    datacenter /Common/DC_Primary
+    monitor /Common/gateway_icmp
+    product generic-host
+    virtual-servers {
+        vpn {
+            destination 172.16.10.40:443
+        }
+        web1 {
+            destination 172.16.10.11:443
+        }
+        web2 {
+            destination 172.16.10.12:443
+        }
+    }
+}
+gtm wideip a /Common/portal.example.com {
+    last-resort-pool a /Common/pool_sorry
+    pool-lb-mode global-availability
+    pools {
+        /Common/pool_portal_primary {
+            order 0
+        }
+        /Common/pool_portal_dr {
+            order 1
+        }
+    }
+    rules {
+        /Common/rule_log_queries
+    }
+}
+gtm wideip a /Common/vpn.example.com {
+    pool-lb-mode ratio
+    pools {
+        /Common/pool_vpn_primary {
+            order 0
+            ratio 3
+        }
+        /Common/pool_vpn_dr {
+            order 1
+            ratio 1
+        }
+    }
+}
+gtm wideip mx /Common/example.com {
+    pools {
+        /Common/pool_mail {
+            order 0
+        }
+    }
+}
+` },
+{ name: 'Broken config', note: 'practice: find the faults', text: String.raw`#TMSH-VERSION: 15.1.8
+# A config with common GSLB mistakes. Open the Issues view.
+
+gtm datacenter /Common/DC_Paris {
+    disabled
+}
+gtm datacenter /Common/DC_NewYork { }
+gtm monitor http /Common/http_shop {
+    defaults-from /Common/http
+    destination *:80
+    interval 30
+    timeout 30
+    send "GET / HTTP/1.0\r\n\r\n"
+}
+gtm monitor tcp /Common/tcp_old {
+    defaults-from /Common/tcp
+    interval 30
+    timeout 91
+}
+gtm pool cname /Common/pool_a_loop {
+    members {
+        b.example.com {
+            member-order 0
+        }
+    }
+}
+gtm pool cname /Common/pool_b_loop {
+    members {
+        a.example.com {
+            member-order 0
+        }
+    }
+}
+gtm pool a /Common/pool_shop_paris {
+    fallback-mode fallback-ip
+    load-balancing-mode round-robin
+    members {
+        /Common/bigip_paris:/Common/vs_shop {
+            member-order 0
+        }
+    }
+    monitor /Common/http_shop
+    ttl 0
+}
+gtm pool a /Common/pool_shop_us {
+    load-balancing-mode topology
+    members {
+        /Common/bigip_ny:/Common/vs_shop {
+            member-order 0
+        }
+        /Common/bigip_ny:/Common/vs_shop_new {
+            member-order 1
+        }
+    }
+    ttl 86400
+}
+gtm pool aaaa /Common/pool_shop6 {
+    members {
+        /Common/bigip_ny:/Common/vs_shop {
+            member-order 0
+        }
+    }
+    monitor /Common/https_shop
+}
+gtm region /Common/rgn_unused {
+    region-members {
+        country FR { }
+    }
+}
+gtm rule /Common/rule_shop_maint {
+    when DNS_REQUEST {
+        if { [IP::client_addr] starts_with "10." } {
+            pool /Common/pool_shop_maint
+        }
+    }
+}
+gtm server /Common/bigip_ny {
+    addresses {
+        10.50.0.10 { }
+    }
+    datacenter /Common/DC_NewYork
+    product bigip
+    virtual-server-discovery disabled
+    virtual-servers {
+        /Common/vs_shop {
+            destination 203.0.113.80:443
+        }
+        /Common/vs_legacy {
+            destination 203.0.113.81:443
+            disabled
+        }
+    }
+}
+gtm server /Common/bigip_paris {
+    addresses {
+        10.50.0.10 { }
+    }
+    datacenter /Common/DC_Paris
+    monitor /Common/bigip
+    product bigip
+    virtual-servers {
+        /Common/vs_shop {
+            destination 198.51.100.80:443
+        }
+    }
+}
+gtm server /Common/bigip_london {
+    addresses {
+        10.60.0.10 { }
+    }
+    datacenter /Common/DC_London
+    monitor /Common/bigip
+    product bigip
+    virtual-servers {
+        /Common/vs_shop {
+            destination 192.0.2.80:443
+        }
+    }
+}
+gtm wideip a /Common/shop.example.com {
+    aliases {
+        www.shop.example.com
+    }
+    last-resort-pool a /Common/pool_shop_sorry
+    pool-lb-mode topology
+    pools {
+        /Common/pool_shop_us {
+            order 0
+        }
+        /Common/pool_shop_paris {
+            order 1
+        }
+        /Common/pool_shop_eu1 {
+            order 2
+        }
+    }
+    rules {
+        /Common/rule_shop_maint
+    }
+}
+gtm wideip a /Common/shop-new.example.com {
+    aliases {
+        www.shop.example.com
+    }
+    pools {
+        /Common/pool_shop_us {
+            order 0
+        }
+    }
+}
+gtm wideip aaaa /Common/shop.example.com {
+    pools {
+        /Common/pool_shop6 {
+            order 0
+        }
+    }
+}
+gtm wideip a /Common/legacy.example.com {
+    disabled
+}
+gtm wideip cname /Common/a.example.com {
+    pools {
+        /Common/pool_a_loop {
+            order 0
+        }
+    }
+}
+gtm wideip cname /Common/b.example.com {
+    pools {
+        /Common/pool_b_loop {
+            order 0
+        }
+    }
+}
+` },
+];
+
+/* ---------- 6. Interface ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TYPE = {                                       // colour, singular, plural
+  wideip: ['#8fa2ff', 'Wide IP', 'Wide IPs'], pool: ['#14b1bf', 'Pool', 'Pools'], vs: ['#b08cff', 'Virtual server', 'Virtual servers'], target: ['#d5dbe5', 'Target name', 'Target names'],
+  server: ['#f0a020', 'Server', 'Servers'], dc: ['#10b981', 'Data center', 'Data centers'], monitor: ['#a0a9b6', 'Monitor', 'Monitors'], rule: ['#ff9aa8', 'iRule', 'iRules'],
+  region: ['#8fd3dc', 'Region', 'Regions'], topo: ['#f2d28b', 'Topology record', 'Topology records'], listener: ['#9db3ff', 'Listener', 'Listeners'],
+};
+const COL = { wideip: 0, pool: 1, vs: 2, target: 2, server: 3, dc: 4 }, COLNAME = ['Wide IPs', 'Pools', 'Virtual servers and targets', 'Servers', 'Data centers'];
+const NW = 236, NH = 58, GX = 92, GY = 14, TOPPAD = 34, MONO = 'ui-monospace,SF Mono,Menlo,Consolas,monospace', UI = 'system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+const SVGCSS = `.gm text{font-family:${UI};fill:#e8ebf0}.gm .ty{font:600 10.5px ${MONO};fill:#a0a9b6;letter-spacing:.04em}.gm .nm{font:600 13px ${MONO}}.gm .sb{font-size:11.5px;fill:#b7bfcb}.gm .ch{font:600 12px ${UI};fill:#7d8796}.gm .e{fill:none;stroke-width:1.6}`;
+const UICSS = `.gm .n{cursor:pointer}.gm .n:hover .bd{stroke:#fff}.gm .n:focus{outline:none}.gm .n:focus-visible .bd{stroke:#8fa2ff;stroke-width:2.5}.gm .n.sel .bd{stroke:#fff;stroke-width:2.4}.gm .n.hit .bd{stroke:#ffe27a;stroke-width:2.4}.gm .dimd{opacity:.18}`;
+const st = document.createElement('style'); st.textContent = SVGCSS + UICSS; document.head.append(st);
+const cx = document.createElement('canvas').getContext('2d'), memo = new Map();
+const tw = (t, f) => { const k = f + t; if (!memo.has(k)) { cx.font = f; memo.set(k, cx.measureText(t).width); } return memo.get(k); };
+const clip = (t, f, w) => { if (tw(t, f) <= w) return t; let a = 0, b = t.length; while (a < b) { const m = (a + b + 1) >> 1; tw(t.slice(0, m) + '…', f) <= w ? a = m : b = m - 1; } return t.slice(0, a).trimEnd() + '…'; };
+
+let M, H, view = 'map', focus = null, sel = null, query = '', down = new Set(), sevOn = { error: true, warn: true, info: true }, last = null, pathOn = false, K = 1, name = '', L = null, hits = [], hitAt = -1;
+const src = $('src');
+
+/* ---------- Labels and status ---------- */
+const title = o => !o ? '' : o.t === 'wideip' ? fqdn(o.name) : o.t === 'target' || o.t === 'topo' ? o.name : short(o.name || '') || '(unnamed)';
+const kindOf = o => o.t === 'wideip' || o.t === 'pool' ? `${TYPE[o.t][1]} · ${o.rtype.toUpperCase()}` : o.t === 'server' ? `Server · ${o.product || '?'}` : o.t === 'monitor' ? `Monitor · ${o.type}` : TYPE[o.t][1];
+function subOf(o) {
+  if (o.ghost) return 'not defined in this config';
+  switch (o.t) {
+    case 'wideip': return `${o.lb} · ${plural(o.pools.length, 'pool')}${o.aliases.length ? ' · ' + plural(o.aliases.length, 'alias', 'aliases') : ''}`;
+    case 'pool': return `${o.lb} › ${o.alt} › ${o.fb}`;
+    case 'vs': return o.dest || 'no destination';
+    case 'server': return (o.addresses[0] || {}).ip || 'no address';
+    case 'dc': return o.location || plural((M.up.get(o.id) || []).length, 'server');
+    case 'target': return o.wideips.length ? 'a wide IP on this system' : 'outside name';
+    default: return '';
+  }
+}
+function status(o) {                                  // [up, reason], or null when it has no health
+  if (!o) return null;
+  if (o.ghost) return [false, 'not defined'];
+  switch (o.t) {
+    case 'dc': return H.dc(o.name);
+    case 'server': return H.srv(o.name);
+    case 'vs': return H.vs(o.id);
+    case 'pool': return H.pool(o);
+    case 'target': return down.has(o.id) ? [false, 'marked down'] : [true, ''];
+    case 'wideip': { if (o.disabled) return [false, 'disabled']; const ps = [...o.pools, ...(o.lastResort ? [o.lastResort] : [])].map(r => M.pools.get(M.poolId(r.rtype, r.name))); return ps.some(p => H.pool(p)[0]) ? [true, ''] : [false, ps.length ? 'no pool is available' : 'no pools']; }
+  }
+  return null;
+}
+const worst = id => { const l = M.issuesFor.get(id) || []; return l.some(i => i.sev === 'error') ? 'error' : l.some(i => i.sev === 'warn') ? 'warn' : l.length ? 'info' : ''; };
+const hasIssue = id => (M.issuesFor.get(id) || []).filter(i => i.sev !== 'info').length;
+const link = (id, label) => M.all.has(id) ? `<button class="link" data-go="${esc(id)}">${esc(label || title(M.all.get(id)))}</button>` : `<span class="mono">${esc(label || id)}</span>`;
+const tagFor = o => { const s = status(o); return `<span class="tag"><i style="background:${TYPE[o.t][0]}"></i>${esc(kindOf(o))}</span>${o.ghost ? '<span class="tag bad">Not defined</span>' : ''}${o.disabled ? '<span class="tag bad">Disabled</span>' : ''}${down.has(o.id) ? '<span class="tag bad">Marked down</span>' : ''}${s && !o.ghost && !o.disabled && !down.has(o.id) ? (s[0] ? '<span class="tag ok">Available</span>' : `<span class="tag bad">Unavailable: ${esc(s[1])}</span>`) : ''}`; };
+
+/* ---------- Map ---------- */
+function scope(id) {
+  const all = [...M.all.values()].filter(o => o.t in COL);
+  if (!id) return new Set(all.map(o => o.id));
+  const S = new Set(), walk = (x, dir) => { for (const e of (dir ? M.down : M.up).get(x) || []) { const y = dir ? e.to : e.from; if (!S.has(y) && M.all.has(y)) { S.add(y); walk(y, dir); } } };
+  const seed = id => { if (!M.all.has(id)) return; S.add(id); walk(id, true); walk(id, false); };
+  const o = M.all.get(id);
+  if (o && o.t in COL) seed(id);
+  else for (const x of [...(M.usedBy.get(id) || []), ...(M.uses.get(id) || [])]) seed(x.startsWith('poolname:') ? [...M.pools.values()].find(p => p.name === x.slice(9))?.id : x);
+  if (o && o.t === 'monitor') for (const x of M.usedBy.get(id) || []) seed(x);
+  if (o && o.t === 'topo') for (const sd of [o.server]) { if (sd.type === 'pool') for (const p of M.pools.values()) if (p.name === sd.value) seed(p.id); if (sd.type === 'datacenter') seed('dc:' + sd.value); }
+  return S;
+}
+function layout(ids) {
+  const nodes = [...ids].map(id => M.all.get(id)).filter(o => o && o.t in COL), set = new Set(nodes.map(n => n.id));
+  const edges = []; for (const n of nodes) for (const e of M.down.get(n.id) || []) if (set.has(e.to)) edges.push(e);
+  const cols = [[], [], [], [], []]; for (const n of nodes) cols[COL[n.t]].push(n);
+  const nb = new Map(nodes.map(n => [n.id, { up: [], dn: [] }]));
+  for (const e of edges) { nb.get(e.from).dn.push(e.to); nb.get(e.to).up.push(e.from); }
+  for (const c of cols) c.sort((a, b) => (a.t > b.t ? 1 : a.t < b.t ? -1 : 0) || title(a).localeCompare(title(b)));
+  const pos = new Map(); cols.forEach(c => c.forEach((n, i) => pos.set(n.id, i / Math.max(1, c.length - 1))));
+  const bary = (c, key) => { for (const n of c) { const l = nb.get(n.id)[key]; n._b = l.length ? l.reduce((s, x) => s + pos.get(x), 0) / l.length : pos.get(n.id); } c.sort((a, b) => a._b - b._b); c.forEach((n, i) => pos.set(n.id, i / Math.max(1, c.length - 1))); };
+  for (let it = 0; it < 8; it++) { for (let c = 1; c < 5; c++) bary(cols[c], 'up'); for (let c = 3; c >= 0; c--) bary(cols[c], 'dn'); }
+  const step = NH + GY, Y = new Map(), big = cols.reduce((b, c, i) => c.length > cols[b].length ? i : b, 0);
+  cols[big].forEach((n, i) => Y.set(n.id, i * step));
+  const place = (c, key) => {
+    if (!cols[c].length) return;
+    let prev = null; const want = cols[c].map(n => { const l = nb.get(n.id)[key].filter(x => Y.has(x)); const w = l.length ? l.reduce((s, x) => s + Y.get(x), 0) / l.length : null; return w; });
+    for (let i = 0; i < want.length; i++) { if (want[i] === null) want[i] = prev === null ? 0 : prev + step; prev = want[i]; }
+    const ord = cols[c].map((n, i) => ({ n, w: want[i], i })).sort((a, b) => a.w - b.w || a.i - b.i);
+    cols[c] = ord.map(x => x.n);
+    pav(ord.map(x => x.w), step).forEach((y, i) => Y.set(cols[c][i].id, y));
+  };
+  for (let c = big + 1; c < 5; c++) place(c, 'up');
+  for (let c = big - 1; c >= 0; c--) place(c, 'dn');
+  const y0 = Math.min(0, ...Y.values());
+  const used = cols.map((c, i) => c.length ? i : -1).filter(i => i >= 0), X = new Map(used.map((c, i) => [c, i * (NW + GX)]));
+  const at = new Map(nodes.map(n => [n.id, { x: X.get(COL[n.t]), y: Y.get(n.id) - y0 + TOPPAD }]));
+  const w = Math.max(NW, (used.length - 1) * (NW + GX) + NW), h = Math.max(NH, ...[...at.values()].map(p => p.y + NH));
+  return { nodes, edges, at, w, h, heads: used.map(c => ({ x: X.get(c), t: COLNAME[c] })) };
+}
+function pav(want, gap) {                            // keep order and spacing, move as little as possible
+  const b = []; want.forEach((w, i) => { b.push({ s: w - i * gap, n: 1 }); while (b.length > 1 && b[b.length - 2].s / b[b.length - 2].n > b[b.length - 1].s / b[b.length - 1].n) { const x = b.pop(); b[b.length - 1].s += x.s; b[b.length - 1].n += x.n; } });
+  const out = []; for (const x of b) for (let j = 0; j < x.n; j++) out.push(x.s / x.n); return out.map((v, i) => v + i * gap);
+}
+function drawMap(live) {
+  const { nodes, edges, at, heads } = L, on = pathOn && last ? last.path : null;
+  let s = heads.map(hd => `<text class="ch" x="${hd.x + 2}" y="16">${esc(hd.t)}</text>`).join('');
+  for (const e of edges) {
+    const a = at.get(e.from), b = at.get(e.to), x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2, d = Math.max(30, (x2 - x1) / 2);
+    const to = M.all.get(e.to), bad = to.ghost, lit = on && on.has(e.from) && on.has(e.to), off = on && !lit;
+    const tip = e.kind === 'pool' ? `order ${e.ref.order}, ratio ${e.ref.ratio}` : e.kind === 'last-resort' ? 'last-resort pool' : e.kind === 'member' && e.m ? `member order ${e.m.order}${e.m.ratio !== 1 ? `, ratio ${e.m.ratio}` : ''}${e.m.disabled ? ', disabled' : ''}` : '';
+    s += `<path class="e" d="M${x1} ${y1}C${x1 + d} ${y1} ${x2 - d} ${y2} ${x2} ${y2}" stroke="${bad ? '#b04a5c' : lit ? '#8fa2ff' : '#4a5361'}" ${lit ? 'stroke-width="2.6"' : ''} ${e.kind === 'last-resort' || bad || (e.m && e.m.disabled) ? 'stroke-dasharray="6 5"' : ''} ${off ? 'opacity=".25"' : ''}>${live && tip ? `<title>${esc(tip)}</title>` : ''}</path>`;
+  }
+  for (const o of nodes) {
+    const { x, y } = at.get(o.id), [c] = TYPE[o.t], stt = status(o), dn = stt && !stt[0], iss = worst(o.id), n = hasIssue(o.id);
+    const cls = ['n', live && sel === o.id ? 'sel' : '', live && query && hits.includes(o.id) ? 'hit' : '', live && ((query && !hits.includes(o.id)) || (on && !on.has(o.id))) ? 'dimd' : ''].join(' ');
+    const sub = o.ghost ? 'not defined in this config' : down.has(o.id) ? 'marked down' : o.disabled ? 'disabled' : subOf(o);
+    s += `<g class="${cls}" ${live ? `data-id="${esc(o.id)}" tabindex="0" role="button" aria-label="${esc(kindOf(o) + ' ' + title(o) + (dn ? ', unavailable' : ''))}"` : ''} transform="translate(${x} ${y})">`
+      + `<rect class="bd" width="${NW}" height="${NH}" rx="8" fill="${o.ghost ? '#2a1218' : '#151920'}" stroke="${o.ghost ? '#b04a5c' : '#323a46'}" ${o.ghost || o.disabled ? 'stroke-dasharray="5 4"' : ''}/>`
+      + `<path d="M8 0H4a4 4 0 0 0-4 4v${NH - 8}a4 4 0 0 0 4 4h4z" fill="${c}" ${o.disabled || o.ghost ? 'opacity=".45"' : ''}/>`
+      + `<text class="ty" x="16" y="17">${esc(kindOf(o).toUpperCase())}</text>`
+      + `<text class="nm" x="16" y="35">${esc(clip(title(o), '600 13px ' + MONO, NW - (n ? 50 : 30)))}</text>`
+      + `<text class="sb" x="16" y="50" ${dn || o.ghost ? 'style="fill:#ff9aa8"' : ''}>${esc(clip(sub, '11.5px ' + UI, NW - 30))}</text>`
+      + (stt ? `<circle cx="${NW - 14}" cy="${NH - 13}" r="4.5" fill="${stt[0] ? '#3ccf91' : '#ff6b81'}"/>` : '')
+      + (n ? `<g transform="translate(${NW - 22} 7)"><rect width="16" height="16" rx="8" fill="${iss === 'error' ? '#ff6b81' : '#f3c26b'}"/><text x="8" y="12" text-anchor="middle" style="font:700 10.5px ${MONO};fill:#12151a">${n > 9 ? '9+' : n}</text></g>` : '')
+      + (live ? `<title>${esc(`${kindOf(o)}: ${title(o)}${stt && !stt[0] ? `\nUnavailable: ${stt[1]}` : ''}${n ? `\n${plural(n, 'problem')}` : ''}`)}</title>` : '') + '</g>';
+  }
+  return s;
+}
+function renderMap(refit) {
+  const ids = scope(focus);
+  L = layout(ids);
+  const svg = $('map'), empty = $('empty');
+  empty.hidden = !!L.nodes.length;
+  if (!L.nodes.length) { empty.innerHTML = M.gtmCount ? '<p>Nothing to draw for this selection.</p>' : `<h2>No GTM objects found</h2><p>Paste bigip_gtm.conf or the output of <code>tmsh list gtm</code> in the Config tab, or pick a sample.</p>`; svg.innerHTML = ''; svg.setAttribute('width', 0); svg.setAttribute('height', 0); }
+  else { svg.innerHTML = `<g class="gm" transform="translate(20 8)">${drawMap(true)}</g>`; if (refit) fitMap(); else zoom(K); }
+  const fo = focus && M.all.get(focus);
+  $('scope').innerHTML = fo ? `<span>Showing what connects to</span>${link(focus)}<button id="all">Show everything</button>` : `<span class="dim">Showing all ${L.nodes.length} objects. Double-click one to see only what connects to it.</span>`;
+  if (pathOn && last && last.result.kind !== 'empty') $('scope').innerHTML += `<button id="pathOff" aria-pressed="true">Answer path on</button>`;
+}
+function zoom(k) {
+  K = Math.min(2, Math.max(0.25, k));
+  const svg = $('map'), w = L.w + 40, h = L.h + 24;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('width', Math.round(w * K)); svg.setAttribute('height', Math.round(h * K));
+  $('zPct').textContent = Math.round(K * 100) + '%';
+}
+function fitMap() { const W = $('mapw').clientWidth || 900; zoom(Math.min(1, Math.max(0.6, (W - 8) / (L.w + 40)))); $('mapw').scrollTo(0, 0); }   // fit the width; scroll for height
+function revealNode(id) {
+  const p = L && L.at.get(id); if (!p) return;
+  const w = $('mapw'); w.scrollTo({ left: Math.max(0, (p.x + 20 + NW / 2) * K - w.clientWidth / 2), top: Math.max(0, (p.y + 8 + NH / 2) * K - w.clientHeight / 2), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/* ---------- Objects list ---------- */
+function objList() {
+  const q = query.toLowerCase(), groups = [
+    ['wideip', [...M.wideips.values()].filter(o => !o.ghost)], ['pool', [...M.pools.values()]], ['server', [...M.servers.values()]], ['vs', [...M.vss.values()]], ['dc', [...M.dcs.values()]],
+    ['target', [...M.targets.values()]], ['monitor', [...M.monitors.values()]], ['rule', [...M.rules.values()]], ['region', [...M.regions.values()]], ['topo', M.topo], ['listener', M.listeners]];
+  let html = '';
+  for (const [t, l] of groups) {
+    const f = l.filter(o => !q || match(o, q)).sort((a, b) => (t === 'topo' ? a.i - b.i : title(a).localeCompare(title(b))));
+    if (!f.length) continue;
+    html += `<details ${t === 'vs' || t === 'topo' || t === 'target' ? (q ? 'open' : '') : 'open'}><summary>${TYPE[t][2]}<span>${f.length}</span></summary><ul class="ol">${f.slice(0, 400).map(o => `<li><button data-go="${esc(o.id)}" ${sel === o.id ? 'aria-current="true"' : ''}><span class="dot ${worst(o.id)}" title="${worst(o.id) ? esc(worst(o.id) === 'warn' ? 'Warning' : worst(o.id) === 'error' ? 'Error' : 'Note') : ''}"></span><b>${esc(title(o))}</b><small>${esc(o.t === 'wideip' || o.t === 'pool' ? o.rtype.toUpperCase() : o.t === 'vs' ? short(o.server) : o.ghost ? 'missing' : '')}</small></button></li>`).join('')}${f.length > 400 ? `<li class="dim" style="padding:6px 10px">And ${f.length - 400} more. Search to narrow the list.</li>` : ''}</ul></details>`;
+  }
+  $('pObj').innerHTML = html || `<p class="dim" style="padding:10px">${query ? 'Nothing matches the search.' : 'No GTM objects yet. Paste a config in the Config tab.'}</p>`;
+}
+const match = (o, q) => [title(o), o.name, ...(o.aliases || []), o.dest || '', ...((o.addresses || []).map(a => a.ip))].some(s => String(s).toLowerCase().includes(q));
+
+/* ---------- Issues ---------- */
+function issues() {
+  const I = M.issues, c = s => I.filter(i => i.sev === s).length;
+  const shown = I.filter(i => sevOn[i.sev] && (!query || (i.title + ' ' + i.detail).toLowerCase().includes(query.toLowerCase())));
+  const chip = (s, label) => `<button data-sev="${s}" aria-pressed="${sevOn[s]}"><span class="sev ${s}">${label}</span> ${c(s)}</button>`;
+  $('iss').innerHTML = !M.gtmCount && !I.length ? '<p class="dim">Load a GTM config to check it.</p>' : `<div class="chips">${chip('error', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Notes')}</div>`
+    + (shown.length ? `<ul class="iss">${shown.map(i => `<li class="${i.sev}"><div class="row"><span class="sev ${i.sev}">${{ error: 'Error', warn: 'Warning', info: 'Note' }[i.sev]}</span><span class="t">${esc(i.title)}</span></div>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.fix ? `<p class="fx mono">${esc(i.fix)}</p>` : ''}${i.ids.length ? `<div class="row">${[...new Set(i.ids)].map(id => link(id, M.all.has(id) ? `${TYPE[M.all.get(id).t][1]} ${title(M.all.get(id))}` : id)).join('<span class="dim">·</span>')}</div>` : ''}</li>`).join('')}</ul>`
+    : `<p class="dim">${I.length ? 'No issues match these filters.' : 'No issues found. The config hangs together.'}</p>`);
+  const e = c('error'), w = c('warn');
+  $('nIss').textContent = e || w || '0'; $('nIss').className = 'cnt' + (e ? '' : w ? ' w' : ' z');
+}
+
+/* ---------- Resolver ---------- */
+const rq = () => ({ name: $('rName').value, type: $('rType').value, ldns: { ip: $('rIp').value.trim(), country: $('rCountry').value.trim(), continent: $('rCont').value }, down });
+function resolver() {
+  last = resolve(M, rq());
+  const r = last.result, steps = last.steps;
+  const head = r.kind === 'answer' ? `<div class="ans good"><span class="dim">${r.rotate ? 'BIG-IP DNS answers with one of these per query' : 'BIG-IP DNS answers'}</span><div class="v">${r.opts.map(o => o.answers.map(a => esc(a.text)).join(', ')).join('<span class="dim"> or </span>')}</div><span class="dim">From pool${r.opts.length > 1 ? 's' : ''} ${r.opts.map(o => link(o.pool.id)).join(', ')}</span></div>`
+    : r.kind === 'empty' ? '<div class="ans"><span class="dim">Type a name to see which answer BIG-IP DNS would give.</span></div>'
+    : `<div class="ans bad"><span class="dim">Result</span><div class="v">${{ nomatch: 'Not a wide IP', dns: 'Handed back to DNS', drop: 'Query dropped', none: 'No answer from GTM' }[r.kind]}</div></div>`;
+  $('rOut').innerHTML = head + (steps.length ? `<ol class="tr">${steps.map(x => `<li class="${x.s}"><span>${esc(x.t)}</span></li>`).join('')}</ol>` : '')
+    + (last.wideip ? `<p class="row" style="margin-top:12px"><button id="rPath">Show the answer path on the map</button></p>` : '')
+    + '<p class="dim" style="margin-top:12px;font-size:13px">This follows the config only. Health comes from objects disabled in the config and what you mark down here; live metrics and iRules are not run. Topology uses longest-match ordering when it is on, which is close to BIG-IP but not exact. Country and continent need you to type them because this page has no GeoIP database.</p>';
+  // Health toggles for everything the matched wide IP can reach
+  const w = last.wideip;
+  if (!w) { $('rHealth').innerHTML = '<h3>Health</h3><p class="dim">Once a name matches a wide IP, you can mark its data centers, servers and virtual servers down here to see what happens.</p>'; return; }
+  const ids = scope(w.id), pick = t => [...ids].map(id => M.all.get(id)).filter(o => o && o.t === t && !o.ghost).sort((a, b) => title(a).localeCompare(title(b)));
+  const box = o => { const fixed = o.disabled; return `<label class="${fixed ? 'off' : ''}"><input type="checkbox" data-up="${esc(o.id)}" ${!fixed && !down.has(o.id) ? 'checked' : ''} ${fixed ? 'disabled' : ''}>${esc(title(o))}${fixed ? ' <span class="dim">(disabled in config)</span>' : ''}</label>`; };
+  $('rHealth').innerHTML = `<h3>Health: untick to mark down</h3>${[['dc', 'Data centers'], ['server', 'Servers'], ['vs', 'Virtual servers'], ['target', 'Target names'], ['pool', 'Pools']].map(([t, h]) => { const l = pick(t); return l.length ? `<h3>${h}</h3>${l.map(box).join('')}` : ''; }).join('')}${down.size ? '<p style="margin-top:12px"><button id="rReset">Mark everything up</button></p>' : ''}`;
+}
+
+/* ---------- Inspector ---------- */
+function rows(pairs) { const r = pairs.filter(p => p[1] !== '' && p[1] !== undefined && p[1] !== null); return r.length ? `<dl>${r.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''; }
+const list = ids => ids.length ? ids.map(id => link(id)).join('<br>') : '<span class="dim">none</span>';
+const mons = l => l && l.length ? l.map(x => link('mon:' + x, short(x))).join(', ') : '<span class="dim">none</span>';
+function inspector() {
+  const o = sel && M.all.get(sel), P = $('pIns');
+  if (!o) {
+    const c = s => M.issues.filter(i => i.sev === s).length, live = mp => [...mp.values()].filter(x => !x.ghost).length;
+    P.innerHTML = `<h2>Overview</h2><p class="dim" style="margin-top:4px">Select an object on the map or in the Objects list.</p>`
+      + rows([['Wide IPs', live(M.wideips)], ['Pools', live(M.pools)], ['Servers', live(M.servers)], ['Virtual servers', live(M.vss)], ['Data centers', live(M.dcs)], ['Monitors', M.monitors.size], ['Topology records', M.topo.length], ['Regions', M.regions.size], ['iRules', M.rules.size], ['Listeners', M.listeners.length], ['Topology longest match', M.longest ? 'yes' : 'no']].filter(r => r[1]).map(([k, v]) => [k, esc(v)]))
+      + `<h3>Health check</h3><p>${plural(c('error'), 'error')}, ${plural(c('warn'), 'warning')}, ${plural(c('info'), 'note')}.</p>${M.issues.length ? '<p style="margin-top:8px"><button id="goIss">Open the issues</button></p>' : ''}`;
+    return;
+  }
+  const ups = (M.up.get(o.id) || []).map(e => e.from), dns = (M.down.get(o.id) || []).map(e => e.to);
+  let body = '';
+  switch (o.t) {
+    case 'wideip': body = rows([['Name', esc(fqdn(o.name))], ['Partition', esc(partOf(o.name).slice(1, -1))], ['Aliases', o.aliases.map(esc).join('<br>')], ['Pool mode', esc(o.lb)], ['Last-resort pool', o.lastResort ? link(M.poolId(o.lastResort.rtype, o.lastResort.name)) : ''], ['Persistence', o.persist ? `on, ${o.persistTtl}s` : 'off'], ['iRules', o.rules.length ? o.rules.map(r => link('rule:' + r, short(r))).join('<br>') : ''], ['Failure response', esc(o.failRcode)]])
+      + `<h3>Pools</h3>${o.pools.length ? `<div class="tbl"><table><tr><th>Order</th><th>Pool</th><th>Ratio</th><th>Status</th></tr>${o.pools.map(r => { const p = M.pools.get(M.poolId(r.rtype, r.name)), s = H.pool(p); return `<tr><td class="n">${r.order}</td><td>${link(p.id)} <span class="dim">${r.rtype.toUpperCase()}</span></td><td class="n">${r.ratio}</td><td>${s[0] ? '<span class="tag ok">up</span>' : `<span class="tag bad">${esc(s[1])}</span>`}</td></tr>`; }).join('')}</table></div>` : '<p class="dim">No pools.</p>'}`; break;
+    case 'pool': body = o.ghost ? '<p class="dim">This pool is used but not defined in this config.</p>' : rows([['Record type', o.rtype.toUpperCase()], ['Preferred mode', esc(o.lb)], ['Alternate mode', esc(o.alt)], ['Fallback mode', esc(o.fb)], ['Fallback IP', esc(o.fbIp)], ['TTL', o.ttl + 's'], ['Answers per reply', o.max], ['Check health in fallback', o.verify ? 'yes' : 'no'], ['Manual resume', o.manual ? 'on' : ''], ['Monitors', mons(o.monitor)]])
+      + `<h3>Members</h3>${o.members.length ? `<div class="tbl"><table><tr><th>Order</th><th>Member</th><th>Address</th><th>Status</th></tr>${o.members.map(m => { const s = H.member(m), v = M.vss.get(m.vsId); return `<tr><td class="n">${m.order}${m.ratio !== 1 ? ` · r${m.ratio}` : ''}</td><td>${m.target !== undefined ? link(m.tid) : link(m.vsId, `${short(m.server)}:${short(m.vs)}`)}</td><td class="n">${esc(v ? v.dest : m.priority ? 'priority ' + m.priority : '')}</td><td>${s[0] ? '<span class="tag ok">up</span>' : `<span class="tag bad">${esc(s[1])}</span>`}</td></tr>`; }).join('')}</table></div>` : '<p class="dim">No members.</p>'}<h3>Used by</h3>${list(ups)}`; break;
+    case 'vs': body = rows([['Server', link('server:' + o.server, short(o.server))], ['Destination', esc(o.dest)], ['Translation', esc(o.translation)], ['LTM virtual', esc(o.ltm)], ['Monitors', o.ghost ? '' : mons(o.monitor)], ['Depends on', (o.dependsOn || []).map(esc).join('<br>')]]) + `<h3>In pools</h3>${list(ups)}`; break;
+    case 'server': body = o.ghost ? '<p class="dim">This server is used but not defined in this config.</p>' : rows([['Product', esc(o.product)], ['Data center', o.dc ? link('dc:' + o.dc, short(o.dc)) : '<span class="dim">none</span>'], ['Addresses', o.addresses.map(a => esc(a.ip + (a.device ? ` (${a.device})` : ''))).join('<br>')], ['Monitors', mons(o.monitor)], ['Discovery', esc(o.discovery)], ['Prober pool', esc(short(o.prober || ''))]])
+      + `<h3>Virtual servers</h3>${o.vs.length ? `<div class="tbl"><table><tr><th>Name</th><th>Destination</th><th>Pools</th></tr>${o.vs.map(id => { const v = M.vss.get(id); return `<tr><td>${link(id)}</td><td class="n">${esc(v.dest || (v.ghost ? 'not defined' : ''))}</td><td class="n">${(M.up.get(id) || []).length}</td></tr>`; }).join('')}</table></div>` : '<p class="dim">None.</p>'}`; break;
+    case 'dc': body = rows([['Location', esc(o.location || '')], ['Contact', esc(o.contact || '')], ['Prober pool', esc(short(o.prober || ''))]]) + `<h3>Servers</h3>${list(ups)}`; break;
+    case 'target': body = `<p>${o.wideips.length ? 'This name is also a wide IP here:' : 'This name is answered by some other DNS server.'}</p>${o.wideips.length ? `<p>${list(o.wideips)}</p>` : ''}<h3>In pools</h3>${list(ups)}`; break;
+    case 'monitor': body = rows([['Type', esc(o.type)], ['Parent', o.parent ? link('mon:' + o.parent, short(o.parent)) : ''], ['Interval', Number.isNaN(o.interval) ? 'default' : o.interval + 's'], ['Timeout', Number.isNaN(o.timeout) ? 'default' : o.timeout + 's'], ['Destination', esc(o.dest)], ['Send', esc(o.send)], ['Receive', esc(o.recv)]]) + `<h3>Used by</h3>${list([...(M.usedBy.get(o.id) || [])])}`; break;
+    case 'rule': body = `<h3>Used by</h3>${list([...(M.usedBy.get(o.id) || [])])}`; break;
+    case 'region': body = `<h3>Members</h3>${rows(o.members.map(x => [(x.neg ? 'not ' : '') + x.type, x.type === 'region' ? link('region:' + x.value, short(x.value)) : esc(short(x.value))]))}<h3>Used by</h3>${list([...(M.usedBy.get(o.id) || [])])}`; break;
+    case 'topo': { const sd = s => `${s.neg ? 'not ' : ''}${s.type} ${s.type === 'region' ? link('region:' + s.value, short(s.value)) : s.type === 'datacenter' ? link('dc:' + s.value, short(s.value)) : s.type === 'pool' ? esc(short(s.value)) : esc(s.value)}`; body = rows([['Client DNS (LDNS)', sd(o.ldns)], ['Answer side', sd(o.server)], ['Order', Number.isNaN(o.order) ? '' : o.order], ['Score', o.score], ['Evaluated', `#${M.topoSorted.indexOf(o) + 1} of ${M.topo.length}`]]); break; }
+    case 'listener': body = rows([['Address', esc(o.dest)], ['From', o.ltm ? 'ltm virtual with a DNS profile' : 'gtm listener'], ['Status', o.disabled ? 'disabled' : 'enabled']]); break;
+  }
+  const iss = M.issuesFor.get(o.id) || [], can = ['dc', 'server', 'vs', 'pool', 'target'].includes(o.t) && !o.ghost && !o.disabled;
+  P.innerHTML = `<div class="row">${tagFor(o)}</div><p class="big" style="margin:8px 0 10px">${esc(title(o))}</p>`
+    + `<div class="row">${o.t in COL || M.usedBy.has(o.id) || M.uses.has(o.id) ? `<button data-focus="${esc(o.id)}">Show on map</button>` : ''}${o.obj ? '<button id="inCfg">Show in config</button>' : ''}${can ? `<button data-tog="${esc(o.id)}">${down.has(o.id) ? 'Mark up' : 'Mark down'}</button>` : ''}${o.t === 'wideip' && !o.ghost ? `<button data-res="${esc(o.id)}">Resolve this name</button>` : ''}</div>`
+    + (iss.length ? `<h3>Issues</h3><ul class="iss">${iss.map(i => `<li class="${i.sev}"><div class="row"><span class="sev ${i.sev}">${{ error: 'Error', warn: 'Warning', info: 'Note' }[i.sev]}</span><span class="t">${esc(i.title)}</span></div>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.fix ? `<p class="fx mono">${esc(i.fix)}</p>` : ''}</li>`).join('')}</ul>` : '')
+    + (body ? `<h3>Details</h3>${body}` : '')
+    + (o.obj ? `<h3>Config <span class="dim" style="font-weight:400">line ${o.line}</span></h3><pre>${tmsh(o.obj)}</pre>` : '');
+}
+const hl = (t, re, cls) => { let o = '', i = 0; for (const m of t.matchAll(re)) { const g = m.slice(1).findIndex(x => x !== undefined); o += esc(t.slice(i, m.index)) + `<span class="k-${cls[g]}">${esc(m[0])}</span>`; i = m.index + m[0].length; } return o + esc(t.slice(i)); };
+const tmsh = o => hl(M.text.slice(o.start, o.end).trimEnd(), /(^[ \t]*#.*$)|("(?:\\[\s\S]|[^"\\])*")|(\/[\w.-]+\/[^\s{}"]+)|([{}])|(^[ \t]*[a-z][\w-]*)|((?<=\s)\d[\w.:/]*)/gm, ['c', 's', 'd', 'b', 'k', 'n']);
+
+/* ---------- State changes ---------- */
+function render(refit) {
+  H = health(M, down);
+  hits = query ? [...M.all.values()].filter(o => o.t in COL && match(o, query.toLowerCase())).map(o => o.id) : [];
+  $('hits').textContent = query ? (hits.length ? `${hitAt >= 0 ? hitAt + 1 + '/' : ''}${hits.length}` : 'none') : '';
+  for (const b of $('views').children) b.setAttribute('aria-selected', b.dataset.v === view);
+  $('vMap').hidden = view !== 'map'; $('vIss').hidden = view !== 'iss'; $('vRes').hidden = view !== 'res';
+  if (view === 'map') renderMap(refit);
+  issues(); objList(); inspector();
+  if (view === 'res') resolver();
+}
+function select(id, opts = {}) {
+  sel = id;
+  const o = M.all.get(id);
+  if (view === 'map' && o && o.t in COL && L && !L.at.has(id)) focus = null;
+  if (opts.focus) { focus = id; view = 'map'; }
+  render(!!opts.focus);
+  if (view === 'map') revealNode(id);
+  show('ins', true);
+}
+function toggle(id) { down.has(id) ? down.delete(id) : down.add(id); render(); }
+$('views').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; view = b.dataset.v; render(view === 'map'); };
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-go],[data-focus],[data-tog],[data-res],[data-sev],#all,#goIss,#inCfg,#rPath,#rReset,#pathOff');
+  if (!t) return;
+  if (t.dataset.go) { select(t.dataset.go); if (innerWidth <= 1000 && t.closest('#cfg')) show('cfg', false); }
+  else if (t.dataset.focus) { focus = t.dataset.focus; view = 'map'; render(true); revealNode(focus); if (innerWidth <= 640) show('ins', false); }
+  else if (t.dataset.tog) toggle(t.dataset.tog);
+  else if (t.dataset.res) { const w = M.all.get(t.dataset.res); $('rName').value = fqdn(w.name); $('rType').value = w.rtype; view = 'res'; render(); if (innerWidth <= 1000) show('ins', false); }
+  else if (t.dataset.sev) { sevOn[t.dataset.sev] = !sevOn[t.dataset.sev]; issues(); }
+  else if (t.id === 'all') { focus = null; render(true); }
+  else if (t.id === 'goIss') { view = 'iss'; render(); }
+  else if (t.id === 'inCfg') { const o = M.all.get(sel); reveal(o.obj.start, o.obj.end); }
+  else if (t.id === 'rPath') { pathOn = true; focus = last.wideip.id; view = 'map'; render(true); }
+  else if (t.id === 'rReset') { down.clear(); render(); }
+  else if (t.id === 'pathOff') { pathOn = false; render(); }
+});
+$('rHealth').addEventListener('change', e => { const b = e.target.closest('[data-up]'); if (b) { b.checked ? down.delete(b.dataset.up) : down.add(b.dataset.up); render(); } });
+let rdeb; $('rq').addEventListener('input', () => { clearTimeout(rdeb); rdeb = setTimeout(() => { H = health(M, down); resolver(); }, 150); });
+$('rq').addEventListener('submit', e => e.preventDefault());
+const svgEl = $('map');
+// A click redraws the map, so the browser never sees a double-click on the same element: count clicks here.
+let lastClick = { id: '', t: 0 };
+svgEl.addEventListener('click', e => {
+  const g = e.target.closest('[data-id]'); if (!g) return;
+  const id = g.dataset.id, again = lastClick.id === id && e.timeStamp - lastClick.t < 450;
+  lastClick = { id: again ? '' : id, t: e.timeStamp };
+  select(id, { focus: again });
+});
+svgEl.addEventListener('keydown', e => { const g = e.target.closest('[data-id]'); if (!g) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(g.dataset.id, { focus: e.shiftKey }); } });
+
+/* ---------- Config text ---------- */
+function reveal(a, b) {
+  show('cfg', true); tabTo('cfg'); if (innerWidth <= 640) show('ins', false);
+  src.focus({ preventScroll: true }); src.setSelectionRange(a, b);
+  const lh = parseFloat(getComputedStyle(src).lineHeight) || 19.5;
+  src.scrollTop = Math.max(0, M.text.slice(0, a).split('\n').length * lh - 60); src.scrollLeft = 0;
+}
+let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3200); };
+
+/* ---------- Export ---------- */
+let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
+async function save(filename, data, type) {
+  $('exp').open = false;
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const fname = x => (focus && M.all.get(focus) ? title(M.all.get(focus)) : name || 'gtm').replace(/[^\w.-]+/g, '_').replace(/^_+/, '') + '.' + x;
+function svgDoc() {
+  if (!L || view !== 'map') { const was = view; view = 'map'; L = layout(scope(focus)); view = was; }
+  const p = 24, t = 30, w = Math.ceil(L.w + p * 2), h = Math.ceil(L.h + p * 2 + t), cap = focus && M.all.get(focus) ? `GTM map: ${kindOf(M.all.get(focus))} ${title(M.all.get(focus))}` : 'GTM map';
+  return { w, h, s: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><style>${SVGCSS}</style><rect width="100%" height="100%" fill="#0b0d10"/><g class="gm"><text x="${p}" y="30" style="font:600 15px ${MONO}">${esc(cap)}</text><g transform="translate(${p} ${p + t - 8})">${drawMap(false)}</g></g></svg>` };
+}
+const need = () => (L && L.nodes.length) || (toast('Load a GTM config first.'), $('exp').open = false);
+$('xSvg').onclick = () => need() && save(fname('svg'), svgDoc().s, 'image/svg+xml');
+$('xPng').onclick = async () => {
+  if (!need()) return;
+  const { w, h, s } = svgDoc(), k = Math.min(2, 16000 / w, 16000 / h, Math.sqrt(1.2e8 / (w * h))), im = new Image();
+  try {
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); await im.decode();
+    const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/png')); if (!b) throw 0;
+    await save(fname('png'), b);
+  } catch { toast('This browser could not draw the PNG. Use SVG instead.'); }
+};
+$('xJson').onclick = () => M.gtmCount ? (save(fname('json').replace(/\.json$/, '-gtm.json'), JSON.stringify(exportModel(M), null, 2), 'application/json'), toast('Passwords in monitor send strings are redacted.')) : (toast('Load a GTM config first.'), $('exp').open = false);
+$('xMd').onclick = () => {
+  if (!M.gtmCount) { toast('Load a GTM config first.'); $('exp').open = false; return; }
+  const sec = (s, h) => { const l = M.issues.filter(i => i.sev === s); return l.length ? `\n## ${h} (${l.length})\n\n` + l.map(i => `- **${i.title}**${i.detail ? `\n  ${i.detail}` : ''}${i.fix ? `\n  Fix: \`${i.fix}\`` : ''}`).join('\n') + '\n' : ''; };
+  const live = mp => [...mp.values()].filter(x => !x.ghost).length;
+  save(fname('md').replace(/\.md$/, '-issues.md'), `# GTM config check\n\n${live(M.wideips)} wide IPs, ${live(M.pools)} pools, ${live(M.servers)} servers, ${live(M.vss)} virtual servers, ${live(M.dcs)} data centers.\n${sec('error', 'Errors')}${sec('warn', 'Warnings')}${sec('info', 'Notes')}${M.issues.length ? '' : '\nNo issues found.\n'}`, 'text/markdown');
+};
+
+/* ---------- Input ---------- */
+function load(keep) {
+  M = buildModel(src.value);
+  if (!keep) { sel = null; focus = null; down = new Set(); pathOn = false; }
+  else { if (sel && !M.all.has(sel)) sel = null; if (focus && !M.all.has(focus)) focus = null; for (const id of [...down]) if (!M.all.has(id)) down.delete(id); }
+  const wl = [...M.wideips.values()].filter(w => !w.ghost);
+  $('rNames').innerHTML = [...new Set(wl.flatMap(w => [w.fqdn, ...w.aliases]))].map(n => `<option value="${esc(n)}">`).join('');
+  const known = n => wl.some(w => w.fqdn === n || w.aliases.includes(n) || [w.fqdn, ...w.aliases].some(x => /[*?]/.test(x)));
+  if (!keep || !known($('rName').value.trim().toLowerCase().replace(/\.$/, ''))) { const w = wl.find(x => x.rtype === 'a') || wl[0]; $('rName').value = w ? w.fqdn : ''; $('rType').value = w ? w.rtype : 'a'; }
+  const W = M.warnings, live = mp => [...mp.values()].filter(x => !x.ghost).length;
+  $('stat').innerHTML = src.value.trim() ? `<p>${M.objects.length} objects read: ${plural(live(M.wideips), 'wide IP')}, ${plural(live(M.pools), 'pool')}, ${plural(live(M.servers), 'server')}, ${plural(live(M.vss), 'virtual server')}, ${plural(live(M.dcs), 'data center')}.</p>${!M.gtmCount ? '<p style="color:var(--warn)">No gtm objects found. This tool reads bigip_gtm.conf or tmsh list gtm output.</p>' : ''}${W.slice(0, 50).map(w => `<button data-l="${w.line}">Line ${w.line}: ${esc(w.msg)}</button>`).join('')}${W.length > 50 ? `<p class="dim">And ${W.length - 50} more problems.</p>` : ''}<p class="dim">Nothing you load leaves this page.</p>` : '<p class="dim">Nothing you load leaves this page.</p>';
+  render(!keep);
+}
+$('stat').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; const ls = M.text.split('\n'), n = +b.dataset.l - 1, a = ls.slice(0, n).join('\n').length + (n ? 1 : 0); reveal(a, a + ls[n].length); };
+const setText = (t, label) => { src.value = t; src.scrollTop = 0; name = label || ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.s === name); load(false); };
+let deb; src.addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(() => { for (const b of $('samples').children) b.setAttribute('aria-pressed', false); load(true); }, 350); });
+async function files(fs) {
+  const out = [];
+  for (const f of fs) {
+    if (/\.(ucs|gz|tgz|qkview|zip)$/i.test(f.name)) { toast(`${f.name} is an archive. Extract bigip_gtm.conf from it first.`); return; }
+    const t = await f.text(); if (t.slice(0, 4000).includes('\0')) { toast(`${f.name} is not a text file.`); return; }
+    out.push(t);
+  }
+  if (out.length) { setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '')); tabTo('obj'); }
+}
+$('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
+$('clear').onclick = () => { setText(''); src.focus(); };
+let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
+addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
+addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
+addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files([...e.dataTransfer.files]); });
+
+$('samples').innerHTML = SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (b.dataset.s === 'Broken config') { view = 'iss'; render(); } if (innerWidth <= 1000) show('cfg', false); };
+function show(id, on) { $(id).hidden = !on; $(id === 'cfg' ? 'tCfg' : 'tIns').setAttribute('aria-expanded', on); if (on && innerWidth <= 1000) { const o = id === 'cfg' ? 'ins' : 'cfg'; if (!$(o).hidden) show(o, false); } }
+function tabTo(t) { $('tabObj').setAttribute('aria-selected', t === 'obj'); $('tabCfg').setAttribute('aria-selected', t === 'cfg'); $('pObj').hidden = t !== 'obj'; $('pCfg').hidden = t !== 'cfg'; }
+$('tabObj').onclick = () => tabTo('obj'); $('tabCfg').onclick = () => tabTo('cfg');
+$('tCfg').onclick = () => show('cfg', $('cfg').hidden); $('tIns').onclick = () => show('ins', $('ins').hidden);
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => show(b.dataset.close, false);
+$('zIn').onclick = () => zoom(K * 1.25); $('zOut').onclick = () => zoom(K * 0.8); $('zPct').onclick = () => zoom(1); $('zFit').onclick = () => fitMap();
+$('legend').innerHTML = ['wideip', 'pool', 'vs', 'server', 'dc'].map(t => `<span><i style="background:${TYPE[t][0]}"></i>${TYPE[t][1]}</span>`).join('');
+$('q').oninput = e => { query = e.target.value.trim(); hitAt = -1; render(); };
+$('q').onkeydown = e => {
+  if (e.key === 'Enter' && hits.length) { hitAt = (hitAt + (e.shiftKey ? hits.length - 1 : 1)) % hits.length; if (view !== 'map') view = 'map'; select(hits[hitAt]); $('q').focus(); }
+  if (e.key === 'Escape') { query = $('q').value = ''; hitAt = -1; render(); }
+};
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === '/') { e.preventDefault(); $('q').focus(); }
+  else if (e.key === 'Escape') { $('exp').open = false; if (sel) { sel = null; render(); } }
+  else if (view === 'map' && (e.key === '+' || e.key === '=')) $('zIn').click(); else if (view === 'map' && e.key === '-') $('zOut').click(); else if (view === 'map' && e.key === '0') $('zFit').click();
+});
+addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
+
+tabTo('obj'); show('cfg', innerWidth >= 1280); show('ins', innerWidth >= 1000);
+setText(SAMPLES[0].text, SAMPLES[0].name);
+
+}
+</script>
+</body>
+</html>

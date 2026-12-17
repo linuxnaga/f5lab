@@ -9,7 +9,9 @@
     "lint": "eslint",
     "build:apm": "node tools/apm-visualizer/build.js",
     "build:nginx": "node tools/nginxlens/build.js",
-    "test:apm": "node tools/apm-visualizer/test.js"
+    "test:apm": "node tools/apm-visualizer/test.js",
+    "build:gtm": "node tools/gtm-viewer/build.js",
+    "test:gtm": "node tools/gtm-viewer/test.js"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
