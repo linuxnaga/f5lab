@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConical, Globe, ServerCog, Workflow } from "lucide-react";
+import { FlaskConical, Globe, Network, ServerCog, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -10,6 +10,7 @@ import { LabForge } from "./LabForge";
 const TOOLS = [
   { href: "/", label: "LabForge AI", short: "Labs", Icon: FlaskConical, src: null },
   { href: "/apm", label: "APM visualizer", short: "APM", Icon: Workflow, src: "/tools/apm-visualizer.html" },
+  { href: "/ltm", label: "LTM viewer", short: "LTM", Icon: Network, src: "/tools/ltm-viewer.html" },
   { href: "/gtm", label: "GTM viewer", short: "GTM", Icon: Globe, src: "/tools/gtm-viewer.html" },
   { href: "/nginx", label: "NginxLens", short: "Nginx", Icon: ServerCog, src: "/tools/nginxlens.html" },
 ] as const;

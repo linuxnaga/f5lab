@@ -11,7 +11,9 @@
     "build:nginx": "node tools/nginxlens/build.js",
     "test:apm": "node tools/apm-visualizer/test.js",
     "build:gtm": "node tools/gtm-viewer/build.js",
-    "test:gtm": "node tools/gtm-viewer/test.js"
+    "test:gtm": "node tools/gtm-viewer/test.js",
+    "build:ltm": "node tools/ltm-viewer/build.js",
+    "test:ltm": "node tools/ltm-viewer/test.js"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

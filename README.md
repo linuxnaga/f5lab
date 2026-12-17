@@ -31,7 +31,7 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   └── tests/                       pytest suite
 ├── frontend/                        Next.js (App Router, TypeScript, Tailwind, Lucide, xterm.js)
 │   └── src/
-│       ├── app/                     Routes: / (LabForge), /apm, /gtm, /nginx
+│       ├── app/                     Routes: / (LabForge), /apm, /ltm, /gtm, /nginx
 │       ├── components/              ToolkitShell (tabs), LabForge, ScenarioComposer, HypervisorSelector, TopologyView, ConfigViewer, LabWorkspace, WebTerminal
 │       └── lib/                     API client and shared types
 └── infra/terraform/
@@ -59,16 +59,23 @@ npm run dev                     # http://localhost:3000
 
 ## Toolkit tabs
 
-The web app holds four tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app holds five tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
 | `/` | LabForge AI | `frontend/src/components/LabForge.tsx` (needs the backend) |
 | `/apm` | APM policy visualizer | `frontend/tools/apm-visualizer/`, built into `frontend/public/tools/apm-visualizer.html` |
+| `/ltm` | LTM viewer and troubleshooter | `frontend/tools/ltm-viewer/`, built into `frontend/public/tools/ltm-viewer.html` |
 | `/gtm` | GTM viewer and troubleshooter | `frontend/tools/gtm-viewer/`, built into `frontend/public/tools/gtm-viewer.html` |
 | `/nginx` | NginxLens | `frontend/tools/nginxlens/`, built into `frontend/public/tools/nginxlens.html` |
 
-The APM, GTM and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing the GTM viewer, run `npm run build:gtm` and `npm run test:gtm`. The GTM viewer reuses the APM visualizer's tmsh parser, so rebuild it too after changing that parser. After editing NginxLens, run `npm run build:nginx`.
+The APM, LTM, GTM and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing the LTM or GTM viewer, run `npm run build:ltm` and `npm run test:ltm`, or `npm run build:gtm` and `npm run test:gtm`. Both viewers reuse the APM visualizer's tmsh parser, so rebuild them too after changing that parser. After editing NginxLens, run `npm run build:nginx`.
+
+The LTM viewer reads `bigip.conf`, plus `bigip_base.conf` for VLANs, self IPs and routes, or `tmsh list ltm`, `tmsh list net` and `tmsh list sys file ssl-cert` output (multi-line or one-line, with or without partitions). It has three views:
+
+- **Map**: virtual servers → iRules and policies → pools → nodes. Double-click an object to see only what connects to it.
+- **Issues**: about 100 checks, such as missing pools, profiles, iRules and data groups; profiles that do not fit together (HTTP on FastL4, HTTP on port 443 without client SSL, cookie persistence without HTTP, decrypting and then sending plain text to port 443); iRule commands in the wrong event and iRules that can answer twice; pools with no usable member or no monitor; priority groups that are turned off; monitor timing and HTTP/1.1 send strings without a Host header; expired and expiring certificates, weak ciphers; duplicate listeners; SNAT automap without a floating self IP; open port lockdown and unreachable gateways.
+- **Trace**: type a destination, port, client IP and optionally the Host header and path. It picks the virtual server the way BIG-IP does (most specific address, then source, then port, honouring VLANs), evaluates LTM policy Host and path rules, applies priority groups, and shows the member address and the source address after SNAT. Untick pools, members or nodes to see what happens when they fail. iRules are listed but not run.
 
 The GTM viewer reads `bigip_gtm.conf` or `tmsh list gtm` output (multi-line or one-line, v11 and later, and older untyped pools and wide IPs). It has three views:
 
