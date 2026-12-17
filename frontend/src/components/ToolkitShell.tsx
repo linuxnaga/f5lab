@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConical, Globe, Network, ServerCog, Workflow } from "lucide-react";
+import { FlaskConical, GitCompare, Globe, Network, ServerCog, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -12,6 +12,7 @@ const TOOLS = [
   { href: "/apm", label: "APM visualizer", short: "APM", Icon: Workflow, src: "/tools/apm-visualizer.html" },
   { href: "/ltm", label: "LTM viewer", short: "LTM", Icon: Network, src: "/tools/ltm-viewer.html" },
   { href: "/gtm", label: "GTM viewer", short: "GTM", Icon: Globe, src: "/tools/gtm-viewer.html" },
+  { href: "/diff", label: "Config diff", short: "Diff", Icon: GitCompare, src: "/tools/config-diff.html" },
   { href: "/nginx", label: "NginxLens", short: "Nginx", Icon: ServerCog, src: "/tools/nginxlens.html" },
 ] as const;
 
@@ -29,14 +30,14 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-full flex-col text-slate-100">
-      <nav aria-label="Tools" className="flex shrink-0 items-center gap-1 border-b border-slate-800 bg-slate-900 px-3 py-1.5">
+      <nav aria-label="Tools" className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-slate-800 bg-slate-900 px-3 py-1.5">
         <span className="mr-3 hidden text-sm font-bold tracking-tight sm:inline">F5 Toolkit</span>
         {TOOLS.map(({ href, label, short, Icon }) => (
           <Link
             key={href}
             href={href}
             aria-current={active?.href === href ? "page" : undefined}
-            className={`flex min-h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-cyan-500 ${
+            className={`flex min-h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-cyan-500 ${
               active?.href === href ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800 hover:text-white"
             }`}
           >
