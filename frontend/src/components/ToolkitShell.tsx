@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { createHub, type BusMessage, type Shared } from "@/lib/hub";
+
 import { LabForge } from "./LabForge";
 import { StartPage, type Deliver } from "./StartPage";
 
@@ -22,8 +24,6 @@ const TOOLS = [
   { href: "/nginx", key: "nginx", label: "NginxLens", short: "Nginx", Icon: ServerCog, src: "/tools/nginxlens.html" },
 ] as const;
 
-type Shared = { kind: string; text: string; name: string; from: string };
-type BusMessage = { f5tk: 1; type: string; tool?: string; kind?: string; text?: string; name?: string; target?: string; from?: string; focus?: Record<string, unknown>; pair?: { name: string; text: string }[] };
 
 /**
  * Navigation plus the tools themselves. A tool mounts on first visit and then stays mounted:
@@ -43,79 +43,40 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
   if (active && !opened.includes(active.href)) setOpened([...opened, active.href]);
 
   const frames = useRef(new Map<string, HTMLIFrameElement>()); // tool key -> frame
-  const ready = useRef(new Set<string>());
-  const shared = useRef(new Map<string, Shared>()); // kind -> latest
-  const pending = useRef(new Map<string, BusMessage[]>());
   const [sharedLabel, setSharedLabel] = useState<Shared | null>(null);
-
-  const send = useCallback((key: string, m: Omit<BusMessage, "f5tk">) => frames.current.get(key)?.contentWindow?.postMessage({ f5tk: 1, ...m }, window.location.origin), []);
-  // Send now if the tool is listening, otherwise when it says hello.
-  const queue = useCallback(
-    (key: string, m: Omit<BusMessage, "f5tk">) => {
-      if (ready.current.has(key)) setTimeout(() => send(key, m), 50);
-      else pending.current.set(key, [...(pending.current.get(key) ?? []), { f5tk: 1, ...m }]);
-    },
-    [send],
-  );
-  const openTool = useCallback(
-    (key: string) => {
-      const tool = TOOLS.find((t) => t.key === key);
-      if (!tool) return;
-      setOpened((o) => (o.includes(tool.href) ? o : [...o, tool.href]));
-      router.push(tool.href);
-    },
-    [router, setOpened],
-  );
-
+  const routerRef = useRef(router);
   useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
+  // The message hub (src/lib/hub.ts) lives as long as the shell and reaches the frames and the router through refs.
+  const hubRef = useRef<ReturnType<typeof createHub> | null>(null);
+  useEffect(() => {
+    const hub = createHub({
+      send: (key, m) => frames.current.get(key)?.contentWindow?.postMessage(m, window.location.origin),
+      open: (key) => {
+        const tool = TOOLS.find((t) => t.key === key);
+        if (!tool) return;
+        setOpened((o) => (o.includes(tool.href) ? o : [...o, tool.href]));
+        routerRef.current.push(tool.href);
+      },
+      onShared: setSharedLabel,
+      canOpen: (key) => TOOLS.some((t) => t.key === key && t.src),
+    });
+    hubRef.current = hub;
     const origin = window.location.origin;
     const onMessage = (e: MessageEvent) => {
-      const d = e.data as BusMessage;
-      if (e.origin !== origin || !d || d.f5tk !== 1) return;
+      if (e.origin !== origin) return;
       const from = [...frames.current].find(([, f]) => f.contentWindow === e.source)?.[0];
-      if (!from) return;
-      if (d.type === "hello") {
-        ready.current.add(from);
-        for (const s of shared.current.values()) if (s.from !== from) send(from, { type: "shared", ...s });
-        for (const m of pending.current.get(from) ?? []) send(from, m);
-        pending.current.delete(from);
-      } else if (d.type === "share" && typeof d.text === "string" && d.kind) {
-        const s: Shared = { kind: d.kind, text: d.text, name: d.name || "", from };
-        shared.current.set(d.kind, s);
-        setSharedLabel(s);
-        for (const k of ready.current) if (k !== from) send(k, { type: "shared", ...s });
-      } else if (d.type === "open" && d.target) {
-        const tool = TOOLS.find((t) => t.key === d.target && t.src);
-        if (!tool) return;
-        queue(tool.key, { type: "focus", from, focus: d.focus ?? {} });
-        openTool(tool.key);
-      }
+      if (from) hub.receive(from, e.data as BusMessage);
     };
     window.addEventListener("message", onMessage);
     // A frame that loaded before this listener existed said hello to nobody: ask again.
-    for (const key of frames.current.keys()) send(key, { type: "ping" });
+    hub.ping(frames.current.keys());
     return () => window.removeEventListener("message", onMessage);
-  }, [send, queue, openTool]);
+  }, []);
 
-  // The Start page opens files in a tool. A config also becomes the shared one, so other tabs are offered it.
-  const deliver: Deliver = useCallback(
-    (key, payload) => {
-      if (payload.share && payload.text) {
-        const s: Shared = { kind: "config", text: payload.text, name: payload.name || "", from: "start" };
-        shared.current.set("config", s);
-        setSharedLabel(s);
-        for (const k of ready.current) if (k !== key) send(k, { type: "shared", ...s });
-      }
-      queue(key, { type: "load", text: payload.text, name: payload.name, pair: payload.pair });
-      openTool(key);
-    },
-    [send, queue, openTool],
-  );
-
-  const clearShared = () => {
-    shared.current.clear();
-    setSharedLabel(null);
-  };
+  const deliver: Deliver = useCallback((key, payload) => hubRef.current?.deliver(key, payload), []);
+  const clearShared = () => hubRef.current?.clear();
   const fromLabel = sharedLabel ? TOOLS.find((t) => t.key === sharedLabel.from)?.label : "";
 
   return (

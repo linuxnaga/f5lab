@@ -23,6 +23,7 @@
     "build:waf": "node tools/waf-viewer/build.js",
     "test:waf": "node tools/waf-viewer/test.js",
     "test:start": "node --no-warnings tools/start/test.mjs",
+    "test:hub": "node --no-warnings tools/shared/test.mjs",
     "build:irule": "node tools/irule-analyzer/build.js",
     "test:irule": "node tools/irule-analyzer/test.js"
   },
