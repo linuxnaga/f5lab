@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Braces, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Workflow } from "lucide-react";
+import { ArrowRight, BrickWall, Braces, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -10,9 +10,11 @@ import { ARCHIVE, OTHER_ARCHIVE, groupFiles, toolLabel, type Group, type InFile 
 export type Deliver = (tool: string, payload: { text?: string; name?: string; share?: boolean; pair?: InFile[] }) => void;
 
 const CARDS = [
-  { href: "/health", Icon: HeartPulse, title: "Health report", reads: "a whole config, or a UCS / qkview", text: "Every check (LTM, DNS, SSL, iRules, WAF) in one report, worst problems first, ready to print." },
+  { href: "/health", Icon: HeartPulse, title: "Health report", reads: "a whole config, or a UCS / qkview", text: "Every check (LTM, network, firewall, DNS, SSL, iRules, WAF) in one report, worst problems first, ready to print." },
   { href: "/ltm", Icon: Network, title: "LTM viewer", reads: "bigip.conf, bigip_base.conf", text: "Map virtual servers, pools and nodes, about 100 checks, and a connection tracer." },
   { href: "/gtm", Icon: Globe, title: "GTM viewer", reads: "bigip_gtm.conf", text: "Map wide IPs to data centers, find what can never answer, and resolve names step by step." },
+  { href: "/net", Icon: Waypoints, title: "Network view", reads: "bigip_base.conf", text: "VLANs, trunks, self IPs and routes as a map, a route lookup, and checks for overlaps, unreachable gateways and missing floating addresses." },
+  { href: "/afm", Icon: BrickWall, title: "Firewall (AFM)", reads: "bigip.conf with security firewall", text: "Policies and lists in order, rules that can never match, admin ports open to anyone, and a flow test through every context." },
   { href: "/apm", Icon: Workflow, title: "APM visualizer", reads: "bigip.conf with APM", text: "Draw access policies as flowcharts and trace a login through them." },
   { href: "/waf", Icon: ShieldCheck, title: "WAF policy", reads: "WAF policy JSON or XML", text: "Hardening checklist, violations, staging and a hardened copy of the policy." },
   { href: "/ssl", Icon: FileBadge, title: "SSL report", reads: "bigip.conf, tmsh list sys file ssl-cert", text: "Certificate expiry calendar, weak keys and ciphers, TLS versions, SNI and which virtual servers each certificate protects." },
@@ -25,6 +27,11 @@ const CARDS = [
 ];
 const TOOL_KEY: Record<string, string> = { ltm: "ltm", gtm: "gtm", apm: "apm", waf: "waf", irule: "irule", logs: "logs", nginx: "nginx" };
 const SHARES = new Set(["ltm", "gtm", "apm"]);
+// A BIG-IP config can also open in the network and firewall tabs, when it has those parts.
+const ALSO: [string, string, RegExp, typeof Waypoints][] = [
+  ["net", "Network view", /^net (vlan|self|route) /m, Waypoints],
+  ["afm", "Firewall", /^security firewall (policy|rule-list|address-list|management-ip-rules)/m, BrickWall],
+];
 
 type Read = { files: InFile[]; notes: string[] } | { name: string; error: string };
 const GB = 1024 ** 3;
@@ -145,6 +152,11 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
                     <GitCompare className="h-4 w-4" aria-hidden />Compare {g.pair[0].name} → {g.pair[1].name}
                   </button>
                 )}
+                {g.tool === "ltm" && ALSO.filter(([, , re]) => re.test(g.text)).map(([key, label, , Icon]) => (
+                  <button key={key} type="button" onClick={() => deliver(key, { text: g.text, name: g.name })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
+                    <Icon className="h-4 w-4" aria-hidden />{label}
+                  </button>
+                ))}
                 <button type="button" onClick={() => open(g)} className="flex min-h-9 items-center gap-2 rounded-md bg-cyan-600 px-3 text-sm font-semibold text-white hover:bg-cyan-500 focus-visible:outline-2 focus-visible:outline-cyan-300">
                   Open in {toolLabel(g.tool)}<ArrowRight className="h-4 w-4" aria-hidden />
                 </button>

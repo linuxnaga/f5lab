@@ -1,6 +1,6 @@
 // npm run test:health
 const assert = require('assert'), { script } = require('./build.js');
-const X = eval(script() + '\n;({ healthReport, healthMarkdown, HEALTH_SAMPLES, LTM, GTM, WAF })');
+const X = eval(script() + '\n;({ healthReport, healthMarkdown, HEALTH_SAMPLES, LTM, GTM, WAF, NET, AFM })');
 let n = 0; const t = (name, f) => { try { f(); n++; console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n', e.stack.split('\n').slice(0, 6).join('\n')); process.exitCode = 1; } };
 const S = name => { const s = X.HEALTH_SAMPLES.find(x => x.name === name); return X.healthReport(s.config, s.policies); };
 
@@ -41,6 +41,17 @@ t('only what was loaded is reported', () => {
   const e = X.healthReport('', []); assert(Object.values(e.areas).every(A => !A.present)); assert.equal(e.all.length, 0);
   const w = X.healthReport('', [{ name: 'broken.json', text: '{ nope' }]); assert.equal(w.areas.waf.present, true); assert(/broken.json could not be read/.test(w.all[0].title));
   const h = X.healthReport('#TMSH-VERSION: 17.1.0\nsys global-settings {\n    gui-setup disabled\n    hostname bigip1.example.com\n}\n' + X.LTM.SAMPLES[0].text, []); assert.equal(h.meta.hostname, 'bigip1.example.com');
+});
+t('network and firewall areas, and the network view keeps its own findings', () => {
+  const N = eval(require('../network-view/build.js').script() + ';NET_SAMPLES')[0].text, W = eval(require('../firewall-viewer/build.js').script() + ';FW_SAMPLES')[0].text;
+  const H = X.healthReport(N + '\n' + W, []), T = a => H.areas[a].findings.map(f => f.title).join('\n');
+  assert(H.areas.net.present && H.areas.afm.present);
+  assert(/Subnet 10.1.0.0\/16 on VLAN legacy overlaps 4 other VLANs/.test(T('net'))); assert(/rule block_bad_host never matches/.test(T('afm')));
+  assert(!/to_partners|same address/.test(T('ltm')), 'routes and self IPs are reported by the network area only');
+  assert(!/self_tenant2 have the same address/.test(T('net')), 'self_tenant2 is in route domain 2, so it is no duplicate');
+  const j = H.areas.afm.findings.find(f => /block_bad_host/.test(f.title)).jump; assert.equal(j.tool, 'afm'); assert.equal(j.focus.id, 'pol:/Common/web_policy');
+  assert.equal(H.areas.net.findings.find(f => /to_partners/.test(f.title)).jump.tool, 'net');
+  assert(/\| Network \| \d+ \| \d+ \| \d+ \|/.test(X.healthMarkdown(H)));
 });
 t('Markdown report', () => {
   const H = S('Lab with problems'), md = X.healthMarkdown(H, 'lab.conf');

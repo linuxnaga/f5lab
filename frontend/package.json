@@ -30,7 +30,11 @@
     "build:irule": "node tools/irule-analyzer/build.js",
     "test:irule": "node tools/irule-analyzer/test.js",
     "build:ssl": "node tools/ssl-report/build.js",
+    "build:net": "node tools/network-view/build.js",
+    "build:afm": "node tools/firewall-viewer/build.js",
     "test:ssl": "node tools/ssl-report/test.js",
+    "test:net": "node tools/network-view/test.js",
+    "test:afm": "node tools/firewall-viewer/test.js",
     "build:health": "node tools/health-report/build.js",
     "test:health": "node tools/health-report/test.js"
   },
