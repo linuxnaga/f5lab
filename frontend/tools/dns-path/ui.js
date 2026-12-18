@@ -78,7 +78,7 @@ $('clear').onclick = () => { units = []; load(); };
 $('xMd').onclick = () => D && D.G.wideips.size ? save('dns-end-to-end.md', dnsMarkdown(D), 'text/markdown') : (toast('Load a BIG-IP DNS config first.'), PAGE.closeMenu());
 
 $('samples').innerHTML = DNS_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = DNS_SAMPLES.find(x => x.name === b.dataset.s); gtm.value = s.gtm; units = s.units.map(u => ({ ...u })); q = { name: 'api.example.com', type: 'a', ldns: s.ldns || '' }; sample = s.name; for (const x of $('samples').children) x.setAttribute('aria-pressed', x === b); load(); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = DNS_SAMPLES.find(x => x.name === b.dataset.s); gtm.value = s.gtm; units = s.units.map(u => ({ ...u })); q = { name: 'api.example.com', type: 'a', ldns: s.ldns || '' }; sample = s.name; for (const x of $('samples').children) x.setAttribute('aria-pressed', x === b); load(); if (innerWidth <= 1000) PAGE.showCfg(false); };
 $('samples').children[0].click();
 
 // Toolkit: a GTM config from another tab; from the Start page, every config (GTM and BIG-IPs) and live state.

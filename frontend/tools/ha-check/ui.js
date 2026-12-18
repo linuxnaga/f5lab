@@ -59,7 +59,7 @@ const resetDrop = PAGE.onDrop(fs => files(!$('srcA').value.trim() ? 'A' : 'B', f
 $('xMd').onclick = () => R && !R.empty ? save(`ha-${R.names.map(n => n.replace(/[^\w.-]+/g, '_')).join('-')}.md`, haMarkdown(R), 'text/markdown') : (toast('Load both units first.'), $('exp').open = false);
 
 $('samples').innerHTML = HA_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = HA_SAMPLES.find(x => x.name === b.dataset.s); setBoth(s.a, s.b, 'Sample unit 1', 'Sample unit 2', s.name); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = HA_SAMPLES.find(x => x.name === b.dataset.s); setBoth(s.a, s.b, 'Sample unit 1', 'Sample unit 2', s.name); if (innerWidth <= 1000) PAGE.showCfg(false); };
 setBoth(HA_SAMPLES[0].a, HA_SAMPLES[0].b, 'Sample unit 1', 'Sample unit 2', HA_SAMPLES[0].name);
 
 // Toolkit: the Start page sends two units as a pair (two UCS files, or two sets of configs).

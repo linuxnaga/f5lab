@@ -305,6 +305,43 @@ class HypervisorAdapter(ABC):
         suffix = [k for k in flat if k.endswith("." + key)]
         return f"{key}={flat[suffix[0]]}" if suffix else f"{key}=<missing>"
 
+    # ------------------------------------------------------------------ export for the toolkit
+    # Read-only tmsh commands. The optional ones fail on a BIG-IP without that module, which is fine.
+    EXPORT_CONFIG = "cd /; list sys global-settings hostname; list sys management-ip; list net recursive; list ltm recursive; list sys file ssl-cert recursive"
+    EXPORT_OPTIONAL = ("cd /; list security firewall recursive", "cd /; list gtm recursive")
+    EXPORT_STATE = "cd /; show ltm virtual recursive; show ltm pool recursive members; show cm failover-status; show cm sync-status"
+
+    async def _tmsh(self, client: httpx.AsyncClient, commands: str) -> str:
+        response = await client.post("/mgmt/tm/util/bash", json={"command": "run", "utilCmdArgs": "-c " + shlex.quote("tmsh -q -c " + shlex.quote(commands))})
+        response.raise_for_status()
+        return str(response.json().get("commandResult", ""))
+
+    async def export_config(self, state: DeploymentState) -> dict[str, str]:
+        """The lab BIG-IP's configuration (as tmsh list prints it, like bigip.conf) and its live state
+        (tmsh show), for the toolkit tabs. Only reads."""
+        node = next((k for k, v in state.console_targets.items() if v.startswith("bigip:")), None) or next(iter(state.mgmt_ips), "")
+        mgmt_ip = state.mgmt_ips.get(node, "")
+        if not mgmt_ip:
+            raise RuntimeError("the lab has no BIG-IP management address")
+        async with self.bigip_endpoint(mgmt_ip) as base_url, self._bigip_client(base_url) as client:
+            version = ""
+            try:
+                v = await client.get("/mgmt/tm/sys/version")
+                version = next((val for key, val in flatten_icontrol(v.json()).items() if key == "Version" or key.endswith(".Version")), "")
+            except (httpx.HTTPError, ValueError):
+                pass
+            config = await self._tmsh(client, self.EXPORT_CONFIG)
+            for extra in self.EXPORT_OPTIONAL:
+                try:
+                    text = await self._tmsh(client, extra)
+                except httpx.HTTPError:
+                    continue
+                if text.strip() and "was not found" not in text and "not licensed" not in text.lower():
+                    config += "\n" + text
+            live = await self._tmsh(client, self.EXPORT_STATE)
+        header = f"#TMSH-VERSION: {version}\n" if version else ""
+        return {"node": node, "config": header + config, "state": live}
+
     async def verify_solution(self, state: DeploymentState, checks: list[VerificationCheck]) -> VerificationReport:
         results: list[CheckResult] = []
         for check in checks:

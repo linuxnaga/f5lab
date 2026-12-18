@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BrickWall, Braces, CircleArrowUp, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
+import { ArrowRight, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -24,6 +24,7 @@ const CARDS = [
   { href: "/fix", Icon: Wrench, title: "Fix commands", reads: "bigip.conf, bigip_base.conf", text: "tmsh commands for the findings the config spells out, as a script to review, with an undo script." },
   { href: "/sanitize", Icon: Eraser, title: "Sanitizer", reads: "any config or log", text: "Replace addresses, names, domains and secrets before sharing a config, keeping subnets and references intact." },
   { href: "/apm", Icon: Workflow, title: "APM visualizer", reads: "bigip.conf with APM", text: "Draw access policies as flowcharts and trace a login through them." },
+  { href: "/as3view", Icon: FileJson, title: "AS3 declaration", reads: "AS3 JSON", text: "What a declaration would create, with AS3 checks and the LTM checks on the result; open it as tmsh in any tab." },
   { href: "/waf", Icon: ShieldCheck, title: "WAF policy", reads: "WAF policy JSON or XML", text: "Hardening checklist, violations, staging and a hardened copy of the policy." },
   { href: "/ssl", Icon: FileBadge, title: "SSL report", reads: "bigip.conf, tmsh list sys file ssl-cert", text: "Certificate expiry calendar, weak keys and ciphers, TLS versions, SNI and which virtual servers each certificate protects." },
   { href: "/irule", Icon: FileCode, title: "iRule analyzer", reads: "iRules, or bigip.conf", text: "Tcl and event pitfalls, CMP and performance hints, and the profiles each virtual server needs." },
@@ -33,7 +34,7 @@ const CARDS = [
   { href: "/nginx", Icon: ServerCog, title: "NginxLens", reads: "nginx.conf", text: "Explore nginx configs: structure, routing tests and lint." },
   { href: "/labs", Icon: FlaskConical, title: "LabForge AI", reads: "needs the backend", text: "Generate BIG-IP troubleshooting labs and deploy them to Proxmox or AWS." },
 ];
-const TOOL_KEY: Record<string, string> = { state: "health", ltm: "ltm", gtm: "gtm", apm: "apm", waf: "waf", irule: "irule", logs: "logs", nginx: "nginx" };
+const TOOL_KEY: Record<string, string> = { as3view: "as3view", state: "health", ltm: "ltm", gtm: "gtm", apm: "apm", waf: "waf", irule: "irule", logs: "logs", nginx: "nginx" };
 const SHARES = new Set(["ltm", "gtm", "apm"]);
 // A BIG-IP config can also open in the network and firewall tabs, when it has those parts.
 const ALSO: [string, string, RegExp, typeof Waypoints][] = [

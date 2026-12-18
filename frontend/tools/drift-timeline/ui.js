@@ -66,7 +66,7 @@ PAGE.onDrop(fs => files(fs));
 $('xMd').onclick = () => R && R.steps.length ? save('drift.md', driftMarkdown(R), 'text/markdown') : (toast('Load two snapshots first.'), $('exp').open = false);
 
 $('samples').innerHTML = DRIFT_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = DRIFT_SAMPLES.find(x => x.name === b.dataset.s); snaps = s.snaps.map(x => ({ ...x })); sample = s.name; pick = ''; for (const x of $('samples').children) x.setAttribute('aria-pressed', x === b); load(); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = DRIFT_SAMPLES.find(x => x.name === b.dataset.s); snaps = s.snaps.map(x => ({ ...x })); sample = s.name; pick = ''; for (const x of $('samples').children) x.setAttribute('aria-pressed', x === b); load(); if (innerWidth <= 1000) PAGE.showCfg(false); };
 $('samples').children[0].click();
 
 // Toolkit: the Start page sends several configs or UCS files as a list.

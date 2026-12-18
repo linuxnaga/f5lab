@@ -84,7 +84,7 @@ svg text.sr{fill:transparent;font-size:1px}
 </style>
 <script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
 </head>
-<body>
+<body data-panel="own">
 <header>
   <button id="tCfg" aria-controls="cfg" aria-label="Config and samples panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">Config and samples</span></button>
   <h1>APM policy visualizer</h1>
@@ -848,7 +848,7 @@ const SAMPLES = (() => {
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
@@ -924,14 +924,57 @@ const BUS = (() => {
       if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
       post({ type: 'hello', tool: me });
     },
+    // Share something other than this tool's own input (the AS3 viewer shares the tmsh it writes).
+    share(kind, text, name) { if (!embedded || !me || !text) return; post({ type: 'share', tool: me, kind, text, name: name || '' }); },
     // Call when the person loads their own content (a file, or pasted text).
     loaded(text, name) { if (!embedded || !o || !o.kind || !text || !text.trim() || text === lastShared) return; lastShared = text; post({ type: 'share', tool: me, kind: o.kind, text, name: name || '' }); },
     open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },
   };
 })();
-/* ---------- 6. Interface ---------- */
+/* ---------- Page plumbing shared by the tool pages ----------
+ * The config panel toggle, keyboard shortcuts ("/" filters, Escape closes the export menu), the
+ * export menu, a toast, saving a file (through the host's downloads API when there is one, else
+ * an anchor), and dropping files anywhere on the page. A tool page includes this before its ui.js
+ * and keeps only what is its own. A page whose <body> has data-panel="own" runs its own panels
+ * and keys (the LTM, GTM and APM pages have two panels); it gets the rest.
+ */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PAGE = (() => {
+  let tt;
+  const toast = m => { const t = $('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); };
+  let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
+  const closeMenu = () => { if ($('exp')) $('exp').open = false; };
+  async function save(filename, data, type) {
+    closeMenu(); const blob = data instanceof Blob ? data : new Blob([data], { type });
+    if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  const auto = document.body.dataset.panel !== 'own';
+  function showCfg(on) { if (!$('cfg')) return; $('cfg').hidden = !on; if ($('tCfg')) $('tCfg').setAttribute('aria-expanded', on); }
+  if (auto && $('tCfg')) $('tCfg').onclick = () => showCfg($('cfg').hidden);
+  if (auto) for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
+  if (auto) addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '/' && $('q')) { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') closeMenu();
+  });
+  addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) closeMenu(); });
+  // Files dropped anywhere on the page; the drop overlay shows while they are over it.
+  function onDrop(cb) {
+    let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files'), shade = on => { if ($('drop')) $('drop').hidden = !on; };
+    addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; shade(true); } });
+    addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
+    addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; shade(false); } });
+    addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; shade(false); cb([...e.dataTransfer.files]); });
+    return () => { depth = 0; shade(false); };
+  }
+  // Panels that scroll can be reached with the keyboard.
+  for (const id of ['stat', 'map', 'tbl', 'fi', 'flow']) { const el = $(id); if (el && !el.hasAttribute('tabindex')) el.tabIndex = 0; }
+  if (auto) showCfg(innerWidth >= 1280);
+  return { toast, save, showCfg, onDrop, closeMenu };
+})();
+const { toast, save } = PAGE;
+/* ---------- 6. Interface ---------- */
 const KIND = {                                   // fill, text on fill, name
   start: ['#10b981', '#03150e', 'Start'], allow: ['#10b981', '#03150e', 'Allow ending'], deny: ['#d4213d', '#fff', 'Deny ending'], redirect: ['#f0a020', '#1c1200', 'Redirect ending'],
   auth: ['#5468f0', '#fff', 'Logon and authentication'], endpoint: ['#14b1bf', '#021517', 'Endpoint security'], assign: ['#9257e8', '#fff', 'Assignment'], logic: ['#64748b', '#fff', 'Logic and events'],
@@ -1167,7 +1210,6 @@ function reveal(a, b) {                         // select an object in the edito
   const lh = parseFloat(getComputedStyle(src).lineHeight) || 19.5;
   src.scrollTop = Math.max(0, M.text.slice(0, a).split('\n').length * lh - 60); src.scrollLeft = 0;
 }
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3200); };
 async function copy(t) {
   try { await navigator.clipboard.writeText(t); }
   catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok) return toast('Copy was blocked. Select the text and copy it by hand.'); }
@@ -1175,13 +1217,6 @@ async function copy(t) {
 }
 
 /* ---------- Export ---------- */
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false;
-  const blob = data instanceof Blob ? data : new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
 const fname = x => (cur() ? short(cur()) : 'config').replace(/[^\w.-]+/g, '_').replace(/^_+/, '') + '.' + x;
 function svgDoc() {
   const p = 32, t = 34, w = Math.ceil(L.x1 - L.x0 + p * 2), h = Math.ceil(L.y1 - L.y0 + p * 2 + t);
@@ -1232,11 +1267,7 @@ async function files(fs) {
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
 $('clear').onclick = () => { setText(''); src.focus(); };
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files([...e.dataTransfer.files]); });
+PAGE.onDrop(fs => files(fs));
 
 $('samples').innerHTML = SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (b) { setText(SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) show('cfg', false); } };
@@ -1254,7 +1285,6 @@ addEventListener('keydown', e => {
   if (e.key === '/') { e.preventDefault(); $('q').focus(); } else if (e.key === '+' || e.key === '=') $('zIn').click(); else if (e.key === '-') $('zOut').click(); else if (e.key === '0') $('zFit').click();
   else if (e.key === 'Escape') { $('exp').open = false; tipOff(); if (sel) { sel = null; paint(); panels(); } }
 });
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 show('cfg', innerWidth >= 1640); show('ins', innerWidth >= 1000);
 setText(SAMPLES[0].text, SAMPLES[0].name);

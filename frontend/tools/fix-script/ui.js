@@ -52,7 +52,7 @@ $('xFix').onclick = () => R ? save(fileName('fix'), scripts(R.fixes, meta()).fix
 $('xUndo').onclick = () => R ? save(fileName('undo'), scripts(R.fixes, meta()).undo, 'text/x-shellscript') : (toast('Load a config first.'), $('exp').open = false);
 
 $('samples').innerHTML = FIX_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(FIX_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(FIX_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) PAGE.showCfg(false); };
 setText(FIX_SAMPLES[0].text, FIX_SAMPLES[0].name);
 
 // Toolkit: a config from another tab or the Start page.

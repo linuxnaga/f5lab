@@ -51,7 +51,7 @@ PAGE.onDrop(fs => files(fs));
 $('xMd').onclick = () => U && !U.empty ? save(`${(U.hostname || 'bigip').replace(/[^\w.-]+/g, '_')}-upgrade${target ? '-' + target : ''}.md`, upgradeMarkdown(U, { target }), 'text/markdown') : (toast('Load a config first.'), $('exp').open = false);
 
 $('samples').innerHTML = UPG_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = UPG_SAMPLES.find(x => x.name === b.dataset.s); target = s.target || target; setText(s.text, b.dataset.s); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = UPG_SAMPLES.find(x => x.name === b.dataset.s); target = s.target || target; setText(s.text, b.dataset.s); if (innerWidth <= 1000) PAGE.showCfg(false); };
 target = UPG_SAMPLES[0].target; setText(UPG_SAMPLES[0].text, UPG_SAMPLES[0].name);
 
 // Toolkit: a config from another tab, or every file of a UCS from the Start page (with bigip.license).

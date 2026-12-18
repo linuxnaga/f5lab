@@ -2554,7 +2554,7 @@ http {
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
@@ -2630,6 +2630,8 @@ const BUS = (() => {
       if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
       post({ type: 'hello', tool: me });
     },
+    // Share something other than this tool's own input (the AS3 viewer shares the tmsh it writes).
+    share(kind, text, name) { if (!embedded || !me || !text) return; post({ type: 'share', tool: me, kind, text, name: name || '' }); },
     // Call when the person loads their own content (a file, or pasted text).
     loaded(text, name) { if (!embedded || !o || !o.kind || !text || !text.trim() || text === lastShared) return; lastShared = text; post({ type: 'share', tool: me, kind: o.kind, text, name: name || '' }); },
     open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },

@@ -2,7 +2,8 @@
  * The config panel toggle, keyboard shortcuts ("/" filters, Escape closes the export menu), the
  * export menu, a toast, saving a file (through the host's downloads API when there is one, else
  * an anchor), and dropping files anywhere on the page. A tool page includes this before its ui.js
- * and keeps only what is its own.
+ * and keeps only what is its own. A page whose <body> has data-panel="own" runs its own panels
+ * and keys (the LTM, GTM and APM pages have two panels); it gets the rest.
  */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,14 +13,15 @@ const PAGE = (() => {
   let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
   const closeMenu = () => { if ($('exp')) $('exp').open = false; };
   async function save(filename, data, type) {
-    closeMenu(); const blob = new Blob([data], { type });
+    closeMenu(); const blob = data instanceof Blob ? data : new Blob([data], { type });
     if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
+  const auto = document.body.dataset.panel !== 'own';
   function showCfg(on) { if (!$('cfg')) return; $('cfg').hidden = !on; if ($('tCfg')) $('tCfg').setAttribute('aria-expanded', on); }
-  if ($('tCfg')) $('tCfg').onclick = () => showCfg($('cfg').hidden);
-  for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
-  addEventListener('keydown', e => {
+  if (auto && $('tCfg')) $('tCfg').onclick = () => showCfg($('cfg').hidden);
+  if (auto) for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
+  if (auto) addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === '/' && $('q')) { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') closeMenu();
   });
@@ -35,7 +37,7 @@ const PAGE = (() => {
   }
   // Panels that scroll can be reached with the keyboard.
   for (const id of ['stat', 'map', 'tbl', 'fi', 'flow']) { const el = $(id); if (el && !el.hasAttribute('tabindex')) el.tabIndex = 0; }
-  showCfg(innerWidth >= 1280);
+  if (auto) showCfg(innerWidth >= 1280);
   return { toast, save, showCfg, onDrop, closeMenu };
 })();
-const { toast, save, showCfg } = PAGE;
+const { toast, save } = PAGE;

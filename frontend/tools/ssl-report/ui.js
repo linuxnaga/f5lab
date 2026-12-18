@@ -1,6 +1,4 @@
 /* ---------- 3. Interface ---------- */
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 let M = null, S = null, view = 'cert', query = '', name = '', bucket = null, hl = '';
@@ -93,25 +91,12 @@ async function files(fs) {
   if (out.length) { setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, ''), fs.map(f => f.name).join(', ')); BUS.loaded(src.value, name); }
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files([...e.dataTransfer.files]); });
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3500); };
+PAGE.onDrop(fs => files(fs));
 
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false;
-  const blob = new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
 const ready = () => S && (S.certs.length || S.profiles.length) ? true : (toast('Load a config first.'), $('exp').open = false, false);
 const base = () => (name.split(',')[0] || 'bigip').replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_') || 'bigip';
 $('xMd').onclick = () => ready() && save(base() + '-ssl-report.md', sslMarkdown(S), 'text/markdown');
 $('xCsv').onclick = () => ready() && save(base() + '-certificates.csv', sslCsv(S), 'text/csv');
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 $('samples').innerHTML = SSL_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(SSL_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) showCfg(false); };

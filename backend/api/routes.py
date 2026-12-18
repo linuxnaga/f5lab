@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, HTTPException, Query, WebSocket
 from fastapi.responses import Response
 
@@ -213,6 +214,22 @@ async def verify(lab_id: str) -> VerificationReport:
         return await orchestrator.verify(record)
     except RuntimeError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
+
+
+@router.get("/labs/{lab_id}/bigip-config")
+async def bigip_config(lab_id: str) -> dict[str, str]:
+    """The deployed lab BIG-IP's config and live state, for the toolkit tabs. Read-only."""
+    record = _record(lab_id)
+    if record.deployment is None or record.deployment.status != DeploymentStatus.READY:
+        raise HTTPException(status_code=409, detail="the lab must be deployed and ready")
+    if record.connection is not None and not get_adapter(record.connection).supports_live:
+        raise HTTPException(status_code=409, detail="an offline bundle runs elsewhere: copy the config from the BIG-IP there")
+    try:
+        return await orchestrator.export_config(record)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"the BIG-IP did not answer: {type(exc).__name__}")
 
 
 @router.post("/labs/{lab_id}/teardown")

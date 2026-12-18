@@ -84,7 +84,7 @@ PAGE.onDrop(fs => files(fs));
 $('xMd').onclick = () => { const r = P && q.dst ? tracePath(P, q) : null; if (!r || r.error) { toast('Trace a connection first.'); $('exp').open = false; return; } save(`path-${q.dst.replace(/[^\w.]+/g, '_')}-${q.port}.md`, pathMarkdown(P, q, r), 'text/markdown'); };
 
 $('samples').innerHTML = PATH_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; { const s = PATH_SAMPLES.find(x => x.name === b.dataset.s); setText(s.text, b.dataset.s, s.state || ''); } if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; { const s = PATH_SAMPLES.find(x => x.name === b.dataset.s); setText(s.text, b.dataset.s, s.state || ''); } if (innerWidth <= 1000) PAGE.showCfg(false); };
 setText(PATH_SAMPLES[0].text, PATH_SAMPLES[0].name);
 
 // Toolkit: a config from another tab or the Start page; the LTM viewer can ask for a virtual server.

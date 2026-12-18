@@ -65,3 +65,15 @@ test("a GTM config with the BIG-IPs behind it goes to DNS end to end", async ({ 
   await f.getByRole("button", { name: "api.example.com" }).click();
   await expect(f.getByText(/From the GTM config alone the answer would be 203.0.113.20/)).toBeVisible();
 });
+
+test("an AS3 declaration opens in the AS3 tab, and its tmsh opens in the LTM viewer", async ({ page }) => {
+  const decl = { class: "AS3", declaration: { class: "ADC", schemaVersion: "3.50.0", T: { class: "Tenant", A: { class: "Application", vs: { class: "Service_HTTP", virtualAddresses: ["10.9.9.9"], pool: "p" }, p: { class: "Pool", members: [{ servicePort: 80, serverAddresses: ["10.9.8.1"] }] } } } } };
+  await dropOnStart(page, [{ name: "app.json", text: JSON.stringify(decl) }]);
+  await expect(page).toHaveURL(/\/as3view$/);
+  const f = frame(page, "AS3 declaration");
+  await expect(f.locator("#stat")).toContainText("1 service");
+  await f.getByRole("tab", { name: "As tmsh" }).click();
+  await f.getByRole("button", { name: "Open in LTM viewer" }).click();
+  await expect(page).toHaveURL(/\/ltm$/);
+  await expect(frame(page, "LTM viewer").locator("#stat")).toContainText("1 virtual server");
+});

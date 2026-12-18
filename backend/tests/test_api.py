@@ -43,6 +43,10 @@ def test_generate_preview_hint_and_bundle_flow():
         solution = client.post(f"/api/labs/{lab_id}/solution").json()["solution"]
         assert "RSA" in solution["root_cause_explanation"]
 
+        export = client.get(f"/api/labs/{lab_id}/bigip-config")
+        assert export.status_code == 409 and "offline bundle" in export.json()["detail"]
+        assert client.get("/api/labs/nope/bigip-config").status_code == 404
+
         down = client.post(f"/api/labs/{lab_id}/teardown").json()
         assert down["deployment"]["status"] == "destroyed"
 

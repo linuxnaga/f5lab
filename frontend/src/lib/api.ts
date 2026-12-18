@@ -102,6 +102,8 @@ export const api = {
   nextHint: (id: string) => request<{ hints: string[]; total: number }>(`/api/labs/${id}/hints/next`, { method: "POST" }),
   solution: (id: string) => request<LabPayload>(`/api/labs/${id}/solution`, { method: "POST" }),
   verify: (id: string) => request<VerificationReport>(`/api/labs/${id}/verify`, { method: "POST" }),
+  /** The deployed lab BIG-IP's config (tmsh list) and live state (tmsh show), for the toolkit tabs. */
+  bigipConfig: (id: string) => request<{ node: string; config: string; state: string }>(`/api/labs/${id}/bigip-config`),
   teardown: (id: string) => request<LabPayload>(`/api/labs/${id}/teardown`, { method: "POST" }),
   bundleUrl: (id: string) => `${API_BASE}/api/labs/${id}/bundle`,
 };

@@ -3,6 +3,15 @@
 Each release on GitHub has `f5-toolkit-offline.zip` attached: the whole toolkit as static files,
 for networks with no internet access (see "Offline copy" in the README).
 
+## Unreleased
+
+- AS3 declaration tab: what a declaration would create, AS3 checks, the LTM checks on the result,
+  and "As tmsh" into any tab. AS3 files dropped on the Start page open there.
+- LabForge: "Open in the toolkit" reads a deployed lab BIG-IP's config and live state (read-only,
+  `GET /api/labs/{id}/bigip-config`) into the health report and the other tabs.
+- The older tool pages use the shared page code too (toast, save, drop, export menu).
+- Dependabot for npm, pip and Actions; CodeQL scanning; SECURITY.md.
+
 ## 1.0.0
 
 The first tagged version.

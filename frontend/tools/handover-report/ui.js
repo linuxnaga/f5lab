@@ -39,7 +39,7 @@ $('xHtml').onclick = () => ready() && save(base() + '.html', handoverFile(D, fie
 $('xMd').onclick = () => ready() && save(base() + '.md', handoverMarkdown(D, fields()), 'text/markdown');
 
 $('samples').innerHTML = REPORT_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = REPORT_SAMPLES.find(x => x.name === b.dataset.s); setAll(s.text, s.state, s.name, s.fields); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = REPORT_SAMPLES.find(x => x.name === b.dataset.s); setAll(s.text, s.state, s.name, s.fields); if (innerWidth <= 1000) PAGE.showCfg(false); };
 { const s = REPORT_SAMPLES[0]; setAll(s.text, s.state, s.name, s.fields); }
 
 // Toolkit: a config from another tab, or everything from the Start page (configs and live state).

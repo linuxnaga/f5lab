@@ -1,6 +1,4 @@
 /* ---------- 6. Interface ---------- */
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KIND = {                                   // fill, text on fill, name
   start: ['#10b981', '#03150e', 'Start'], allow: ['#10b981', '#03150e', 'Allow ending'], deny: ['#d4213d', '#fff', 'Deny ending'], redirect: ['#f0a020', '#1c1200', 'Redirect ending'],
   auth: ['#5468f0', '#fff', 'Logon and authentication'], endpoint: ['#14b1bf', '#021517', 'Endpoint security'], assign: ['#9257e8', '#fff', 'Assignment'], logic: ['#64748b', '#fff', 'Logic and events'],
@@ -236,7 +234,6 @@ function reveal(a, b) {                         // select an object in the edito
   const lh = parseFloat(getComputedStyle(src).lineHeight) || 19.5;
   src.scrollTop = Math.max(0, M.text.slice(0, a).split('\n').length * lh - 60); src.scrollLeft = 0;
 }
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3200); };
 async function copy(t) {
   try { await navigator.clipboard.writeText(t); }
   catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok) return toast('Copy was blocked. Select the text and copy it by hand.'); }
@@ -244,13 +241,6 @@ async function copy(t) {
 }
 
 /* ---------- Export ---------- */
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false;
-  const blob = data instanceof Blob ? data : new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
 const fname = x => (cur() ? short(cur()) : 'config').replace(/[^\w.-]+/g, '_').replace(/^_+/, '') + '.' + x;
 function svgDoc() {
   const p = 32, t = 34, w = Math.ceil(L.x1 - L.x0 + p * 2), h = Math.ceil(L.y1 - L.y0 + p * 2 + t);
@@ -301,11 +291,7 @@ async function files(fs) {
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
 $('clear').onclick = () => { setText(''); src.focus(); };
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files([...e.dataTransfer.files]); });
+PAGE.onDrop(fs => files(fs));
 
 $('samples').innerHTML = SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (b) { setText(SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) show('cfg', false); } };
@@ -323,7 +309,6 @@ addEventListener('keydown', e => {
   if (e.key === '/') { e.preventDefault(); $('q').focus(); } else if (e.key === '+' || e.key === '=') $('zIn').click(); else if (e.key === '-') $('zOut').click(); else if (e.key === '0') $('zFit').click();
   else if (e.key === 'Escape') { $('exp').open = false; tipOff(); if (sel) { sel = null; paint(); panels(); } }
 });
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 show('cfg', innerWidth >= 1640); show('ins', innerWidth >= 1000);
 setText(SAMPLES[0].text, SAMPLES[0].name);

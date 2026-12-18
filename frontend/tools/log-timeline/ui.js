@@ -1,6 +1,4 @@
 /* ---------- 3. Interface ---------- */
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KINDS = [['member', 'Pool members'], ['pool', 'Pools'], ['node', 'Nodes'], ['vs', 'Virtual servers'], ['vaddr', 'Virtual addresses'], ['gtm', 'GTM objects']];
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' };
 let A = null, view = 'tl', win = null, query = '', sel = null, focusIds = null, focusLabel = '', limit = 500, name = '';
@@ -154,26 +152,13 @@ async function files(fs) {
   setText(out.join('\n').replace(/^\uFEFF/, ''), l.map(f => f.name).join(', ')); toast(`${plural(A.events.length, 'event')} read.`);
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files([...e.dataTransfer.files]); });
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3200); };
+PAGE.onDrop(fs => files(fs));
 
 /* ---------- Export ---------- */
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false;
-  const blob = new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
 const ready = () => A && A.events.length ? true : (toast('Load a log first.'), $('exp').open = false, false);
 const base = () => (name.split(',')[0] || 'bigip-log').replace(/\.gz$/, '').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'bigip-log';
 $('xMd').onclick = () => ready() && save(base() + '-findings.md', exportFindings(A), 'text/markdown');
 $('xCsv').onclick = () => ready() && save(base() + '-events.csv', exportCsv(shownEvents()), 'text/csv');
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 $('samples').innerHTML = LOG_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(LOG_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) showCfg(false); };

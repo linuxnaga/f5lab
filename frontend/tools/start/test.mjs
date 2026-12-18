@@ -25,7 +25,7 @@ t('every tool sample is recognised', () => {
   assert.equal(detect('user nginx;\nworker_processes auto;\nhttp {\n  server {\n    listen 80;\n    location / { proxy_pass http://app; }\n  }\n}\n').tool, 'nginx');
 });
 t('things it should not claim', () => {
-  assert.equal(detect('').tool, null); assert.equal(detect('{"class":"AS3","declaration":{"class":"ADC"}}').label, 'AS3 declaration');
+  assert.equal(detect('').tool, null); assert.equal(detect('{"class":"AS3","declaration":{"class":"ADC"}}').label, 'AS3 declaration'); assert.equal(detect('{"class":"AS3","declaration":{"class":"ADC"}}').tool, 'as3view');
   assert.equal(detect('{"a":1}').tool, null); assert.equal(detect('{ broken').label, 'Broken JSON'); assert.equal(detect('<html><body>hi</body></html>').tool, null);
   assert.equal(detect('#TMSH-VERSION: 17.1.0\n\nsys global-settings {\n    hostname bigip1\n}\n').label, 'BIG-IP config');
   assert.equal(detect('hello world\nthis is a note\n').tool, null); assert.equal(detect('a\0b').label, 'Not a text file');

@@ -94,7 +94,7 @@ PAGE.onDrop(fs => files(fs));
 $('xMd').onclick = () => F && F.fwCount ? save((name.split(',')[0] || 'bigip').replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_') + '-firewall.md', fwMarkdown(F), 'text/markdown') : (toast('Load a config first.'), $('exp').open = false);
 
 $('samples').innerHTML = FW_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(FW_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(FW_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) PAGE.showCfg(false); };
 setText(FW_SAMPLES[0].text, FW_SAMPLES[0].name);
 
 // Toolkit: a config from another tab or the Start page.

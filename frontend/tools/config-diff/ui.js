@@ -1,6 +1,4 @@
 /* ---------- 3. Interface ---------- */
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ST = { changed: 'Changed', added: 'Added', removed: 'Removed', renamed: 'Renamed', same: 'Unchanged' };
 const SEV = { error: 'Error', warn: 'Warning', info: 'Note' };
 let D = null, view = 'chg', side = 'A', sel = null, query = '', whole = false, names = { A: '', B: '' };
@@ -142,7 +140,6 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape') { $('exp').open = false; if (sel) { sel = null; render(); } }
   else if (e.key === 'j' || e.key === 'k') { const v = visible(); if (!v.length) return; const i = v.findIndex(x => x.key === sel), n = e.key === 'j' ? (i + 1) % v.length : (i <= 0 ? v.length - 1 : i - 1); view = 'chg'; select(v[n].key); }
 });
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 /* ---------- Files ---------- */
 async function readFiles(fs) {
@@ -162,21 +159,9 @@ async function take(fs) {
   if (side === 'A' && !srcB.value.trim()) { tabTo('B'); toast('Now open or paste the config from after the change.'); }
 }
 $('file').onchange = e => { take([...e.target.files]); e.target.value = ''; };
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; take([...e.dataTransfer.files]); });
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3800); };
+PAGE.onDrop(fs => take(fs));
 
 /* ---------- Export ---------- */
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false;
-  const blob = new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
 const changed = () => D && D.items.some(x => x.status !== 'same') ? true : (toast('There are no changes to export.'), $('exp').open = false, false);
 const base = () => (names.B || names.A || 'config').replace(/ \((before|after)\)$/, '').replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'config';
 $('xMd').onclick = () => changed() && save(base() + '-changes.md', report(D, { before: names.A, after: names.B }), 'text/markdown');

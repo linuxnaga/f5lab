@@ -1303,7 +1303,7 @@ const HA_SAMPLES = [
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
@@ -1379,6 +1379,8 @@ const BUS = (() => {
       if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
       post({ type: 'hello', tool: me });
     },
+    // Share something other than this tool's own input (the AS3 viewer shares the tmsh it writes).
+    share(kind, text, name) { if (!embedded || !me || !text) return; post({ type: 'share', tool: me, kind, text, name: name || '' }); },
     // Call when the person loads their own content (a file, or pasted text).
     loaded(text, name) { if (!embedded || !o || !o.kind || !text || !text.trim() || text === lastShared) return; lastShared = text; post({ type: 'share', tool: me, kind: o.kind, text, name: name || '' }); },
     open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },
@@ -1388,7 +1390,8 @@ const BUS = (() => {
  * The config panel toggle, keyboard shortcuts ("/" filters, Escape closes the export menu), the
  * export menu, a toast, saving a file (through the host's downloads API when there is one, else
  * an anchor), and dropping files anywhere on the page. A tool page includes this before its ui.js
- * and keeps only what is its own.
+ * and keeps only what is its own. A page whose <body> has data-panel="own" runs its own panels
+ * and keys (the LTM, GTM and APM pages have two panels); it gets the rest.
  */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1398,14 +1401,15 @@ const PAGE = (() => {
   let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
   const closeMenu = () => { if ($('exp')) $('exp').open = false; };
   async function save(filename, data, type) {
-    closeMenu(); const blob = new Blob([data], { type });
+    closeMenu(); const blob = data instanceof Blob ? data : new Blob([data], { type });
     if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
+  const auto = document.body.dataset.panel !== 'own';
   function showCfg(on) { if (!$('cfg')) return; $('cfg').hidden = !on; if ($('tCfg')) $('tCfg').setAttribute('aria-expanded', on); }
-  if ($('tCfg')) $('tCfg').onclick = () => showCfg($('cfg').hidden);
-  for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
-  addEventListener('keydown', e => {
+  if (auto && $('tCfg')) $('tCfg').onclick = () => showCfg($('cfg').hidden);
+  if (auto) for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
+  if (auto) addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === '/' && $('q')) { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') closeMenu();
   });
@@ -1421,10 +1425,10 @@ const PAGE = (() => {
   }
   // Panels that scroll can be reached with the keyboard.
   for (const id of ['stat', 'map', 'tbl', 'fi', 'flow']) { const el = $(id); if (el && !el.hasAttribute('tabindex')) el.tabIndex = 0; }
-  showCfg(innerWidth >= 1280);
+  if (auto) showCfg(innerWidth >= 1280);
   return { toast, save, showCfg, onDrop, closeMenu };
 })();
-const { toast, save, showCfg } = PAGE;
+const { toast, save } = PAGE;
 /* ---------- 3. Interface ---------- */
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' };
 let R = null, view = 'map', query = '';
@@ -1486,7 +1490,7 @@ const resetDrop = PAGE.onDrop(fs => files(!$('srcA').value.trim() ? 'A' : 'B', f
 $('xMd').onclick = () => R && !R.empty ? save(`ha-${R.names.map(n => n.replace(/[^\w.-]+/g, '_')).join('-')}.md`, haMarkdown(R), 'text/markdown') : (toast('Load both units first.'), $('exp').open = false);
 
 $('samples').innerHTML = HA_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = HA_SAMPLES.find(x => x.name === b.dataset.s); setBoth(s.a, s.b, 'Sample unit 1', 'Sample unit 2', s.name); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = HA_SAMPLES.find(x => x.name === b.dataset.s); setBoth(s.a, s.b, 'Sample unit 1', 'Sample unit 2', s.name); if (innerWidth <= 1000) PAGE.showCfg(false); };
 setBoth(HA_SAMPLES[0].a, HA_SAMPLES[0].b, 'Sample unit 1', 'Sample unit 2', HA_SAMPLES[0].name);
 
 // Toolkit: the Start page sends two units as a pair (two UCS files, or two sets of configs).

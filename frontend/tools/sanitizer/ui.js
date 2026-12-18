@@ -84,7 +84,7 @@ $('xAll').onclick = () => { if (!R) { toast('Sanitize something first.'); $('exp
 $('xMap').onclick = () => R ? save('replacements-KEEP-PRIVATE.csv', mappingCsv(R.S), 'text/csv') : (toast('Sanitize something first.'), $('exp').open = false);
 
 $('samples').innerHTML = SAN_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; files = []; src.value = SAN_SAMPLES.find(s => s.name === b.dataset.s).text; sample = b.dataset.s; for (const x of $('samples').children) x.setAttribute('aria-pressed', x === b); run(); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; files = []; src.value = SAN_SAMPLES.find(s => s.name === b.dataset.s).text; sample = b.dataset.s; for (const x of $('samples').children) x.setAttribute('aria-pressed', x === b); run(); if (innerWidth <= 1000) PAGE.showCfg(false); };
 $('samples').children[0].click();
 
 // Toolkit: the Start page can send one file or every file from an archive.

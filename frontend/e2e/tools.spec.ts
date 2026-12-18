@@ -61,3 +61,24 @@ test("a file of megabytes: the box shows its start, read-only, and the tool read
   await f.locator("#clear").click();
   await expect(f.locator("#src")).toHaveJSProperty("readOnly", false);
 });
+
+// The older tools use the shared page code too (drops, toasts, saving).
+for (const [href, title] of [["/ltm", "LTM viewer"], ["/ssl", "SSL report"], ["/irule", "iRule analyzer"], ["/as3", "AS3 converter"], ["/diff", "Config diff"]] as const) {
+  test(`${title}: a dropped config loads, an archive gets a pointer to the Start page`, async ({ page }) => {
+    await page.goto(href);
+    const f = frame(page, title), before = await f.locator("#stat").textContent();
+    await dropFile(f, "bigip.conf", LTM[1].text);
+    await expect(f.locator("#stat")).not.toHaveText(before ?? "");
+    await expect(f.locator("#drop")).toBeHidden();
+    await dropFile(f, "box.ucs", "x");
+    await expect(f.locator("#toast")).toContainText(/Start page|archive/);
+  });
+}
+
+test("SSL report: the CSV export saves through the shared code", async ({ page }) => {
+  await page.goto("/ssl");
+  const f = frame(page, "SSL report");
+  await f.locator("#exp summary").click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), f.getByRole("button", { name: /CSV/ }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/\.csv$/);
+});

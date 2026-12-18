@@ -42,6 +42,7 @@
     "build:report": "node tools/handover-report/build.js",
     "build:drift": "node tools/drift-timeline/build.js",
     "build:dns": "node tools/dns-path/build.js",
+    "build:as3view": "node tools/as3-viewer/build.js",
     "test:ssl": "node tools/ssl-report/test.js",
     "test:net": "node tools/network-view/test.js",
     "test:afm": "node tools/firewall-viewer/test.js",
@@ -53,6 +54,7 @@
     "test:report": "node tools/handover-report/test.js",
     "test:drift": "node tools/drift-timeline/test.js",
     "test:dns": "node tools/dns-path/test.js",
+    "test:as3view": "node tools/as3-viewer/test.js",
     "build:health": "node tools/health-report/build.js",
     "test:health": "node tools/health-report/test.js"
   },

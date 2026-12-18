@@ -1,6 +1,4 @@
 /* ---------- 6. Interface ---------- */
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TYPE = {                                       // colour, singular, plural
   vs: ['#8fa2ff', 'Virtual server', 'Virtual servers'], rule: ['#ff9aa8', 'iRule', 'iRules'], policy: ['#f2d28b', 'Policy', 'Policies'], pool: ['#14b1bf', 'Pool', 'Pools'], node: ['#10b981', 'Node', 'Nodes'],
   profile: ['#b08cff', 'Profile', 'Profiles'], persist: ['#d5dbe5', 'Persistence profile', 'Persistence profiles'], monitor: ['#a0a9b6', 'Monitor', 'Monitors'], snatpool: ['#f0a020', 'SNAT pool', 'SNAT pools'],
@@ -310,16 +308,8 @@ function reveal(a, b) {
   const lh = parseFloat(getComputedStyle(src).lineHeight) || 19.5;
   src.scrollTop = Math.max(0, M.text.slice(0, a).split('\n').length * lh - 60); src.scrollLeft = 0;
 }
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3200); };
 
 /* ---------- Export ---------- */
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false;
-  const blob = data instanceof Blob ? data : new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
 const fname = x => (focus && M.all.get(focus) ? title(M.all.get(focus)) : name || 'ltm').replace(/[^\w.-]+/g, '_').replace(/^_+/, '') + '.' + x;
 function svgDoc() {
   if (!L || view !== 'map') L = layout(scope(focus));
@@ -383,11 +373,7 @@ async function files(fs) {
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
 $('clear').onclick = () => { setText(''); src.focus(); };
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files([...e.dataTransfer.files]); });
+PAGE.onDrop(fs => files(fs));
 
 $('samples').innerHTML = SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (b.dataset.s === 'Broken config') { view = 'iss'; render(); } if (innerWidth <= 1000) show('cfg', false); };
@@ -409,7 +395,6 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape') { $('exp').open = false; if (sel) { sel = null; render(); } }
   else if (view === 'map' && (e.key === '+' || e.key === '=')) $('zIn').click(); else if (view === 'map' && e.key === '-') $('zOut').click(); else if (view === 'map' && e.key === '0') $('zFit').click();
 });
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 tabTo('obj'); show('cfg', innerWidth >= 1280); show('ins', innerWidth >= 1000);
 setText(SAMPLES[0].text, SAMPLES[0].name);

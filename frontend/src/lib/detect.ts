@@ -1,7 +1,7 @@
 // Works out which toolkit tool reads a file, from its content first and its name second.
 // Pure functions, so `node tools/start/test.mjs` can test them without a browser.
 
-export type ToolKey = "ltm" | "gtm" | "apm" | "waf" | "irule" | "logs" | "nginx" | "state";
+export type ToolKey = "ltm" | "gtm" | "apm" | "waf" | "irule" | "logs" | "nginx" | "state" | "as3view";
 export type Detected = { tool: ToolKey | null; label: string; why: string };
 export type InFile = { name: string; text: string };
 export type Group = { tool: ToolKey; label: string; files: string[]; text: string; name: string; note: string; pair?: [InFile, InFile] };
@@ -26,7 +26,7 @@ export function detect(text: string, name = ""): Detected {
       const j = Array.isArray(j0) ? j0[0] || {} : j0;
       const p = j.policy || j;
       if (j.class === "AS3" || j.class === "ADC" || (j.declaration && j.declaration.class === "ADC"))
-        return { tool: null, label: "AS3 declaration", why: "The AS3 converter writes these from bigip.conf; no tab reads them yet." };
+        return { tool: "as3view", label: "AS3 declaration", why: "It has \"class\": \"ADC\": the AS3 tab shows what it creates and checks it." };
       if (p && typeof p === "object" && (p.enforcementMode || p["blocking-settings"] || p["signature-sets"] || p.template || p.urls || p.parameters))
         return { tool: "waf", label: "WAF policy (JSON)", why: "It has WAF policy settings such as enforcement mode or blocking settings." };
       return { tool: null, label: "JSON file", why: "It is JSON, but not a WAF policy." };
@@ -66,7 +66,7 @@ export function detect(text: string, name = ""): Detected {
   return { tool: null, label: "Unknown file", why: "It is not a BIG-IP config, log, WAF policy or nginx config that the toolkit knows." };
 }
 
-const LABEL: Record<ToolKey, string> = { state: "Health report", ltm: "LTM viewer", gtm: "GTM viewer", apm: "APM visualizer", waf: "WAF policy", irule: "iRule analyzer", logs: "Log timeline", nginx: "NginxLens" };
+const LABEL: Record<ToolKey, string> = { as3view: "AS3 declaration", state: "Health report", ltm: "LTM viewer", gtm: "GTM viewer", apm: "APM visualizer", waf: "WAF policy", irule: "iRule analyzer", logs: "Log timeline", nginx: "NginxLens" };
 export const toolLabel = (t: ToolKey) => LABEL[t];
 
 // Rotated logs read oldest first: ltm.3.gz, ltm.2.gz, ltm.1, ltm.

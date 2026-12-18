@@ -226,3 +226,32 @@ async def test_verify_solution_runs_checks_from_client():
     assert adapter.commands[0][0] == "client1" and "curl" in adapter.commands[0][1]
     broken = await _ExecAdapter(["000", "closed"]).verify_solution(state, spec.verification_checks)
     assert not broken.passed
+
+
+async def test_export_config_reads_list_and_show_through_util_bash(patch_httpx):
+    """The toolkit export only reads: tmsh list for the config, tmsh show for the live state."""
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/mgmt/tm/sys/version":
+            return httpx.Response(200, json={"entries": {"https://localhost/mgmt/tm/sys/version/0": {"nestedStats": {"entries": {"Version": {"description": "17.5.1"}}}}}})
+        body = json.loads(request.content)
+        calls.append(body["utilCmdArgs"])
+        if "show ltm" in body["utilCmdArgs"]:
+            return httpx.Response(200, json={"commandResult": "Ltm::Virtual Server: vs\n  Availability : available\n"})
+        if "security firewall" in body["utilCmdArgs"]:
+            return httpx.Response(200, json={"commandResult": "01020036:3: The requested module (afm) was not found"})
+        if "list gtm" in body["utilCmdArgs"]:
+            return httpx.Response(400, json={"message": "gtm not provisioned"})
+        return httpx.Response(200, json={"commandResult": "ltm virtual /Common/vs {\n    destination /Common/10.1.10.100:80\n}\n"})
+
+    patch_httpx(handler)
+    adapter = EveNgAdapter(HypervisorConnection(kind=HypervisorKind.EVE_NG, host="eve.lab", username="admin", password="eve"))
+    state = DeploymentState(lab_id="x", hypervisor=HypervisorKind.EVE_NG, mgmt_ips={"bigip1": "172.20.20.5"}, console_targets={"bigip1": "bigip:172.20.20.5"})
+    out = await adapter.export_config(state)
+    assert out["node"] == "bigip1"
+    assert out["config"].startswith("#TMSH-VERSION: 17.5.1\nltm virtual /Common/vs {")
+    assert "was not found" not in out["config"], "a module that is not there adds nothing"
+    assert out["state"].startswith("Ltm::Virtual Server: vs")
+    assert all(c.startswith("-c ") and "tmsh -q -c" in c for c in calls)
+    assert not any(w in c for c in calls for w in ("create ", "modify ", "delete ", "save ")), "only reads"

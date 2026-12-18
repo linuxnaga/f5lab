@@ -71,6 +71,13 @@ t('a remembered config comes back: the chip shows it and tools that say hello ge
   assert.deepEqual(g.loads, ['bigip.conf'], 'loaded where the sample was');
   w.hub.restore(null); w.hub.restore({ kind: 'config' }); assert.equal(w.chip.length, 1, 'bad records are ignored');
 });
+t('one delivery can share a config and send several files (LabForge: config and live state)', async () => {
+  const w = world(), h = w.frame('ltm'); h.attach({ loadPair: fs => h.pairs.push(fs.map(f => f.name)) }); const g = w.frame('gtm'); g.attach({ accepts: () => true }); await settle();
+  w.hub.deliver('ltm', { text: LTM_CFG, name: 'bigip1 (lab x)', share: true, pair: [{ name: 'bigip1 (lab x)', text: LTM_CFG }, { name: 'tmsh show (lab x)', text: 'Ltm::Pool: p' }] });
+  await settle();
+  assert.deepEqual(h.pairs, [['bigip1 (lab x)', 'tmsh show (lab x)']], 'the target gets both files');
+  assert.equal(w.chip.at(-1).name, 'bigip1 (lab x)'); assert.deepEqual(g.loads, ['bigip1 (lab x)'], 'other tabs are offered the config');
+});
 t('Cmd/Ctrl-K inside a tool opens the switcher; other keys do nothing', async () => {
   const w = world(), a = w.frame('ltm'); a.attach(); await settle();
   assert.equal(a.key2({ key: 'k', metaKey: true }), true); assert.equal(a.key2({ key: 'K', ctrlKey: true }), true); assert.equal(a.key2({ key: 'k' }), false); assert.equal(a.key2({ key: 'j', metaKey: true }), false);

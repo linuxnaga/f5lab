@@ -7,6 +7,7 @@ import {
   Download,
   Eye,
   Lightbulb,
+  HeartPulse,
   Loader2,
   Rocket,
   ShieldCheck,
@@ -20,6 +21,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import type { DeploymentState, LabPayload, VerificationReport } from "@/lib/types";
 import { Panel } from "./Panel";
+import type { Deliver } from "./StartPage";
 
 const WebTerminal = dynamic(() => import("./WebTerminal"), {
   ssr: false,
@@ -41,16 +43,18 @@ export function LabWorkspace({
   onLabChange,
   onDeploy,
   deploying,
+  deliver,
 }: {
   lab: LabPayload;
   onLabChange: (lab: LabPayload) => void;
   onDeploy: () => void;
   deploying: boolean;
+  deliver?: Deliver;
 }) {
   const labId = lab.spec.metadata.lab_id;
   const deployment = lab.deployment;
   const total = lab.spec.hint_count;
-  const [busy, setBusy] = useState<"hint" | "verify" | "teardown" | "solution" | null>(null);
+  const [busy, setBusy] = useState<"hint" | "verify" | "teardown" | "solution" | "export" | null>(null);
   const [report, setReport] = useState<VerificationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const consoleNodes = deployment ? Object.keys(deployment.console_targets) : [];
@@ -79,6 +83,13 @@ export function LabWorkspace({
   const checkFix = () =>
     run("verify", async () => {
       setReport(await api.verify(labId));
+    });
+  // The lab BIG-IP's config and live state go to the health report, and the config is offered to every tab.
+  const openInToolkit = () =>
+    run("export", async () => {
+      const x = await api.bigipConfig(labId);
+      const name = `${x.node || "bigip"} (lab ${labId})`;
+      deliver?.("health", { text: x.config, name, share: true, pair: [{ name, text: x.config }, ...(x.state.trim() ? [{ name: `tmsh show (lab ${labId})`, text: x.state }] : [])] });
     });
   const teardown = () =>
     run("teardown", async () => {
@@ -140,6 +151,18 @@ export function LabWorkspace({
             {busy === "verify" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
             Check My Fix
           </button>
+          {deliver && (
+            <button
+              type="button"
+              onClick={openInToolkit}
+              disabled={busy !== null || !live}
+              title={live ? "Read the lab BIG-IP's config and live state into the toolkit tabs" : "Deploy the lab to a live hypervisor first"}
+              className="flex items-center gap-2 rounded-lg border border-cyan-700 bg-cyan-950/40 px-3 py-2 text-sm font-medium text-cyan-100 hover:bg-cyan-900/40 disabled:opacity-50"
+            >
+              {busy === "export" ? <Loader2 className="h-4 w-4 animate-spin" /> : <HeartPulse className="h-4 w-4" />}
+              Open in the toolkit
+            </button>
+          )}
           <button
             type="button"
             onClick={teardown}
