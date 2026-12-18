@@ -124,6 +124,9 @@ ol.tr li.end{background:var(--raise);font-weight:600}
 @media(max-width:640px){#views{overflow-x:auto}#views button{flex:none;padding:0 10px}.vgrid{grid-template-columns:1fr}.look input{width:100%}}
 .tree{list-style:none;margin:0;padding:0;display:grid;gap:10px}.tree>li{border:1px solid var(--line);border-radius:10px;background:var(--pane);padding:10px 12px}.tree h3{margin:0 0 6px;font:600 15px var(--mono)}.app{border-top:1px solid var(--line);padding:8px 0 0;margin-top:8px}.app h4{margin:0 0 4px;font:600 13.5px var(--mono)}.objs{display:flex;flex-wrap:wrap;gap:6px}.obj{border:1px solid var(--line2);border-radius:6px;padding:3px 8px;font:12.5px var(--mono)}.obj small{color:var(--dim)}.obj.svc{border-color:#7aa7ff}.obj.odd{border-style:dashed}
 .code{white-space:pre;font:12.5px/1.5 var(--mono);background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;max-height:70vh}
+.boxin{display:grid;gap:6px;margin-bottom:12px}.boxin textarea{min-height:14vh;font:12.5px var(--mono);color:var(--ink);background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:8px}
+.st{font:600 10.5px var(--mono);padding:1px 6px;border-radius:4px;white-space:nowrap}.st.change{background:#3a2f10;color:#f5d17a}.st.create{background:#12301f;color:#9ee6c1}.st.remove{background:#3b1520;color:#ff9aa8}.st.same{background:var(--raise);color:var(--dim)}
+.fd{font:12px var(--mono);margin:2px 0 0}.fd b{font-weight:600}
 </style>
 <script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
 </head>
@@ -131,10 +134,10 @@ ol.tr li.end{background:var(--raise);font-weight:600}
 <header>
   <button id="tCfg" aria-controls="cfg" aria-label="Config panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">Config</span></button>
   <h1>AS3</h1>
-  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="map" aria-controls="vMap">Objects</button><button role="tab" data-v="fi" aria-controls="vFi">Findings <span id="nFi" class="cnt z"></span></button><button role="tab" data-v="tbl" aria-controls="vTbl">As tmsh</button></div>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="map" aria-controls="vMap">Objects</button><button role="tab" data-v="fi" aria-controls="vFi">Findings <span id="nFi" class="cnt z"></span></button><button role="tab" data-v="tbl" aria-controls="vTbl">As tmsh</button><button role="tab" data-v="cmp" aria-controls="vCmp">Compare <span id="nCmp" class="cnt z"></span></button></div>
   <div id="find"><input id="q" type="search" placeholder="Filter ( / )" aria-label="Filter" autocomplete="off" spellcheck="false"><span id="hits" aria-live="polite"></span></div>
   <span class="sp"></span>
-  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></summary><div><button id="xMd">Report (Markdown)</button><button id="xTmsh">As tmsh (.conf)</button></div></details>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></summary><div><button id="xMd">Report (Markdown)</button><button id="xTmsh">As tmsh (.conf)</button><button id="xCmp">Comparison (Markdown)</button></div></details>
 </header>
 <main>
   <aside id="cfg" aria-label="Config">
@@ -144,7 +147,7 @@ ol.tr li.end{background:var(--raise);font-weight:600}
     <textarea id="src" aria-label="AS3 declaration" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste an AS3 declaration (JSON), with or without the AS3 wrapper."></textarea>
     <div id="stat" aria-live="polite"></div>
   </aside>
-  <section id="stage" aria-label="AS3 views"><div class="view" id="vMap" role="tabpanel"><div class="pane wide" id="map"></div></div><div class="view" id="vTbl" role="tabpanel"><div class="pane wide" id="tbl"></div></div><div class="view" id="vFi" role="tabpanel"><div class="pane wide" id="fi"></div></div></section>
+  <section id="stage" aria-label="AS3 views"><div class="view" id="vMap" role="tabpanel"><div class="pane wide" id="map"></div></div><div class="view" id="vTbl" role="tabpanel"><div class="pane wide" id="tbl"></div></div><div class="view" id="vCmp" role="tabpanel"><div class="pane wide" id="cmp"></div></div><div class="view" id="vFi" role="tabpanel"><div class="pane wide" id="fi"></div></div></section>
 </main>
 <div id="toast" role="status" hidden></div><div id="drop" hidden>Drop the config to read it here, on this device</div>
 <script>

@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 from fastapi import APIRouter, HTTPException, Query, WebSocket
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 
 from adapters import get_adapter
 from adapters.bundle import build_bundle_bytes
@@ -17,10 +18,11 @@ from adapters.containerlab import render_clab_yaml
 from adapters.terraform import build_tfvars
 from models.deployment import DeploymentStatus, DeployRequest, PreflightRequest, PreflightResult, VerificationReport
 from models.lab_spec import Difficulty, GenerationRequest, Module
-from services import orchestrator
+from services import orchestrator, snapshots
 from services.ai_generator import GenerationFailed, generate_lab
 from services.console import bridge, build_terminal
 from services.lab_store import LabRecord, store
+from services.remote import data_dir
 from services.ai_generator import llm_available
 from services.scenario_catalog import public_catalog
 from services.scenario_library import SCENARIOS
@@ -216,14 +218,18 @@ async def verify(lab_id: str) -> VerificationReport:
         raise HTTPException(status_code=409, detail=str(exc))
 
 
-@router.get("/labs/{lab_id}/bigip-config")
-async def bigip_config(lab_id: str) -> dict[str, str]:
-    """The deployed lab BIG-IP's config and live state, for the toolkit tabs. Read-only."""
-    record = _record(lab_id)
+def _live(record: LabRecord) -> None:
     if record.deployment is None or record.deployment.status != DeploymentStatus.READY:
         raise HTTPException(status_code=409, detail="the lab must be deployed and ready")
     if record.connection is not None and not get_adapter(record.connection).supports_live:
         raise HTTPException(status_code=409, detail="an offline bundle runs elsewhere: copy the config from the BIG-IP there")
+
+
+@router.get("/labs/{lab_id}/bigip-config")
+async def bigip_config(lab_id: str) -> dict[str, str]:
+    """The deployed lab BIG-IP's config and live state, for the toolkit tabs. Read-only."""
+    record = _record(lab_id)
+    _live(record)
     try:
         return await orchestrator.export_config(record)
     except RuntimeError as exc:
@@ -232,9 +238,60 @@ async def bigip_config(lab_id: str) -> dict[str, str]:
         raise HTTPException(status_code=502, detail=f"the BIG-IP did not answer: {type(exc).__name__}")
 
 
+class SnapshotStart(BaseModel):
+    interval_minutes: float = Field(default=5, ge=snapshots.MIN_MINUTES, le=snapshots.MAX_MINUTES)
+
+
+def _export_for(record: LabRecord):
+    return lambda: orchestrator.export_config(record)
+
+
+@router.post("/labs/{lab_id}/snapshots")
+async def snapshots_start(lab_id: str, body: SnapshotStart) -> dict[str, Any]:
+    """Save the lab BIG-IP's config every few minutes, when it changed (read-only on the BIG-IP)."""
+    record = _record(lab_id)
+    _live(record)
+    snapshots.start(Path(data_dir()), lab_id, body.interval_minutes, _export_for(record))
+    return snapshots.status(Path(data_dir()), lab_id)
+
+
+@router.post("/labs/{lab_id}/snapshots/now")
+async def snapshots_now(lab_id: str) -> dict[str, Any]:
+    record = _record(lab_id)
+    _live(record)
+    try:
+        result = await snapshots.take(Path(data_dir()), lab_id, _export_for(record))
+    except (RuntimeError, httpx.HTTPError) as exc:
+        raise HTTPException(status_code=502, detail=f"the BIG-IP did not answer: {exc}")
+    return {**snapshots.status(Path(data_dir()), lab_id), **result}
+
+
+@router.post("/labs/{lab_id}/snapshots/stop")
+async def snapshots_stop(lab_id: str) -> dict[str, Any]:
+    _record(lab_id)
+    snapshots.stop(lab_id)
+    return snapshots.status(Path(data_dir()), lab_id)
+
+
+@router.get("/labs/{lab_id}/snapshots")
+async def snapshots_list(lab_id: str) -> dict[str, Any]:
+    _record(lab_id)
+    return snapshots.status(Path(data_dir()), lab_id)
+
+
+@router.get("/labs/{lab_id}/snapshots/{name}")
+async def snapshots_read(lab_id: str, name: str) -> Response:
+    _record(lab_id)
+    try:
+        return Response(snapshots.read(Path(data_dir()), lab_id, name), media_type="text/plain")
+    except (ValueError, FileNotFoundError):
+        raise HTTPException(status_code=404, detail="no such snapshot")
+
+
 @router.post("/labs/{lab_id}/teardown")
 async def teardown(lab_id: str) -> dict[str, Any]:
     record = _record(lab_id)
+    snapshots.stop(lab_id)
     try:
         await orchestrator.teardown(record)
     except RuntimeError as exc:

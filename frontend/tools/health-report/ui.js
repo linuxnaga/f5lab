@@ -6,7 +6,7 @@ const isPolicy = t => /^\s*[[{<]/.test(t);
 const areaLabel = k => (AREAS.find(a => a[0] === k) || [k, k])[1];
 const hit = f => !query || (f.title + ' ' + f.detail + ' ' + areaLabel(f.area)).toLowerCase().includes(query.toLowerCase());
 const jump = f => BUS.embedded && f.jump ? `<button class="link noprint" data-j="${esc(JSON.stringify(f.jump))}">Open in ${esc(TOOL_NAME[f.jump.tool])}</button>` : '';
-const li = f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="atag">${esc(areaLabel(f.area))}</span><span class="t">${esc(f.title)}</span></div>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}${f.fix ? `<p class="fx">${esc(f.fix)}</p>` : ''}${jump(f) ? `<div class="row">${jump(f)}</div>` : ''}</li>`;
+const li = f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="atag">${esc(areaLabel(f.area))}</span><span class="t">${esc(f.title)}</span></div>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}${f.fix ? `<p class="fx">${esc(f.fix)}</p>` : ''}${explainHtml(f.title)}${jump(f) ? `<div class="row">${jump(f)}</div>` : ''}</li>`;
 
 function render() {
   const P = $('rep');

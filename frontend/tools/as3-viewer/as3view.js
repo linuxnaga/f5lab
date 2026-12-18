@@ -147,3 +147,60 @@ function as3Markdown(X) {
     + X.R.tenants.map(t => `## ${t.name}\n\n${t.apps.map(a => `- **${a.name}**: ${a.objects.map(o => `${o.name} (${o.cls})`).join(', ')}`).join('\n')}`).join('\n\n')
     + `\n\n## Findings\n\n${X.findings.map(f => `- **${sev[f.sev]}**: ${f.title}${f.detail ? `\n  ${f.detail}` : ''}${f.fix ? `\n  Fix: ${f.fix}` : ''}`).join('\n') || 'None.'}\n`;
 }
+
+/* ---------- 3. Compared with a running config ----------
+ * What the next deployment of this declaration would do to a BIG-IP, from that BIG-IP's config:
+ * create what is missing, remove what is in the declared tenants but not declared (AS3 owns a
+ * tenant whole), and set back whatever differs, including changes made by hand. Objects are compared
+ * by what they do (address, pool, profiles, members, monitor timings, iRule code), not by every line,
+ * because a running config also lists the defaults AS3 does not write.
+ */
+function fingerprint(M, x, kind) {
+  const list = a => [...a].sort().join(', ');
+  const profs = names => list(names.map(n => /^\/Common\//.test(n) ? `${M.profType(n) || abare(n)} (built-in)` : n));
+  if (kind === 'vs') return {
+    Destination: `${x.ip}:${x.port}`, Pool: x.pool || '(none)', Profiles: profs(x.profiles.map(p => p.name)), iRules: x.rules.join(', ') || '(none)',
+    Policies: list(x.policies) || '(none)', SNAT: x.snat.type === 'snat' ? `pool ${x.snat.pool}` : x.snat.type || 'none', Persistence: x.persist.join(', ') || '(none)',
+    VLANs: x.vlanMode === 'all' ? 'all' : `${x.vlanMode}: ${list(x.vlans)}`, State: x.disabled ? 'disabled' : 'enabled',
+  };
+  if (kind === 'pool') return {
+    Members: list(x.members.map(m => `${m.ip || abare(m.node)}:${m.port}${m.pg ? ` pg ${m.pg}` : ''}${m.ratio !== 1 ? ` ratio ${m.ratio}` : ''}${m.disabled ? ' disabled' : ''}`)) || '(none)',
+    Monitor: list(x.monitor) || '(none)', 'Load balancing': x.lb || 'round-robin', 'Min active members': String(x.minActive || 0),
+  };
+  if (kind === 'monitor') return { Type: x.type, Interval: String(Number.isFinite(x.interval) ? x.interval : 5), Timeout: String(Number.isFinite(x.timeout) ? x.timeout : 16), Send: x.send || '', Receive: x.recv || '' };
+  if (kind === 'profile') return { Type: x.ptype, Parent: x.parent || '', Ciphers: M.pval(x.name, 'ciphers') || '(parent)', Options: M.pval(x.name, 'options') || '(parent)' };
+  if (kind === 'rule') return { Code: String(x.raw || '').split('\n').map(l => l.trim()).filter(Boolean).join('\n') };
+  if (kind === 'snatpool') return { Addresses: list(x.members) };
+  if (kind === 'persist') return { Type: x.ptype, Parent: x.parent || '' };
+  return {};
+}
+const COMPARED = [['vs', 'vss', 'Virtual server'], ['pool', 'pools', 'Pool'], ['monitor', 'monitors', 'Monitor'], ['profile', 'profiles', 'Profile'], ['rule', 'rules', 'iRule'], ['snatpool', 'snatpools', 'SNAT pool'], ['persist', 'persists', 'Persistence profile']];
+function compareAs3(X, runningText, opts = {}) {
+  if (X.error) return { error: X.error };
+  const B = LTM.buildModel(String(runningText || ''), opts), A = X.M, tenants = X.R.tenants.map(t => t.name);
+  if (!B.ltmCount) return { error: 'The running config has no LTM objects to compare with.' };
+  const inScope = n => tenants.some(t => n.startsWith(`/${t}/`));
+  const rows = [];
+  for (const [kind, map, label] of COMPARED) {
+    const a = new Map([...A[map].values()].filter(x => !x.ghost && !x.builtin && inScope(x.name)).map(x => [x.name, x]));
+    const b = new Map([...B[map].values()].filter(x => !x.ghost && !x.builtin && inScope(x.name)).map(x => [x.name, x]));
+    for (const [n, x] of a) {
+      const y = b.get(n);
+      if (!y) { rows.push({ name: n, kind: label, status: 'create', fields: [] }); continue; }
+      const fa = fingerprint(A, x, kind), fb = fingerprint(B, y, kind);
+      const fields = Object.keys(fa).filter(k => (fa[k] ?? '') !== (fb[k] ?? '')).map(k => ({ field: k, as3: fa[k], box: fb[k] ?? '' }));
+      rows.push({ name: n, kind: label, status: fields.length ? 'change' : 'same', fields });
+    }
+    for (const [n] of b) if (!a.has(n)) rows.push({ name: n, kind: label, status: 'remove', fields: [] });
+  }
+  const order = { change: 0, remove: 1, create: 2, same: 3 };
+  rows.sort((p, q) => order[p.status] - order[q.status] || p.name.localeCompare(q.name));
+  const count = s => rows.filter(r => r.status === s).length;
+  const present = tenants.filter(t => [...B.objects].some(o => (o.name || '').startsWith(`/${t}/`)) || B.objects.some(o => o.kind === 'auth partition' && o.name === t));
+  return { rows, tenants, present, counts: { change: count('change'), remove: count('remove'), create: count('create'), same: count('same') }, B };
+}
+function compareMarkdown(C, name) {
+  const W = { change: 'Set back to the declaration', remove: 'Removed', create: 'Created', same: 'Unchanged' };
+  return `# AS3 declaration compared with ${name || 'a running config'}\n\nTenants: ${C.tenants.join(', ')}. ${C.counts.create} created, ${C.counts.change} set back, ${C.counts.remove} removed, ${C.counts.same} unchanged.\n\n`
+    + ['change', 'remove', 'create'].map(s => { const l = C.rows.filter(r => r.status === s); return l.length ? `## ${W[s]}\n\n${l.map(r => `- ${r.kind} ${r.name}${r.fields.map(f => `\n  - ${f.field}: on the BIG-IP "${f.box}", declared "${f.as3}"`).join('')}`).join('\n')}\n` : ''; }).join('\n');
+}

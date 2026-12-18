@@ -11,6 +11,13 @@ for networks with no internet access (see "Offline copy" in the README).
   `GET /api/labs/{id}/bigip-config`) into the health report and the other tabs.
 - The older tool pages use the shared page code too (toast, save, drop, export menu).
 - Dependabot for npm, pip and Actions; CodeQL scanning; SECURITY.md.
+- AS3 "Compare": what the next deployment would create, remove or set back on a BIG-IP, from its
+  running config, including changes made by hand.
+- LabForge config snapshots: record a lab BIG-IP's config while someone works on it and replay
+  it in Drift over time.
+- "Why this matters" explanations on findings in every tab.
+- Hardening after CodeQL: lab spec targets, images and names are validated before they reach a
+  shell or the disk; fix script and handover Markdown escaping fixed.
 
 ## 1.0.0
 

@@ -1,6 +1,6 @@
 // npm run test:as3view
 const assert = require('assert'), { script } = require('./build.js');
-const X = eval(script() + '\n;({ checkAs3, readAs3, as3ToTmsh, as3Markdown, AS3_SAMPLES, LTM })');
+const X = eval(script() + '\n;({ checkAs3, readAs3, as3ToTmsh, as3Markdown, compareAs3, compareMarkdown, AS3_SAMPLES, LTM })');
 const CONV = eval(require('../as3-converter/build.js').script() + '\n;({ convertAs3, LTM })');
 let n = 0; const t = (name, f) => { try { f(); n++; console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n', e.stack.split('\n').slice(0, 6).join('\n')); process.exitCode = 1; } };
 const R = X.checkAs3(X.AS3_SAMPLES[0].text), T = R.findings.map(f => `${f.sev} ${f.title}`).join('\n');
@@ -24,6 +24,21 @@ t('round trip: bigip.conf to AS3 (converter) and back keeps every virtual server
     const vs = [...back.M.vss.values()].filter(v => !v.ghost && !/-Redirect-$/.test(v.name)).length;
     assert.equal(vs, conv, `${s.name}: services in, virtual servers out`);
   }
+});
+t('compared with a BIG-IP: set back, removed, created, and nothing for an identical box', () => {
+  const same = X.compareAs3(R, R.tmsh); assert.deepEqual([same.counts.change, same.counts.remove, same.counts.create], [0, 0, 0], 'what AS3 wrote compares equal to itself');
+  let box = R.tmsh.replace('    interval 10\n    timeout 10', '    interval 10\n    timeout 31')
+    .replace('ltm pool /Shop/Legacy/legacy_pool {', 'ltm pool /Shop/Legacy/old_pool {\n    members {\n        /Shop/10.1.20.40:80 {\n            address 10.1.20.40\n        }\n    }\n}\nltm pool /Shop/Legacy/legacy_pool {')
+    .replace(/ltm virtual \/Api\/Main\/api_vs \{[\s\S]*?\n\}\n/, '')
+    .replace('/Common/10.1.20.12:80 {\n            address 10.1.20.12\n            priority-group 10\n        }', '/Common/10.1.20.12:80 {\n            address 10.1.20.12\n            priority-group 10\n            session user-disabled\n        }')
+    + 'ltm pool /Other/p {\n}\n';
+  const C = X.compareAs3(R, box), by = s => C.rows.filter(r => r.status === s).map(r => r.name);
+  assert.deepEqual(by('create'), ['/Api/Main/api_vs']); assert.deepEqual(by('remove'), ['/Shop/Legacy/old_pool'], 'other partitions are not touched');
+  assert.deepEqual(by('change').sort(), ['/Shop/Web/web_mon', '/Shop/Web/web_pool']);
+  assert.deepEqual(C.rows.find(r => r.name === '/Shop/Web/web_mon').fields, [{ field: 'Timeout', as3: '10', box: '31' }]);
+  assert(/disabled/.test(C.rows.find(r => r.name === '/Shop/Web/web_pool').fields[0].box));
+  assert(X.compareMarkdown(C, 'bigip1').includes('## Set back to the declaration'));
+  assert(X.compareAs3(R, '').error);
 });
 t('not AS3, bad JSON, bare ADC', () => {
   assert(/not valid JSON/.test(X.checkAs3('{').error)); assert(/no "class": "ADC"/.test(X.checkAs3('{"a":1}').error));

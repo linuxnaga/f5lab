@@ -8,6 +8,7 @@ import {
   Eye,
   Lightbulb,
   HeartPulse,
+  History,
   Loader2,
   Rocket,
   ShieldCheck,
@@ -16,9 +17,9 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import { api } from "@/lib/api";
+import { api, type Snapshots } from "@/lib/api";
 import type { DeploymentState, LabPayload, VerificationReport } from "@/lib/types";
 import { Panel } from "./Panel";
 import type { Deliver } from "./StartPage";
@@ -54,7 +55,8 @@ export function LabWorkspace({
   const labId = lab.spec.metadata.lab_id;
   const deployment = lab.deployment;
   const total = lab.spec.hint_count;
-  const [busy, setBusy] = useState<"hint" | "verify" | "teardown" | "solution" | "export" | null>(null);
+  const [busy, setBusy] = useState<"hint" | "verify" | "teardown" | "solution" | "export" | "snap" | null>(null);
+  const [snaps, setSnaps] = useState<Snapshots | null>(null);
   const [report, setReport] = useState<VerificationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const consoleNodes = deployment ? Object.keys(deployment.console_targets) : [];
@@ -83,6 +85,23 @@ export function LabWorkspace({
   const checkFix = () =>
     run("verify", async () => {
       setReport(await api.verify(labId));
+    });
+  // Config snapshots while someone works on the lab; drift over time replays them.
+  const refreshSnaps = useCallback(() => api.snapshots(labId).then(setSnaps, () => setSnaps(null)), [labId]);
+  useEffect(() => {
+    if (!live) return;
+    const first = setTimeout(refreshSnaps, 0);
+    const every = setInterval(refreshSnaps, 60_000);
+    return () => { clearTimeout(first); clearInterval(every); };
+  }, [live, refreshSnaps]);
+  const toggleRecording = () => run("snap", async () => setSnaps(snaps?.recording ? await api.snapshotsStop(labId) : await api.snapshotsStart(labId, 5)));
+  const snapNow = () => run("snap", async () => setSnaps(await api.snapshotNow(labId)));
+  const openDrift = () =>
+    run("snap", async () => {
+      const items = snaps?.items ?? [];
+      const taken = (n: string) => n.replace(/^(\d{4}-\d{2}-\d{2}T)(\d{2})-(\d{2})-(\d{2}Z)\.conf$/, "$1$2:$3:$4");
+      const pair = await Promise.all(items.map(async (s) => ({ name: `${labId}_${s.name}`, text: `# snapshot taken ${taken(s.name)}\n${await api.snapshotText(labId, s.name)}` })));
+      deliver?.("drift", { pair });
     });
   // The lab BIG-IP's config and live state go to the health report, and the config is offered to every tab.
   const openInToolkit = () =>
@@ -180,6 +199,27 @@ export function LabWorkspace({
           </a>
         </div>
 
+        {live && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 p-2 text-sm">
+            <History className="h-4 w-4 text-cyan-400" aria-hidden />
+            <span className="mr-auto text-slate-300">
+              Config snapshots: {snaps ? `${snaps.items.length} saved` : "none yet"}
+              {snaps?.recording ? `, recording every ${snaps.interval_minutes} min` : ""}
+              {snaps?.last_error ? <span className="text-amber-300"> (last try: {snaps.last_error})</span> : null}
+            </span>
+            <button type="button" onClick={toggleRecording} disabled={busy !== null} className="rounded-md border border-slate-600 px-2.5 py-1 text-slate-100 hover:bg-slate-800 disabled:opacity-50">
+              {snaps?.recording ? "Stop recording" : "Record every 5 min"}
+            </button>
+            <button type="button" onClick={snapNow} disabled={busy !== null} className="rounded-md border border-slate-600 px-2.5 py-1 text-slate-100 hover:bg-slate-800 disabled:opacity-50">
+              Take one now
+            </button>
+            {deliver && (
+              <button type="button" onClick={openDrift} disabled={busy !== null || (snaps?.items.length ?? 0) < 2} title="Needs two snapshots or more" className="rounded-md border border-cyan-700 px-2.5 py-1 text-cyan-100 hover:bg-cyan-900/40 disabled:opacity-50">
+                Open in Drift over time
+              </button>
+            )}
+          </div>
+        )}
         {error && <p className="rounded-md border border-rose-800 bg-rose-950/40 p-2 text-xs text-rose-200">{error}</p>}
 
         {lab.hints.length > 0 && (

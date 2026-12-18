@@ -8,7 +8,7 @@ function script() {
 }
 if (require.main === module) {
   let h = r('page.html');
-  for (const [k, v] of [['/*SCRIPT*/', script()], ['/*UI*/', r('../shared/bus.js') + r('../shared/page.js') + r('ui.js')]]) h = h.split(k).join(v);
+  for (const [k, v] of [['/*SCRIPT*/', script()], ['/*UI*/', r('../shared/bus.js') + r('../shared/page.js') + r('../shared/explain.js') + r('ui.js')]]) h = h.split(k).join(v);
   fs.writeFileSync(path.join(__dirname, '../../public/tools/as3-converter.html'), h);
 }
 module.exports = { script };

@@ -82,3 +82,12 @@ test("SSL report: the CSV export saves through the shared code", async ({ page }
   const [dl] = await Promise.all([page.waitForEvent("download"), f.getByRole("button", { name: /CSV/ }).click()]);
   expect(dl.suggestedFilename()).toMatch(/\.csv$/);
 });
+
+test("findings explain why they matter", async ({ page }) => {
+  await page.goto("/health");
+  const f = frame(page, "Health report");
+  const why = f.locator("li").filter({ hasText: /is not longer than interval/ }).first().locator("details.why");
+  await expect(why).toBeVisible();
+  await why.locator("summary").click();
+  await expect(why).toContainText("3 × interval + 1");
+});

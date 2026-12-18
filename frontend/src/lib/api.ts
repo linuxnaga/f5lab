@@ -73,6 +73,8 @@ function clean(conn: HypervisorConnection): HypervisorConnection {
   ) as unknown as HypervisorConnection;
 }
 
+export type Snapshots = { recording: boolean; interval_minutes: number | null; last_error: string; items: { name: string; size: number }[] };
+
 export const api = {
   meta: () => request<Meta>("/api/meta"),
   health: () => request<{ status: string; llm: { openai: boolean; gemini: boolean } }>("/api/health"),
@@ -104,6 +106,15 @@ export const api = {
   verify: (id: string) => request<VerificationReport>(`/api/labs/${id}/verify`, { method: "POST" }),
   /** The deployed lab BIG-IP's config (tmsh list) and live state (tmsh show), for the toolkit tabs. */
   bigipConfig: (id: string) => request<{ node: string; config: string; state: string }>(`/api/labs/${id}/bigip-config`),
+  snapshots: (id: string) => request<Snapshots>(`/api/labs/${id}/snapshots`),
+  snapshotsStart: (id: string, minutes: number) => request<Snapshots>(`/api/labs/${id}/snapshots`, { method: "POST", body: JSON.stringify({ interval_minutes: minutes }) }),
+  snapshotsStop: (id: string) => request<Snapshots>(`/api/labs/${id}/snapshots/stop`, { method: "POST" }),
+  snapshotNow: (id: string) => request<Snapshots & { saved: boolean }>(`/api/labs/${id}/snapshots/now`, { method: "POST" }),
+  snapshotText: async (id: string, name: string) => {
+    const res = await fetch(`${API_BASE}/api/labs/${id}/snapshots/${encodeURIComponent(name)}`);
+    if (!res.ok) throw new Error(`snapshot ${name}: HTTP ${res.status}`);
+    return res.text();
+  },
   teardown: (id: string) => request<LabPayload>(`/api/labs/${id}/teardown`, { method: "POST" }),
   bundleUrl: (id: string) => `${API_BASE}/api/labs/${id}/bundle`,
 };

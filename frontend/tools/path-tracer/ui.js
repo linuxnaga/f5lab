@@ -3,7 +3,7 @@ const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' }, KIND = { client:
 let P = null, rows = null, view = 'map', query = '', name = '', q = { src: '198.51.100.7', dst: '', port: '', proto: 'tcp', host: '', path: '', vlan: '' };
 const src = $('src');
 const empty = () => `<div style="display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:40px 24px;color:var(--dim)"><h2>No config</h2><p>Paste bigip.conf and bigip_base.conf together, or pick a sample.</p><p>Nothing you load leaves this page.</p></div>`;
-const issueList = l => `<ul class="iss">${l.map(f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span></div>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}${f.fix ? `<p class="fx">${esc(f.fix)}</p>` : ''}</li>`).join('')}</ul>`;
+const issueList = l => `<ul class="iss">${l.map(f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span></div>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}${f.fix ? `<p class="fx">${esc(f.fix)}</p>` : ''}${explainHtml(f.title)}</li>`).join('')}</ul>`;
 
 function form() {
   const vss = [...P.M.vss.values()].filter(v => !v.ghost && v.ipv), vlans = [...P.N.vlans.keys()];

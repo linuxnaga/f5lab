@@ -163,7 +163,7 @@ function issues() {
   const shown = I.filter(i => sevOn[i.sev] && (!query || (i.title + ' ' + i.detail).toLowerCase().includes(query.toLowerCase())));
   const chip = (s, label) => `<button data-sev="${s}" aria-pressed="${sevOn[s]}"><span class="sev ${s}">${label}</span> ${c(s)}</button>`;
   $('iss').innerHTML = !M.gtmCount && !I.length ? '<p class="dim">Load a GTM config to check it.</p>' : `<div class="chips">${chip('error', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Notes')}</div>`
-    + (shown.length ? `<ul class="iss">${shown.map(i => `<li class="${i.sev}"><div class="row"><span class="sev ${i.sev}">${{ error: 'Error', warn: 'Warning', info: 'Note' }[i.sev]}</span><span class="t">${esc(i.title)}</span></div>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.fix ? `<p class="fx mono">${esc(i.fix)}</p>` : ''}${i.ids.length ? `<div class="row">${[...new Set(i.ids)].map(id => link(id, M.all.has(id) ? `${TYPE[M.all.get(id).t][1]} ${title(M.all.get(id))}` : id)).join('<span class="dim">·</span>')}</div>` : ''}</li>`).join('')}</ul>`
+    + (shown.length ? `<ul class="iss">${shown.map(i => `<li class="${i.sev}"><div class="row"><span class="sev ${i.sev}">${{ error: 'Error', warn: 'Warning', info: 'Note' }[i.sev]}</span><span class="t">${esc(i.title)}</span></div>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.fix ? `<p class="fx mono">${esc(i.fix)}</p>` : ''}${explainHtml(i.title)}${i.ids.length ? `<div class="row">${[...new Set(i.ids)].map(id => link(id, M.all.has(id) ? `${TYPE[M.all.get(id).t][1]} ${title(M.all.get(id))}` : id)).join('<span class="dim">·</span>')}</div>` : ''}</li>`).join('')}</ul>`
     : `<p class="dim">${I.length ? 'No issues match these filters.' : 'No issues found. The config hangs together.'}</p>`);
   const e = c('error'), w = c('warn');
   $('nIss').textContent = e || w || '0'; $('nIss').className = 'cnt' + (e ? '' : w ? ' w' : ' z');
@@ -222,7 +222,7 @@ function inspector() {
   const iss = M.issuesFor.get(o.id) || [], can = ['dc', 'server', 'vs', 'pool', 'target'].includes(o.t) && !o.ghost && !o.disabled;
   P.innerHTML = `<div class="row">${tagFor(o)}</div><p class="big" style="margin:8px 0 10px">${esc(title(o))}</p>`
     + `<div class="row">${o.t in COL || M.usedBy.has(o.id) || M.uses.has(o.id) ? `<button data-focus="${esc(o.id)}">Show on map</button>` : ''}${o.obj ? '<button id="inCfg">Show in config</button>' : ''}${can ? `<button data-tog="${esc(o.id)}">${down.has(o.id) ? 'Mark up' : 'Mark down'}</button>` : ''}${o.t === 'wideip' && !o.ghost ? `<button data-res="${esc(o.id)}">Resolve this name</button>` : ''}</div>`
-    + (iss.length ? `<h3>Issues</h3><ul class="iss">${iss.map(i => `<li class="${i.sev}"><div class="row"><span class="sev ${i.sev}">${{ error: 'Error', warn: 'Warning', info: 'Note' }[i.sev]}</span><span class="t">${esc(i.title)}</span></div>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.fix ? `<p class="fx mono">${esc(i.fix)}</p>` : ''}</li>`).join('')}</ul>` : '')
+    + (iss.length ? `<h3>Issues</h3><ul class="iss">${iss.map(i => `<li class="${i.sev}"><div class="row"><span class="sev ${i.sev}">${{ error: 'Error', warn: 'Warning', info: 'Note' }[i.sev]}</span><span class="t">${esc(i.title)}</span></div>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.fix ? `<p class="fx mono">${esc(i.fix)}</p>` : ''}${explainHtml(i.title)}</li>`).join('')}</ul>` : '')
     + (body ? `<h3>Details</h3>${body}` : '')
     + (o.obj ? `<h3>Config <span class="dim" style="font-weight:400">line ${o.line}</span></h3><pre>${tmsh(o.obj)}</pre>` : '');
 }

@@ -77,3 +77,14 @@ test("an AS3 declaration opens in the AS3 tab, and its tmsh opens in the LTM vie
   await expect(page).toHaveURL(/\/ltm$/);
   await expect(frame(page, "LTM viewer").locator("#stat")).toContainText("1 virtual server");
 });
+
+test("an AS3 declaration and a BIG-IP config dropped together are compared", async ({ page }) => {
+  const decl = { class: "ADC", schemaVersion: "3.50.0", T: { class: "Tenant", A: { class: "Application", p: { class: "Pool", members: [{ servicePort: 80, serverAddresses: ["10.9.8.1"] }] } } } };
+  const box = "ltm pool /T/A/p {\n    members {\n        /T/10.9.8.1:80 {\n            address 10.9.8.1\n        }\n        /T/10.9.8.2:80 {\n            address 10.9.8.2\n        }\n    }\n}\nltm virtual /T/A/old {\n    destination /T/10.9.9.9:80\n}\n";
+  await dropOnStart(page, [{ name: "decl.json", text: JSON.stringify(decl) }, { name: "bigip.conf", text: box }]);
+  await page.getByRole("button", { name: "Compare the AS3 declaration with this config" }).click();
+  await expect(page).toHaveURL(/\/as3view$/);
+  const f = frame(page, "AS3 declaration");
+  await expect(f.getByText("1 set back", { exact: false })).toBeVisible();
+  await expect(f.getByText("Virtual server /T/A/old")).toBeVisible();
+});

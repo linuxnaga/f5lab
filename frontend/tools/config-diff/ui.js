@@ -43,7 +43,7 @@ function rowsFor(ops, a, b) {
   }
   return html.join('');
 }
-const issueLi = i => `<li class="${i.sev}"><div class="row"><span class="sev ${i.sev}">${SEV[i.sev]}</span><span class="t">${esc(i.title)}</span><span class="dim">${esc(i.area)}</span></div>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.fix ? `<p class="fx mono">${esc(i.fix)}</p>` : ''}${i.keys && i.keys.length ? `<div class="row">${i.keys.map(k => keyLink(k)).join('<span class="dim">·</span>')}</div>` : ''}</li>`;
+const issueLi = i => `<li class="${i.sev}"><div class="row"><span class="sev ${i.sev}">${SEV[i.sev]}</span><span class="t">${esc(i.title)}</span><span class="dim">${esc(i.area)}</span></div>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.fix ? `<p class="fx mono">${esc(i.fix)}</p>` : ''}${explainHtml(i.title)}${i.keys && i.keys.length ? `<div class="row">${i.keys.map(k => keyLink(k)).join('<span class="dim">·</span>')}</div>` : ''}</li>`;
 const keyLink = (k, text) => D && D.items.some(it => it.key === k) ? `<button class="link" data-key="${esc(k)}">${esc(text || k)}</button>` : `<span class="mono">${esc(text || k)}</span>`;
 function detail() {
   const P = $('det');

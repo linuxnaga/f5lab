@@ -3,7 +3,7 @@ const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' }, KIND = { gtm: 'B
 let D = null, units = [], view = 'map', query = '', sample = '', q = { name: '', type: 'a', ldns: '' };
 const gtm = $('gtm');
 const empty = () => `<div style="display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:40px 24px;color:var(--dim)"><h2>No BIG-IP DNS config</h2><p>Paste bigip_gtm.conf, open the configs of the BIG-IPs behind it, or pick a sample.</p><p>Nothing you load leaves this page.</p></div>`;
-const issueList = l => `<ul class="iss">${l.map(f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span></div>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}${f.fix ? `<p class="fx">${esc(f.fix)}</p>` : ''}</li>`).join('')}</ul>`;
+const issueList = l => `<ul class="iss">${l.map(f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span></div>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}${f.fix ? `<p class="fx">${esc(f.fix)}</p>` : ''}${explainHtml(f.title)}</li>`).join('')}</ul>`;
 function unitsList() { $('units').innerHTML = units.map((u, i) => `<li><span title="${esc(u.name)}">${esc(u.name)}</span>${u.state ? '<small class="tag">live state</small>' : ''}<button class="link" data-rm="${i}" aria-label="Remove ${esc(u.name)}">Remove</button></li>`).join('') || '<li class="dim">None yet: answers are followed as far as GTM only.</li>'; }
 function form() {
   const names = [...D.G.wideips.values()].filter(w => !w.ghost).map(w => [dbare(w.name), w.rtype]);

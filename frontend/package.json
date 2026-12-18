@@ -55,6 +55,7 @@
     "test:drift": "node tools/drift-timeline/test.js",
     "test:dns": "node tools/dns-path/test.js",
     "test:as3view": "node tools/as3-viewer/test.js",
+    "test:explain": "node tools/shared/explain.test.mjs",
     "build:health": "node tools/health-report/build.js",
     "test:health": "node tools/health-report/test.js"
   },

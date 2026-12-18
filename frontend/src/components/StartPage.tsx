@@ -180,6 +180,11 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
                     <CircleArrowUp className="h-4 w-4" aria-hidden />Upgrade readiness
                   </button>
                 )}
+                {result.groups.some((g) => g.tool === "as3view") && result.groups.some((g) => g.tool === "ltm") && (
+                  <button type="button" onClick={() => deliver("as3view", { pair: result.groups.filter((g) => g.tool === "as3view" || g.tool === "ltm").map((g) => ({ name: g.name, text: g.text })) })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
+                    <FileJson className="h-4 w-4" aria-hidden />Compare the AS3 declaration with this config
+                  </button>
+                )}
                 {result.groups.some((g) => g.tool === "gtm") && (
                   <button type="button" onClick={() => deliver("dns", { pair: result.files! })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
                     <Radar className="h-4 w-4" aria-hidden />DNS end to end

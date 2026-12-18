@@ -8,7 +8,7 @@ function findings() {
   const c = s => R.findings.filter(f => f.sev === s).length, chip = (s, t) => `<button data-sev="${s}" aria-pressed="${sevOn[s]}"><span class="sev ${s}">${t}</span> ${c(s)}</button>`;
   const l = R.findings.filter(f => sevOn[f.sev] && (!query || `${f.title} ${f.detail}`.toLowerCase().includes(query.toLowerCase())));
   P.innerHTML = `<p style="margin-top:0"><b>${esc(R.names[0])}</b> and <b>${esc(R.names[1])}</b></p><div class="chips">${chip('error', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Notes')}</div>`
-    + (l.length ? AREAS.map(([k, t]) => { const f = l.filter(x => x.area === k); return f.length ? `<h3>${t}</h3><ul class="iss">${f.map(x => `<li class="${x.sev}"><div class="row"><span class="sev ${x.sev}">${SEVL[x.sev]}</span><span class="t">${esc(x.title)}</span></div>${x.detail ? `<p>${esc(x.detail)}</p>` : ''}${x.fix ? `<p class="fx">${esc(x.fix)}</p>` : ''}</li>`).join('')}</ul>` : ''; }).join('') : `<p class="dim">${R.findings.length ? 'Nothing matches these filters.' : 'No findings.'}</p>`);
+    + (l.length ? AREAS.map(([k, t]) => { const f = l.filter(x => x.area === k); return f.length ? `<h3>${t}</h3><ul class="iss">${f.map(x => `<li class="${x.sev}"><div class="row"><span class="sev ${x.sev}">${SEVL[x.sev]}</span><span class="t">${esc(x.title)}</span></div>${x.detail ? `<p>${esc(x.detail)}</p>` : ''}${x.fix ? `<p class="fx">${esc(x.fix)}</p>` : ''}${explainHtml(x.title)}</li>`).join('')}</ul>` : ''; }).join('') : `<p class="dim">${R.findings.length ? 'Nothing matches these filters.' : 'No findings.'}</p>`);
 }
 function side() {
   const P = $('tbl'); if (!R || R.empty) { P.innerHTML = empty(); return; }

@@ -7,6 +7,9 @@
  */
 const TS = /\b(?:last-modified-time|creation-time|last-update-time|create-time)\s+"?(\d{4}-\d{2}-\d{2})[T:\s](\d{2}:\d{2}:\d{2})/g;
 function snapshotDate(text, name = '') {
+  // A recorded snapshot (LabForge) says when it was taken; that wins.
+  const taken = /^# snapshot taken (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/m.exec(String(text || '').slice(0, 2000));
+  if (taken) return { t: Date.parse(taken[1]), from: 'snapshot' };
   let best = NaN;
   for (const m of String(text || '').matchAll(TS)) { const t = Date.parse(`${m[1]}T${m[2]}Z`); if (Number.isFinite(t) && !(t <= best)) best = t; }
   if (Number.isFinite(best)) return { t: best, from: 'config' };

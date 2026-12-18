@@ -27,6 +27,9 @@ t('removed and re-added objects', () => {
   const a = 'ltm pool /Common/p { }\nltm pool /Common/q { }\n', b = 'ltm pool /Common/q { }\n', D = X.buildDrift([{ name: '1', text: a, t: 1 }, { name: '2', text: b, t: 2 }, { name: '3', text: a, t: 3 }]);
   assert.deepEqual(D.objects.find(o => o.key === 'ltm pool /Common/p').states, ['same', 'removed', 'added']);
 });
+t('a recorded snapshot is dated by when it was taken', () => {
+  assert.deepEqual(X.snapshotDate('# snapshot taken 2026-12-18T10:05:00Z\nltm virtual /Common/v {\n    last-modified-time 2026-01-01:00:00:00\n}', 'x.conf'), { t: Date.parse('2026-12-18T10:05:00Z'), from: 'snapshot' });
+});
 t('one snapshot is not enough; Markdown', () => { assert.deepEqual(X.buildDrift([S[0]]).steps, []); const md = X.driftMarkdown(R); assert(md.startsWith('# Configuration drift')); assert(/\| bigip_2026-10-03.conf \| 2026-10-03 00:00 \| 0 \| 0 \| 1 \| 1 \| 0 \| 3 \| 0 \|/.test(md)); });
 t('ten snapshots stay quick', () => {
   const many = Array.from({ length: 10 }, (_, i) => ({ name: `s_2026-01-${String(i + 10)}.conf`, text: S[i % 3].text }));

@@ -22,7 +22,7 @@ function script() {
 if (require.main === module) {
   let h = r('page.html');
   const css = /const HANDOVER_CSS = `([\s\S]*?)`;/.exec(r('handover.js'))[1];
-  for (const [k, v] of [['/*HANDOVER_CSS*/', css], ['/*SCRIPT*/', script()], ['/*UI*/', r('../shared/bus.js') + r('../shared/page.js') + r('ui.js')]]) h = h.split(k).join(v);
+  for (const [k, v] of [['/*HANDOVER_CSS*/', css], ['/*SCRIPT*/', script()], ['/*UI*/', r('../shared/bus.js') + r('../shared/page.js') + r('../shared/explain.js') + r('ui.js')]]) h = h.split(k).join(v);
   fs.writeFileSync(path.join(__dirname, '../../public/tools/handover-report.html'), h);
 }
 module.exports = { script };

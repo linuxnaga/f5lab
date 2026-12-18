@@ -52,7 +52,7 @@ function findings() {
   const P = $('fi'); if (!F) { P.innerHTML = empty(); return; }
   const c = s => F.findings.filter(f => f.sev === s).length, chip = (s, t) => `<button data-sev="${s}" aria-pressed="${sevOn[s]}"><span class="sev ${s}">${t}</span> ${c(s)}</button>`;
   const l = F.findings.filter(f => sevOn[f.sev] && hit(f.title, f.detail));
-  P.innerHTML = `<div class="chips">${chip('error', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Notes')}</div>` + (l.length ? `<ul class="iss">${l.map(f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span></div>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}${f.fix ? `<p class="fx">${esc(f.fix)}</p>` : ''}${f.ids[0] ? `<div class="row"><button class="link" data-show="${esc(f.ids[0])}">Show</button></div>` : ''}</li>`).join('')}</ul>` : `<p class="dim">${F.findings.length ? 'Nothing matches these filters.' : 'No findings.'}</p>`);
+  P.innerHTML = `<div class="chips">${chip('error', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Notes')}</div>` + (l.length ? `<ul class="iss">${l.map(f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span></div>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}${f.fix ? `<p class="fx">${esc(f.fix)}</p>` : ''}${explainHtml(f.title)}${f.ids[0] ? `<div class="row"><button class="link" data-show="${esc(f.ids[0])}">Show</button></div>` : ''}</li>`).join('')}</ul>` : `<p class="dim">${F.findings.length ? 'Nothing matches these filters.' : 'No findings.'}</p>`);
 }
 function render() {
   for (const b of $('views').children) b.setAttribute('aria-selected', b.dataset.v === view);
