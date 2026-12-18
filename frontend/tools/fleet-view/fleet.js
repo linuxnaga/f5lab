@@ -32,6 +32,7 @@ function readBox(b, opts) {
   const groups = [...U.groups.values()].filter(g => g.type === 'sync-failover');
   const L = state ? readState(state) : null;
   return {
+    objs: DIFF.readConfig(config),
     name: b.name, files: b.files.map(f => f.name), config, state, policies,
     host: H.meta.hostname || U.hostname || b.name, version: H.meta.version || U.version || '', H, M, S, U,
     vss: [...M.vss.values()].filter(v => !v.ghost && v.ipv), certs, nextCert: certs.find(c => c.vss.length) || certs[0] || null,
@@ -83,9 +84,101 @@ function buildFleet(boxes, opts = {}) {
   F.versions = [...byVer].map(([v, hosts]) => ({ version: v, hosts })).sort((x, y) => verKey(y.version).localeCompare(verKey(x.version)));
   if (F.versions.filter(v => v.version !== 'unknown').length > 1) { const newest = F.versions[0].version; for (const v of F.versions.slice(1)) if (v.version !== 'unknown') add('info', `${fplural(v.hosts.length, 'box', 'boxes')} on ${v.version}, older than ${newest}`, v.hosts.join(', '), B.filter(b => v.hosts.includes(b.host)).map(b => b.name)); }
   for (const p of F.pairs) { const a = B.find(b => b.name === p.a), b = B.find(x => x.name === p.b); if (a.version && b.version && a.version !== b.version) add('warn', `HA pair ${p.hosts.join(' and ')} runs ${a.version} and ${b.version}`, 'Units of a pair should run one version except during an upgrade.', [p.a, p.b]); }
+  // Building blocks that should be the same wherever they are used.
+  F.differ = differences(B);
+  const byGroup = new Map(); for (const d of F.differ) (byGroup.get(d.group) || byGroup.set(d.group, []).get(d.group)).push(d);
+  for (const [g, l] of byGroup) {
+    const loud = /^(iRules|Policies|Data groups)$/.test(g);
+    add(loud ? 'warn' : 'info', `${fplural(l.length, singular(g), g.toLowerCase())} ${l.length === 1 ? 'differs' : 'differ'} between boxes`, `${l.slice(0, 6).map(d => `${fbare(d.name)} (${d.variants.length} versions on ${d.boxes} boxes)`).join(', ')}${l.length > 6 ? ', …' : ''}. Same name, different contents: traffic is handled differently depending on the box.`, [...new Set(l.flatMap(d => d.variants.flatMap(v => v.boxes)))]);
+  }
   F.findings.sort((x, y) => FRANK[x.sev] - FRANK[y.sev]);
   F.totals = { boxes: B.length, errors: B.reduce((n, b) => n + b.H.totals.error, 0), warnings: B.reduce((n, b) => n + b.H.totals.warn, 0) };
   return F;
+}
+
+// Objects that should match on every box that has them: iRules, profiles, monitors and so on.
+// Addresses (virtual servers, pools, nodes, self IPs) differ from box to box on purpose.
+const SHARED_KIND = /^(ltm rule|ltm profile |ltm monitor |ltm persistence |ltm data-group internal|ltm policy$|ltm cipher |ltm html-rule |sys icall )/;
+const singular = g => ({ iRules: 'iRule', Policies: 'policy', 'Data groups': 'data group', Monitors: 'monitor', Profiles: 'profile', 'Persistence profiles': 'persistence profile' })[g] || 'object';
+function differences(B) {
+  const by = new Map();
+  for (const b of B) for (const [k, o] of b.objs.map) if (SHARED_KIND.test(o.kind)) (by.get(k) || by.set(k, []).get(k)).push({ b, o });
+  const out = [];
+  for (const [key, l] of by) {
+    if (l.length < 2) continue;
+    const v = new Map(); for (const x of l) (v.get(x.o.body) || v.set(x.o.body, []).get(x.o.body)).push(x);
+    if (v.size < 2) continue;
+    // The version most boxes have is the reference (on a tie, the one on the box with the fewest
+    // problems); every other version is shown as a diff against it.
+    const best = x => Math.min(...x.map(y => y.b.score));
+    const vs = [...v.values()].sort((a, c) => c.length - a.length || best(a) - best(c) || a[0].b.host.localeCompare(c[0].b.host)), base = vs[0][0].o;
+    out.push({ key, kind: base.kind, name: base.name, group: DIFF.kindLabel(base.kind), boxes: l.length,
+      variants: vs.map((x, i) => { const ops = i ? DIFF.lineDiff(base.lines, x[0].o.lines) : null; return { hosts: x.map(y => y.b.host), boxes: x.map(y => y.b.name), lines: x[0].o.lines, hunks: ops ? DIFF.hunks(ops) : [], adds: ops ? ops.filter(o => o.t === '+').length : 0, dels: ops ? ops.filter(o => o.t === '-').length : 0 }; }) });
+  }
+  const rank = g => ['iRules', 'Policies', 'Data groups', 'Profiles', 'Persistence profiles', 'Monitors'].indexOf(g) >>> 0;
+  return out.sort((a, b) => rank(a.group) - rank(b.group) || a.key.localeCompare(b.key));
+}
+
+// Certificate renewals for the whole fleet: each box's plan, and each certificate once with every
+// box that uses it. One unit of an HA pair is enough: the change syncs to the other.
+function fleetRenewals(F, opts = {}) {
+  const days = opts.days ?? 60, now = opts.now || Date.now(), skip = new Map();
+  for (const p of F.pairs) skip.set(p.b, p.a);
+  const plans = F.boxes.map(b => ({ b, P: SSL.renewalPlan(b.S, { days, now, host: b.host }), via: skip.get(b.name) || '' }));
+  const byCn = new Map();
+  for (const { b, P, via } of plans) for (const it of P.items) {
+    const k = it.cert.cn.toLowerCase(), e = byCn.get(k) || byCn.set(k, { cn: it.cert.cn, soonest: Infinity, uses: [] }).get(k);
+    e.soonest = Math.min(e.soonest, it.cert.days);
+    e.uses.push({ host: b.host, box: b.name, cert: it.cert.name, days: it.cert.days, exp: it.cert.exp, profiles: it.uses.map(u => fbare(u.profile)), vss: it.cert.vss.map(v => fbare(v.slice(3))), pairedWith: via ? F.boxes.find(x => x.name === via).host : '' });
+  }
+  const items = [...byCn.values()].sort((a, b) => a.soonest - b.soonest);
+  const run = plans.filter(x => x.P.items.length && !x.via);
+  const rule = '#'.repeat(78), when = new Date(now).toISOString().slice(0, 10);
+  const runbook = !items.length ? '' : `Certificate renewals for ${fplural(F.boxes.length, 'BIG-IP')}, made by the F5 toolkit on ${when}.
+Certificates that expire within ${days} days and are used by a profile.
+`
+    + `Each box has three scripts: run step 1, send the requests to your CA, then run step 2 when the certificates come back. Step 3 undoes step 2.
+`
+    + `Read every line before you run it.
+`
+    + run.map(({ b, P }) => { const peer = F.pairs.find(p => p.a === b.name); return `
+${rule}
+# ${b.host} (${b.name})${peer ? `
+# HA pair with ${peer.hosts.find(h => h !== b.host)}: run on the active unit, then sync the device group.` : ''}
+${rule}
+
+${P.csrScript}
+${P.swapScript}
+${P.undoScript}`; }).join('');
+  return { days, items, runbook, boxes: run.length };
+}
+function renewalsCsv(R) {
+  const rows = [['certificate', 'host', 'box', 'name', 'expires', 'days left', 'profiles', 'virtual servers', 'renewed with']];
+  for (const c of R.items) for (const u of c.uses) rows.push([c.cn, u.host, u.box, fbare(u.cert), new Date(u.exp).toISOString().slice(0, 10), u.days, u.profiles.join(' '), u.vss.join(' '), u.pairedWith]);
+  return rows.map(r => r.map(fcell).join(',')).join('\r\n') + '\r\n';
+}
+
+// What a saved fleet keeps: host names, versions, finding titles and certificate dates. Not the configs.
+const fsig = f => `${f.sev}|${f.title.replace(/-?\d+ days?/g, 'N days').replace(/\d{4}-\d{2}-\d{2}/g, 'DATE')}`;
+function fleetSummary(F, at = Date.now()) {
+  return { v: 1, at, boxes: F.boxes.map(b => ({ host: b.host, name: b.name, version: b.version, errors: b.H.totals.error, warnings: b.H.totals.warn,
+    findings: b.H.all.filter(f => f.sev !== 'info').map(f => ({ s: fsig(f), sev: f.sev, t: f.title })), certs: b.certs.map(c => ({ cn: c.cn, name: c.name, exp: c.exp })) })),
+    fleet: F.findings.filter(f => f.sev !== 'info').map(f => ({ s: fsig(f), sev: f.sev, t: f.title })) };
+}
+function compareFleet(prev, F) {
+  const cur = fleetSummary(F), was = new Map(prev.boxes.map(b => [b.host, b])), out = { at: prev.at, added: [], removed: [], boxes: [] };
+  const delta = (a, b) => { const sa = new Set(a.map(x => x.s)), sb = new Set(b.map(x => x.s)); return { fresh: b.filter(x => !sa.has(x.s)), fixed: a.filter(x => !sb.has(x.s)) }; };
+  for (const b of cur.boxes) {
+    const p = was.get(b.host); if (!p) { out.added.push(b.host); continue; }
+    const d = delta(p.findings, b.findings), pc = new Map(p.certs.map(c => [c.name, c]));
+    const renewed = b.certs.filter(c => pc.has(c.name) && c.exp > pc.get(c.name).exp + 86400000).map(c => ({ cn: c.cn, from: pc.get(c.name).exp, to: c.exp }));
+    const replaced = p.certs.filter(c => !b.certs.some(x => x.name === c.name) && b.certs.some(x => x.cn === c.cn && x.exp > c.exp)).map(c => ({ cn: c.cn, from: c.exp, to: Math.max(...b.certs.filter(x => x.cn === c.cn).map(x => x.exp)) }));
+    out.boxes.push({ host: b.host, versionFrom: p.version, versionTo: b.version, errors: [p.errors, b.errors], warnings: [p.warnings, b.warnings], fresh: d.fresh, fixed: d.fixed, renewed: [...renewed, ...replaced] });
+  }
+  for (const p of prev.boxes) if (!cur.boxes.some(b => b.host === p.host)) out.removed.push(p.host);
+  const d = delta(prev.fleet, cur.fleet); out.fleetFresh = d.fresh; out.fleetFixed = d.fixed;
+  out.changed = out.added.length + out.removed.length + out.fleetFresh.length + out.fleetFixed.length + out.boxes.reduce((n, b) => n + b.fresh.length + b.fixed.length + b.renewed.length + (b.versionFrom !== b.versionTo), 0);
+  return out;
 }
 
 const fcell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };

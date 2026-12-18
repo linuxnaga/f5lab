@@ -1,5 +1,6 @@
 // npm run build:fleet  ->  public/tools/fleet-view.html (one self-contained file)
-// Runs the health report, SSL report and HA check on every box, each tool in its own scope.
+// Runs the health report, SSL report, renewal planner, HA check and config diff's object reader on
+// every box, each tool in its own scope.
 const fs = require('fs'), path = require('path'), r = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const wrap = (name, files, exports, prelude = '') => `const ${name} = (() => {\n${prelude}${files.map(r).join('\n')}\nreturn { ${exports} };\n})();\n`;
 function script() {
@@ -9,7 +10,8 @@ function script() {
     + wrap('NET', ['../network-view/net.js'], 'buildNet')
     + wrap('AFM', ['../firewall-viewer/fw.js'], 'buildFw')
     + wrap('GTM', ['../gtm-viewer/gtm.js', '../gtm-viewer/samples.js'], 'buildModel, SAMPLES')
-    + wrap('SSL', ['../ssl-report/ssl.js'], 'sslReport')
+    + wrap('SSL', ['../ssl-report/ssl.js', '../ssl-report/renew.js'], 'sslReport, renewalPlan')
+    + wrap('DIFF', ['../config-diff/diff.js'], 'readConfig, lineDiff, hunks, kindLabel')
     + wrap('IRULE', ['../irule-analyzer/irule.js'], 'readRules')
     + wrap('WAF', ['../waf-viewer/waf.js', '../waf-viewer/samples.js'], 'readPolicy, checks, WAF_SAMPLES')
     + r('../shared/state.js') + r('../shared/state-sample.js')

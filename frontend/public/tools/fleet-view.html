@@ -125,6 +125,8 @@ ol.tr li.end{background:var(--raise);font-weight:600}
 .blist{list-style:none;margin:0;padding:0;display:grid;gap:6px}.blist li{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;display:flex;gap:6px;align-items:center}.blist li span{flex:1;font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kpis{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.kpi{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--pane)}.kpi b{display:block;font-size:20px}.kpi span{font-size:12px;color:var(--dim)}
 .bar0{display:inline-block;height:8px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.dv{margin:4px 0 10px;border:1px solid var(--line);border-radius:8px;overflow:auto}.dv summary{cursor:pointer;padding:6px 10px;font-size:13px}.dv pre{margin:0;padding:6px 10px;font:12px/1.45 var(--mono);white-space:pre}.dv .a{background:rgba(62,207,142,.12)}.dv .d{background:rgba(255,99,99,.13)}.dv .g{color:var(--dim)}
+.rnum{width:64px}
 </style>
 <script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
 </head>
@@ -132,10 +134,10 @@ ol.tr li.end{background:var(--raise);font-weight:600}
 <header>
   <button id="tCfg" aria-controls="cfg" aria-label="Config panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">Config</span></button>
   <h1>Fleet</h1>
-  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="map" aria-controls="vMap">Boxes</button><button role="tab" data-v="tbl" aria-controls="vTbl">Across the fleet <span id="nFi" class="cnt z"></span></button><button role="tab" data-v="fi" aria-controls="vFi">All findings</button></div>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="map" aria-controls="vMap">Boxes</button><button role="tab" data-v="tbl" aria-controls="vTbl">Across the fleet <span id="nFi" class="cnt z"></span></button><button role="tab" data-v="fi" aria-controls="vFi">All findings</button><button role="tab" data-v="ch" aria-controls="vCh">Since last time <span id="nCh" class="cnt z"></span></button></div>
   <div id="find"><input id="q" type="search" placeholder="Filter ( / )" aria-label="Filter" autocomplete="off" spellcheck="false"><span id="hits" aria-live="polite"></span></div>
   <span class="sp"></span>
-  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></summary><div><button id="xMd">Report (Markdown)</button><button id="xCsv">Boxes (CSV)</button><button id="xJira">Tickets for Jira (CSV)</button><button id="xSnow">Tickets for ServiceNow (CSV)</button></div></details>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Export</span></summary><div><button id="xMd">Report (Markdown)</button><button id="xCsv">Boxes (CSV)</button><button id="xJira">Tickets for Jira (CSV)</button><button id="xSnow">Tickets for ServiceNow (CSV)</button><button id="xRenew">Certificate renewal scripts (text)</button><button id="xRenewCsv">Certificate renewal plan (CSV)</button></div></details>
 </header>
 <main>
   <aside id="cfg" aria-label="Config">
@@ -146,8 +148,12 @@ ol.tr li.end{background:var(--raise);font-weight:600}
     <ul id="boxes" class="blist"></ul>
     <textarea id="src" hidden aria-hidden="true"></textarea>
     <div id="stat" aria-live="polite"></div>
+    <div class="ph" style="margin-top:6px"><h2 style="flex:1">Compare with another day</h2></div>
+    <p class="dim" style="font-size:12.5px;margin:0">"Save" keeps a summary in this browser only: host names, versions, finding titles and certificate dates. Not the configs. Load the fleet again later and compare.</p>
+    <div class="ph"><button id="saveF">Save this fleet</button></div>
+    <ul id="saved" class="blist"></ul>
   </aside>
-  <section id="stage" aria-label="Fleet views"><div class="view" id="vMap" role="tabpanel"><div class="pane wide" id="map"></div></div><div class="view" id="vTbl" role="tabpanel"><div class="pane wide" id="tbl"></div></div><div class="view" id="vFi" role="tabpanel"><div class="pane wide" id="fi"></div></div></section>
+  <section id="stage" aria-label="Fleet views"><div class="view" id="vMap" role="tabpanel"><div class="pane wide" id="map"></div></div><div class="view" id="vTbl" role="tabpanel"><div class="pane wide" id="tbl"></div></div><div class="view" id="vFi" role="tabpanel"><div class="pane wide" id="fi"></div></div><div class="view" id="vCh" role="tabpanel"><div class="pane wide" id="ch"></div></div></section>
 </main>
 <div id="toast" role="status" hidden></div><div id="drop" hidden>Drop configs to read them here, on this device</div>
 <script>
@@ -3376,7 +3382,256 @@ function sslMarkdown(S) {
 const csvCell = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
 const sslCsv = S => 'certificate,common_name,subject_alt_names,issuer,expires,days_left,key,self_signed,profiles,virtual_servers\n' + S.certs.filter(c => !c.missing).map(c => [c.name, c.cn, c.sans.join(' '), c.issuer || '', Number.isNaN(c.exp) ? '' : ymd(c.exp), Number.isNaN(c.days) ? '' : c.days, [c.keyType, c.keySize || c.curve || ''].filter(Boolean).join(' '), c.selfSigned ? 'yes' : 'no', c.profiles.map(p => bare(p.slice(5))).join(' '), c.vss.map(v => bare(v.slice(3))).join(' ')].map(csvCell).join(',')).join('\n') + '\n';
 
-return { sslReport };
+/* ---------- Certificate renewals ----------
+ * Certificates that expire within N days, where each is used, and three scripts for a person to
+ * read and run: (1) make a new key and certificate signing request on the BIG-IP, (2) once the CA
+ * has signed it, install the certificate and swap it into every profile that uses the old one,
+ * (3) undo the swap. New keys and certificates get new names, so the old ones stay for rollback.
+ */
+const LTM_IP = s => /^(\d{1,3}\.){3}\d{1,3}$/.test(s) || /^[0-9a-f:]+$/i.test(s) && s.includes(':');
+const rq = s => /^[\w./:%@+-]+$/.test(s) ? s : `'"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').split("'").join(`'\\''`)}"'`;
+function renewalPlan(S, opts = {}) {
+  const days = opts.days ?? 60, stamp = opts.stamp || new Date(opts.now || Date.now()).toISOString().slice(0, 7).replace('-', '');
+  const items = [];
+  for (const c of S.certs) {
+    if (c.missing || c.builtin || Number.isNaN(c.days) || c.days > days || !c.roles.includes('server certificate') && !c.roles.includes('client certificate')) continue;
+    const base = c.name.replace(/\.(crt|pem|cer)$/i, ''), part = (/^\/[^/]+\//.exec(c.name) || ['/Common/'])[0];
+    const next = `${base}-${stamp}`;
+    // Where the certificate is set: the profile that holds the chain (a parent when it is inherited).
+    const uses = new Map();
+    for (const P of S.profiles) for (const x of P.chain) {
+      if (x.cert !== c.name) continue;
+      const owner = P.inherited || P.name, k = `${owner}|${x.name || ''}`;
+      if (!uses.has(k)) uses.set(k, { profile: owner, client: P.client, entry: x.name || '', cert: x.cert, key: x.key, via: P.inherited ? [P.name] : [] });
+      else if (P.inherited) uses.get(k).via.push(P.name);
+    }
+    if (!uses.size) continue;
+    const sans = c.sans.map(s => (LTM_IP(s) ? `IP:${s}` : `DNS:${s}`));
+    items.push({ cert: c, next: { cert: `${next}.crt`, key: `${next}.key`, file: `/var/tmp/${bare(next)}.crt`, base: next, part }, uses: [...uses.values()], sans });
+  }
+  items.sort((a, b) => a.cert.days - b.cert.days);
+  const when = c => c.days < 0 ? `expired ${ymd(c.exp)}` : `expires ${ymd(c.exp)} (${c.days} days)`;
+  const csr = items.map((it, i) => {
+    const c = it.cert, ec = c.keyType === 'ECDSA';
+    const key = ec ? `key-type ec-private curve-name ${c.curve || 'prime256v1'}` : `key-size ${Math.max(2048, c.keySize || 2048)}`;
+    return `\n# ${i + 1}. ${bare(c.name)}: ${c.cn}, ${when(c)}\n#    Used by ${it.uses.map(u => bare(u.profile)).join(', ')}${c.vss.length ? `, on ${c.vss.map(v => bare(v.slice(3))).join(', ')}` : ''}.\n`
+      + `tmsh create sys crypto key ${it.next.key} ${key} gen-csr common-name ${rq(c.cn)}${it.sans.length ? ` subject-alternative-name ${rq(it.sans.join(', '))}` : ''}\n`
+      + `tmsh list sys crypto csr ${it.next.key}   # send this request to your certificate authority`;
+  }).join('\n');
+  const swap = items.map((it, i) => {
+    const lines = [`\n# ${i + 1}. ${bare(it.cert.name)} -> ${bare(it.next.cert)}`, `#    Copy the signed certificate (PEM, with the chain the CA sent) to ${it.next.file} first.`, `tmsh install sys crypto cert ${it.next.cert} from-local-file ${it.next.file}`];
+    for (const u of it.uses) {
+      const kind = u.client ? 'client-ssl' : 'server-ssl';
+      if (u.via.length) lines.push(`#    ${bare(u.profile)} is the parent of ${u.via.map(bare).join(', ')}: they change too.`);
+      lines.push(u.entry ? `tmsh modify ltm profile ${kind} ${u.profile} cert-key-chain modify { ${u.entry} { cert ${it.next.cert} key ${it.next.key} } }` : `tmsh modify ltm profile ${kind} ${u.profile} cert ${it.next.cert} key ${it.next.key}`);
+    }
+    return lines.join('\n');
+  }).join('\n');
+  const undo = items.map(it => it.uses.map(u => {
+    const kind = u.client ? 'client-ssl' : 'server-ssl';
+    return u.entry ? `tmsh modify ltm profile ${kind} ${u.profile} cert-key-chain modify { ${u.entry} { cert ${u.cert} key ${u.key} } }` : `tmsh modify ltm profile ${kind} ${u.profile} cert ${u.cert} key ${u.key}`;
+  }).join('\n')).join('\n');
+  const head = (what, extra = '') => `#!/bin/bash\n# ${what}, made by the F5 toolkit${opts.host ? ` for ${opts.host}` : ''}. Read every line before you run it.${extra}\nset -e\n`;
+  return {
+    days, items,
+    csrScript: items.length ? head('Step 1: new keys and certificate signing requests', '\n# Keys and requests are made on the BIG-IP: the private keys never leave it.') + csr + '\n' : '',
+    swapScript: items.length ? head('Step 2: install the signed certificates and use them', '\n# Run on the active unit; then sync the device group if there is one.') + `\ntmsh save sys ucs pre-renewal-${stamp}.ucs\n` + swap + '\n\ntmsh save sys config\n' : '',
+    undoScript: items.length ? head('Undo step 2: put the old certificates back') + '\n' + undo + '\n\ntmsh save sys config\n' : '',
+  };
+}
+
+return { sslReport, renewalPlan };
+})();
+const DIFF = (() => {
+/* ---------- 2. Config diff ----------
+ * Both configs go through the shared tmsh parser, every object is written back out in one
+ * canonical multi-line layout (so one-line and multi-line output compare equal), and objects
+ * are matched by type and name. The LTM and GTM models then say which issues a change adds or
+ * fixes and which virtual servers or wide IPs a changed object reaches.
+ */
+// Values tmsh adds or updates on its own; they say nothing about behaviour.
+const VOLATILE = new Set(['creation-time', 'last-modified-time', 'cache-path', 'checksum', 'revision', 'create-time', 'created-by', 'last-update-time', 'updated-by', 'generation', 'size', 'mode']);
+const KIND_LABEL = [
+  [/^ltm virtual$/, 'Virtual servers'], [/^ltm virtual-address$/, 'Virtual addresses'], [/^ltm pool$/, 'Pools'], [/^ltm node$/, 'Nodes'], [/^ltm rule$/, 'iRules'], [/^ltm policy$/, 'Policies'],
+  [/^ltm monitor /, 'Monitors'], [/^ltm profile /, 'Profiles'], [/^ltm persistence /, 'Persistence profiles'], [/^ltm snatpool$/, 'SNAT pools'], [/^ltm data-group /, 'Data groups'],
+  [/^gtm wideip/, 'Wide IPs'], [/^gtm pool/, 'GTM pools'], [/^gtm server$/, 'GTM servers'], [/^gtm datacenter$/, 'Data centers'], [/^gtm monitor /, 'GTM monitors'], [/^gtm topology/, 'Topology records'], [/^gtm region$/, 'Regions'], [/^gtm rule$/, 'GTM iRules'], [/^gtm listener$/, 'Listeners'],
+  [/^net self$/, 'Self IPs'], [/^net vlan$/, 'VLANs'], [/^net route$/, 'Routes'], [/^sys file ssl-(cert|key)$/, 'Certificates and keys'],
+  [/^apm /, 'APM'], [/^asm |^security /, 'Security'], [/^net /, 'Network, other'], [/^sys /, 'System'], [/^ltm /, 'LTM, other'], [/^gtm /, 'GTM, other'],
+];
+const plural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
+const kindLabel = k => (KIND_LABEL.find(([re]) => re.test(k)) || [0, 'Other'])[1];
+const KIND_ORDER = KIND_LABEL.map(x => x[1]);
+const objKey = (kind, name) => name ? `${kind} ${canon(name)}` : kind;
+
+function quoteVal(v) { v = String(v); return v === '' || /[\s{}"\\;]/.test(v) ? '"' + v.replace(/["\\]/g, '\\$&') + '"' : v; }
+// One-line output splits "monitor /Common/a and /Common/b" and "last-resort-pool a /Common/p" into several
+// entries; join them back so both layouts give the same lines.
+const isTail = (p, e) => p && p.vals.length && !p.block && !e.block && (/^(and|of|min)$/.test(e.key) || /^\d+$/.test(e.key) || (e.key && e.key[0] === '/' && !e.vals.length));
+function writeEntries(entries, depth, out) {
+  const pad = '    '.repeat(depth);
+  let prev = null;
+  for (const e of entries) {
+    if (depth === 1 && (VOLATILE.has(e.key) || (e.key === 'app-service' && e.vals.join(' ') === 'none'))) continue;
+    const head = [e.key, ...e.vals].filter(x => x !== null && x !== undefined).map(quoteVal).join(' ');
+    if (isTail(prev, e)) { out[out.length - 1] += ' ' + head; continue; }
+    if (e.block) {
+      if (!e.block.length) out.push(`${pad}${head ? head + ' ' : ''}{ }`);
+      else { out.push(`${pad}${head ? head + ' ' : ''}{`); writeEntries(e.block, depth + 1, out); out.push(pad + '}'); }
+    } else out.push(pad + head);
+    prev = e;
+  }
+}
+function canonLines(o) {
+  const out = [`${o.kind}${o.name ? ' ' + o.name : ''} {`];
+  if (o.raw !== null && o.raw !== undefined) out.push(...o.raw.split('\n').map(l => l.replace(/\s+$/, '')));
+  else writeEntries(o.entries, 1, out);
+  out.push('}');
+  return out;
+}
+function readConfig(text) {
+  const { objects, warnings } = parseConfig(text || '');
+  const map = new Map(), dup = [];
+  for (const o of objects) {
+    const key = objKey(o.kind, o.name), lines = canonLines(o);
+    if (map.has(key)) { dup.push(key); continue; }
+    map.set(key, { key, kind: o.kind, name: o.name ? canon(o.name) : '', obj: o, lines, body: lines.slice(1).join('\n'), group: kindLabel(o.kind) });
+  }
+  return { text: text || '', objects, map, warnings, dup };
+}
+
+/* Line diff: common prefix and suffix are cut first, then an LCS table for what is left. */
+function lineDiff(a, b) {
+  let s = 0; while (s < a.length && s < b.length && a[s] === b[s]) s++;
+  let e = 0; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+  const A = a.slice(s, a.length - e), B = b.slice(s, b.length - e), ops = [];
+  for (let i = 0; i < s; i++) ops.push({ t: '=', a: i, b: i });
+  if (A.length * B.length > 4e6) { A.forEach((_, i) => ops.push({ t: '-', a: s + i })); B.forEach((_, i) => ops.push({ t: '+', b: s + i })); }
+  else {
+    const n = A.length, m = B.length, T = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = A[i] === B[j] ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
+    let i = 0, j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && A[i] === B[j]) { ops.push({ t: '=', a: s + i, b: s + j }); i++; j++; }
+      else if (i < n && (j === m || T[i + 1][j] >= T[i][j + 1])) { ops.push({ t: '-', a: s + i }); i++; }
+      else { ops.push({ t: '+', b: s + j }); j++; }
+    }
+  }
+  for (let i = 0; i < e; i++) ops.push({ t: '=', a: a.length - e + i, b: b.length - e + i });
+  return ops;
+}
+// Groups of changed lines with some unchanged lines around them.
+function hunks(ops, ctx = 3) {
+  const out = [], ch = ops.map((o, i) => o.t !== '=' ? i : -1).filter(i => i >= 0);
+  if (!ch.length) return out;
+  let cur = null;
+  for (const i of ch) {
+    const from = Math.max(0, i - ctx), to = Math.min(ops.length - 1, i + ctx);
+    if (cur && from <= cur.to + 1) cur.to = to; else { if (cur) out.push(cur); cur = { from, to }; }
+  }
+  out.push(cur);
+  return out.map(h => ({ ...h, ops: ops.slice(h.from, h.to + 1) }));
+}
+
+/* Models for issues and impact. Each is built only when the config has objects for it. */
+function models(cfg, now) {
+  const kinds = cfg.objects.map(o => o.kind);
+  return {
+    ltm: kinds.some(k => /^(ltm|net) /.test(k) || k === 'sys file ssl-cert') ? LTM.buildModel(cfg.text, { now }) : null,
+    gtm: kinds.some(k => /^gtm /.test(k)) ? GTM.buildModel(cfg.text) : null,
+  };
+}
+function modelIndex(Ms) {                              // object key -> [model, id]
+  const idx = new Map();
+  for (const M of [Ms.ltm, Ms.gtm].filter(Boolean)) for (const v of M.all.values()) {
+    if (!v.obj || v.ghost) continue;
+    const k = objKey(v.obj.kind, v.obj.name);
+    if (v.obj.kind === 'gtm server' && v.t === 'vs') continue;   // a GTM server holds its virtual servers
+    if (!idx.has(k)) idx.set(k, [M, v.id]);
+  }
+  return idx;
+}
+// What a change reaches: the virtual servers (LTM) or wide IPs (GTM) that depend on the object.
+function reach(M, id) {
+  const gtm = !!M.wideips, want = gtm ? 'wideip' : 'vs', seen = new Set([id]), out = [], q = [id];
+  while (q.length) {
+    const x = q.shift(), o = M.all.get(x);
+    if (o && o.t === want) out.push(o);
+    for (const y of [...(M.up.get(x) || []).map(e => e.from), ...(M.usedBy.get(x) || [])]) if (!seen.has(y)) { seen.add(y); q.push(y); }
+  }
+  return out.map(o => ({ id: o.id, t: o.t, name: gtm ? `${o.name.replace(/^\/[^/]+\//, '')} (${o.rtype.toUpperCase()})` : short(o.name), key: o.obj ? objKey(o.obj.kind, o.obj.name) : '' }));
+}
+function issueKeys(Ms, ids) {
+  const out = new Set();
+  for (const M of [Ms.ltm, Ms.gtm].filter(Boolean)) for (const id of ids) { const o = M.all.get(id); if (o && o.obj) out.add(objKey(o.obj.kind, o.obj.name)); }
+  return [...out];
+}
+
+function diffConfigs(beforeText, afterText, opts = {}) {
+  const A = readConfig(beforeText), B = readConfig(afterText), items = [];
+  for (const [k, a] of A.map) {
+    const b = B.map.get(k);
+    if (!b) { items.push({ key: k, kind: a.kind, name: a.name, group: a.group, status: 'removed', before: a, after: null }); continue; }
+    items.push({ key: k, kind: a.kind, name: a.name, group: a.group, status: a.body === b.body ? 'same' : 'changed', before: a, after: b });
+  }
+  for (const [k, b] of B.map) if (!A.map.has(k)) items.push({ key: k, kind: b.kind, name: b.name, group: b.group, status: 'added', before: null, after: b });
+  // An object removed and another added with the same type and body was renamed.
+  const gone = new Map(); for (const it of items) if (it.status === 'removed') { const k = it.kind + '\n' + it.before.body; (gone.get(k) || gone.set(k, []).get(k)).push(it); }
+  for (const it of items.filter(x => x.status === 'added')) {
+    const l = gone.get(it.kind + '\n' + it.after.body); if (!l || !l.length) continue;
+    const r = l.shift(); it.status = 'renamed'; it.before = r.before; it.from = r.name; r.status = 'merged';
+  }
+  const list = items.filter(it => it.status !== 'merged');
+  for (const it of list) {
+    if (it.status === 'same') continue;
+    const a = it.before ? it.before.lines : [], b = it.after ? it.after.lines : [];
+    it.ops = lineDiff(a, b); it.hunks = hunks(it.ops); it.adds = it.ops.filter(o => o.t === '+').length; it.dels = it.ops.filter(o => o.t === '-').length;
+  }
+  const rank = { changed: 0, added: 1, removed: 2, renamed: 3, same: 4 };
+  list.sort((x, y) => KIND_ORDER.indexOf(x.group) - KIND_ORDER.indexOf(y.group) || rank[x.status] - rank[y.status] || x.key.localeCompare(y.key));
+  // Issues and impact
+  const now = opts.now || Date.now(), MA = models(A, now), MB = models(B, now), IA = modelIndex(MA), IB = modelIndex(MB);
+  const iss = Ms => [Ms.ltm, Ms.gtm].filter(Boolean).flatMap(M => M.issues.map(i => ({ ...i, area: M === Ms.ltm ? 'LTM' : 'GTM', keys: issueKeys(Ms, i.ids) })));
+  const before = iss(MA), after = iss(MB), sig = i => i.area + '|' + i.sev + '|' + i.title;
+  const bs = new Set(before.map(sig)), as = new Set(after.map(sig));
+  const issues = { introduced: after.filter(i => !bs.has(sig(i))), fixed: before.filter(i => !as.has(sig(i))), kept: after.filter(i => bs.has(sig(i))) };
+  for (const it of list) {
+    if (it.status === 'same') continue;
+    const [M, id] = (it.status === 'removed' ? IA.get(it.key) : IB.get(it.key)) || (it.status !== 'added' ? IA.get(it.before ? it.before.key : it.key) || [] : []);
+    it.reach = M ? reach(M, id) : [];
+    it.newIssues = issues.introduced.filter(i => i.keys.includes(it.key)); it.goneIssues = issues.fixed.filter(i => i.keys.includes(it.before ? it.before.key : it.key));
+  }
+  const count = s => list.filter(it => it.status === s).length;
+  return { A, B, items: list, issues, models: { before: MA, after: MB }, counts: { changed: count('changed'), added: count('added'), removed: count('removed'), renamed: count('renamed'), same: count('same') } };
+}
+
+/* Exports */
+function unified(D) {
+  const out = [];
+  for (const it of D.items) {
+    if (it.status === 'same') continue;
+    const a = it.before ? it.before.lines : [], b = it.after ? it.after.lines : [];
+    out.push(`--- ${it.status === 'added' ? '/dev/null' : 'before/' + (it.before.key)}`, `+++ ${it.status === 'removed' ? '/dev/null' : 'after/' + it.key}`);
+    for (const h of it.hunks) {
+      const fa = h.ops.find(o => o.a !== undefined), fb = h.ops.find(o => o.b !== undefined);
+      out.push(`@@ -${fa ? fa.a + 1 : 0},${h.ops.filter(o => o.t !== '+').length} +${fb ? fb.b + 1 : 0},${h.ops.filter(o => o.t !== '-').length} @@`);
+      for (const o of h.ops) out.push(o.t === '+' ? '+' + b[o.b] : o.t === '-' ? '-' + a[o.a] : ' ' + a[o.a]);
+    }
+  }
+  return out.join('\n') + (out.length ? '\n' : '');
+}
+function report(D, names = {}) {
+  const c = D.counts, sec = [], line = it => `- **${it.status}** ${it.group.replace(/s$/, '').toLowerCase()} \`${short(it.name || it.kind)}\`${it.status === 'renamed' ? ` (was \`${short(it.from)}\`)` : ''}${it.reach && it.reach.length ? ` · affects ${it.reach.map(r => r.name).join(', ')}` : ''}`;
+  sec.push(`# Config change report\n\nBefore: ${names.before || 'pasted config'}  \nAfter: ${names.after || 'pasted config'}\n\n${c.changed} changed, ${c.added} added, ${c.removed} removed, ${c.renamed} renamed, ${c.same} unchanged.`);
+  const ch = D.items.filter(it => it.status !== 'same');
+  if (ch.length) sec.push('## Changes\n\n' + ch.map(line).join('\n'));
+  const il = l => l.map(i => `- ${i.sev === 'error' ? 'Error' : i.sev === 'warn' ? 'Warning' : 'Note'} (${i.area}): ${i.title}${i.detail ? `\n  ${i.detail}` : ''}`).join('\n');
+  if (D.issues.introduced.length) sec.push(`## New issues (${D.issues.introduced.length})\n\n` + il(D.issues.introduced));
+  if (D.issues.fixed.length) sec.push(`## Fixed issues (${D.issues.fixed.length})\n\n` + il(D.issues.fixed));
+  if (ch.length) sec.push('## Diff\n\n```diff\n' + unified(D) + '```');
+  return sec.join('\n\n') + '\n';
+}
+
+return { readConfig, lineDiff, hunks, kindLabel };
 })();
 const IRULE = (() => {
 /* ---------- 2. iRule analysis ----------
@@ -4518,6 +4773,7 @@ function readBox(b, opts) {
   const groups = [...U.groups.values()].filter(g => g.type === 'sync-failover');
   const L = state ? readState(state) : null;
   return {
+    objs: DIFF.readConfig(config),
     name: b.name, files: b.files.map(f => f.name), config, state, policies,
     host: H.meta.hostname || U.hostname || b.name, version: H.meta.version || U.version || '', H, M, S, U,
     vss: [...M.vss.values()].filter(v => !v.ghost && v.ipv), certs, nextCert: certs.find(c => c.vss.length) || certs[0] || null,
@@ -4569,9 +4825,101 @@ function buildFleet(boxes, opts = {}) {
   F.versions = [...byVer].map(([v, hosts]) => ({ version: v, hosts })).sort((x, y) => verKey(y.version).localeCompare(verKey(x.version)));
   if (F.versions.filter(v => v.version !== 'unknown').length > 1) { const newest = F.versions[0].version; for (const v of F.versions.slice(1)) if (v.version !== 'unknown') add('info', `${fplural(v.hosts.length, 'box', 'boxes')} on ${v.version}, older than ${newest}`, v.hosts.join(', '), B.filter(b => v.hosts.includes(b.host)).map(b => b.name)); }
   for (const p of F.pairs) { const a = B.find(b => b.name === p.a), b = B.find(x => x.name === p.b); if (a.version && b.version && a.version !== b.version) add('warn', `HA pair ${p.hosts.join(' and ')} runs ${a.version} and ${b.version}`, 'Units of a pair should run one version except during an upgrade.', [p.a, p.b]); }
+  // Building blocks that should be the same wherever they are used.
+  F.differ = differences(B);
+  const byGroup = new Map(); for (const d of F.differ) (byGroup.get(d.group) || byGroup.set(d.group, []).get(d.group)).push(d);
+  for (const [g, l] of byGroup) {
+    const loud = /^(iRules|Policies|Data groups)$/.test(g);
+    add(loud ? 'warn' : 'info', `${fplural(l.length, singular(g), g.toLowerCase())} ${l.length === 1 ? 'differs' : 'differ'} between boxes`, `${l.slice(0, 6).map(d => `${fbare(d.name)} (${d.variants.length} versions on ${d.boxes} boxes)`).join(', ')}${l.length > 6 ? ', …' : ''}. Same name, different contents: traffic is handled differently depending on the box.`, [...new Set(l.flatMap(d => d.variants.flatMap(v => v.boxes)))]);
+  }
   F.findings.sort((x, y) => FRANK[x.sev] - FRANK[y.sev]);
   F.totals = { boxes: B.length, errors: B.reduce((n, b) => n + b.H.totals.error, 0), warnings: B.reduce((n, b) => n + b.H.totals.warn, 0) };
   return F;
+}
+
+// Objects that should match on every box that has them: iRules, profiles, monitors and so on.
+// Addresses (virtual servers, pools, nodes, self IPs) differ from box to box on purpose.
+const SHARED_KIND = /^(ltm rule|ltm profile |ltm monitor |ltm persistence |ltm data-group internal|ltm policy$|ltm cipher |ltm html-rule |sys icall )/;
+const singular = g => ({ iRules: 'iRule', Policies: 'policy', 'Data groups': 'data group', Monitors: 'monitor', Profiles: 'profile', 'Persistence profiles': 'persistence profile' })[g] || 'object';
+function differences(B) {
+  const by = new Map();
+  for (const b of B) for (const [k, o] of b.objs.map) if (SHARED_KIND.test(o.kind)) (by.get(k) || by.set(k, []).get(k)).push({ b, o });
+  const out = [];
+  for (const [key, l] of by) {
+    if (l.length < 2) continue;
+    const v = new Map(); for (const x of l) (v.get(x.o.body) || v.set(x.o.body, []).get(x.o.body)).push(x);
+    if (v.size < 2) continue;
+    // The version most boxes have is the reference (on a tie, the one on the box with the fewest
+    // problems); every other version is shown as a diff against it.
+    const best = x => Math.min(...x.map(y => y.b.score));
+    const vs = [...v.values()].sort((a, c) => c.length - a.length || best(a) - best(c) || a[0].b.host.localeCompare(c[0].b.host)), base = vs[0][0].o;
+    out.push({ key, kind: base.kind, name: base.name, group: DIFF.kindLabel(base.kind), boxes: l.length,
+      variants: vs.map((x, i) => { const ops = i ? DIFF.lineDiff(base.lines, x[0].o.lines) : null; return { hosts: x.map(y => y.b.host), boxes: x.map(y => y.b.name), lines: x[0].o.lines, hunks: ops ? DIFF.hunks(ops) : [], adds: ops ? ops.filter(o => o.t === '+').length : 0, dels: ops ? ops.filter(o => o.t === '-').length : 0 }; }) });
+  }
+  const rank = g => ['iRules', 'Policies', 'Data groups', 'Profiles', 'Persistence profiles', 'Monitors'].indexOf(g) >>> 0;
+  return out.sort((a, b) => rank(a.group) - rank(b.group) || a.key.localeCompare(b.key));
+}
+
+// Certificate renewals for the whole fleet: each box's plan, and each certificate once with every
+// box that uses it. One unit of an HA pair is enough: the change syncs to the other.
+function fleetRenewals(F, opts = {}) {
+  const days = opts.days ?? 60, now = opts.now || Date.now(), skip = new Map();
+  for (const p of F.pairs) skip.set(p.b, p.a);
+  const plans = F.boxes.map(b => ({ b, P: SSL.renewalPlan(b.S, { days, now, host: b.host }), via: skip.get(b.name) || '' }));
+  const byCn = new Map();
+  for (const { b, P, via } of plans) for (const it of P.items) {
+    const k = it.cert.cn.toLowerCase(), e = byCn.get(k) || byCn.set(k, { cn: it.cert.cn, soonest: Infinity, uses: [] }).get(k);
+    e.soonest = Math.min(e.soonest, it.cert.days);
+    e.uses.push({ host: b.host, box: b.name, cert: it.cert.name, days: it.cert.days, exp: it.cert.exp, profiles: it.uses.map(u => fbare(u.profile)), vss: it.cert.vss.map(v => fbare(v.slice(3))), pairedWith: via ? F.boxes.find(x => x.name === via).host : '' });
+  }
+  const items = [...byCn.values()].sort((a, b) => a.soonest - b.soonest);
+  const run = plans.filter(x => x.P.items.length && !x.via);
+  const rule = '#'.repeat(78), when = new Date(now).toISOString().slice(0, 10);
+  const runbook = !items.length ? '' : `Certificate renewals for ${fplural(F.boxes.length, 'BIG-IP')}, made by the F5 toolkit on ${when}.
+Certificates that expire within ${days} days and are used by a profile.
+`
+    + `Each box has three scripts: run step 1, send the requests to your CA, then run step 2 when the certificates come back. Step 3 undoes step 2.
+`
+    + `Read every line before you run it.
+`
+    + run.map(({ b, P }) => { const peer = F.pairs.find(p => p.a === b.name); return `
+${rule}
+# ${b.host} (${b.name})${peer ? `
+# HA pair with ${peer.hosts.find(h => h !== b.host)}: run on the active unit, then sync the device group.` : ''}
+${rule}
+
+${P.csrScript}
+${P.swapScript}
+${P.undoScript}`; }).join('');
+  return { days, items, runbook, boxes: run.length };
+}
+function renewalsCsv(R) {
+  const rows = [['certificate', 'host', 'box', 'name', 'expires', 'days left', 'profiles', 'virtual servers', 'renewed with']];
+  for (const c of R.items) for (const u of c.uses) rows.push([c.cn, u.host, u.box, fbare(u.cert), new Date(u.exp).toISOString().slice(0, 10), u.days, u.profiles.join(' '), u.vss.join(' '), u.pairedWith]);
+  return rows.map(r => r.map(fcell).join(',')).join('\r\n') + '\r\n';
+}
+
+// What a saved fleet keeps: host names, versions, finding titles and certificate dates. Not the configs.
+const fsig = f => `${f.sev}|${f.title.replace(/-?\d+ days?/g, 'N days').replace(/\d{4}-\d{2}-\d{2}/g, 'DATE')}`;
+function fleetSummary(F, at = Date.now()) {
+  return { v: 1, at, boxes: F.boxes.map(b => ({ host: b.host, name: b.name, version: b.version, errors: b.H.totals.error, warnings: b.H.totals.warn,
+    findings: b.H.all.filter(f => f.sev !== 'info').map(f => ({ s: fsig(f), sev: f.sev, t: f.title })), certs: b.certs.map(c => ({ cn: c.cn, name: c.name, exp: c.exp })) })),
+    fleet: F.findings.filter(f => f.sev !== 'info').map(f => ({ s: fsig(f), sev: f.sev, t: f.title })) };
+}
+function compareFleet(prev, F) {
+  const cur = fleetSummary(F), was = new Map(prev.boxes.map(b => [b.host, b])), out = { at: prev.at, added: [], removed: [], boxes: [] };
+  const delta = (a, b) => { const sa = new Set(a.map(x => x.s)), sb = new Set(b.map(x => x.s)); return { fresh: b.filter(x => !sa.has(x.s)), fixed: a.filter(x => !sb.has(x.s)) }; };
+  for (const b of cur.boxes) {
+    const p = was.get(b.host); if (!p) { out.added.push(b.host); continue; }
+    const d = delta(p.findings, b.findings), pc = new Map(p.certs.map(c => [c.name, c]));
+    const renewed = b.certs.filter(c => pc.has(c.name) && c.exp > pc.get(c.name).exp + 86400000).map(c => ({ cn: c.cn, from: pc.get(c.name).exp, to: c.exp }));
+    const replaced = p.certs.filter(c => !b.certs.some(x => x.name === c.name) && b.certs.some(x => x.cn === c.cn && x.exp > c.exp)).map(c => ({ cn: c.cn, from: c.exp, to: Math.max(...b.certs.filter(x => x.cn === c.cn).map(x => x.exp)) }));
+    out.boxes.push({ host: b.host, versionFrom: p.version, versionTo: b.version, errors: [p.errors, b.errors], warnings: [p.warnings, b.warnings], fresh: d.fresh, fixed: d.fixed, renewed: [...renewed, ...replaced] });
+  }
+  for (const p of prev.boxes) if (!cur.boxes.some(b => b.host === p.host)) out.removed.push(p.host);
+  const d = delta(prev.fleet, cur.fleet); out.fleetFresh = d.fresh; out.fleetFixed = d.fixed;
+  out.changed = out.added.length + out.removed.length + out.fleetFresh.length + out.fleetFixed.length + out.boxes.reduce((n, b) => n + b.fresh.length + b.fixed.length + b.renewed.length + (b.versionFrom !== b.versionTo), 0);
+  return out;
 }
 
 const fcell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
@@ -4592,14 +4940,18 @@ function fleetMarkdown(F) {
 }
 /* ---------- Samples ---------- */
 // Four boxes: an HA pair with problems, the healthy site (with live state) sharing a VIP with the
-// pair, and an old box with many faults and an older copy of the site's certificate. Built from the other tools' samples.
+// pair, and an old box with many faults and older copies of the site's certificate, a monitor and
+// an iRule. Built from the other tools' samples.
 const FLEET_SAMPLES = [{
   name: 'Four BIG-IPs', note: 'an HA pair, a VIP clash, an old box',
   boxes: [
     { name: 'bigip1.ucs', files: [{ name: 'bigip.conf (from bigip1.ucs)', text: HA.HA_SAMPLES[0].a }] },
     { name: 'bigip2.ucs', files: [{ name: 'bigip.conf (from bigip2.ucs)', text: HA.HA_SAMPLES[0].b }] },
     { name: 'web-dc2.qkview', files: [{ name: 'bigip.conf (from web-dc2.qkview)', text: LTM.SAMPLES[0].text.replace('#TMSH-VERSION: 17.1.0', '#TMSH-VERSION: 17.1.0\nsys global-settings {\n    hostname web-dc2.example.com\n}') }, { name: 'tmsh show output (from web-dc2.qkview)', text: STATE_SAMPLE }] },
-    { name: 'legacy-lb.ucs', files: [{ name: 'bigip.conf (from legacy-lb.ucs)', text: LTM.SAMPLES[1].text.replace(/^#TMSH-VERSION: .*$/m, '#TMSH-VERSION: 15.1.8\nsys global-settings {\n    hostname legacy-lb.example.com\n}') + '\nsys file ssl-cert /Common/www.example.com.crt {\n    certificate-key-size 2048\n    expiration-date 1801440000\n    key-type rsa-private\n    subject "CN=www.example.com,O=Example Inc,C=US"\n}\n' }] },
+    { name: 'legacy-lb.ucs', files: [{ name: 'bigip.conf (from legacy-lb.ucs)', text: LTM.SAMPLES[1].text.replace(/^#TMSH-VERSION: .*$/m, '#TMSH-VERSION: 15.1.8\nsys global-settings {\n    hostname legacy-lb.example.com\n}') + '\nsys file ssl-cert /Common/www.example.com.crt {\n    certificate-key-size 2048\n    expiration-date 1801440000\n    key-type rsa-private\n    subject "CN=www.example.com,O=Example Inc,C=US"\n}\n'
+      // Older copies of two building blocks from the web site: a monitor and an iRule.
+      + 'ltm monitor http /Common/http_web_health {\n    adaptive disabled\n    defaults-from /Common/http\n    destination *:*\n    interval 5\n    recv "200"\n    send "GET / HTTP/1.0\\r\\n\\r\\n"\n    time-until-up 0\n    timeout 16\n}\n'
+      + 'ltm rule /Common/irule_block_clients {\nwhen HTTP_REQUEST {\n    if { [class match [IP::client_addr] equals dg_blocked_clients] } {\n        reject\n    }\n}\n}\n' }] },
   ],
 }];
 
@@ -4807,7 +5159,7 @@ function explainHtml(title) {
 (() => { if (typeof document === 'undefined') return; const st = document.createElement('style'); st.textContent = '.why{margin:4px 0 0;font-size:13px}.why summary{cursor:pointer;color:var(--info,#7aa7ff);width:fit-content}.why p{margin:4px 0 0;color:var(--ink,#ddd);max-width:75ch}'; document.head.append(st); })();
 /* ---------- 3. Interface ---------- */
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' };
-let F = null, boxes = [], view = 'map', query = '', sample = '';
+let F = null, boxes = [], view = 'map', query = '', sample = '', days = 60, R = null, cmp = null;
 const sevOn = { error: true, warn: true, info: true };
 const hit = (...x) => !query || x.some(s => String(s || '').toLowerCase().includes(query.toLowerCase()));
 const day = t => new Date(t).toISOString().slice(0, 10);
@@ -4826,10 +5178,50 @@ function acrossView() {
   const P = $('tbl'); if (!F || !F.boxes.length) { P.innerHTML = empty(); return; }
   const list = l => l.length ? `<ul class="iss">${l.map(f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span></div>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}</li>`).join('')}</ul>` : '<p class="dim">Nothing found.</p>';
   P.innerHTML = `<h3 style="margin-top:0">Findings across the fleet</h3>${list(F.findings.filter(f => hit(f.title, f.detail)))}`
+    + differView()
+    + renewView()
     + `<h3>HA pairs</h3>${F.pairs.length ? `<div class="tbl"><table><tr><th>Pair</th><th>Problems</th><th>First ones</th></tr>${F.pairs.map(p => `<tr><td class="mono">${esc(p.hosts.join(' + '))}</td><td>${p.errors} E · ${p.warnings} W</td><td>${esc(p.top.join('; ')) || '<span class="dim">none</span>'}</td></tr>`).join('')}</table></div><p class="dim">The HA pair check tab has the details: open both boxes there.</p>` : '<p class="dim">No two boxes list each other as devices.</p>'}`
     + `<h3>Virtual server addresses on more than one box</h3>${F.vips.length ? `<div class="tbl"><table><tr><th>Address</th><th>On</th><th></th></tr>${F.vips.map(v => `<tr><td class="n">${esc(v.addr)}${v.rd ? `%${v.rd}` : ''}</td><td class="n">${esc(v.users.map(u => `${u.host} (${fbare(u.vs)})`).join(', '))}</td><td>${v.unrelated ? '<span class="sev warn">not one pair</span>' : '<span class="dim">HA pair</span>'}</td></tr>`).join('')}</table></div>` : '<p class="dim">None.</p>'}`
     + `<h3>Certificates on more than one box</h3>${F.certs.length ? `<div class="tbl"><table><tr><th>Name</th><th>Where, soonest first</th></tr>${F.certs.map(c => `<tr><td class="n">${esc(c.cn)}</td><td class="n">${c.users.map(u => `${esc(u.host)}: ${day(u.exp)} (${u.days} days)${u.used ? '' : ' <span class="dim">unused</span>'}`).join('<br>')}</td></tr>`).join('')}</table></div>` : '<p class="dim">None.</p>'}`
     + `<h3>Versions</h3><div class="tbl"><table><tr><th>Version</th><th>Boxes</th></tr>${F.versions.map(v => `<tr><td class="n">${esc(v.version)}</td><td class="n">${esc(v.hosts.join(', '))}</td></tr>`).join('')}</table></div>`;
+}
+function differView() {
+  const l = F.differ.filter(d => hit(d.name, d.group, ...d.variants.flatMap(v => v.hosts)));
+  if (!F.differ.length) return '<h3>Settings that differ between boxes</h3><p class="dim">iRules, profiles, monitors, persistence profiles, data groups and policies with the same name have the same contents on every box.</p>';
+  const pre = (lines, v) => v.hunks.map(h => h.ops.map(o => o.t === '+' ? `<span class="a">+ ${esc(v.lines[o.b])}</span>` : o.t === '-' ? `<span class="d">- ${esc(lines[o.a])}</span>` : `<span class="g">  ${esc(lines[o.a])}</span>`).join('\n')).join('\n<span class="g">  …</span>\n');
+  return `<h3>Settings that differ between boxes</h3><p class="dim">Objects with the same name and different contents. The reference is the version most boxes have (on a tie, the one on the box with the fewest problems); the others are shown as changes from it.</p>`
+    + l.map(d => `<details class="dv"><summary><b>${esc(fbare(d.name))}</b> <span class="dim">${esc(d.kind)}</span> · ${d.variants.length} versions on ${d.boxes} boxes</summary>`
+      + `<pre><span class="g">Reference, on ${esc(d.variants[0].hosts.join(', '))}</span></pre>`
+      + d.variants.slice(1).map(v => `<pre><span class="g">On ${esc(v.hosts.join(', '))}: ${v.adds} added, ${v.dels} removed</span>\n${pre(d.variants[0].lines, v)}</pre>`).join('') + '</details>').join('');
+}
+function renewView() {
+  R = fleetRenewals(F, { days });
+  const head = `<h3>Certificate renewals</h3><p class="dim">Certificates used by a profile that expire within <input id="rdays" class="rnum" type="number" min="0" max="3650" value="${days}" aria-label="Days"> days. Each is listed once with every box that has it. The export menu has each box's scripts (new key and request, install and swap, undo); for an HA pair, one unit's.</p>`;
+  if (!R.items.length) return head + '<p class="dim">None.</p>';
+  return head + `<div class="tbl"><table><tr><th>Certificate</th><th>Where</th><th>Profiles</th><th>Virtual servers</th></tr>${R.items.map(c => `<tr><td class="n">${esc(c.cn)}</td><td class="n">${c.uses.map(u => `${esc(u.host)}: <span style="color:${u.days < 0 ? 'var(--err)' : u.days < 30 ? 'var(--warn)' : 'inherit'}">${u.days < 0 ? `expired ${-u.days} days ago` : `${u.days} days`}</span>${u.pairedWith ? ` <span class="dim">(renewed with ${esc(u.pairedWith)})</span>` : ''}`).join('<br>')}</td><td class="n">${esc([...new Set(c.uses.flatMap(u => u.profiles))].join(', '))}</td><td class="n">${esc([...new Set(c.uses.flatMap(u => u.vss))].join(', ')) || '<span class="dim">none</span>'}</td></tr>`).join('')}</table></div>`;
+}
+const SKEY = 'f5tk.fleet.saved';
+const savedList = () => { try { const l = JSON.parse(localStorage.getItem(SKEY) || '[]'); return Array.isArray(l) ? l.filter(x => x && x.v === 1 && Array.isArray(x.boxes)) : []; } catch { return []; } };
+const storeSaved = l => { try { if (l.length) localStorage.setItem(SKEY, JSON.stringify(l)); else localStorage.removeItem(SKEY); return true; } catch { return false; } };
+const when = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };   // local time
+function savedView() {
+  const l = savedList();
+  $('saved').innerHTML = l.map((s, i) => `<li><span title="${esc(s.boxes.map(b => b.host).join(', '))}">${esc(when(s.at))} · ${s.boxes.length} boxes</span><button class="link" data-cmp="${i}">Compare</button><button class="link" data-del="${i}" aria-label="Delete the fleet saved ${esc(when(s.at))}">Delete</button></li>`).join('') || '<li class="dim">Nothing saved.</li>';
+}
+function changesView() {
+  const P = $('ch'); if (!F || !F.boxes.length) { P.innerHTML = empty(); return; }
+  if (!cmp) { P.innerHTML = `<p class="dim">Save the fleet (in the side panel), load it again another day, and choose "Compare" to see what changed: boxes added or gone, upgrades, new and fixed findings, certificates renewed.</p>`; return; }
+  const C = compareFleet(cmp, F), li = (l, cls) => l.map(f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.t)}</span>${cls ? `<span class="atag">${cls}</span>` : ''}</div></li>`).join('');
+  const box = b => { const parts = [];
+    if (b.versionFrom !== b.versionTo) parts.push(`<p>Version ${esc(b.versionFrom || '?')} → ${esc(b.versionTo || '?')}</p>`);
+    if (b.renewed.length) parts.push(`<p>Renewed: ${b.renewed.map(r => `${esc(r.cn)} (${day(r.from)} → ${day(r.to)})`).join(', ')}</p>`);
+    if (b.fresh.length) parts.push(`<ul class="iss">${li(b.fresh, 'new')}</ul>`);
+    if (b.fixed.length) parts.push(`<ul class="iss">${li(b.fixed, 'fixed')}</ul>`);
+    return parts.length && hit(b.host, ...b.fresh.map(f => f.t), ...b.fixed.map(f => f.t)) ? `<h3>${esc(b.host)} <span class="dim">${b.errors[0]} → ${b.errors[1]} errors, ${b.warnings[0]} → ${b.warnings[1]} warnings</span></h3>${parts.join('')}` : ''; };
+  P.innerHTML = `<p>Compared with the fleet saved ${esc(when(C.at))}. ${C.changed ? fplural(C.changed, 'change') + '.' : 'Nothing changed.'} <button class="link" id="unc">Stop comparing</button></p>`
+    + (C.added.length ? `<p>New boxes: ${esc(C.added.join(', '))}</p>` : '') + (C.removed.length ? `<p>Not loaded now: ${esc(C.removed.join(', '))}</p>` : '')
+    + (C.fleetFresh.length || C.fleetFixed.length ? `<h3>Across the fleet</h3><ul class="iss">${li(C.fleetFresh, 'new')}${li(C.fleetFixed, 'fixed')}</ul>` : '')
+    + C.boxes.map(box).join('');
 }
 function findingsView() {
   const P = $('fi'); if (!F || !F.boxes.length) { P.innerHTML = empty(); return; }
@@ -4840,9 +5232,10 @@ function findingsView() {
 }
 function render() {
   for (const b of $('views').children) b.setAttribute('aria-selected', b.dataset.v === view);
-  $('vMap').hidden = view !== 'map'; $('vTbl').hidden = view !== 'tbl'; $('vFi').hidden = view !== 'fi';
+  $('vMap').hidden = view !== 'map'; $('vTbl').hidden = view !== 'tbl'; $('vFi').hidden = view !== 'fi'; $('vCh').hidden = view !== 'ch';
+  const c = F && cmp ? compareFleet(cmp, F).changed : 0; $('nCh').textContent = cmp ? c : ''; $('nCh').className = 'cnt' + (c ? ' w' : ' z');
   const n = F ? F.findings.filter(f => f.sev !== 'info').length : 0; $('nFi').textContent = n; $('nFi').className = 'cnt' + (n ? ' w' : ' z');
-  ({ map: boxesView, tbl: acrossView, fi: findingsView })[view]();
+  ({ map: boxesView, tbl: acrossView, fi: findingsView, ch: changesView })[view]();
 }
 function load() {
   F = boxes.length ? buildFleet(boxes) : null; boxList();
@@ -4851,11 +5244,21 @@ function load() {
 }
 $('views').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; render(); } };
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-rm],[data-open],[data-sev]'); if (!t) return;
+  if (e.target.id === 'unc') { cmp = null; render(); return; }
+  const t = e.target.closest('[data-rm],[data-open],[data-sev],[data-cmp],[data-del]'); if (!t) return;
   if (t.dataset.rm) { boxes.splice(+t.dataset.rm, 1); load(); }
+  else if (t.dataset.cmp) { const s = savedList()[+t.dataset.cmp]; if (!s) return; if (!F || !F.boxes.length) { toast('Load the fleet first, then compare.'); return; } cmp = s; view = 'ch'; render(); }
+  else if (t.dataset.del) { const l = savedList(), [gone] = l.splice(+t.dataset.del, 1); storeSaved(l); if (cmp && gone && cmp.at === gone.at) cmp = null; savedView(); render(); }
   else if (t.dataset.sev) { sevOn[t.dataset.sev] = !sevOn[t.dataset.sev]; findingsView(); }
   else { const b = F.boxes.find(x => x.name === t.dataset.open); if (!b) return; if (!BUS.embedded) { toast('Open the toolkit to load a box into its tabs.'); return; } BUS.deliver('health', { text: b.config, name: b.host, pair: [{ name: b.host, text: b.config }, ...(b.state ? [{ name: `tmsh show (${b.host})`, text: b.state }] : [])] }); }
 });
+document.addEventListener('change', e => { if (e.target.id !== 'rdays') return; const n = Math.round(+e.target.value); if (!(n >= 0 && n <= 3650)) return; days = n; acrossView(); $('rdays').focus(); });
+$('saveF').onclick = () => {
+  if (!F || !F.boxes.length) { toast('Load some boxes first.'); return; }
+  const l = [fleetSummary(F), ...savedList()].slice(0, 10);
+  toast(storeSaved(l) ? 'Saved in this browser. Load the fleet again another day and choose Compare.' : 'This browser does not allow saving here.'); savedView();
+};
+savedView();
 $('q').oninput = e => { query = e.target.value.trim(); render(); };
 $('clear').onclick = () => { boxes = []; sample = ''; for (const x of $('samples').children) x.setAttribute('aria-pressed', false); load(); };
 async function files(fs) {
@@ -4876,6 +5279,9 @@ $('xMd').onclick = () => ready() && save(base() + '.md', fleetMarkdown(F), 'text
 $('xCsv').onclick = () => ready() && save(base() + '.csv', fleetCsv(F), 'text/csv');
 $('xJira').onclick = () => ready() && save(base() + '-jira-tickets.csv', fleetTickets(F, 'jira'), 'text/csv');
 $('xSnow').onclick = () => ready() && save(base() + '-servicenow-incidents.csv', fleetTickets(F, 'servicenow'), 'text/csv');
+const renewals = () => { const X = fleetRenewals(F, { days }); if (!X.items.length) { toast(`No certificate used by a profile expires within ${days} days.`); PAGE.closeMenu(); return null; } return X; };
+$('xRenew').onclick = () => { if (!ready()) return; const X = renewals(); if (X) save(base() + '-certificate-renewals.txt', X.runbook, 'text/plain'); };
+$('xRenewCsv').onclick = () => { if (!ready()) return; const X = renewals(); if (X) save(base() + '-certificate-renewals.csv', renewalsCsv(X), 'text/csv'); };
 
 $('samples').innerHTML = FLEET_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = FLEET_SAMPLES.find(x => x.name === b.dataset.s); boxes = s.boxes.map(x => ({ name: x.name, files: x.files.map(f => ({ ...f })) })); sample = s.name; for (const x of $('samples').children) x.setAttribute('aria-pressed', x === b); load(); if (innerWidth <= 1000) PAGE.showCfg(false); };
