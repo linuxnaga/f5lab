@@ -26,10 +26,13 @@
     "test:waf": "node tools/waf-viewer/test.js",
     "test:start": "node --no-warnings tools/start/test.mjs",
     "test:hub": "node --no-warnings tools/shared/test.mjs",
+    "test:archive": "node --no-warnings tools/start/archive.test.mjs",
     "build:irule": "node tools/irule-analyzer/build.js",
     "test:irule": "node tools/irule-analyzer/test.js",
     "build:ssl": "node tools/ssl-report/build.js",
-    "test:ssl": "node tools/ssl-report/test.js"
+    "test:ssl": "node tools/ssl-report/test.js",
+    "build:health": "node tools/health-report/build.js",
+    "test:health": "node tools/health-report/test.js"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

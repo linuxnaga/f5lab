@@ -1,6 +1,6 @@
 "use client";
 
-import { Braces, FileBadge, FileCode, FlaskConical, GitCompare, Globe, House, Link2, Network, ScrollText, ServerCog, ShieldCheck, Workflow, X } from "lucide-react";
+import { Braces, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, Network, ScrollText, ServerCog, ShieldCheck, Workflow, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -12,6 +12,7 @@ import { StartPage, type Deliver } from "./StartPage";
 
 const TOOLS = [
   { href: "/", key: "start", label: "Start", short: "Start", Icon: House, src: null },
+  { href: "/health", key: "health", label: "Health report", short: "Health", Icon: HeartPulse, src: "/tools/health-report.html" },
   { href: "/labs", key: "labs", label: "LabForge AI", short: "Labs", Icon: FlaskConical, src: null },
   { href: "/apm", key: "apm", label: "APM visualizer", short: "APM", Icon: Workflow, src: "/tools/apm-visualizer.html" },
   { href: "/ltm", key: "ltm", label: "LTM viewer", short: "LTM", Icon: Network, src: "/tools/ltm-viewer.html" },

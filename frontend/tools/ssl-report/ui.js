@@ -86,7 +86,7 @@ $('clear').onclick = () => { setText(''); src.focus(); };
 async function files(fs) {
   const out = [];
   for (const f of fs) {
-    if (/\.(ucs|gz|tgz|qkview|zip)$/i.test(f.name)) { toast(`${f.name} is an archive. Extract bigip.conf from it first.`); return; }
+    if (/\.(ucs|gz|tgz|qkview|zip)$/i.test(f.name)) { toast(/\.(ucs|tgz|qkview|tar)$/i.test(f.name) && BUS.embedded ? `${f.name} is an archive. Drop it on the Start page, which unpacks it and opens each part in the right tool.` : `${f.name} is an archive. Extract the config from it first, or open it on the toolkit's Start page.`); return; }
     const t = await f.text(); if (t.slice(0, 4000).includes('\0')) { toast(`${f.name} is not a text file.`); return; }
     out.push(t);
   }

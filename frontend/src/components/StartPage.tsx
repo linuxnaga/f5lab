@@ -1,14 +1,16 @@
 "use client";
 
-import { ArrowRight, Braces, ClipboardPaste, FileBadge, FileCode, FileUp, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Workflow } from "lucide-react";
+import { ArrowRight, Braces, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
-import { ARCHIVE, groupFiles, toolLabel, type Group, type InFile } from "@/lib/detect";
+import { unpack } from "@/lib/archive";
+import { ARCHIVE, OTHER_ARCHIVE, groupFiles, toolLabel, type Group, type InFile } from "@/lib/detect";
 
 export type Deliver = (tool: string, payload: { text?: string; name?: string; share?: boolean; pair?: InFile[] }) => void;
 
 const CARDS = [
+  { href: "/health", Icon: HeartPulse, title: "Health report", reads: "a whole config, or a UCS / qkview", text: "Every check (LTM, DNS, SSL, iRules, WAF) in one report, worst problems first, ready to print." },
   { href: "/ltm", Icon: Network, title: "LTM viewer", reads: "bigip.conf, bigip_base.conf", text: "Map virtual servers, pools and nodes, about 100 checks, and a connection tracer." },
   { href: "/gtm", Icon: Globe, title: "GTM viewer", reads: "bigip_gtm.conf", text: "Map wide IPs to data centers, find what can never answer, and resolve names step by step." },
   { href: "/apm", Icon: Workflow, title: "APM visualizer", reads: "bigip.conf with APM", text: "Draw access policies as flowcharts and trace a login through them." },
@@ -24,22 +26,31 @@ const CARDS = [
 const TOOL_KEY: Record<string, string> = { ltm: "ltm", gtm: "gtm", apm: "apm", waf: "waf", irule: "irule", logs: "logs", nginx: "nginx" };
 const SHARES = new Set(["ltm", "gtm", "apm"]);
 
-async function readFile(f: File): Promise<InFile | { name: string; error: string }> {
-  if (ARCHIVE.test(f.name)) return { name: f.name, error: "This is an archive. Extract the .conf or log files from it first." };
+type Read = { files: InFile[]; notes: string[] } | { name: string; error: string };
+const GB = 1024 ** 3;
+
+// A plain file gives one text; a UCS, qkview or tar gives every part the tools read.
+async function readFile(f: File): Promise<Read> {
+  if (OTHER_ARCHIVE.test(f.name)) return { name: f.name, error: "This kind of archive is not opened here. UCS, qkview, .tgz and .tar files are." };
   try {
+    if (ARCHIVE.test(f.name)) {
+      if (f.size > 2 * GB) return { name: f.name, error: "This archive is larger than 2 GB, too big to unpack in the browser." };
+      const u = await unpack(new Uint8Array(await f.arrayBuffer()), f.name);
+      return { files: u.files, notes: [`${f.name} (${u.kind}): ${u.files.length ? u.files.map((x) => x.name.replace(/ \(from .*\)$/, "")).join(", ") : "nothing the tools read"}.`, ...u.notes] };
+    }
     if (/\.gz$/i.test(f.name)) {
       if (typeof DecompressionStream === "undefined") return { name: f.name, error: "This browser cannot unpack .gz files." };
-      return { name: f.name, text: await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text() };
+      return { files: [{ name: f.name, text: await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text() }], notes: [] };
     }
-    return { name: f.name, text: await f.text() };
-  } catch {
-    return { name: f.name, error: "The file could not be read." };
+    return { files: [{ name: f.name, text: await f.text() }], notes: [] };
+  } catch (e) {
+    return { name: f.name, error: e instanceof Error && e.message ? e.message : "The file could not be read." };
   }
 }
 
 /** The toolkit's front page: what each tool does, and a drop zone that opens any file in the right one. */
 export function StartPage({ deliver }: { deliver: Deliver }) {
-  const [result, setResult] = useState<{ groups: Group[]; skipped: { name: string; label: string; why: string }[] } | null>(null);
+  const [result, setResult] = useState<{ groups: Group[]; skipped: { name: string; label: string; why: string }[]; notes?: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [paste, setPaste] = useState("");
@@ -47,22 +58,25 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
 
   const open = (g: Group) => deliver(TOOL_KEY[g.tool], { text: g.text, name: g.name, share: SHARES.has(g.tool) });
   const compare = (g: Group) => g.pair && deliver("diff", { pair: g.pair });
+  // Everything the health report reads, in one go: configs and WAF policies.
+  const healthFiles = (gs: Group[]) => gs.filter((g) => ["ltm", "gtm", "apm", "waf"].includes(g.tool)).map((g) => ({ name: g.name, text: g.text }));
 
   async function take(files: File[]) {
     if (!files.length) return;
     setBusy(true);
     const read = await Promise.all(files.map(readFile));
-    const ok = read.filter((x): x is InFile => "text" in x), bad = read.filter((x): x is { name: string; error: string } => "error" in x);
+    const ok = read.flatMap((x) => ("files" in x ? x.files : [])), bad = read.filter((x): x is { name: string; error: string } => "error" in x);
+    const notes = read.flatMap((x) => ("notes" in x ? x.notes : []));
     const r = groupFiles(ok);
     const skipped = [...r.skipped, ...bad.map((b) => ({ name: b.name, label: "Not read", why: b.error }))];
     setBusy(false);
-    // One clear match opens straight away; anything else is shown so the person can choose.
-    if (r.groups.length === 1 && !r.groups[0].pair && !skipped.length) {
+    // One clear match opens straight away; anything else (an archive always) is shown so the person can choose.
+    if (r.groups.length === 1 && !r.groups[0].pair && !skipped.length && !notes.length) {
       setResult(null);
       open(r.groups[0]);
       return;
     }
-    setResult({ groups: r.groups, skipped });
+    setResult({ groups: r.groups, skipped, notes });
   }
   function takePaste() {
     const r = groupFiles([{ name: "pasted text", text: paste }]);
@@ -94,7 +108,7 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
           >
             <FileUp className="h-8 w-8 text-cyan-400" aria-hidden />
             <span className="text-lg font-semibold text-white">{busy ? "Reading…" : "Drop files here, or choose them"}</span>
-            <span className="max-w-md text-sm text-slate-400">bigip.conf, bigip_base.conf, bigip_gtm.conf, ltm logs (rotated .gz too), WAF policy JSON or XML, iRules, nginx.conf. Drop two configs to compare them.</span>
+            <span className="max-w-md text-sm text-slate-400">A UCS or qkview archive, or bigip.conf, bigip_base.conf, bigip_gtm.conf, ltm logs (rotated .gz too), WAF policy JSON or XML, iRules, nginx.conf. Drop two configs to compare them.</span>
           </button>
           <input ref={input} type="file" multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { take([...(e.target.files ?? [])]); e.target.value = ""; }} />
           <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
@@ -107,6 +121,19 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
         {result && (
           <section aria-label="What was found" aria-live="polite" className="flex flex-col gap-2 rounded-xl border border-slate-700 bg-slate-900 p-4">
             <h2 className="font-semibold text-white">{result.groups.length ? "Pick where to open them" : "Nothing the toolkit can open"}</h2>
+            {result.notes?.map((n) => (
+              <p key={n} className="text-sm text-slate-300">{n}</p>
+            ))}
+            {healthFiles(result.groups).length > 0 && (
+              <button
+                type="button"
+                onClick={() => deliver("health", { pair: healthFiles(result.groups) })}
+                className="flex min-h-9 items-center gap-2 self-start rounded-md bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-emerald-300"
+              >
+                <HeartPulse className="h-4 w-4" aria-hidden />
+                Health report for all of these
+              </button>
+            )}
             {result.groups.map((g) => (
               <div key={g.tool} className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/60 p-3">
                 <div className="min-w-0 flex-1">

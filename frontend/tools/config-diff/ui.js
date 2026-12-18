@@ -148,7 +148,7 @@ addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').o
 async function readFiles(fs) {
   const out = [];
   for (const f of fs) {
-    if (/\.(ucs|gz|tgz|qkview|zip)$/i.test(f.name)) { toast(`${f.name} is an archive. Extract the .conf file from it first.`); return null; }
+    if (/\.(ucs|gz|tgz|qkview|zip)$/i.test(f.name)) { toast(/\.(ucs|tgz|qkview|tar)$/i.test(f.name) && BUS.embedded ? `${f.name} is an archive. Drop it on the Start page, which unpacks it and opens each part in the right tool.` : `${f.name} is an archive. Extract the config from it first, or open it on the toolkit's Start page.`); return null; }
     const t = await f.text(); if (t.slice(0, 4000).includes('\0')) { toast(`${f.name} is not a text file.`); return null; }
     out.push({ name: f.name, text: t.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '') });
   }

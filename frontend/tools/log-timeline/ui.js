@@ -137,7 +137,7 @@ $('clear').onclick = () => { setText(''); src.focus(); };
 
 /* ---------- Files (rotated .gz logs are unpacked here) ---------- */
 async function readOne(f) {
-  if (/\.(tgz|tar|zip|qkview|ucs)$/i.test(f.name)) throw new Error(`${f.name} is an archive. Extract the log files from it first.`);
+  if (/\.(tgz|tar|zip|qkview|ucs)$/i.test(f.name)) throw new Error(`${f.name} is an archive. ${BUS.embedded ? 'Drop it on the Start page, which unpacks it and opens the logs here.' : 'Extract the log files from it first, or open it on the toolkit\'s Start page.'}`);
   if (/\.gz$/i.test(f.name)) {
     if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot unpack .gz files. Unpack them first.');
     return await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text();

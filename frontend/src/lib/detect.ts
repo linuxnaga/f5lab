@@ -10,7 +10,8 @@ const LOG_LINE =
   /^(?:<\d+>)?(?:\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}|\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}\S*)\s+\S+\s+(?:(?:emerg|alert|crit|err|error|warning|warn|notice|info|debug)\s+)?[^\s:[]+(?:\[\d+\])?:/i;
 const TMSH = /^(ltm|gtm|apm|net|sys|security|asm|pem|auth|cm|wom|analytics)\s+\S/gm;
 
-export const ARCHIVE = /\.(ucs|qkview|tgz|tar|tar\.gz|zip|7z|rar)$/i;
+export const ARCHIVE = /\.(ucs|qkview|tgz|tar|tar\.gz)$/i; // opened by src/lib/archive.ts
+export const OTHER_ARCHIVE = /\.(zip|7z|rar|bz2|xz)$/i;
 
 export function detect(text: string, name = ""): Detected {
   const s = text.replace(/^\uFEFF/, "").trim();
@@ -67,7 +68,7 @@ export const toolLabel = (t: ToolKey) => LABEL[t];
 
 // Rotated logs read oldest first: ltm.3.gz, ltm.2.gz, ltm.1, ltm.
 const rotation = (n: string) => {
-  const m = /\.(\d+)(?:\.gz)?$/.exec(n);
+  const m = /\.(\d+)(?:\.gz)?(?: \(from [^)]*\))?$/.exec(n);
   return m ? -Number(m[1]) : 0;
 };
 

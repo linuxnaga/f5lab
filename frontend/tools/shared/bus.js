@@ -4,7 +4,7 @@
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', waf: 'WAF policy', ssl: 'SSL report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
@@ -44,7 +44,7 @@ const BUS = (() => {
     if (m.type === 'ping') post({ type: 'hello', tool: me });
     else if (m.type === 'shared') receive(m);
     else if (m.type === 'load') {
-      if (m.pair && o.loadPair) { o.loadPair(m.pair); bar(`Comparing ${m.pair[0].name} with ${m.pair[1].name}.`, [], 4000); }
+      if (m.pair && o.loadPair) { o.loadPair(m.pair); bar(o.pairNote ? o.pairNote(m.pair) : `Comparing ${m.pair[0].name} with ${m.pair[1].name}.`, [], 4000); }
       else if (typeof m.text === 'string' && o.load) { o.load(m.text, m.name || ''); bar(`Opened ${m.name || 'the file'}.`, [], 3500); }
     }
     else if (m.type === 'focus') focus(m.focus || {}, m.from);
