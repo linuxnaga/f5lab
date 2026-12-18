@@ -348,7 +348,7 @@ async function files(fs) {
     const t = await f.text(); if (t.slice(0, 4000).includes('\0')) { toast(`${f.name} is not a text file.`); return; }
     out.push(t);
   }
-  if (out.length) { setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '')); tabTo('obj'); }
+  if (out.length) { setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '')); tabTo('obj'); BUS.loaded(src.value, fs.map(f => f.name).join(', ')); }
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
 $('clear').onclick = () => { setText(''); src.focus(); };
@@ -382,3 +382,7 @@ addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').o
 
 tabTo('obj'); show('cfg', innerWidth >= 1280); show('ins', innerWidth >= 1000);
 setText(SAMPLES[0].text, SAMPLES[0].name);
+
+// Toolkit: share configs with other tabs and show objects other tabs ask for.
+BUS.attach({ tool: 'gtm', kind: 'config', input: src, getText: () => src.value, samples: SAMPLES.map(s => s.text), accepts: t => /^gtm /m.test(t), load: (t, n) => setText(t, n),
+  focus: f => { if (f.id && M.all.has(f.id)) { view = 'map'; select(f.id, { focus: true }); } else BUS.bar(`${f.label || 'That object'} is not in the config loaded in the GTM viewer.`, [], 5000); } });

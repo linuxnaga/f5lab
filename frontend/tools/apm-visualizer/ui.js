@@ -297,7 +297,7 @@ async function files(fs) {
     const t = await f.text(); if (t.slice(0, 4000).includes('\0')) { toast(`${f.name} is not a text file.`); return; }
     out.push(t);
   }
-  if (out.length) setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, ''));
+  if (out.length) { setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '')); BUS.loaded(src.value, fs.map(f => f.name).join(', ')); }
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
 $('clear').onclick = () => { setText(''); src.focus(); };
@@ -327,3 +327,6 @@ addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').o
 
 show('cfg', innerWidth >= 1640); show('ins', innerWidth >= 1000);
 setText(SAMPLES[0].text, SAMPLES[0].name);
+
+// Toolkit: take configs from other tabs, and offer this one to them.
+BUS.attach({ tool: 'apm', kind: 'config', input: src, getText: () => src.value, samples: SAMPLES.map(s => s.text), accepts: t => /^apm /m.test(t), load: (t, n) => setText(t, n) });

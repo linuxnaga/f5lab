@@ -73,7 +73,7 @@ function findings() {
   if (!A || !A.events.length) { P.innerHTML = '<p class="dim">Load a log to see findings.</p>'; return; }
   const q = query.toLowerCase(), l = A.findings.filter(f => !q || (f.title + ' ' + f.detail).toLowerCase().includes(q));
   P.innerHTML = `<p style="margin-bottom:14px">${plural(A.events.length, 'event')} from ${esc(A.hosts.join(', '))}, ${esc(T(A.t0))} to ${esc(T(A.t1))}.</p>`
-    + (l.length ? `<ul class="iss">${l.map((f, i) => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span>${f.at ? `<span class="dim mono">${esc(T(f.at))}</span>` : ''}</div><p>${esc(f.detail)}</p><div class="row">${f.at ? `<button class="link" data-fz="${A.findings.indexOf(f)}">Show on the timeline</button>` : ''}${(f.related && f.related.length) || f.keys.length ? `<button class="link" data-fe="${A.findings.indexOf(f)}">Show the events</button>` : ''}</div></li>`).join('')}</ul>` : `<p class="dim">${A.findings.length ? 'No findings match the filter.' : 'Nothing stands out in this log.'}</p>`)
+    + (l.length ? `<ul class="iss">${l.map((f, i) => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span>${f.at ? `<span class="dim mono">${esc(T(f.at))}</span>` : ''}</div><p>${esc(f.detail)}</p><div class="row">${f.at ? `<button class="link" data-fz="${A.findings.indexOf(f)}">Show on the timeline</button>` : ''}${(f.related && f.related.length) || f.keys.length ? `<button class="link" data-fe="${A.findings.indexOf(f)}">Show the events</button>` : ''}${BUS.embedded && f.keys.length === 1 && jumpFor(f.keys[0]) ? `<button class="link" data-jump="${esc(f.keys[0])}">Open in ${jumpFor(f.keys[0]).tool === 'ltm' ? 'LTM' : 'GTM'} viewer</button>` : ''}</div></li>`).join('')}</ul>` : `<p class="dim">${A.findings.length ? 'No findings match the filter.' : 'Nothing stands out in this log.'}</p>`)
     + '<p class="dim" style="margin-top:16px;font-size:13px">Findings come from BIG-IP status messages (monitor up and down, pool availability, failover, GTM state changes), iRule Tcl errors, SSL handshake failures and repeated warnings. Logs show only changes, so a member\'s state before its first message is "not known" unless the message says how long it had been up.</p>';
 }
 
@@ -89,7 +89,7 @@ function events() {
   const l = shownEvents(), c = k => A.events.filter(e => sevClass(e.sev) === k).length;
   const chip = (k, t) => `<button data-sv="${k}" aria-pressed="${sevOn[k]}"><span class="sev ${k === 'err' ? 'error' : k === 'warn' ? 'warn' : 'info'}">${t}</span> ${c(k)}</button>`;
   const kinds = [['', 'All kinds'], ['member', 'Pool members'], ['node', 'Nodes'], ['pool', 'Pools'], ['vaddr', 'Virtual addresses'], ['gtm', 'GTM'], ['failover', 'Failover and HA'], ['config', 'Config changes'], ['irule', 'iRule errors'], ['ssl', 'SSL handshakes'], ['other', 'Other']];
-  P.innerHTML = `<div class="filt">${chip('err', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Other')}<select id="kind" aria-label="Kind">${kinds.map(([v, t]) => `<option value="${v}" ${kindSel === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${focusIds ? `<span class="tag">${esc(focusLabel)} <button class="link" id="unfocus" aria-label="Clear this filter">✕</button></span>` : ''}${win ? '<span class="tag">zoomed time range <button class="link" id="unzoom2" aria-label="Show the whole log">✕</button></span>' : ''}<span class="dim">${plural(l.length, 'event')}</span></div>`
+  P.innerHTML = `<div class="filt">${chip('err', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Other')}<select id="kind" aria-label="Kind">${kinds.map(([v, t]) => `<option value="${v}" ${kindSel === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${focusIds ? `<span class="tag">${esc(focusLabel)} <button class="link" id="unfocus" aria-label="Clear this filter">✕</button></span>` : ''}${sel && BUS.embedded && jumpFor(sel) ? `<button class="link" data-jump="${esc(sel)}">Open in ${jumpFor(sel).tool === 'ltm' ? 'LTM' : 'GTM'} viewer</button>` : ''}${win ? '<span class="tag">zoomed time range <button class="link" id="unzoom2" aria-label="Show the whole log">✕</button></span>' : ''}<span class="dim">${plural(l.length, 'event')}</span></div>`
     + (l.length ? `<div class="tbl"><table id="evs"><tr><th>Time</th><th>Host</th><th>Level</th><th>Process</th><th>Message</th></tr>${l.slice(0, limit).map(e => `<tr class="${sel && e.key === sel ? 'hit' : ''}"><td class="tm">${esc(T(e.t))}</td><td class="tm">${esc(e.host)}</td><td class="sv"><span class="sev ${sevClass(e.sev) === 'err' ? 'error' : sevClass(e.sev) === 'warn' ? 'warn' : 'info'}">${esc(SEV_NAME[e.sev])}</span></td><td class="tm">${esc(e.proc)}</td><td class="msg">${e.id ? `<span class="dim">${esc(e.id)}</span> ` : ''}${esc(e.text)}</td></tr>`).join('')}</table></div>${l.length > limit ? `<p style="margin-top:10px"><button id="more">Show ${Math.min(500, l.length - limit)} more</button></p>` : ''}` : '<p class="dim">No events match these filters.</p>');
 }
 
@@ -179,3 +179,19 @@ $('samples').innerHTML = LOG_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(LOG_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) showCfg(false); };
 showCfg(innerWidth >= 1280);
 setText(LOG_SAMPLES[0].text, LOG_SAMPLES[0].name);
+
+// Toolkit: open a pool, member, node or GTM object from the log in the LTM or GTM viewer.
+function jumpFor(key) {
+  let m;
+  if ((m = /^member (\S+) /.exec(key)) || (m = /^pool (\S+)$/.exec(key))) return { tool: 'ltm', id: 'pool:' + m[1], label: 'pool ' + short(m[1]) };
+  if ((m = /^node (\S+)$/.exec(key))) return { tool: 'ltm', id: 'node:' + m[1], label: 'node ' + short(m[1]) };
+  if ((m = /^vs (\S+)$/.exec(key))) return { tool: 'ltm', id: 'vs:' + m[1], label: 'virtual server ' + short(m[1]) };
+  if ((m = /^vaddr (\S+)$/.exec(key))) return { tool: 'ltm', id: 'vaddr:' + m[1], label: 'virtual address ' + short(m[1]) };
+  if ((m = /^gtm server (\S+)$/.exec(key))) return { tool: 'gtm', id: 'server:' + m[1], label: 'server ' + short(m[1]) };
+  if ((m = /^gtm pool (\S+)$/.exec(key))) return { tool: 'gtm', id: 'pool:a:' + m[1], label: 'pool ' + short(m[1]) };
+  if ((m = /^gtm wide ip (\S+)$/.exec(key))) return { tool: 'gtm', id: 'wideip:a:' + m[1], label: 'wide IP ' + short(m[1]) };
+  if ((m = /^gtm data ?center (\S+)$/.exec(key))) return { tool: 'gtm', id: 'dc:' + m[1], label: 'data center ' + short(m[1]) };
+  return null;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (!b) return; const j = jumpFor(b.dataset.jump); BUS.open(j.tool, { id: j.id, label: j.label }); });
+BUS.attach({ tool: 'logs' });

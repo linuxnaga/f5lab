@@ -430,6 +430,67 @@ const LOG_SAMPLES = (() => {
   ];
 })();
 
+/* ---------- Toolkit bus ----------
+ * Lets the tools in the F5 Toolkit shell hand configs to each other and jump between tabs.
+ * Messages go only between this frame and the shell page (same origin, postMessage). Nothing is
+ * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
+ */
+const BUS = (() => {
+  const NAMES = { apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', waf: 'WAF policy', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const embedded = window.parent !== window;
+  let me = '', o = null, lastShared = '', box = null, hideT = 0;
+  const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
+  const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
+  const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A small bar at the top of the tool: a message and some buttons.
+  function bar(msg, actions = [], ms = 0) {
+    if (!box) {
+      box = document.createElement('div'); box.setAttribute('role', 'status');
+      box.setAttribute('style', 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;max-width:min(680px,calc(100vw - 20px));background:#1d222b;border:1px solid #8fa2ff;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px #000b;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8ebf0');
+      document.body.append(box);
+    }
+    clearTimeout(hideT);
+    box.innerHTML = `<span style="flex:1 1 240px">${escB(msg)}</span>` + [...actions, ['Dismiss', null]].map(([t], i) => `<button data-bus="${i}" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid ${i === 0 && actions.length ? '#8fa2ff' : '#3d4653'};background:${i === 0 && actions.length ? '#2a3350' : '#191d24'};color:#e8ebf0;cursor:pointer;font:inherit">${escB(t)}</button>`).join('');
+    box.hidden = false;
+    box.onclick = e => { const b = e.target.closest('[data-bus]'); if (!b) return; box.hidden = true; const a = [...actions, ['Dismiss', null]][+b.dataset.bus][1]; if (a) a(); };
+    if (ms) hideT = setTimeout(() => { if (box) box.hidden = true; }, ms);
+  }
+  function receive(m) {
+    if (!o.accepts || !o.accepts(m.text) || m.text === o.getText()) return;
+    const label = `${m.name || 'The config'} from the ${NAMES[m.from] || 'other tab'}`;
+    if (o.custom) { o.custom(m, label, bar); return; }
+    if (!own()) { o.load(m.text, m.name || ''); bar(`Showing ${label}.`, [], 4000); return; }
+    bar(`${label} can be shown here.`, [['Show it', () => o.load(m.text, m.name || '')]]);
+  }
+  function focus(f, from) {
+    if (!o.focus) return;
+    const go = () => setTimeout(() => o.focus(f), 30);
+    if (!f.text || f.text === o.getText()) { go(); return; }
+    const load = () => { o.load(f.text, f.name || ''); go(); };
+    if (!own()) { load(); return; }
+    bar(`The ${NAMES[from] || 'other tab'} wants to show ${f.label || 'an object'} from its own config, which is not the one loaded here.`, [['Load that config and show it', load]]);
+  }
+  addEventListener('message', e => {
+    if (!embedded || e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.f5tk !== 1 || !o) return;
+    const m = e.data;
+    if (m.type === 'ping') post({ type: 'hello', tool: me });
+    else if (m.type === 'shared') receive(m);
+    else if (m.type === 'focus') focus(m.focus || {}, m.from);
+  });
+  return {
+    embedded, names: NAMES, bar,
+    // tool, kind, getText(), load(text, name), samples, accepts(text), focus(f), custom(m, label, bar), input (textarea to watch)
+    attach(opts) {
+      me = opts.tool; o = opts;
+      if (!embedded) return;
+      if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
+      post({ type: 'hello', tool: me });
+    },
+    // Call when the person loads their own content (a file, or pasted text).
+    loaded(text, name) { if (!embedded || !o || !o.kind || !text || !text.trim() || text === lastShared) return; lastShared = text; post({ type: 'share', tool: me, kind: o.kind, text, name: name || '' }); },
+    open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },
+  };
+})();
 /* ---------- 3. Interface ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -505,7 +566,7 @@ function findings() {
   if (!A || !A.events.length) { P.innerHTML = '<p class="dim">Load a log to see findings.</p>'; return; }
   const q = query.toLowerCase(), l = A.findings.filter(f => !q || (f.title + ' ' + f.detail).toLowerCase().includes(q));
   P.innerHTML = `<p style="margin-bottom:14px">${plural(A.events.length, 'event')} from ${esc(A.hosts.join(', '))}, ${esc(T(A.t0))} to ${esc(T(A.t1))}.</p>`
-    + (l.length ? `<ul class="iss">${l.map((f, i) => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span>${f.at ? `<span class="dim mono">${esc(T(f.at))}</span>` : ''}</div><p>${esc(f.detail)}</p><div class="row">${f.at ? `<button class="link" data-fz="${A.findings.indexOf(f)}">Show on the timeline</button>` : ''}${(f.related && f.related.length) || f.keys.length ? `<button class="link" data-fe="${A.findings.indexOf(f)}">Show the events</button>` : ''}</div></li>`).join('')}</ul>` : `<p class="dim">${A.findings.length ? 'No findings match the filter.' : 'Nothing stands out in this log.'}</p>`)
+    + (l.length ? `<ul class="iss">${l.map((f, i) => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span>${f.at ? `<span class="dim mono">${esc(T(f.at))}</span>` : ''}</div><p>${esc(f.detail)}</p><div class="row">${f.at ? `<button class="link" data-fz="${A.findings.indexOf(f)}">Show on the timeline</button>` : ''}${(f.related && f.related.length) || f.keys.length ? `<button class="link" data-fe="${A.findings.indexOf(f)}">Show the events</button>` : ''}${BUS.embedded && f.keys.length === 1 && jumpFor(f.keys[0]) ? `<button class="link" data-jump="${esc(f.keys[0])}">Open in ${jumpFor(f.keys[0]).tool === 'ltm' ? 'LTM' : 'GTM'} viewer</button>` : ''}</div></li>`).join('')}</ul>` : `<p class="dim">${A.findings.length ? 'No findings match the filter.' : 'Nothing stands out in this log.'}</p>`)
     + '<p class="dim" style="margin-top:16px;font-size:13px">Findings come from BIG-IP status messages (monitor up and down, pool availability, failover, GTM state changes), iRule Tcl errors, SSL handshake failures and repeated warnings. Logs show only changes, so a member\'s state before its first message is "not known" unless the message says how long it had been up.</p>';
 }
 
@@ -521,7 +582,7 @@ function events() {
   const l = shownEvents(), c = k => A.events.filter(e => sevClass(e.sev) === k).length;
   const chip = (k, t) => `<button data-sv="${k}" aria-pressed="${sevOn[k]}"><span class="sev ${k === 'err' ? 'error' : k === 'warn' ? 'warn' : 'info'}">${t}</span> ${c(k)}</button>`;
   const kinds = [['', 'All kinds'], ['member', 'Pool members'], ['node', 'Nodes'], ['pool', 'Pools'], ['vaddr', 'Virtual addresses'], ['gtm', 'GTM'], ['failover', 'Failover and HA'], ['config', 'Config changes'], ['irule', 'iRule errors'], ['ssl', 'SSL handshakes'], ['other', 'Other']];
-  P.innerHTML = `<div class="filt">${chip('err', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Other')}<select id="kind" aria-label="Kind">${kinds.map(([v, t]) => `<option value="${v}" ${kindSel === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${focusIds ? `<span class="tag">${esc(focusLabel)} <button class="link" id="unfocus" aria-label="Clear this filter">✕</button></span>` : ''}${win ? '<span class="tag">zoomed time range <button class="link" id="unzoom2" aria-label="Show the whole log">✕</button></span>' : ''}<span class="dim">${plural(l.length, 'event')}</span></div>`
+  P.innerHTML = `<div class="filt">${chip('err', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Other')}<select id="kind" aria-label="Kind">${kinds.map(([v, t]) => `<option value="${v}" ${kindSel === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${focusIds ? `<span class="tag">${esc(focusLabel)} <button class="link" id="unfocus" aria-label="Clear this filter">✕</button></span>` : ''}${sel && BUS.embedded && jumpFor(sel) ? `<button class="link" data-jump="${esc(sel)}">Open in ${jumpFor(sel).tool === 'ltm' ? 'LTM' : 'GTM'} viewer</button>` : ''}${win ? '<span class="tag">zoomed time range <button class="link" id="unzoom2" aria-label="Show the whole log">✕</button></span>' : ''}<span class="dim">${plural(l.length, 'event')}</span></div>`
     + (l.length ? `<div class="tbl"><table id="evs"><tr><th>Time</th><th>Host</th><th>Level</th><th>Process</th><th>Message</th></tr>${l.slice(0, limit).map(e => `<tr class="${sel && e.key === sel ? 'hit' : ''}"><td class="tm">${esc(T(e.t))}</td><td class="tm">${esc(e.host)}</td><td class="sv"><span class="sev ${sevClass(e.sev) === 'err' ? 'error' : sevClass(e.sev) === 'warn' ? 'warn' : 'info'}">${esc(SEV_NAME[e.sev])}</span></td><td class="tm">${esc(e.proc)}</td><td class="msg">${e.id ? `<span class="dim">${esc(e.id)}</span> ` : ''}${esc(e.text)}</td></tr>`).join('')}</table></div>${l.length > limit ? `<p style="margin-top:10px"><button id="more">Show ${Math.min(500, l.length - limit)} more</button></p>` : ''}` : '<p class="dim">No events match these filters.</p>');
 }
 
@@ -611,6 +672,22 @@ $('samples').innerHTML = LOG_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(LOG_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) showCfg(false); };
 showCfg(innerWidth >= 1280);
 setText(LOG_SAMPLES[0].text, LOG_SAMPLES[0].name);
+
+// Toolkit: open a pool, member, node or GTM object from the log in the LTM or GTM viewer.
+function jumpFor(key) {
+  let m;
+  if ((m = /^member (\S+) /.exec(key)) || (m = /^pool (\S+)$/.exec(key))) return { tool: 'ltm', id: 'pool:' + m[1], label: 'pool ' + short(m[1]) };
+  if ((m = /^node (\S+)$/.exec(key))) return { tool: 'ltm', id: 'node:' + m[1], label: 'node ' + short(m[1]) };
+  if ((m = /^vs (\S+)$/.exec(key))) return { tool: 'ltm', id: 'vs:' + m[1], label: 'virtual server ' + short(m[1]) };
+  if ((m = /^vaddr (\S+)$/.exec(key))) return { tool: 'ltm', id: 'vaddr:' + m[1], label: 'virtual address ' + short(m[1]) };
+  if ((m = /^gtm server (\S+)$/.exec(key))) return { tool: 'gtm', id: 'server:' + m[1], label: 'server ' + short(m[1]) };
+  if ((m = /^gtm pool (\S+)$/.exec(key))) return { tool: 'gtm', id: 'pool:a:' + m[1], label: 'pool ' + short(m[1]) };
+  if ((m = /^gtm wide ip (\S+)$/.exec(key))) return { tool: 'gtm', id: 'wideip:a:' + m[1], label: 'wide IP ' + short(m[1]) };
+  if ((m = /^gtm data ?center (\S+)$/.exec(key))) return { tool: 'gtm', id: 'dc:' + m[1], label: 'data center ' + short(m[1]) };
+  return null;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (!b) return; const j = jumpFor(b.dataset.jump); BUS.open(j.tool, { id: j.id, label: j.label }); });
+BUS.attach({ tool: 'logs' });
 
 }
 </script>

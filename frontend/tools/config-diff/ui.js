@@ -70,7 +70,7 @@ function detail() {
     + (reach.length ? `<h3>Reaches</h3><div class="reach">${reach.map(r => `<span class="tag">${esc(r.t === 'wideip' ? 'Wide IP' : 'Virtual server')} ${keyLink(r.key, r.name)}</span>`).join('')}</div>` : it.status !== 'same' ? '<p class="dim" style="margin-top:8px">No virtual server or wide IP depends on this object.</p>' : '')
     + ((it.newIssues || []).length ? `<h3>New issues on this object</h3><ul class="iss">${it.newIssues.map(issueLi).join('')}</ul>` : '')
     + ((it.goneIssues || []).length ? `<h3>Fixed by this change</h3><ul class="iss">${it.goneIssues.map(issueLi).join('')}</ul>` : '')
-    + `<div class="row" style="margin-top:16px"><h3 style="margin:0;flex:1">${it.status === 'same' ? 'Config' : 'Diff'}</h3>${it.status === 'changed' || it.status === 'renamed' ? `<button id="whole" aria-pressed="${whole}">${whole ? 'Show changes only' : 'Show the whole object'}</button>` : ''}<button id="inCfg">Show in ${it.after ? 'After' : 'Before'}</button></div>${body}`;
+    + `<div class="row" style="margin-top:16px"><h3 style="margin:0;flex:1">${it.status === 'same' ? 'Config' : 'Diff'}</h3>${it.status === 'changed' || it.status === 'renamed' ? `<button id="whole" aria-pressed="${whole}">${whole ? 'Show changes only' : 'Show the whole object'}</button>` : ''}<button id="inCfg">Show in ${it.after ? 'After' : 'Before'}</button>${(j => j ? `<button data-jump="${esc(it.key)}">Open in ${j.tool === 'ltm' ? 'LTM' : 'GTM'} viewer</button>` : '')(BUS.embedded && jumpFor(it))}</div>${body}`;
 }
 
 /* ---------- Issues ---------- */
@@ -157,8 +157,8 @@ async function readFiles(fs) {
 async function take(fs) {
   const l = await readFiles(fs); if (!l || !l.length) return;
   for (const b of $('samples').children) b.setAttribute('aria-pressed', false);
-  if (l.length === 2) { l.sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })); setBoth(l[0].text, l[1].text, l[0].name, l[1].name); toast(`Before: ${l[0].name}. After: ${l[1].name}. Use Swap if that is the wrong way round.`); return; }
-  (side === 'A' ? srcA : srcB).value = l.map(x => x.text).join('\n'); names[side] = l.map(x => x.name).join(', '); fileName(); compute();
+  if (l.length === 2) { l.sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })); setBoth(l[0].text, l[1].text, l[0].name, l[1].name); BUS.loaded(l[1].text, l[1].name); toast(`Before: ${l[0].name}. After: ${l[1].name}. Use Swap if that is the wrong way round.`); return; }
+  (side === 'A' ? srcA : srcB).value = l.map(x => x.text).join('\n'); names[side] = l.map(x => x.name).join(', '); fileName(); compute(); BUS.loaded((side === 'A' ? srcA : srcB).value, names[side]);
   if (side === 'A' && !srcB.value.trim()) { tabTo('B'); toast('Now open or paste the config from after the change.'); }
 }
 $('file').onchange = e => { take([...e.target.files]); e.target.value = ''; };
@@ -186,3 +186,23 @@ $('samples').innerHTML = DIFF_SAMPLES.map(s => `<button data-s="${esc(s.name)}">
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = DIFF_SAMPLES.find(x => x.name === b.dataset.s); for (const x of $('samples').children) x.setAttribute('aria-pressed', x === b); setBoth(s.before, s.after, s.name + ' (before)', s.name + ' (after)'); view = 'chg'; render(); if (innerWidth <= 1000) showCfg(false); };
 tabTo('A'); showCfg(innerWidth >= 1280);
 $('samples').firstElementChild.click();
+
+// Toolkit: take configs from other tabs as Before or After, share what is opened here, and open changed objects in the LTM or GTM viewer.
+function jumpFor(it) {
+  const k = it.kind, n = it.name; if (!n) return null;
+  const L = [[/^ltm virtual$/, 'vs:'], [/^ltm pool$/, 'pool:'], [/^ltm node$/, 'node:'], [/^ltm rule$/, 'rule:'], [/^ltm policy$/, 'policy:'], [/^ltm profile /, 'prof:'], [/^ltm persistence /, 'persist:'], [/^ltm monitor /, 'mon:'], [/^ltm snatpool$/, 'snat:'], [/^ltm virtual-address$/, 'vaddr:'], [/^ltm data-group /, 'dg:'], [/^net vlan$/, 'vlan:'], [/^net self$/, 'self:'], [/^net route$/, 'route:'], [/^sys file ssl-cert$/, 'cert:']];
+  for (const [re, p] of L) if (re.test(k)) return { tool: 'ltm', id: p + n };
+  let m;
+  if ((m = /^gtm wideip(?: (\w+))?$/.exec(k))) return { tool: 'gtm', id: `wideip:${m[1] || 'a'}:${n}` };
+  if ((m = /^gtm pool(?: (\w+))?$/.exec(k))) return { tool: 'gtm', id: `pool:${m[1] || 'a'}:${n}` };
+  const G = [[/^gtm server$/, 'server:'], [/^gtm datacenter$/, 'dc:'], [/^gtm monitor /, 'mon:'], [/^gtm rule$/, 'rule:'], [/^gtm region$/, 'region:']];
+  for (const [re, p] of G) if (re.test(k)) return { tool: 'gtm', id: p + n };
+  return null;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-jump]'); if (!b) return;
+  const it = D.items.find(x => x.key === b.dataset.jump), j = jumpFor(it), after = !!it.after;
+  BUS.open(j.tool, { id: j.id, text: after ? srcB.value : srcA.value, name: after ? names.B : names.A, label: `${label(it)} (${after ? 'after' : 'before'} the change)` });
+});
+BUS.attach({ tool: 'diff', kind: 'config', input: srcB, getText: () => srcB.value, accepts: t => /^(ltm|gtm|net|apm|sys) /m.test(t), load: () => {},
+  custom: (m, lbl, bar) => bar(`${lbl} can be compared here.`, [['Use as After', () => { srcB.value = m.text; names.B = m.name; fileName(); compute(); }], ['Use as Before', () => { srcA.value = m.text; names.A = m.name; fileName(); compute(); }]]) });

@@ -243,7 +243,7 @@ function inspector() {
   }
   const iss = M.issuesFor.get(o.id) || [], can = ['pool', 'node'].includes(o.t) && !o.ghost && !o.disabled && !o.forced;
   P.innerHTML = `<div class="row">${tagFor(o)}</div><p class="big" style="margin:8px 0 10px">${esc(title(o))}</p>`
-    + `<div class="row">${onMap(o) || M.usedBy.has(o.id) ? `<button data-focus="${esc(o.id)}">Show on map</button>` : ''}${o.obj ? '<button id="inCfg">Show in config</button>' : ''}${can ? `<button data-tog="${esc(o.id)}">${down.has(o.id) ? 'Mark up' : 'Mark down'}</button>` : ''}${o.t === 'vs' && !o.ghost && o.ipv ? `<button data-res="${esc(o.id)}">Trace a connection</button>` : ''}</div>`
+    + `<div class="row">${onMap(o) || M.usedBy.has(o.id) ? `<button data-focus="${esc(o.id)}">Show on map</button>` : ''}${o.obj ? '<button id="inCfg">Show in config</button>' : ''}${can ? `<button data-tog="${esc(o.id)}">${down.has(o.id) ? 'Mark up' : 'Mark down'}</button>` : ''}${o.t === 'vs' && !o.ghost && o.ipv ? `<button data-res="${esc(o.id)}">Trace a connection</button>` : ''}${o.t === 'vs' && !o.ghost && BUS.embedded ? `<button data-as3="${esc(o.id)}">Open in AS3 converter</button>` : ''}</div>`
     + (iss.length ? `<h3>Issues</h3><ul class="iss">${iss.map(i => `<li class="${i.sev}"><div class="row"><span class="sev ${i.sev}">${{ error: 'Error', warn: 'Warning', info: 'Note' }[i.sev]}</span><span class="t">${esc(i.title)}</span></div>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.fix ? `<p class="fx mono">${esc(i.fix)}</p>` : ''}</li>`).join('')}</ul>` : '')
     + (body ? `<h3>Details</h3>${body}` : '')
     + (o.obj ? `<h3>Config <span class="dim" style="font-weight:400">line ${o.line}</span></h3><pre>${tmsh(o.obj)}</pre>` : '');
@@ -379,7 +379,7 @@ async function files(fs) {
     const t = await f.text(); if (t.slice(0, 4000).includes('\0')) { toast(`${f.name} is not a text file.`); return; }
     out.push(t);
   }
-  if (out.length) { setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '')); tabTo('obj'); }
+  if (out.length) { setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '')); tabTo('obj'); BUS.loaded(src.value, fs.map(f => f.name).join(', ')); }
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
 $('clear').onclick = () => { setText(''); src.focus(); };
@@ -413,3 +413,8 @@ addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').o
 
 tabTo('obj'); show('cfg', innerWidth >= 1280); show('ins', innerWidth >= 1000);
 setText(SAMPLES[0].text, SAMPLES[0].name);
+
+// Toolkit: share configs with other tabs, open a virtual server in the AS3 converter, and show objects other tabs ask for.
+document.addEventListener('click', e => { const b = e.target.closest('[data-as3]'); if (!b) return; const v = M.all.get(b.dataset.as3); BUS.open('as3', { vs: v.name, text: src.value, name, label: 'virtual server ' + short(v.name) }); });
+BUS.attach({ tool: 'ltm', kind: 'config', input: src, getText: () => src.value, samples: SAMPLES.map(s => s.text), accepts: t => /^(ltm|net) /m.test(t), load: (t, n) => setText(t, n),
+  focus: f => { if (f.id && M.all.has(f.id)) { view = 'map'; select(f.id, { focus: true }); } else BUS.bar(`${f.label || 'That object'} is not in the config loaded in the LTM viewer.`, [], 5000); } });
