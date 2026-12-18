@@ -105,7 +105,7 @@ test("configs of several BIG-IPs go to the fleet view, and a box opens in the he
     await page.getByRole("menuitem", { name: /Fleet view/ }).click();
     await f.locator(`[data-open="${box}"]`).click();
     await expect(page).toHaveURL(/\/health$/);
-    await expect(page.getByText(new RegExp(`Shared: ${host}`))).toBeVisible();
+    await expect(page.getByText(`Shared: ${host}`, { exact: false })).toBeVisible();
     // The report's heading line names the box it was made from.
     await expect(h.locator("h2.big + p")).toContainText(host === "web" ? "web" : `host ${host}`);
   }
