@@ -5,6 +5,8 @@ for networks with no internet access (see "Offline copy" in the README).
 
 ## Unreleased
 
+## 1.1.0
+
 - AS3 declaration tab: what a declaration would create, AS3 checks, the LTM checks on the result,
   and "As tmsh" into any tab. AS3 files dropped on the Start page open there.
 - LabForge: "Open in the toolkit" reads a deployed lab BIG-IP's config and live state (read-only,
@@ -21,8 +23,16 @@ for networks with no internet access (see "Offline copy" in the README).
 - Health report ticket exports: CSV for Jira, ServiceNow or plain, with stable ids.
 - Fleet view: many BIG-IPs on one page, with HA pairs checked, VIP clashes, certificates renewed on
   one box only, versions, and fleet-wide CSV and ticket exports.
+- Fleet view: settings that differ between boxes (iRules, profiles, monitors and more, as diffs), a
+  certificate renewal plan for the whole fleet with each box's scripts, and "Save this fleet" to
+  compare with another day (a summary kept in the browser, not the configs).
+- LabForge: "Fleet view (N BIG-IPs)" opens every BIG-IP of a lab in the fleet view
+  (`GET /api/labs/{id}/bigip-configs`, read-only).
 - Hardening after CodeQL: lab spec targets, images and names are validated before they reach a
-  shell or the disk; fix script and handover Markdown escaping fixed.
+  shell or the disk; fix script and handover Markdown escaping fixed. The containerlab preflight
+  checks the BIG-IP image without a shell and accepts only Docker image names.
+- Dependencies: Tailwind 4.3.5, lucide-react 1.92, google-genai 3.9, pydantic 2.14, pytest 9.2 and
+  others; Node's types follow Node 24.
 
 ## 1.0.0
 
