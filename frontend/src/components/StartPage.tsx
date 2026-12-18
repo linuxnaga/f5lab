@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Braces, ClipboardPaste, FileUp, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Workflow } from "lucide-react";
+import { ArrowRight, Braces, ClipboardPaste, FileCode, FileUp, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -13,13 +13,14 @@ const CARDS = [
   { href: "/gtm", Icon: Globe, title: "GTM viewer", reads: "bigip_gtm.conf", text: "Map wide IPs to data centers, find what can never answer, and resolve names step by step." },
   { href: "/apm", Icon: Workflow, title: "APM visualizer", reads: "bigip.conf with APM", text: "Draw access policies as flowcharts and trace a login through them." },
   { href: "/waf", Icon: ShieldCheck, title: "WAF policy", reads: "WAF policy JSON or XML", text: "Hardening checklist, violations, staging and a hardened copy of the policy." },
+  { href: "/irule", Icon: FileCode, title: "iRule analyzer", reads: "iRules, or bigip.conf", text: "Tcl and event pitfalls, CMP and performance hints, and the profiles each virtual server needs." },
   { href: "/diff", Icon: GitCompare, title: "Config diff", reads: "two configs", text: "What changed between two configs, what it reaches, and which issues it adds or fixes." },
   { href: "/as3", Icon: Braces, title: "AS3 converter", reads: "bigip.conf", text: "Turn LTM objects into an AS3 declaration with a report of what needs checking." },
   { href: "/logs", Icon: ScrollText, title: "Log timeline", reads: "/var/log/ltm, gtm, .gz", text: "Up and down lanes, outages, flapping members, failovers and the config changes before them." },
   { href: "/nginx", Icon: ServerCog, title: "NginxLens", reads: "nginx.conf", text: "Explore nginx configs: structure, routing tests and lint." },
   { href: "/labs", Icon: FlaskConical, title: "LabForge AI", reads: "needs the backend", text: "Generate BIG-IP troubleshooting labs and deploy them to Proxmox or AWS." },
 ];
-const TOOL_KEY: Record<string, string> = { ltm: "ltm", gtm: "gtm", apm: "apm", waf: "waf", logs: "logs", nginx: "nginx" };
+const TOOL_KEY: Record<string, string> = { ltm: "ltm", gtm: "gtm", apm: "apm", waf: "waf", irule: "irule", logs: "logs", nginx: "nginx" };
 const SHARES = new Set(["ltm", "gtm", "apm"]);
 
 async function readFile(f: File): Promise<InFile | { name: string; error: string }> {
@@ -92,7 +93,7 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
           >
             <FileUp className="h-8 w-8 text-cyan-400" aria-hidden />
             <span className="text-lg font-semibold text-white">{busy ? "Reading…" : "Drop files here, or choose them"}</span>
-            <span className="max-w-md text-sm text-slate-400">bigip.conf, bigip_base.conf, bigip_gtm.conf, ltm logs (rotated .gz too), WAF policy JSON or XML, nginx.conf. Drop two configs to compare them.</span>
+            <span className="max-w-md text-sm text-slate-400">bigip.conf, bigip_base.conf, bigip_gtm.conf, ltm logs (rotated .gz too), WAF policy JSON or XML, iRules, nginx.conf. Drop two configs to compare them.</span>
           </button>
           <input ref={input} type="file" multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { take([...(e.target.files ?? [])]); e.target.value = ""; }} />
           <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3">

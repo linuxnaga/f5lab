@@ -1,7 +1,7 @@
 // Works out which toolkit tool reads a file, from its content first and its name second.
 // Pure functions, so `node tools/start/test.mjs` can test them without a browser.
 
-export type ToolKey = "ltm" | "gtm" | "apm" | "waf" | "logs" | "nginx";
+export type ToolKey = "ltm" | "gtm" | "apm" | "waf" | "irule" | "logs" | "nginx";
 export type Detected = { tool: ToolKey | null; label: string; why: string };
 export type InFile = { name: string; text: string };
 export type Group = { tool: ToolKey; label: string; files: string[]; text: string; name: string; note: string; pair?: [InFile, InFile] };
@@ -48,6 +48,8 @@ export function detect(text: string, name = ""): Detected {
     return { tool: "ltm", label: /bigip_base/i.test(name) || (!count.ltm && count.net) ? "BIG-IP base config" : "BIG-IP LTM config", why: `${count.ltm || 0} ltm and ${count.net || 0} net objects.${extra}` };
   }
   if (apm) return { tool: "apm", label: "BIG-IP APM config", why: `${apm} apm objects.` };
+  // An iRule on its own: "when EVENT {" blocks and no tmsh objects
+  if (/^\s*when\s+[A-Z][A-Z0-9_]*\b[^{\n]*\{/m.test(s)) return { tool: "irule", label: "iRule", why: "It has \"when EVENT {\" blocks." };
   // Logs: most of the first lines look like BIG-IP syslog
   const lines = s.split(/\r?\n/).slice(0, 200).filter((l) => l.trim());
   const logHits = lines.filter((l) => LOG_LINE.test(l)).length;
@@ -60,7 +62,7 @@ export function detect(text: string, name = ""): Detected {
   return { tool: null, label: "Unknown file", why: "It is not a BIG-IP config, log, WAF policy or nginx config that the toolkit knows." };
 }
 
-const LABEL: Record<ToolKey, string> = { ltm: "LTM viewer", gtm: "GTM viewer", apm: "APM visualizer", waf: "WAF policy", logs: "Log timeline", nginx: "NginxLens" };
+const LABEL: Record<ToolKey, string> = { ltm: "LTM viewer", gtm: "GTM viewer", apm: "APM visualizer", waf: "WAF policy", irule: "iRule analyzer", logs: "Log timeline", nginx: "NginxLens" };
 export const toolLabel = (t: ToolKey) => LABEL[t];
 
 // Rotated logs read oldest first: ltm.3.gz, ltm.2.gz, ltm.1, ltm.
@@ -82,7 +84,7 @@ export function groupFiles(files: InFile[]): { groups: Group[]; skipped: { name:
   for (const [tool, l] of by) {
     if (tool === "logs") l.sort((a, b) => rotation(a.f.name) - rotation(b.f.name) || a.f.name.localeCompare(b.f.name));
     else l.sort((a, b) => Number(/base/i.test(b.f.name)) - Number(/base/i.test(a.f.name)) || a.f.name.localeCompare(b.f.name));
-    const one = tool === "waf" || tool === "nginx";
+    const one = tool === "waf" || tool === "nginx" || tool === "irule";
     const use = one ? l.slice(0, 1) : l;
     const full = l.filter((x) => x.d.label !== "BIG-IP base config");
     const g: Group = {

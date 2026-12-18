@@ -14,6 +14,8 @@ t('every tool sample is recognised', () => {
   for (const s of APM) assert.equal(detect(s.text).tool, 'apm', s.name);
   for (const s of LOGS) assert.equal(detect(s.text).tool, 'logs', s.name);
   for (const s of WAF) assert.equal(detect(s.text).tool, 'waf', s.name);
+  assert.equal(detect('when HTTP_REQUEST {\n    pool web\n}\n', 'redirect.tcl').tool, 'irule');
+  assert.equal(detect(LTM[1].text).tool, 'ltm', 'a config with iRules still goes to the LTM viewer');
   assert.equal(detect('user nginx;\nworker_processes auto;\nhttp {\n  server {\n    listen 80;\n    location / { proxy_pass http://app; }\n  }\n}\n').tool, 'nginx');
 });
 t('things it should not claim', () => {
