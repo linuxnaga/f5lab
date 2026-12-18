@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Braces, ClipboardPaste, FileCode, FileUp, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Workflow } from "lucide-react";
+import { ArrowRight, Braces, ClipboardPaste, FileBadge, FileCode, FileUp, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -13,6 +13,7 @@ const CARDS = [
   { href: "/gtm", Icon: Globe, title: "GTM viewer", reads: "bigip_gtm.conf", text: "Map wide IPs to data centers, find what can never answer, and resolve names step by step." },
   { href: "/apm", Icon: Workflow, title: "APM visualizer", reads: "bigip.conf with APM", text: "Draw access policies as flowcharts and trace a login through them." },
   { href: "/waf", Icon: ShieldCheck, title: "WAF policy", reads: "WAF policy JSON or XML", text: "Hardening checklist, violations, staging and a hardened copy of the policy." },
+  { href: "/ssl", Icon: FileBadge, title: "SSL report", reads: "bigip.conf, tmsh list sys file ssl-cert", text: "Certificate expiry calendar, weak keys and ciphers, TLS versions, SNI and which virtual servers each certificate protects." },
   { href: "/irule", Icon: FileCode, title: "iRule analyzer", reads: "iRules, or bigip.conf", text: "Tcl and event pitfalls, CMP and performance hints, and the profiles each virtual server needs." },
   { href: "/diff", Icon: GitCompare, title: "Config diff", reads: "two configs", text: "What changed between two configs, what it reaches, and which issues it adds or fixes." },
   { href: "/as3", Icon: Braces, title: "AS3 converter", reads: "bigip.conf", text: "Turn LTM objects into an AS3 declaration with a report of what needs checking." },

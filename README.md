@@ -31,7 +31,7 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   └── tests/                       pytest suite
 ├── frontend/                        Next.js (App Router, TypeScript, Tailwind, Lucide, xterm.js)
 │   └── src/
-│       ├── app/                     Routes: / (Start), /labs (LabForge), /apm, /ltm, /gtm, /waf, /irule, /diff, /as3, /logs, /nginx
+│       ├── app/                     Routes: / (Start), /labs (LabForge), /apm, /ltm, /gtm, /waf, /ssl, /irule, /diff, /as3, /logs, /nginx
 │       ├── components/              ToolkitShell (tabs), LabForge, ScenarioComposer, HypervisorSelector, TopologyView, ConfigViewer, LabWorkspace, WebTerminal
 │       └── lib/                     API client and shared types
 └── infra/terraform/
@@ -59,7 +59,7 @@ npm run dev                     # http://localhost:3000
 
 ## Toolkit tabs
 
-The web app opens on a Start page and holds ten tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app opens on a Start page and holds eleven tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
@@ -69,6 +69,7 @@ The web app opens on a Start page and holds ten tools behind one navigation bar.
 | `/ltm` | LTM viewer and troubleshooter | `frontend/tools/ltm-viewer/`, built into `frontend/public/tools/ltm-viewer.html` |
 | `/gtm` | GTM viewer and troubleshooter | `frontend/tools/gtm-viewer/`, built into `frontend/public/tools/gtm-viewer.html` |
 | `/waf` | WAF policy viewer | `frontend/tools/waf-viewer/`, built into `frontend/public/tools/waf-viewer.html` |
+| `/ssl` | Certificate and SSL report | `frontend/tools/ssl-report/`, built into `frontend/public/tools/ssl-report.html` |
 | `/irule` | iRule analyzer | `frontend/tools/irule-analyzer/`, built into `frontend/public/tools/irule-analyzer.html` |
 | `/diff` | Config diff | `frontend/tools/config-diff/`, built into `frontend/public/tools/config-diff.html` |
 | `/as3` | tmsh to AS3 converter | `frontend/tools/as3-converter/`, built into `frontend/public/tools/as3-converter.html` |
@@ -79,7 +80,7 @@ On the Start page you can drop files, choose them, or paste text. Each one is re
 
 The tabs work together. A config you open or paste in one tool is offered to the others that can read it: the APM, LTM and GTM viewers, the AS3 converter, and Config diff (as Before or After). A tool still showing a sample switches to it on its own; a tool holding your own content asks first. A "Shared" chip in the tab bar shows what is shared and stops it. You can also jump between tabs: from a Log timeline lane or finding to the pool, node or GTM object in the LTM or GTM viewer, from a virtual server in the LTM viewer to its AS3 service, from an AS3 report item to the LTM viewer, and from a changed object in Config diff to the LTM or GTM viewer, carrying that config along. The shell passes these messages between its own frames with `postMessage` (`frontend/tools/shared/bus.js` in each tool, `frontend/src/lib/hub.ts` in the shell). `npm run test:hub` runs the real bus in simulated tool frames against the hub. It checks the startup handshake, sharing and asking first, jumps, Start page delivery, and that messages from another origin or sender are ignored. Shared configs stay in the page's memory and are never stored or sent anywhere.
 
-The APM, LTM, GTM, WAF, iRule, Config diff, AS3 converter, Log timeline and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing the LTM or GTM viewer, run `npm run build:ltm` and `npm run test:ltm`, or `npm run build:gtm` and `npm run test:gtm`. Both viewers reuse the APM visualizer's tmsh parser, so rebuild them too after changing that parser. Config diff includes the parser and both viewers' models, so run `npm run build:diff` and `npm run test:diff` after changing any of them. The AS3 converter includes the parser and the LTM model: run `npm run build:as3` and `npm run test:as3` after changing them. After editing the log timeline, run `npm run build:logs` and `npm run test:logs`; for the WAF viewer, `npm run build:waf` and `npm run test:waf`; for the iRule analyzer, `npm run build:irule` and `npm run test:irule`. After editing NginxLens, run `npm run build:nginx`.
+The APM, LTM, GTM, WAF, SSL, iRule, Config diff, AS3 converter, Log timeline and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing the LTM or GTM viewer, run `npm run build:ltm` and `npm run test:ltm`, or `npm run build:gtm` and `npm run test:gtm`. Both viewers reuse the APM visualizer's tmsh parser, so rebuild them too after changing that parser. Config diff includes the parser and both viewers' models, so run `npm run build:diff` and `npm run test:diff` after changing any of them. The AS3 converter includes the parser and the LTM model: run `npm run build:as3` and `npm run test:as3` after changing them. After editing the log timeline, run `npm run build:logs` and `npm run test:logs`; for the WAF viewer, `npm run build:waf` and `npm run test:waf`; for the iRule analyzer, `npm run build:irule` and `npm run test:irule`; for the SSL report, `npm run build:ssl` and `npm run test:ssl`. After editing NginxLens, run `npm run build:nginx`.
 
 The LTM viewer reads `bigip.conf`, plus `bigip_base.conf` for VLANs, self IPs and routes, or `tmsh list ltm`, `tmsh list net` and `tmsh list sys file ssl-cert` output (multi-line or one-line, with or without partitions). It has three views:
 
@@ -111,6 +112,15 @@ The WAF policy viewer reads F5 Advanced WAF / ASM policies exported as JSON. It 
 - **Signatures**: signature sets and per-signature overrides.
 
 For JSON policies it writes a hardened copy with only the fixes you pick applied. IP exceptions and X-Forwarded-For are left for a person to decide. It also exports the checklist as Markdown.
+
+The SSL report reads the certificates (`tmsh list sys file ssl-cert`) and the client and server SSL profiles in a bigip.conf. It shows:
+
+- **Certificates**: an expiry calendar (expired, the next twelve months, later) and a list sorted by days left. Each certificate shows its subject, SANs, issuer, key, whether it is self-signed, and the virtual servers it protects.
+- **Profiles**: client SSL profiles with their certificates (including ones inherited from a parent), chain, TLS 1.0, 1.1 and 1.3 settings, ciphers and SNI; server SSL profiles with whether they check the server certificate.
+- **Virtual servers**: the SSL profiles and certificates on each one.
+- **Findings**: expired and expiring certificates (by whether they are in use), RSA keys under 2048 bits, self-signed and default.crt certificates on virtual servers, weak ciphers, SSLv3 and TLS 1.0/1.1, SNI setups with no default or several defaults, profiles without a server name, server certificates that are not checked, missing chains and certificate files.
+
+Days are counted from today in the browser. It exports a Markdown report and the certificate list as CSV. Certificates and SSL profiles in the LTM viewer have an "Open in SSL report" button.
 
 The iRule analyzer reads an iRule pasted on its own, or every `ltm rule` and `gtm rule` in a bigip.conf. With a bigip.conf it also checks each rule against the virtual servers that use it. Each rule gets:
 
