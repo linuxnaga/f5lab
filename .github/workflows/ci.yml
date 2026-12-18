@@ -1,0 +1,68 @@
+# Checks every push to main and every pull request: the browser tools' tests, lint, that the
+# built tool pages in frontend/public/tools match their sources, the Next.js build (which also
+# type-checks), and the backend's pytest suite.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend and tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # The tool tests import TypeScript directly, which needs Node's built-in type stripping.
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Tool tests
+        run: npm test
+      - name: Lint
+        run: npm run lint
+      - name: Built tool pages match their sources
+        run: |
+          npm run build:tools
+          if ! git diff --exit-code --stat -- public/tools; then
+            echo "::error::frontend/public/tools is out of date. Run 'npm run build:tools' in frontend/ and commit the result."
+            exit 1
+          fi
+      - name: Next.js build and type check
+        run: npm run build
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Install
+        run: python -m pip install -r requirements-dev.txt
+      - name: Tests
+        run: python -m pytest -q

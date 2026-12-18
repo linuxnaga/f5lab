@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node tools/run-all.mjs test",
+    "build:tools": "node tools/run-all.mjs build",
     "build:apm": "node tools/apm-visualizer/build.js",
     "build:nginx": "node tools/nginxlens/build.js",
     "test:apm": "node tools/apm-visualizer/test.js",

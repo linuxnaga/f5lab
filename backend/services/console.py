@@ -128,7 +128,9 @@ class LocalPtyTerminal(TerminalSession):
             if self._proc is not None:
                 try:
                     os.killpg(self._proc.pid, signal.SIGWINCH)
-                except ProcessLookupError:
+                except (ProcessLookupError, PermissionError):
+                    # Already exited. macOS answers EPERM, not ESRCH, for a group whose only member
+                    # has exited but not been reaped yet.
                     pass
 
     async def close(self) -> None:
@@ -142,7 +144,8 @@ class LocalPtyTerminal(TerminalSession):
         if self._proc is not None and self._proc.returncode is None:
             try:
                 os.killpg(self._proc.pid, signal.SIGTERM)
-            except ProcessLookupError:
+            except (ProcessLookupError, PermissionError):
+                # Already exited (macOS answers EPERM for an exited, unreaped group).
                 pass
 
 

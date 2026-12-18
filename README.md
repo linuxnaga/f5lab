@@ -57,6 +57,26 @@ cp .env.example .env.local      # optional: leave NEXT_PUBLIC_API_BASE empty to 
 npm run dev                     # http://localhost:3000
 ```
 
+## Tests and CI
+
+```bash
+cd frontend
+npm test              # every tool's test suite (test:* scripts), with a summary
+npm run build:tools   # rebuild every page in public/tools from its sources
+npm run lint
+npm run build         # Next.js build, which also type-checks
+
+cd ../backend
+python -m pytest      # backend suite
+```
+
+`npm test` and `npm run build:tools` read the `test:*` and `build:*` scripts from `frontend/package.json`, so a new tool's scripts are picked up automatically. The tool tests import TypeScript directly, which needs Node 22.18 or later (CI uses Node 24).
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request:
+
+- **Frontend job**: tool tests, lint, a check that `frontend/public/tools` matches its sources (it rebuilds the pages and fails if anything changed, so commit the output of `npm run build:tools`), and the Next.js build.
+- **Backend job**: pytest on Python 3.14.
+
 ## Toolkit tabs
 
 The web app opens on a Start page and holds eleven tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
