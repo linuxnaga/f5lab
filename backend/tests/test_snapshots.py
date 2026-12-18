@@ -40,6 +40,8 @@ def test_refuses_odd_names_and_lab_ids(tmp_path, monkeypatch):
             snapshots.read(tmp_path, "lab-one", bad)
     with pytest.raises(ValueError):
         snapshots.folder(tmp_path, "../etc")
+    with pytest.raises(FileNotFoundError):
+        snapshots.read(tmp_path, "lab-one", "2030-01-01T00-00-00Z.conf")
 
 
 def test_recording_runs_in_the_background_and_stops(tmp_path, monkeypatch):
@@ -76,4 +78,5 @@ def test_api_needs_a_live_lab(monkeypatch, tmp_path):
         assert client.post(f"/api/labs/{lab_id}/snapshots/now").status_code == 409
         assert client.get(f"/api/labs/{lab_id}/snapshots").json() == {"recording": False, "interval_minutes": None, "last_error": "", "items": []}
         assert client.get(f"/api/labs/{lab_id}/snapshots/..%2F..%2Fsecrets.conf").status_code == 404
+        assert client.get(f"/api/labs/{lab_id}/snapshots/2030-01-01T00-00-00Z.conf").status_code == 404
         assert client.post(f"/api/labs/{lab_id}/snapshots", json={"interval_minutes": 500}).status_code == 422

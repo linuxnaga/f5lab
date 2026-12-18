@@ -251,39 +251,41 @@ async def snapshots_start(lab_id: str, body: SnapshotStart) -> dict[str, Any]:
     """Save the lab BIG-IP's config every few minutes, when it changed (read-only on the BIG-IP)."""
     record = _record(lab_id)
     _live(record)
-    snapshots.start(Path(data_dir()), lab_id, body.interval_minutes, _export_for(record))
-    return snapshots.status(Path(data_dir()), lab_id)
+    lab = record.spec.metadata.lab_id
+    snapshots.start(Path(data_dir()), lab, body.interval_minutes, _export_for(record))
+    return snapshots.status(Path(data_dir()), lab)
 
 
 @router.post("/labs/{lab_id}/snapshots/now")
 async def snapshots_now(lab_id: str) -> dict[str, Any]:
     record = _record(lab_id)
     _live(record)
+    lab = record.spec.metadata.lab_id
     try:
-        result = await snapshots.take(Path(data_dir()), lab_id, _export_for(record))
+        result = await snapshots.take(Path(data_dir()), lab, _export_for(record))
     except (RuntimeError, httpx.HTTPError) as exc:
         raise HTTPException(status_code=502, detail=f"the BIG-IP did not answer: {exc}")
-    return {**snapshots.status(Path(data_dir()), lab_id), **result}
+    return {**snapshots.status(Path(data_dir()), lab), **result}
 
 
 @router.post("/labs/{lab_id}/snapshots/stop")
 async def snapshots_stop(lab_id: str) -> dict[str, Any]:
-    _record(lab_id)
-    snapshots.stop(lab_id)
-    return snapshots.status(Path(data_dir()), lab_id)
+    lab = _record(lab_id).spec.metadata.lab_id
+    snapshots.stop(lab)
+    return snapshots.status(Path(data_dir()), lab)
 
 
 @router.get("/labs/{lab_id}/snapshots")
 async def snapshots_list(lab_id: str) -> dict[str, Any]:
-    _record(lab_id)
-    return snapshots.status(Path(data_dir()), lab_id)
+    lab = _record(lab_id).spec.metadata.lab_id
+    return snapshots.status(Path(data_dir()), lab)
 
 
 @router.get("/labs/{lab_id}/snapshots/{name}")
 async def snapshots_read(lab_id: str, name: str) -> Response:
-    _record(lab_id)
+    lab = _record(lab_id).spec.metadata.lab_id
     try:
-        return Response(snapshots.read(Path(data_dir()), lab_id, name), media_type="text/plain")
+        return Response(snapshots.read(Path(data_dir()), lab, name), media_type="text/plain")
     except (ValueError, FileNotFoundError):
         raise HTTPException(status_code=404, detail="no such snapshot")
 
@@ -291,7 +293,7 @@ async def snapshots_read(lab_id: str, name: str) -> Response:
 @router.post("/labs/{lab_id}/teardown")
 async def teardown(lab_id: str) -> dict[str, Any]:
     record = _record(lab_id)
-    snapshots.stop(lab_id)
+    snapshots.stop(record.spec.metadata.lab_id)
     try:
         await orchestrator.teardown(record)
     except RuntimeError as exc:

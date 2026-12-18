@@ -100,6 +100,12 @@ def status(root: Path, lab_id: str) -> dict:
 
 
 def read(root: Path, lab_id: str, name: str) -> str:
+    """One snapshot's text. The file is picked from the folder's own listing, so the path read is
+    always one that exists there; the requested name only selects it."""
     if not NAME_RE.match(name):
         raise ValueError("not a snapshot name")
-    return (folder(root, lab_id) / name).read_text(encoding="utf-8")
+    path = folder(root, lab_id)
+    match = next((p for p in sorted(path.glob("*.conf")) if p.name == name), None) if path.exists() else None
+    if match is None:
+        raise FileNotFoundError(name)
+    return match.read_text(encoding="utf-8")
