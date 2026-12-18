@@ -186,7 +186,10 @@ export async function unpack(bytes: Uint8Array, archiveName: string): Promise<Un
   }
   const mainText = [...main, ...parts.filter((p) => !/_base\.conf$/.test(p.path))].map(text).join("\n");
   const certText = certs.map(certTmsh).join("");
-  if (mainText || certText) files.push({ name: "bigip.conf" + from, text: mainText + (certText ? "\n" + certText : "") });
+  // From the license, only the service check date (the upgrade check compares it with the target version's).
+  const lic = pick(/(?:^|\/)config\/bigip\.license$/).map(text).join("\n"), svc = /Service check date\s*:\s*(\d{8})/i.exec(lic);
+  const licText = svc ? `\n# Service check date : ${svc[1]} (from bigip.license)\n` : "";
+  if (mainText || certText) files.push({ name: "bigip.conf" + from, text: mainText + (certText ? "\n" + certText : "") + licText });
   const baseText = [...base, ...parts.filter((p) => /_base\.conf$/.test(p.path))].map(text).join("\n");
   if (baseText) files.push({ name: "bigip_base.conf" + from, text: baseText });
   if (gtm.length) files.push({ name: "bigip_gtm.conf" + from, text: gtm.map(text).join("\n") });

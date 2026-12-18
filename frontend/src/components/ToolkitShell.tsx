@@ -1,6 +1,6 @@
 "use client";
 
-import { BrickWall, Braces, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow, X } from "lucide-react";
+import { BrickWall, Braces, CircleArrowUp, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, Network, ScrollText, ServerCog, Route, ShieldCheck, Waypoints, Workflow, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -19,10 +19,15 @@ const TOOLS = [
   { href: "/gtm", key: "gtm", label: "GTM viewer", short: "GTM", Icon: Globe, src: "/tools/gtm-viewer.html" },
   { href: "/net", key: "net", label: "Network view", short: "Network", Icon: Waypoints, src: "/tools/network-view.html" },
   { href: "/afm", key: "afm", label: "Firewall (AFM)", short: "AFM", Icon: BrickWall, src: "/tools/firewall-viewer.html" },
+  { href: "/path", key: "path", label: "Path tracer", short: "Path", Icon: Route, src: "/tools/path-tracer.html" },
+  { href: "/ha", key: "ha", label: "HA pair check", short: "HA", Icon: Combine, src: "/tools/ha-check.html" },
   { href: "/waf", key: "waf", label: "WAF policy", short: "WAF", Icon: ShieldCheck, src: "/tools/waf-viewer.html" },
   { href: "/ssl", key: "ssl", label: "SSL report", short: "SSL", Icon: FileBadge, src: "/tools/ssl-report.html" },
   { href: "/irule", key: "irule", label: "iRule analyzer", short: "iRule", Icon: FileCode, src: "/tools/irule-analyzer.html" },
   { href: "/diff", key: "diff", label: "Config diff", short: "Diff", Icon: GitCompare, src: "/tools/config-diff.html" },
+  { href: "/upgrade", key: "upgrade", label: "Upgrade readiness", short: "Upgrade", Icon: CircleArrowUp, src: "/tools/upgrade-check.html" },
+  { href: "/fix", key: "fix", label: "Fix commands", short: "Fix", Icon: Wrench, src: "/tools/fix-script.html" },
+  { href: "/sanitize", key: "sanitize", label: "Sanitizer", short: "Sanitize", Icon: Eraser, src: "/tools/sanitizer.html" },
   { href: "/as3", key: "as3", label: "AS3 converter", short: "AS3", Icon: Braces, src: "/tools/as3-converter.html" },
   { href: "/logs", key: "logs", label: "Log timeline", short: "Logs", Icon: ScrollText, src: "/tools/log-timeline.html" },
   { href: "/nginx", key: "nginx", label: "NginxLens", short: "Nginx", Icon: ServerCog, src: "/tools/nginxlens.html" },

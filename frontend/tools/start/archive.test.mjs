@@ -50,6 +50,7 @@ const ucsFiles = () => [
   ['config/filestore/files_d/Common_d/certificate_d/:Common:www.example.com.crt_54321_2', fx('rsa2048-san.crt')], [LONG, fx('ec384.crt')],
   ['config/filestore/files_d/Common_d/certificate_d/:Common:ca-bundle.crt_1_1', fx('ec384.crt') + fx('rsa2048-san.crt')],
   ['var/log/ltm.1.gz', zlib.gzipSync(LOG1)], ['var/log/ltm', LOG0], ['var/log/audit', 'not read'],
+  ['config/bigip.license', 'Auth vers :         5b\nRegistration Key :  XXXXX-XXXXX-XXXXX-XXXXX-XXXXXXX\nService check date :               20250301\n'],
 ];
 
 t('certificates match Node\'s own X.509 parser', () => {
@@ -87,6 +88,10 @@ t('unpacking a UCS: configs, partitions, certificates and logs', async () => {
   const g = groupFiles(u.files), by = Object.fromEntries(g.groups.map(x => [x.tool, x]));
   assert.deepEqual(Object.keys(by).sort(), ['gtm', 'logs', 'ltm']);
   assert.deepEqual(by.logs.files, ['ltm.1 (from bigip1.ucs)', 'ltm (from bigip1.ucs)']); assert.equal(by.ltm.files.length, 2); assert.equal(by.ltm.pair, undefined);
+});
+t('only the license service check date comes along', async () => {
+  const u = await unpack(zlib.gzipSync(tarOf(ucsFiles())), 'box.ucs'), c = u.files.find(f => f.name.startsWith('bigip.conf')).text;
+  assert(/# Service check date : 20250301 \(from bigip.license\)/.test(c)); assert(!/Registration Key|XXXXX/.test(u.files.map(f => f.text).join('')));
 });
 t('the SSL report reads the expiry dates that came from the archive', async () => {
   const u = await unpack(zlib.gzipSync(tarOf(ucsFiles())), 'bigip1.ucs');

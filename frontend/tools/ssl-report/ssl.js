@@ -67,12 +67,12 @@ function sslReport(M, now = M.now || Date.now()) {
   for (const c of certs.values()) {
     const L = `Certificate ${bare(c.name)}`, inUse = c.vss.size > 0, where = inUse ? ` It is used by ${[...c.vss].map(vsName).join(', ')}.` : '';
     if (c.missing && !c.builtin && M.objects.some(o => o.kind === 'sys file ssl-cert')) add('warn', `${L} is not in this config`, `A profile names it, but it is not listed. Add the output of tmsh list sys file ssl-cert to check it.`, [c.id]);
+    if (!c.missing && c.keyType === 'RSA' && c.keySize < 2048) add('warn', `${L} has a ${c.keySize}-bit RSA key`, 'Current browsers reject RSA keys under 2048 bits.', [c.id], 'Reissue it with a 2048-bit or larger key.');
+    if (c.keyType === 'ECDSA' && c.keySize && c.keySize < 256) add('warn', `${L} has a ${c.keySize}-bit ECDSA key`, 'Use P-256 or larger.', [c.id]);
     if (Number.isNaN(c.days)) continue;
     if (c.days < 0) add(inUse ? 'error' : 'info', `${L} expired on ${ymd(c.exp)}`, inUse ? `${c.cn}: clients get a certificate error.${where}` : `${c.cn}. Nothing uses it, so it can be deleted.`, [c.id], inUse ? 'Renew it and update the profiles that use it.' : '');
     else if (c.days < 30) add(inUse ? 'warn' : 'info', `${L} expires in ${plural(c.days, 'day')} (${ymd(c.exp)})`, `${c.cn}.${where}`, [c.id], 'Renew it now.');
     else if (c.days < 90) add('info', `${L} expires in ${plural(c.days, 'day')} (${ymd(c.exp)})`, `${c.cn}.${where}`, [c.id]);
-    if (c.keyType === 'RSA' && c.keySize < 2048) add('warn', `${L} has a ${c.keySize}-bit RSA key`, 'Current browsers reject RSA keys under 2048 bits.', [c.id], 'Reissue it with a 2048-bit or larger key.');
-    if (c.keyType === 'ECDSA' && c.keySize && c.keySize < 256) add('warn', `${L} has a ${c.keySize}-bit ECDSA key`, 'Use P-256 or larger.', [c.id]);
     if (c.selfSigned && c.roles.has('server certificate') && inUse && !/\/default\.crt$/.test(c.name)) add('warn', `${L} is self-signed`, `${c.cn} is not signed by a CA, so browsers do not trust it.${where}`, [c.id], 'Use a certificate from a public or internal CA that clients trust.');
     if (!inUse && !c.roles.size && !c.missing && !c.bundle) add('info', `${L} is not used by any SSL profile`, '', [c.id]);
   }
