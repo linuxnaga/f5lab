@@ -2327,7 +2327,7 @@ cm device /Common/bigip-dc1.acmebank-demo.com {
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', fleet: 'Fleet view', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };

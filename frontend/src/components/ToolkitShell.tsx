@@ -1,6 +1,6 @@
 "use client";
 
-import { BrickWall, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, Network, ScrollText, ServerCog, Route, Search, ShieldCheck, Waypoints, Workflow, Wrench, X } from "lucide-react";
+import { BrickWall, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, Network, ScrollText, ServerCog, Route, Search, ShieldCheck, Waypoints, Workflow, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -21,6 +21,7 @@ export const GROUPS = [
 const TOOLS = [
   { href: "/", key: "start", label: "Start", short: "Start", Icon: House, src: null, group: "", about: "Drop any file or archive" },
   { href: "/health", key: "health", label: "Health report", short: "Health", Icon: HeartPulse, src: "/tools/health-report.html", group: "", about: "Every check in one report" },
+  { href: "/fleet", key: "fleet", label: "Fleet view", short: "Fleet", Icon: Boxes, src: "/tools/fleet-view.html", group: "understand", about: "Many BIG-IPs on one page" },
   { href: "/ltm", key: "ltm", label: "LTM viewer", short: "LTM", Icon: Network, src: "/tools/ltm-viewer.html", group: "understand", about: "Virtual servers, pools, nodes, tracer" },
   { href: "/gtm", key: "gtm", label: "GTM viewer", short: "GTM", Icon: Globe, src: "/tools/gtm-viewer.html", group: "understand", about: "Wide IPs, pools, data centers" },
   { href: "/apm", key: "apm", label: "APM visualizer", short: "APM", Icon: Workflow, src: "/tools/apm-visualizer.html", group: "understand", about: "Access policies as flowcharts" },
@@ -57,7 +58,7 @@ const KEYWORDS: Record<string, string> = {
   waf: "asm security policy attack", ssl: "certificate cert expiry tls cipher sni", irule: "tcl script", nginx: "nginx",
   path: "connection flow snat route reply asymmetric", ha: "failover sync device trust pair cluster standby active", logs: "log outage flap events",
   diff: "compare change before after", upgrade: "version release license", fix: "tmsh script remediate commands", as3: "declaration json automation",
-  as3view: "as3 json declaration tenant application automation toolchain", labs: "lab deploy proxmox aws", dns: "gtm wide ip resolve name answer gslb query", drift: "history timeline snapshots changes over time audit", report: "handover document pdf print customer review summary", sanitize: "anonymize redact scrub privacy share",
+  fleet: "fleet many boxes devices inventory estate overview all bigips", as3view: "as3 json declaration tenant application automation toolchain", labs: "lab deploy proxmox aws", dns: "gtm wide ip resolve name answer gslb query", drift: "history timeline snapshots changes over time audit", report: "handover document pdf print customer review summary", sanitize: "anonymize redact scrub privacy share",
 };
 
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
+import { ArrowRight, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -11,6 +11,7 @@ export type Deliver = (tool: string, payload: { text?: string; name?: string; sh
 
 const CARDS = [
   { href: "/health", Icon: HeartPulse, title: "Health report", reads: "a whole config, or a UCS / qkview", text: "Every check (LTM, network, firewall, DNS, SSL, iRules, WAF) in one report, worst problems first, ready to print." },
+  { href: "/fleet", Icon: Boxes, title: "Fleet view", reads: "the UCS or qkview files of many BIG-IPs", text: "One row per box: version, health, next certificate, HA. Across them: HA pairs checked, VIP clashes, certificates renewed on one box only." },
   { href: "/ltm", Icon: Network, title: "LTM viewer", reads: "bigip.conf, bigip_base.conf", text: "Map virtual servers, pools and nodes, about 100 checks, and a connection tracer." },
   { href: "/gtm", Icon: Globe, title: "GTM viewer", reads: "bigip_gtm.conf", text: "Map wide IPs to data centers, find what can never answer, and resolve names step by step." },
   { href: "/net", Icon: Waypoints, title: "Network view", reads: "bigip_base.conf", text: "VLANs, trunks, self IPs and routes as a map, a route lookup, and checks for overlaps, unreachable gateways and missing floating addresses." },
@@ -50,6 +51,12 @@ function snapshots(files: InFile[], groups: Group[]): InFile[] | null {
   if (by.size >= 2) return [...by].map(([name, l]) => ({ name, text: l.map((f) => f.text).join("\n") }));
   const full = files.filter((f) => groups.some((g) => g.tool === "ltm" && g.files.includes(f.name)) && /^ltm /m.test(f.text));
   return full.length >= 2 ? full : null;
+}
+// Several boxes: files from two archives or more, or two full configs or more.
+function manyBoxes(files: InFile[], groups: Group[]): boolean {
+  const origins = new Set(files.map((f) => / \(from (.+)\)$/.exec(f.name)?.[1]).filter(Boolean));
+  if (origins.size >= 2) return true;
+  return files.filter((f) => groups.some((g) => g.tool === "ltm" && g.files.includes(f.name)) && /^ltm virtual /m.test(f.text)).length >= 2;
 }
 // Two units: two archives, or two files that each describe a device.
 function haPair(files: InFile[]): InFile[] | null {
@@ -105,7 +112,7 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
     const skipped = [...r.skipped, ...bad.map((b) => ({ name: b.name, label: "Not read", why: b.error }))];
     setBusy(false);
     // One clear match opens straight away; anything else (an archive always) is shown so the person can choose.
-    if (r.groups.length === 1 && !r.groups[0].pair && !skipped.length && !notes.length) {
+    if (r.groups.length === 1 && !r.groups[0].pair && !skipped.length && !notes.length && !manyBoxes(ok, r.groups)) {
       setResult(null);
       open(r.groups[0]);
       return;
@@ -170,6 +177,11 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
             )}
             {result.files && result.files.length > 0 && (
               <div className="flex flex-wrap gap-2">
+                {manyBoxes(result.files, result.groups) && (
+                  <button type="button" onClick={() => deliver("fleet", { pair: result.files! })} className="flex min-h-9 items-center gap-2 rounded-md bg-cyan-700 px-3 text-sm font-semibold text-white hover:bg-cyan-600 focus-visible:outline-2 focus-visible:outline-cyan-300">
+                    <Boxes className="h-4 w-4" aria-hidden />Fleet view
+                  </button>
+                )}
                 {haPair(result.files) && (
                   <button type="button" onClick={() => deliver("ha", { pair: haPair(result.files!)! })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
                     <Combine className="h-4 w-4" aria-hidden />Check as an HA pair

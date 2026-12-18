@@ -88,3 +88,17 @@ test("an AS3 declaration and a BIG-IP config dropped together are compared", asy
   await expect(f.getByText("1 set back", { exact: false })).toBeVisible();
   await expect(f.getByText("Virtual server /T/A/old")).toBeVisible();
 });
+
+test("configs of several BIG-IPs go to the fleet view, and a box opens in the health report", async ({ page }) => {
+  await dropOnStart(page, [{ name: "lb1.conf", text: HA[0].a }, { name: "lb2.conf", text: HA[0].b }, { name: "web.conf", text: LTM[0].text }]);
+  await page.getByRole("button", { name: "Fleet view" }).click();
+  await expect(page).toHaveURL(/\/fleet$/);
+  const f = frame(page, "Fleet view");
+  await expect(f.locator("#stat")).toContainText("3 BIG-IPs");
+  await f.getByRole("tab", { name: /Across the fleet/ }).click();
+  await expect(f.getByText(/HA pair bigip1.example.com and bigip2.example.com/).first()).toBeVisible();
+  await f.getByRole("tab", { name: "Boxes" }).click();
+  await f.locator('[data-open="lb1"]').click();
+  await expect(page).toHaveURL(/\/health$/);
+  await expect(page.getByText(/Shared: bigip1.example.com/)).toBeVisible();
+});

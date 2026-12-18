@@ -19,6 +19,8 @@ for networks with no internet access (see "Offline copy" in the README).
 - SSL report "Renewals": certificates expiring soon, where they are set, and scripts to make keys and
   CSRs on the BIG-IP, swap in the signed certificates, and undo.
 - Health report ticket exports: CSV for Jira, ServiceNow or plain, with stable ids.
+- Fleet view: many BIG-IPs on one page, with HA pairs checked, VIP clashes, certificates renewed on
+  one box only, versions, and fleet-wide CSV and ticket exports.
 - Hardening after CodeQL: lab spec targets, images and names are validated before they reach a
   shell or the disk; fix script and handover Markdown escaping fixed.
 
