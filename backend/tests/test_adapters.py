@@ -255,3 +255,28 @@ async def test_export_config_reads_list_and_show_through_util_bash(patch_httpx):
     assert out["state"].startswith("Ltm::Virtual Server: vs")
     assert all(c.startswith("-c ") and "tmsh -q -c" in c for c in calls)
     assert not any(w in c for c in calls for w in ("create ", "modify ", "delete ", "save ")), "only reads"
+
+
+async def test_export_configs_reads_every_bigip_in_the_lab(patch_httpx):
+    """The fleet view gets each lab BIG-IP, asked at its own management address; other nodes are left alone."""
+    hosts = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        hosts.append(request.url.host)
+        if request.url.path == "/mgmt/tm/sys/version":
+            return httpx.Response(200, json={"entries": {}})
+        if "show " in json.loads(request.content)["utilCmdArgs"]:
+            return httpx.Response(200, json={"commandResult": ""})
+        return httpx.Response(200, json={"commandResult": f"sys global-settings {{\n    hostname {request.url.host}\n}}\n"})
+
+    patch_httpx(handler)
+    adapter = EveNgAdapter(HypervisorConnection(kind=HypervisorKind.EVE_NG, host="eve.lab", username="admin", password="eve"))
+    state = DeploymentState(lab_id="x", hypervisor=HypervisorKind.EVE_NG, mgmt_ips={"bigip1": "172.20.20.5", "client1": "172.20.20.9", "bigip2": "172.20.20.6"},
+                            console_targets={"bigip1": "bigip:ssh:172.20.20.5", "client1": "ssh:172.20.20.9", "bigip2": "bigip:ssh:172.20.20.6"})
+    out = await adapter.export_configs(state)
+    assert [b["node"] for b in out] == ["bigip1", "bigip2"]
+    assert "hostname 172.20.20.6" in out[1]["config"]
+    assert "172.20.20.9" not in hosts, "only BIG-IPs are asked"
+    missing = DeploymentState(lab_id="x", hypervisor=HypervisorKind.EVE_NG, mgmt_ips={}, console_targets={"bigip1": "bigip:ssh:"})
+    with pytest.raises(RuntimeError, match="no management address for bigip1"):
+        await adapter.export_configs(missing)

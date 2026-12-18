@@ -238,6 +238,19 @@ async def bigip_config(lab_id: str) -> dict[str, str]:
         raise HTTPException(status_code=502, detail=f"the BIG-IP did not answer: {type(exc).__name__}")
 
 
+@router.get("/labs/{lab_id}/bigip-configs")
+async def bigip_configs(lab_id: str) -> dict[str, list[dict[str, str]]]:
+    """Every lab BIG-IP's config and live state, for the toolkit's fleet view. Read-only."""
+    record = _record(lab_id)
+    _live(record)
+    try:
+        return {"boxes": await orchestrator.export_configs(record)}
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"a BIG-IP did not answer: {type(exc).__name__}")
+
+
 class SnapshotStart(BaseModel):
     interval_minutes: float = Field(default=5, ge=snapshots.MIN_MINUTES, le=snapshots.MAX_MINUTES)
 

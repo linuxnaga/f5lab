@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import {
   AlertTriangle,
+  Boxes,
   CheckCircle2,
   Download,
   Eye,
@@ -110,6 +111,17 @@ export function LabWorkspace({
       const name = `${x.node || "bigip"} (lab ${labId})`;
       deliver?.("health", { text: x.config, name, share: true, pair: [{ name, text: x.config }, ...(x.state.trim() ? [{ name: `tmsh show (lab ${labId})`, text: x.state }] : [])] });
     });
+  // Every BIG-IP in the lab goes to the fleet view, each as one box.
+  const bigips = Object.values(deployment?.console_targets ?? {}).filter((t) => t.startsWith("bigip:")).length;
+  const openFleet = () =>
+    run("export", async () => {
+      const { boxes } = await api.bigipConfigs(labId);
+      const pair = boxes.flatMap((x) => {
+        const box = `${x.node || "bigip"} (lab ${labId})`;
+        return [{ name: `bigip.conf (from ${box})`, text: x.config }, ...(x.state.trim() ? [{ name: `tmsh show (from ${box})`, text: x.state }] : [])];
+      });
+      deliver?.("fleet", { pair });
+    });
   const teardown = () =>
     run("teardown", async () => {
       onLabChange(await api.teardown(labId));
@@ -180,6 +192,18 @@ export function LabWorkspace({
             >
               {busy === "export" ? <Loader2 className="h-4 w-4 animate-spin" /> : <HeartPulse className="h-4 w-4" />}
               Open in the toolkit
+            </button>
+          )}
+          {deliver && bigips > 1 && (
+            <button
+              type="button"
+              onClick={openFleet}
+              disabled={busy !== null || !live}
+              title={live ? `Read all ${bigips} lab BIG-IPs into the fleet view` : "Deploy the lab to a live hypervisor first"}
+              className="flex items-center gap-2 rounded-lg border border-cyan-700 bg-cyan-950/40 px-3 py-2 text-sm font-medium text-cyan-100 hover:bg-cyan-900/40 disabled:opacity-50"
+            >
+              {busy === "export" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Boxes className="h-4 w-4" />}
+              Fleet view ({bigips} BIG-IPs)
             </button>
           )}
           <button

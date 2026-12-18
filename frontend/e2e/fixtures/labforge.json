@@ -1,0 +1,512 @@
+{
+ "meta": {
+  "modules": [
+   "LTM",
+   "DNS",
+   "ASM_WAF",
+   "AFM",
+   "APM"
+  ],
+  "difficulties": [
+   "Beginner",
+   "Intermediate",
+   "Expert"
+  ],
+  "tmos_versions": [
+   "17.5.1",
+   "17.1.2",
+   "16.1.5",
+   "15.1.10"
+  ],
+  "presets": [
+   {
+    "label": "SSL Handshake Failure",
+    "module": "LTM",
+    "prompt": "Clients fail the TLS handshake on the HTTPS virtual server after a cipher hardening change."
+   },
+   {
+    "label": "Pool Member Flapping",
+    "module": "LTM",
+    "prompt": "Pool members flap up and down because health monitor timing does not tolerate latency to the backend."
+   },
+   {
+    "label": "Asymmetric Routing",
+    "module": "LTM",
+    "prompt": "Virtual server hangs because SNAT is disabled and return traffic bypasses the BIG-IP (asymmetric routing)."
+   },
+   {
+    "label": "Monitor Send String",
+    "module": "LTM",
+    "prompt": "Custom HTTP monitor send string is malformed so a healthy pool is marked down."
+   },
+   {
+    "label": "iRule TCL Error",
+    "module": "LTM",
+    "prompt": "An iRule triggers a runtime TCL error that resets every HTTP request."
+   },
+   {
+    "label": "DNS Listener",
+    "module": "DNS",
+    "prompt": "DNS virtual server returns no answers because the resolver pool is unavailable."
+   },
+   {
+    "label": "Overly Strict WAF",
+    "module": "ASM_WAF",
+    "prompt": "A new WAF policy blocks legitimate browser traffic with a 403 blocking page."
+   }
+  ],
+  "template_scenarios": [
+   {
+    "key": "monitor-send",
+    "module": "LTM",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "pool-port",
+    "module": "LTM",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "ssl-cipher",
+    "module": "LTM",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "asym-routing",
+    "module": "LTM",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "monitor-flap",
+    "module": "LTM",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "irule-tcl",
+    "module": "LTM",
+    "difficulty": "Expert"
+   },
+   {
+    "key": "dns-port",
+    "module": "DNS",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "waf-method",
+    "module": "ASM_WAF",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "afm-acl",
+    "module": "AFM",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "monitor-receive",
+    "module": "LTM",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "member-disabled",
+    "module": "LTM",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "vs-port",
+    "module": "LTM",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "fix-drill",
+    "module": "LTM",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "serverssl-plain",
+    "module": "LTM",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "irule-redirect-loop",
+    "module": "LTM",
+    "difficulty": "Expert"
+   },
+   {
+    "key": "dns-monitor-query",
+    "module": "DNS",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "waf-transparent",
+    "module": "ASM_WAF",
+    "difficulty": "Expert"
+   },
+   {
+    "key": "afm-port-list",
+    "module": "AFM",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "selfip-mask",
+    "module": "LTM",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "vlan-tagging",
+    "module": "LTM",
+    "difficulty": "Expert"
+   },
+   {
+    "key": "connection-limit",
+    "module": "LTM",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "xff-missing",
+    "module": "LTM",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "dns-listener-vlan",
+    "module": "DNS",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "dns-listener-tcp",
+    "module": "DNS",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "waf-url-allow",
+    "module": "ASM_WAF",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "waf-file-type",
+    "module": "ASM_WAF",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "waf-param-length",
+    "module": "ASM_WAF",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "waf-response-code",
+    "module": "ASM_WAF",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "afm-rule-order",
+    "module": "AFM",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "afm-protocol",
+    "module": "AFM",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "afm-reject-vs-drop",
+    "module": "AFM",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "afm-dest-address",
+    "module": "AFM",
+    "difficulty": "Beginner"
+   },
+   {
+    "key": "afm-port-range",
+    "module": "AFM",
+    "difficulty": "Intermediate"
+   },
+   {
+    "key": "afm-ipv6-list",
+    "module": "AFM",
+    "difficulty": "Expert"
+   }
+  ]
+ },
+ "health": {
+  "status": "ok",
+  "llm": {
+   "openai": false,
+   "gemini": false
+  }
+ },
+ "lab": {
+  "spec": {
+   "metadata": {
+    "lab_id": "ssl-cipher-46d136",
+    "title": "TLS handshake fails on hardened HTTPS virtual server",
+    "module": "LTM",
+    "difficulty": "Intermediate",
+    "symptom_description": "Since the security team 'hardened' the HTTPS service, every browser and curl to https://10.1.10.100/ fails with 'handshake failure' (alert 40). Plain HTTP to the backend still works and the pool is green.",
+    "estimated_minutes": 30
+   },
+   "tmos_version": "17.5.1",
+   "nodes": [
+    {
+     "id": "client1",
+     "role": "client",
+     "image": "ghcr.io/srl-labs/network-multitool:latest",
+     "vcpu": 1,
+     "ram_mb": 512,
+     "mgmt_ip": "172.20.20.10",
+     "data_ip": "10.1.10.10",
+     "gateway": "10.1.10.245"
+    },
+    {
+     "id": "bigip1",
+     "role": "f5_bigip",
+     "image": "vrnetlab/f5_bigip-ve:17.5.1",
+     "vcpu": 2,
+     "ram_mb": 4096,
+     "mgmt_ip": "172.20.20.5",
+     "data_ip": null,
+     "gateway": null
+    },
+    {
+     "id": "backend1",
+     "role": "backend",
+     "image": "ghcr.io/srl-labs/network-multitool:latest",
+     "vcpu": 1,
+     "ram_mb": 512,
+     "mgmt_ip": "172.20.20.20",
+     "data_ip": "10.1.20.10",
+     "gateway": "10.1.20.245"
+    }
+   ],
+   "links": [
+    {
+     "endpoints": [
+      "client1:eth1",
+      "bigip1:1.1"
+     ],
+     "subnet": "10.1.10.0/24",
+     "vlan_name": "external",
+     "impairment": null
+    },
+    {
+     "endpoints": [
+      "bigip1:1.2",
+      "backend1:eth1"
+     ],
+     "subnet": "10.1.20.0/24",
+     "vlan_name": "internal",
+     "impairment": null
+    }
+   ],
+   "f5_payloads": {
+    "do_json": {
+     "schemaVersion": "1.45.0",
+     "class": "Device",
+     "async": true,
+     "label": "F5 LabForge onboarding",
+     "Common": {
+      "class": "Tenant",
+      "mySystem": {
+       "class": "System",
+       "hostname": "bigip1.lab.local",
+       "autoPhonehome": false
+      },
+      "myDns": {
+       "class": "DNS",
+       "nameServers": [
+        "8.8.8.8",
+        "1.1.1.1"
+       ],
+       "search": [
+        "lab.local"
+       ]
+      },
+      "myNtp": {
+       "class": "NTP",
+       "servers": [
+        "pool.ntp.org"
+       ],
+       "timezone": "UTC"
+      },
+      "myProvisioning": {
+       "class": "Provision",
+       "ltm": "nominal"
+      },
+      "external": {
+       "class": "VLAN",
+       "tag": 4094,
+       "mtu": 1500,
+       "interfaces": [
+        {
+         "name": "1.1",
+         "tagged": false
+        }
+       ]
+      },
+      "internal": {
+       "class": "VLAN",
+       "tag": 4093,
+       "mtu": 1500,
+       "interfaces": [
+        {
+         "name": "1.2",
+         "tagged": false
+        }
+       ]
+      },
+      "external-self": {
+       "class": "SelfIp",
+       "address": "10.1.10.245/24",
+       "vlan": "external",
+       "allowService": "none",
+       "trafficGroup": "traffic-group-local-only"
+      },
+      "internal-self": {
+       "class": "SelfIp",
+       "address": "10.1.20.245/24",
+       "vlan": "internal",
+       "allowService": "default",
+       "trafficGroup": "traffic-group-local-only"
+      }
+     }
+    },
+    "as3_json": {
+     "class": "AS3",
+     "action": "deploy",
+     "persist": true,
+     "declaration": {
+      "class": "ADC",
+      "schemaVersion": "3.54.0",
+      "id": "ssl-cipher-46d136",
+      "label": "F5 LabForge scenario",
+      "LabTenant": {
+       "class": "Tenant",
+       "Secure_App": {
+        "class": "Application",
+        "secure_vs": {
+         "class": "Service_HTTPS",
+         "virtualAddresses": [
+          "10.1.10.100"
+         ],
+         "virtualPort": 443,
+         "pool": "secure_pool",
+         "snat": "auto",
+         "serverTLS": "client_tls",
+         "redirect80": false
+        },
+        "secure_pool": {
+         "class": "Pool",
+         "loadBalancingMode": "round-robin",
+         "monitors": [
+          "http"
+         ],
+         "members": [
+          {
+           "servicePort": 80,
+           "serverAddresses": [
+            "10.1.20.10"
+           ],
+           "shareNodes": true
+          }
+         ]
+        },
+        "client_tls": {
+         "class": "TLS_Server",
+         "certificates": [
+          {
+           "certificate": "lab_cert"
+          }
+         ],
+         "ciphers": "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384",
+         "tls1_2Enabled": true,
+         "tls1_3Enabled": false
+        },
+        "lab_cert": {
+         "class": "Certificate",
+         "certificate": {
+          "bigip": "/Common/default.crt"
+         },
+         "privateKey": {
+          "bigip": "/Common/default.key"
+         }
+        }
+       }
+      }
+     }
+    },
+    "backend_fault_cmd": null
+   },
+   "verification_checks": [
+    {
+     "type": "http_status",
+     "target": "https://10.1.10.100/",
+     "expected_value": "200",
+     "description": "HTTPS handshake succeeds and the app answers",
+     "source_node": "client1"
+    }
+   ],
+   "hint_count": 3
+  },
+  "provider": "template",
+  "hints": [],
+  "solution": null,
+  "deployment": {
+   "lab_id": "ssl-cipher-46d136",
+   "hypervisor": "containerlab",
+   "status": "ready",
+   "mgmt_ips": {
+    "bigip1": "172.20.20.5",
+    "bigip2": "172.20.20.6",
+    "client1": "172.20.20.9"
+   },
+   "console_targets": {
+    "bigip1": "bigip:ssh:172.20.20.5",
+    "bigip2": "bigip:ssh:172.20.20.6",
+    "client1": "docker:client1"
+   },
+   "artifacts": {},
+   "log": [],
+   "error": null
+  },
+  "connected": true,
+  "attempts": [
+   {
+    "attempt": 1,
+    "ok": true,
+    "errors": []
+   }
+  ]
+ },
+ "scenarios": {
+  "llm_available": false,
+  "scenarios": [
+   {
+    "key": "monitor-send",
+    "module": "LTM",
+    "difficulty": "Beginner",
+    "title": "Health monitor marks a healthy web pool down",
+    "symptom": "Users get resets on the VIP although the web server answers instantly.",
+    "estimated_minutes": 20,
+    "offline_ready": true
+   },
+   {
+    "key": "pool-port",
+    "module": "LTM",
+    "difficulty": "Beginner",
+    "title": "New shop VIP never comes up after migration",
+    "symptom": "The migrated shop VIP refuses connections; the backend was not touched.",
+    "estimated_minutes": 15,
+    "offline_ready": true
+   },
+   {
+    "key": "monitor-receive",
+    "module": "LTM",
+    "difficulty": "Beginner",
+    "title": "Intranet pool down although the server answers 200",
+    "symptom": "The intranet VIP resets while packet captures show HTTP 200 to every probe.",
+    "estimated_minutes": 15,
+    "offline_ready": true
+   }
+  ]
+ }
+}

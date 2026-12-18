@@ -106,6 +106,7 @@ export const api = {
   verify: (id: string) => request<VerificationReport>(`/api/labs/${id}/verify`, { method: "POST" }),
   /** The deployed lab BIG-IP's config (tmsh list) and live state (tmsh show), for the toolkit tabs. */
   bigipConfig: (id: string) => request<{ node: string; config: string; state: string }>(`/api/labs/${id}/bigip-config`),
+  bigipConfigs: (id: string) => request<{ boxes: { node: string; config: string; state: string }[] }>(`/api/labs/${id}/bigip-configs`),
   snapshots: (id: string) => request<Snapshots>(`/api/labs/${id}/snapshots`),
   snapshotsStart: (id: string, minutes: number) => request<Snapshots>(`/api/labs/${id}/snapshots`, { method: "POST", body: JSON.stringify({ interval_minutes: minutes }) }),
   snapshotsStop: (id: string) => request<Snapshots>(`/api/labs/${id}/snapshots/stop`, { method: "POST" }),

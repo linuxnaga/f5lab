@@ -320,9 +320,19 @@ class HypervisorAdapter(ABC):
         """The lab BIG-IP's configuration (as tmsh list prints it, like bigip.conf) and its live state
         (tmsh show), for the toolkit tabs. Only reads."""
         node = next((k for k, v in state.console_targets.items() if v.startswith("bigip:")), None) or next(iter(state.mgmt_ips), "")
+        return await self._export_node(state, node)
+
+    async def export_configs(self, state: DeploymentState) -> list[dict[str, str]]:
+        """Every BIG-IP in the lab, one after another, for the toolkit's fleet view. Only reads."""
+        nodes = [k for k, v in state.console_targets.items() if v.startswith("bigip:")]
+        if not nodes:
+            return [await self.export_config(state)]
+        return [await self._export_node(state, n) for n in nodes]
+
+    async def _export_node(self, state: DeploymentState, node: str) -> dict[str, str]:
         mgmt_ip = state.mgmt_ips.get(node, "")
         if not mgmt_ip:
-            raise RuntimeError("the lab has no BIG-IP management address")
+            raise RuntimeError(f"the lab has no management address for {node or 'its BIG-IP'}")
         async with self.bigip_endpoint(mgmt_ip) as base_url, self._bigip_client(base_url) as client:
             version = ""
             try:

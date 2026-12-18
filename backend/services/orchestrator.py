@@ -86,6 +86,13 @@ async def export_config(record: LabRecord) -> dict[str, str]:
     return await adapter.export_config(record.deployment)
 
 
+async def export_configs(record: LabRecord) -> list[dict[str, str]]:
+    if record.deployment is None or record.connection is None:
+        raise RuntimeError("the lab is not deployed in this server session")
+    adapter = get_adapter(record.connection, _logger_for(record))
+    return await adapter.export_configs(record.deployment)
+
+
 async def teardown(record: LabRecord) -> DeploymentState:
     if record.deployment is None:
         raise RuntimeError("the lab has no deployment")
