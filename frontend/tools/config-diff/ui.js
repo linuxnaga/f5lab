@@ -204,5 +204,6 @@ document.addEventListener('click', e => {
   const it = D.items.find(x => x.key === b.dataset.jump), j = jumpFor(it), after = !!it.after;
   BUS.open(j.tool, { id: j.id, text: after ? srcB.value : srcA.value, name: after ? names.B : names.A, label: `${label(it)} (${after ? 'after' : 'before'} the change)` });
 });
-BUS.attach({ tool: 'diff', kind: 'config', input: srcB, getText: () => srcB.value, accepts: t => /^(ltm|gtm|net|apm|sys) /m.test(t), load: () => {},
+BUS.attach({ tool: 'diff', kind: 'config', input: srcB, getText: () => srcB.value, accepts: t => /^(ltm|gtm|net|apm|sys) /m.test(t), load: (t, n) => { srcB.value = t; names.B = n; fileName(); compute(); },
+  loadPair: ([a, b]) => { for (const x of $('samples').children) x.setAttribute('aria-pressed', false); setBoth(a.text, b.text, a.name, b.name); view = 'chg'; render(); },
   custom: (m, lbl, bar) => bar(`${lbl} can be compared here.`, [['Use as After', () => { srcB.value = m.text; names.B = m.name; fileName(); compute(); }], ['Use as Before', () => { srcA.value = m.text; names.A = m.name; fileName(); compute(); }]]) });

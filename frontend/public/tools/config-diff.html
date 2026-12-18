@@ -3083,7 +3083,7 @@ ltm virtual /Common/vs_app { creation-time 2026-03-02:10:15:00 destination /Comm
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', waf: 'WAF policy', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', waf: 'WAF policy', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
@@ -3122,6 +3122,10 @@ const BUS = (() => {
     const m = e.data;
     if (m.type === 'ping') post({ type: 'hello', tool: me });
     else if (m.type === 'shared') receive(m);
+    else if (m.type === 'load') {
+      if (m.pair && o.loadPair) { o.loadPair(m.pair); bar(`Comparing ${m.pair[0].name} with ${m.pair[1].name}.`, [], 4000); }
+      else if (typeof m.text === 'string' && o.load) { o.load(m.text, m.name || ''); bar(`Opened ${m.name || 'the file'}.`, [], 3500); }
+    }
     else if (m.type === 'focus') focus(m.focus || {}, m.from);
   });
   return {
@@ -3344,7 +3348,8 @@ document.addEventListener('click', e => {
   const it = D.items.find(x => x.key === b.dataset.jump), j = jumpFor(it), after = !!it.after;
   BUS.open(j.tool, { id: j.id, text: after ? srcB.value : srcA.value, name: after ? names.B : names.A, label: `${label(it)} (${after ? 'after' : 'before'} the change)` });
 });
-BUS.attach({ tool: 'diff', kind: 'config', input: srcB, getText: () => srcB.value, accepts: t => /^(ltm|gtm|net|apm|sys) /m.test(t), load: () => {},
+BUS.attach({ tool: 'diff', kind: 'config', input: srcB, getText: () => srcB.value, accepts: t => /^(ltm|gtm|net|apm|sys) /m.test(t), load: (t, n) => { srcB.value = t; names.B = n; fileName(); compute(); },
+  loadPair: ([a, b]) => { for (const x of $('samples').children) x.setAttribute('aria-pressed', false); setBoth(a.text, b.text, a.name, b.name); view = 'chg'; render(); },
   custom: (m, lbl, bar) => bar(`${lbl} can be compared here.`, [['Use as After', () => { srcB.value = m.text; names.B = m.name; fileName(); compute(); }], ['Use as Before', () => { srcA.value = m.text; names.A = m.name; fileName(); compute(); }]]) });
 
 }

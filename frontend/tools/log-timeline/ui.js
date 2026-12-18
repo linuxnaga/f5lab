@@ -194,4 +194,4 @@ function jumpFor(key) {
   return null;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (!b) return; const j = jumpFor(b.dataset.jump); BUS.open(j.tool, { id: j.id, label: j.label }); });
-BUS.attach({ tool: 'logs' });
+BUS.attach({ tool: 'logs', getText: () => src.value, load: (t, n) => setText(t, n) });

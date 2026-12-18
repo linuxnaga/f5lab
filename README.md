@@ -31,7 +31,7 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   └── tests/                       pytest suite
 ├── frontend/                        Next.js (App Router, TypeScript, Tailwind, Lucide, xterm.js)
 │   └── src/
-│       ├── app/                     Routes: / (LabForge), /apm, /ltm, /gtm, /waf, /diff, /as3, /logs, /nginx
+│       ├── app/                     Routes: / (Start), /labs (LabForge), /apm, /ltm, /gtm, /waf, /diff, /as3, /logs, /nginx
 │       ├── components/              ToolkitShell (tabs), LabForge, ScenarioComposer, HypervisorSelector, TopologyView, ConfigViewer, LabWorkspace, WebTerminal
 │       └── lib/                     API client and shared types
 └── infra/terraform/
@@ -59,11 +59,12 @@ npm run dev                     # http://localhost:3000
 
 ## Toolkit tabs
 
-The web app holds nine tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app opens on a Start page and holds nine tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
-| `/` | LabForge AI | `frontend/src/components/LabForge.tsx` (needs the backend) |
+| `/` | Start page: what each tool does, and a drop zone that opens any file in the right tool | `frontend/src/components/StartPage.tsx`, `frontend/src/lib/detect.ts` |
+| `/labs` | LabForge AI | `frontend/src/components/LabForge.tsx` (needs the backend) |
 | `/apm` | APM policy visualizer | `frontend/tools/apm-visualizer/`, built into `frontend/public/tools/apm-visualizer.html` |
 | `/ltm` | LTM viewer and troubleshooter | `frontend/tools/ltm-viewer/`, built into `frontend/public/tools/ltm-viewer.html` |
 | `/gtm` | GTM viewer and troubleshooter | `frontend/tools/gtm-viewer/`, built into `frontend/public/tools/gtm-viewer.html` |
@@ -72,6 +73,8 @@ The web app holds nine tools behind one navigation bar. Each stays open when you
 | `/as3` | tmsh to AS3 converter | `frontend/tools/as3-converter/`, built into `frontend/public/tools/as3-converter.html` |
 | `/logs` | Log timeline | `frontend/tools/log-timeline/`, built into `frontend/public/tools/log-timeline.html` |
 | `/nginx` | NginxLens | `frontend/tools/nginxlens/`, built into `frontend/public/tools/nginxlens.html` |
+
+On the Start page you can drop files, choose them, or paste text. Each one is recognised from its content (and its name when that helps): bigip.conf and bigip_base.conf go to the LTM viewer together, bigip_gtm.conf to the GTM viewer, configs with access policies to the APM visualizer, ltm and gtm logs (rotated `.gz` too, oldest first) to the Log timeline, WAF policy JSON or XML to the WAF viewer, and nginx.conf to NginxLens. One clear match opens straight away. Two full configs can go to Config diff, with names like "old" or "backup" on the Before side. Files the toolkit cannot read are listed with the reason. Detection is tested with `npm run test:start`.
 
 The tabs work together. A config you open or paste in one tool is offered to the others that can read it: the APM, LTM and GTM viewers, the AS3 converter, and Config diff (as Before or After). A tool still showing a sample switches to it on its own; a tool holding your own content asks first. A "Shared" chip in the tab bar shows what is shared and stops it. You can also jump between tabs: from a Log timeline lane or finding to the pool, node or GTM object in the LTM or GTM viewer, from a virtual server in the LTM viewer to its AS3 service, from an AS3 report item to the LTM viewer, and from a changed object in Config diff to the LTM or GTM viewer, carrying that config along. The shell passes these messages between its own frames with `postMessage` (`frontend/tools/shared/bus.js`). Shared configs stay in the page's memory and are never stored or sent anywhere.
 

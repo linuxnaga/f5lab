@@ -127,3 +127,6 @@ $('samples').innerHTML = WAF_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(WAF_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) showCfg(false); };
 showCfg(innerWidth >= 1280);
 setText(WAF_SAMPLES[0].text, WAF_SAMPLES[0].name);
+
+// Toolkit: open a policy dropped on the Start page.
+BUS.attach({ tool: 'waf', getText: () => src.value, load: (t, n) => setText(t, n) });

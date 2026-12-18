@@ -21,7 +21,8 @@
     "build:logs": "node tools/log-timeline/build.js",
     "test:logs": "node tools/log-timeline/test.js",
     "build:waf": "node tools/waf-viewer/build.js",
-    "test:waf": "node tools/waf-viewer/test.js"
+    "test:waf": "node tools/waf-viewer/test.js",
+    "test:start": "node --no-warnings tools/start/test.mjs"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

@@ -21,5 +21,15 @@ swap(/<script>\s*tailwind\.config = [\s\S]*?<\/script>/, `<style>${css}</style>`
 swap(/<\/head>/, `<style>.embed body>header>div:first-child>div:first-child{display:none}</style>
   <script>if (window.self !== window.top) document.documentElement.classList.add('embed')</script>
 </head>`);
+// Toolkit: open an nginx.conf dropped on the Start page (tools/shared/bus.js).
+swap(/<\/body>/, `<script>
+${fs.readFileSync(path.join(__dirname, '../shared/bus.js'), 'utf8')}
+// After NginxLens fills its editor on DOMContentLoaded, so a dropped file is not overwritten.
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const ed = document.getElementById('nginxConfigInput');
+  BUS.attach({ tool: 'nginx', getText: () => ed.value, load: t => { ed.value = t; ed.dispatchEvent(new Event('input')); } });
+}, 0));
+</script>
+</body>`);
 if (/(src|href)="https?:/.test(h)) throw new Error('A remote resource is still linked');
 fs.writeFileSync(path.join(__dirname, '../../public/tools/nginxlens.html'), h);

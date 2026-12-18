@@ -1,14 +1,16 @@
 "use client";
 
-import { Braces, FlaskConical, GitCompare, Globe, Link2, Network, ScrollText, ServerCog, ShieldCheck, Workflow, X } from "lucide-react";
+import { Braces, FlaskConical, GitCompare, Globe, House, Link2, Network, ScrollText, ServerCog, ShieldCheck, Workflow, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { LabForge } from "./LabForge";
+import { StartPage, type Deliver } from "./StartPage";
 
 const TOOLS = [
-  { href: "/", key: "labs", label: "LabForge AI", short: "Labs", Icon: FlaskConical, src: null },
+  { href: "/", key: "start", label: "Start", short: "Start", Icon: House, src: null },
+  { href: "/labs", key: "labs", label: "LabForge AI", short: "Labs", Icon: FlaskConical, src: null },
   { href: "/apm", key: "apm", label: "APM visualizer", short: "APM", Icon: Workflow, src: "/tools/apm-visualizer.html" },
   { href: "/ltm", key: "ltm", label: "LTM viewer", short: "LTM", Icon: Network, src: "/tools/ltm-viewer.html" },
   { href: "/gtm", key: "gtm", label: "GTM viewer", short: "GTM", Icon: Globe, src: "/tools/gtm-viewer.html" },
@@ -20,7 +22,7 @@ const TOOLS = [
 ] as const;
 
 type Shared = { kind: string; text: string; name: string; from: string };
-type BusMessage = { f5tk: 1; type: string; tool?: string; kind?: string; text?: string; name?: string; target?: string; focus?: Record<string, unknown> };
+type BusMessage = { f5tk: 1; type: string; tool?: string; kind?: string; text?: string; name?: string; target?: string; from?: string; focus?: Record<string, unknown>; pair?: { name: string; text: string }[] };
 
 /**
  * Navigation plus the tools themselves. A tool mounts on first visit and then stays mounted:
@@ -45,9 +47,27 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
   const pending = useRef(new Map<string, BusMessage[]>());
   const [sharedLabel, setSharedLabel] = useState<Shared | null>(null);
 
+  const send = useCallback((key: string, m: Omit<BusMessage, "f5tk">) => frames.current.get(key)?.contentWindow?.postMessage({ f5tk: 1, ...m }, window.location.origin), []);
+  // Send now if the tool is listening, otherwise when it says hello.
+  const queue = useCallback(
+    (key: string, m: Omit<BusMessage, "f5tk">) => {
+      if (ready.current.has(key)) setTimeout(() => send(key, m), 50);
+      else pending.current.set(key, [...(pending.current.get(key) ?? []), { f5tk: 1, ...m }]);
+    },
+    [send],
+  );
+  const openTool = useCallback(
+    (key: string) => {
+      const tool = TOOLS.find((t) => t.key === key);
+      if (!tool) return;
+      setOpened((o) => (o.includes(tool.href) ? o : [...o, tool.href]));
+      router.push(tool.href);
+    },
+    [router, setOpened],
+  );
+
   useEffect(() => {
     const origin = window.location.origin;
-    const send = (key: string, m: Omit<BusMessage, "f5tk">) => frames.current.get(key)?.contentWindow?.postMessage({ f5tk: 1, ...m }, origin);
     const onMessage = (e: MessageEvent) => {
       const d = e.data as BusMessage;
       if (e.origin !== origin || !d || d.f5tk !== 1) return;
@@ -66,18 +86,30 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
       } else if (d.type === "open" && d.target) {
         const tool = TOOLS.find((t) => t.key === d.target && t.src);
         if (!tool) return;
-        const m = { f5tk: 1 as const, type: "focus", from, focus: d.focus ?? {} };
-        if (ready.current.has(tool.key)) setTimeout(() => send(tool.key, m), 50);
-        else pending.current.set(tool.key, [...(pending.current.get(tool.key) ?? []), m]);
-        setOpened((o) => (o.includes(tool.href) ? o : [...o, tool.href]));
-        router.push(tool.href);
+        queue(tool.key, { type: "focus", from, focus: d.focus ?? {} });
+        openTool(tool.key);
       }
     };
     window.addEventListener("message", onMessage);
     // A frame that loaded before this listener existed said hello to nobody: ask again.
     for (const key of frames.current.keys()) send(key, { type: "ping" });
     return () => window.removeEventListener("message", onMessage);
-  }, [router]);
+  }, [send, queue, openTool]);
+
+  // The Start page opens files in a tool. A config also becomes the shared one, so other tabs are offered it.
+  const deliver: Deliver = useCallback(
+    (key, payload) => {
+      if (payload.share && payload.text) {
+        const s: Shared = { kind: "config", text: payload.text, name: payload.name || "", from: "start" };
+        shared.current.set("config", s);
+        setSharedLabel(s);
+        for (const k of ready.current) if (k !== key) send(k, { type: "shared", ...s });
+      }
+      queue(key, { type: "load", text: payload.text, name: payload.name, pair: payload.pair });
+      openTool(key);
+    },
+    [send, queue, openTool],
+  );
 
   const clearShared = () => {
     shared.current.clear();
@@ -140,6 +172,8 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
                 allow="clipboard-write"
                 className="block h-full w-full border-0"
               />
+            ) : key === "start" ? (
+              <StartPage deliver={deliver} />
             ) : (
               <LabForge />
             )}

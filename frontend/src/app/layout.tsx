@@ -4,8 +4,8 @@ import { ToolkitShell } from "@/components/ToolkitShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "F5 LabForge AI", template: "%s | F5 Toolkit" },
-  description: "Generate F5 BIG-IP troubleshooting labs, visualize APM access policies, and inspect Nginx configuration.",
+  title: { default: "F5 Toolkit", template: "%s | F5 Toolkit" },
+  description: "Read, check and troubleshoot F5 BIG-IP configs, logs and WAF policies, and generate BIG-IP troubleshooting labs.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
