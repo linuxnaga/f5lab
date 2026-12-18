@@ -13,6 +13,8 @@ from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 
 from models.lab_spec import (
+    ALLOWED_NODE_IMAGES,
+    BIGIP_IMAGE_RE,
     BIGIP_EXTERNAL_SELF_IP,
     BIGIP_INTERNAL_SELF_IP,
     EXTERNAL_SUBNET,
@@ -213,6 +215,11 @@ def consistency_errors(spec: CanonicalLabSpec) -> list[str]:
                 errors.append("icontrol_rest expected_value must look like 'json.path=value'")
         if check.source_node and check.source_node not in {n.id for n in spec.nodes}:
             errors.append(f"verification check source_node '{check.source_node}' is not a topology node")
+    for node in spec.nodes:
+        ok = BIGIP_IMAGE_RE.match(node.image) if node.role == NodeRole.F5_BIGIP else node.image in ALLOWED_NODE_IMAGES
+        if not ok:
+            allowed = "vrnetlab/f5_bigip-ve:<version>" if node.role == NodeRole.F5_BIGIP else ", ".join(sorted(ALLOWED_NODE_IMAGES))
+            errors.append(f"node {node.id} uses image '{node.image}'; use {allowed}")
     return errors
 
 

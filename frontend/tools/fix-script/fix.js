@@ -8,8 +8,18 @@ const plural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
 const bare = n => String(n || '').replace(/^\/[^/]+\//, '');
 const RISK = { safe: 'No traffic change', traffic: 'Changes how traffic is handled', review: 'Check first: something outside this config may use it' };
 // A tmsh string value, run from bash: tmsh joins its arguments and parses them again, so the value
-// keeps tmsh's own double quotes inside bash single quotes. \r\n stay as written, as in bigip.conf.
-const q = s => /^[\w./:%@+-]+$/.test(s) ? s : `'"${String(s).replace(/"/g, '\\"').replace(/'/g, `'\\''`)}"'`;
+// keeps tmsh's own double quotes inside bash single quotes. Values come from bigip.conf already in
+// tmsh's escaped form (\r\n, \"), so escapes pass through as they are and only a bare quote is escaped.
+function tmshString(s) {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '\\' && i + 1 < s.length) { out += c + s[++i]; continue; }
+    out += c === '"' ? '\\"' : c === '\\' ? '\\\\' : c;
+  }
+  return out;
+}
+const q = s => /^[\w./:%@+-]+$/.test(s) ? s : `'"${tmshString(String(s)).split("'").join(`'\\''`)}"'`;
 const DELETE_ORDER = ['ltm virtual', 'ltm policy', 'ltm snatpool', 'ltm pool', 'ltm persistence', 'ltm profile', 'ltm monitor', 'ltm rule', 'ltm data-group', 'ltm node', 'security firewall policy', 'security firewall rule-list', 'security firewall address-list', 'security firewall port-list'];
 const order = k => { const i = DELETE_ORDER.findIndex(p => k.startsWith(p)); return i < 0 ? 99 : i; };
 

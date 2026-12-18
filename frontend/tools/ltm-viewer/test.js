@@ -19,10 +19,10 @@ t('broken sample finds each planted fault', () => {
   for (const re of [/policy Drafts\/policy_api, which is a draft/, /parses HTTP on port 443 without a client SSL profile/, /vs_app_https and vs_app_https_copy listen on the same address/, /HTTP profile on a FastL4/,
     /cookie persistence without an HTTP profile/, /pool_shop_v2, which does not exist/, /irule_static, which needs an HTTP profile/, /listens on UDP but has a TCP profile/, /https_api_missing, which does not exist/,
     /pool_app has no member that can take new connections/, /pool_empty has no members/, /app_a and app_a_old have the same address/, /HTTP\/1.1 without a Host header/, /timeout \(10s\) is not longer than interval/,
-    /shop.example.com.crt expired on 2026-03-01/, /pool_archive, which does not exist/, /dg_old_paths, which does not exist/, /HTTP commands in CLIENT_ACCEPTED/, /gateway 192.168.99.1 is not on any self IP subnet/,
+    /shop\.example\.com\.crt expired on 2026-03-01/, /pool_archive, which does not exist/, /dg_old_paths, which does not exist/, /HTTP commands in CLIENT_ACCEPTED/, /gateway 192.168.99.1 is not on any self IP subnet/,
     /vs_any_forward listens for every address on every VLAN/, /decrypts TLS but sends plain text to port 443/, /SNAT automap on VLAN internal has no floating self IP/, /vs_blank has no pool/, /vs_old is disabled/,
     /vs_static does not translate the source address/, /priority groups, but priority group activation is off/, /app_a:8080 is forced offline/, /pool_legacy: 2 members have no health monitor/, /no route to member 172.16.5.10/,
-    /Node legacy1 is disabled/, /does not end with a blank line/, /clientssl_shop allows weak ciphers/, /clientssl_test uses the built-in default.crt/, /api.example.com.crt expires in 20 days/, /1024-bit RSA key/,
+    /Node legacy1 is disabled/, /does not end with a blank line/, /clientssl_shop allows weak ciphers/, /clientssl_test uses the built-in default.crt/, /api\.example\.com\.crt expires in 20 days/, /1024-bit RSA key/,
     /irule_redirects uses global variables/, /irule_redirects can answer twice in HTTP_REQUEST/, /self_external allows every service/]) assert(re.test(T), 'missing: ' + re);
   assert.deepEqual(M.warnings, []);
   assert(M.issues.some(i => /No default route/.test(i.title)));

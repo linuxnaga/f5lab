@@ -21,5 +21,10 @@ t('HTML: every section, the fields, escaped text, notes left out unless asked', 
 });
 t('standalone file has its own styles and no scripts', () => { const f = X.handoverFile(DA, A.fields); assert(f.startsWith('<!DOCTYPE html>')); assert(/<style>/.test(f)); assert(!/<script/i.test(f)); });
 t('Markdown', () => { const md = X.handoverMarkdown(DA, A.fields); assert(md.startsWith('# Handover report: BIG-IP')); assert(/\| vs_www_https \| 10.1.10.100:https tcp \|/.test(md)); assert(/## Before an upgrade/.test(md)); });
+t('Markdown cells escape pipes and backslashes', () => {
+  const D = X.buildHandover(A.text, { now: Date.parse('2026-12-18') }), md = X.handoverMarkdown(D, { customer: 'x' });
+  const D2 = { ...D, network: { ...D.network, routes: [{ name: 'r\\', network: 'a|b', gw: 'c' }] } };
+  assert(X.handoverMarkdown(D2, {}).includes('| r\\\\ | a\\|b | c |')); assert(md.includes('## Network'));
+});
 t('empty input', () => { assert.equal(X.buildHandover('').empty, true); assert.equal(X.handoverHtml({ empty: true }), ''); });
 console.log(`${n} passed`);

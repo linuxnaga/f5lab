@@ -15,7 +15,7 @@ t('lab with problems: every area reports, totals add up', () => {
 t('each problem is reported once, by the most specific tool', () => {
   const H = S('Lab with problems'), L = H.areas.ltm.findings.map(f => f.title).join('\n');
   assert(!/^Certificate /m.test(L) && !/^iRule /m.test(L) && !/weak ciphers/.test(L) && !/which needs an HTTP profile/.test(L), 'LTM leaves these to SSL and iRules');
-  assert(H.areas.ssl.findings.some(f => /shop.example.com.crt expired/.test(f.title)));
+  assert(H.areas.ssl.findings.some(f => /shop\.example\.com\.crt expired/.test(f.title)));
   assert(H.areas.ssl.findings.some(f => /clientssl_shop allows weak ciphers/.test(f.title)));
   assert(H.areas.irule.findings.some(f => /^iRule irule_static: HTTP command in CLIENT_ACCEPTED/.test(f.title)));
   assert(H.areas.irule.findings.some(f => /^iRule irule_static: Virtual server vs_static has no HTTP profile/.test(f.title)));

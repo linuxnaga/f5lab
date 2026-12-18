@@ -89,7 +89,7 @@ function handoverFile(D, f) { return `<!DOCTYPE html><html lang="en"><head><meta
 
 function handoverMarkdown(D, f = {}) {
   if (D.empty) return '';
-  const m = D.meta, row = r => `| ${r.map(x => String(x ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')).join(' | ')} |`, tbl = (h, rows) => rows.length ? `${row(h)}\n|${h.map(() => '---').join('|')}|\n${rows.map(row).join('\n')}\n` : 'None.\n';
+  const m = D.meta, row = r => `| ${r.map(x => String(x ?? '').replace(/[\\|]/g, c => '\\' + c).replace(/\n/g, ' ')).join(' | ')} |`, tbl = (h, rows) => rows.length ? `${row(h)}\n|${h.map(() => '---').join('|')}|\n${rows.map(row).join('\n')}\n` : 'None.\n';
   const fl = l => l.map(x => `- **${SEV[x.sev]}**: ${x.title}${x.detail ? `\n  ${x.detail}` : ''}${x.fix ? `\n  Fix: ${x.fix}` : ''}`).join('\n') || 'Nothing to report.';
   return `# ${({ handover: 'Handover report', change: 'Change review', audit: 'Configuration review' })[f.purpose] || 'Handover report'}: ${m.host || 'BIG-IP'}\n\n${[['Customer or site', f.customer], ['Prepared by', f.author], ['Date', ymd(m.date)], ['Version', m.version], ['Modules', m.modules.join(', ')]].filter(x => x[1]).map(([a, b]) => `${a}: ${b}`).join('  \n')}\n\n${D.totals.error} errors, ${D.totals.warn} warnings, ${D.totals.info} notes.\n`
     + (f.notes ? `\n## Notes\n\n${f.notes}\n` : '')

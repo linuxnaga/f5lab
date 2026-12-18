@@ -15,6 +15,8 @@ from typing import Any, Callable
 
 from models.lab_spec import (
     BACKEND_IP,
+    DNS_IMAGE,
+    LINUX_IMAGE,
     BIGIP_EXTERNAL_SELF_IP,
     BIGIP_INTERNAL_SELF_IP,
     CLIENT_IP,
@@ -27,8 +29,6 @@ from models.lab_spec import (
 
 AS3_SCHEMA_VERSION = "3.54.0"
 DO_SCHEMA_VERSION = "1.45.0"
-LINUX_IMAGE = "ghcr.io/srl-labs/network-multitool:latest"
-DNS_IMAGE = "4km3/dnsmasq:2.90-r3"
 VIP = "10.1.10.100"
 TENANT = "LabTenant"
 

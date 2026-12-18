@@ -42,5 +42,12 @@ t('LabForge fix-drill lab: one fix for each planted fault', () => {
     'tmsh modify ltm pool /LabTenant/Fix_App/web_pool min-active-members 1', 'tmsh delete ltm monitor http /LabTenant/Fix_App/old_monitor']) assert(c.includes(s), s);
   assert.equal(l.length, 4, l.map(f => f.title).join('; '));
 });
+t('send strings keep their tmsh escapes; quotes and apostrophes survive bash', () => {
+  const cfg = 'ltm monitor http /Common/m {\n    interval 5\n    send "GET / HTTP/1.1\\r\\nUser-Agent: it\'s \\"me\\"\\r\\n"\n    timeout 16\n}\nltm pool /Common/p {\n    monitor /Common/m\n}\nltm virtual /Common/v {\n    destination /Common/1.1.1.1:80\n    pool /Common/p\n}\n';
+  const f = X.buildFixes(cfg).fixes.find(x => /send string/.test(x.title)); assert(f, 'a send fix');
+  assert.equal(f.cmd[0], `tmsh modify ltm monitor http /Common/m send '"GET / HTTP/1.1\\r\\nUser-Agent: it'\\''s \\"me\\"\\r\\n\\r\\n"'`);
+  const sh = require('child_process').execFileSync('bash', ['-c', `printf '%s' ${f.cmd[0].slice(f.cmd[0].indexOf("send ") + 5)}`]).toString();
+  assert.equal(sh, '"GET / HTTP/1.1\\r\\nUser-Agent: it\'s \\"me\\"\\r\\n\\r\\n"', 'what tmsh receives: one quoted string, escapes intact');
+});
 t('a clean config has nothing to fix', () => { assert.deepEqual(X.buildFixes(X.LTM.SAMPLES[0].text).fixes.filter(f => f.on).map(f => f.title), []); });
 console.log(`${n} passed`);

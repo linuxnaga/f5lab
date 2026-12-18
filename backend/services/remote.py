@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import shlex
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,6 +41,22 @@ def ssh_connect_kwargs(conn: HypervisorConnection, host: str | None = None, port
     if conn.password is not None:
         kwargs["password"] = conn.secret("password")
     return kwargs
+
+
+# Lab ids name folders and containers: the same shape the lab spec model requires.
+LAB_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,47}$")
+
+
+def data_dir() -> str:
+    return os.path.realpath(os.getenv("LABFORGE_DATA_DIR", str(Path(__file__).resolve().parent.parent / "data")))
+
+
+def inside_data_dir(path: str) -> str:
+    """The real path, if it is inside the data folder; otherwise refuse (local mode writes only there)."""
+    base, real = data_dir(), os.path.realpath(path)
+    if real != base and not real.startswith(base + os.sep):
+        raise ValueError(f"{path} is outside the LabForge data folder")
+    return real
 
 
 class CommandRunner:
@@ -101,7 +118,7 @@ class CommandRunner:
 
     async def write_file(self, remote_path: str, content: str) -> None:
         if self.local:
-            path = Path(remote_path)
+            path = Path(inside_data_dir(remote_path))
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
             return
@@ -112,8 +129,10 @@ class CommandRunner:
                 await fh.write(content)
 
     async def workdir(self, lab_id: str) -> str:
+        if not LAB_ID_RE.match(lab_id):
+            raise ValueError(f"lab id {lab_id!r} is not a plain identifier")
         if self.local:
-            base = Path(os.getenv("LABFORGE_DATA_DIR", Path(__file__).resolve().parent.parent / "data")) / "labs" / lab_id
+            base = Path(inside_data_dir(os.path.join(data_dir(), "labs", lab_id)))
             base.mkdir(parents=True, exist_ok=True)
             return str(base)
         result = await self.run("echo $HOME")

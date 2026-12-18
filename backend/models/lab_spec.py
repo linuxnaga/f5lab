@@ -139,12 +139,37 @@ class TroubleshootingGuide(StrictModel):
     fixed_as3_json: dict[str, Any]
 
 
+# Container images a lab node may use. Lab specs can come from an LLM; any other image would be
+# pulled and run on the hypervisor host.
+LINUX_IMAGE = "ghcr.io/srl-labs/network-multitool:latest"
+DNS_IMAGE = "4km3/dnsmasq:2.90-r3"
+ALLOWED_NODE_IMAGES = frozenset({LINUX_IMAGE, DNS_IMAGE})
+BIGIP_IMAGE_RE = re.compile(r"^vrnetlab/f5_bigip-ve:\d+\.\d+(\.\d+)*$")
+# host:port for tcp_connect: an IP address or a DNS name, nothing a shell would read.
+TCP_TARGET_RE = re.compile(r"^(?:\[(?P<v6>[0-9A-Fa-f:.]+)\]|(?P<host>[A-Za-z0-9.-]+)):(?P<port>\d{1,5})$")
+URL_RE = re.compile(r"^https?://[A-Za-z0-9.\-\[\]:]+(?:/[A-Za-z0-9._~!$&()*+,;=:@%/?#-]*)?$")
+
+
 class VerificationCheck(StrictModel):
     type: Literal["http_status", "icontrol_rest", "tcp_connect"]
     target: str = Field(description="URL for http_status, host:port for tcp_connect, iControl REST path for icontrol_rest")
     expected_value: str = Field(description="Status code, 'open'/'closed', or 'json.path=value' for icontrol_rest")
     description: str | None = None
     source_node: str | None = Field(default=None, description="Node the check is executed from (defaults to the client)")
+
+    @model_validator(mode="after")
+    def _target_shape(self) -> "VerificationCheck":
+        if self.type == "tcp_connect":
+            m = TCP_TARGET_RE.match(self.target)
+            if not m or not 0 < int(m["port"]) < 65536:
+                raise ValueError(f"tcp_connect target '{self.target}' must be host:port, with an IP address or DNS name")
+        elif self.type == "http_status" and not URL_RE.match(self.target):
+            raise ValueError(f"http_status target '{self.target}' must be an http(s) URL without spaces or quotes")
+        elif self.type == "icontrol_rest" and not re.match(r"^/mgmt/[A-Za-z0-9._~/?&=%:-]*$", self.target):
+            raise ValueError(f"icontrol_rest target '{self.target}' must be a /mgmt/ path")
+        if self.source_node is not None and not re.match(r"^[a-z][a-z0-9_-]{0,30}$", self.source_node):
+            raise ValueError(f"source_node '{self.source_node}' must be a node id")
+        return self
 
 
 class CanonicalLabSpec(StrictModel):

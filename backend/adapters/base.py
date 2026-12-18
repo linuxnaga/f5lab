@@ -273,7 +273,7 @@ class HypervisorAdapter(ABC):
         host, _, port = check.target.rpartition(":")
         source = check.source_node or "client1"
         cmd = (
-            f"(nc -z -w 5 {shlex.quote(host)} {int(port)} || timeout 5 bash -c '</dev/tcp/{host}/{int(port)}') "
+            f"(nc -z -w 5 {shlex.quote(host)} {int(port)} || timeout 5 bash -c {shlex.quote(f'</dev/tcp/{host}/{int(port)}')}) "
             ">/dev/null 2>&1 && echo open || echo closed"
         )
         result = await self.exec_on_node(state, source, cmd)

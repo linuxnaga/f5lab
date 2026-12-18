@@ -113,7 +113,7 @@ def netem_commands(spec: CanonicalLabSpec) -> list[str]:
             node_id, iface = ep.split(":", 1)
             if spec.node(node_id).role == NodeRole.F5_BIGIP:
                 continue
-            parts = [f"containerlab tools netem set -n {container_name(spec.metadata.lab_id, node_id)} -i {iface}"]
+            parts = [f"containerlab tools netem set -n {shlex.quote(container_name(spec.metadata.lab_id, node_id))} -i {shlex.quote(iface)}"]
             if imp.delay_ms:
                 parts.append(f"--delay {imp.delay_ms}ms")
             if imp.jitter_ms:
