@@ -47,7 +47,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-rm],[data-open],[data-sev]'); if (!t) return;
   if (t.dataset.rm) { boxes.splice(+t.dataset.rm, 1); load(); }
   else if (t.dataset.sev) { sevOn[t.dataset.sev] = !sevOn[t.dataset.sev]; findingsView(); }
-  else { const b = F.boxes.find(x => x.name === t.dataset.open); if (!b) return; if (!BUS.embedded) { toast('Open the toolkit to load a box into its tabs.'); return; } BUS.share('config', b.config, b.host); BUS.open('health'); }
+  else { const b = F.boxes.find(x => x.name === t.dataset.open); if (!b) return; if (!BUS.embedded) { toast('Open the toolkit to load a box into its tabs.'); return; } BUS.deliver('health', { text: b.config, name: b.host, pair: [{ name: b.host, text: b.config }, ...(b.state ? [{ name: `tmsh show (${b.host})`, text: b.state }] : [])] }); }
 });
 $('q').oninput = e => { query = e.target.value.trim(); render(); };
 $('clear').onclick = () => { boxes = []; sample = ''; for (const x of $('samples').children) x.setAttribute('aria-pressed', false); load(); };

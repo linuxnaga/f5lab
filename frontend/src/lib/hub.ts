@@ -43,6 +43,12 @@ export function createHub(o: HubOptions) {
     o.onShared(s);
     for (const k of ready) if (k !== except && k !== s.from) send(k, { type: "shared", ...s });
   };
+  // Open content in a tool (the Start page, or a tool asking for it). A config also becomes the shared one.
+  const deliver = (key: string, p: { text?: string; name?: string; share?: boolean; pair?: InPair[] }, from = "start") => {
+    if (p.share && p.text) share({ kind: "config", text: p.text, name: p.name || "", from }, key);
+    queue(key, { type: "load", text: p.text, name: p.name, pair: p.pair });
+    o.open(key);
+  };
   return {
     /** A message from the frame of tool `from`. The caller has already checked origin and source. */
     receive(from: string, d: BusMessage) {
@@ -56,17 +62,16 @@ export function createHub(o: HubOptions) {
         share({ kind: d.kind, text: d.text, name: d.name || "", from }, from);
       } else if (d.type === "palette") {
         o.onPalette?.();
+      } else if (d.type === "deliver" && d.target && d.target !== from && o.canOpen(d.target) && (typeof d.text === "string" || Array.isArray(d.pair))) {
+        // A tool asks to load content into another tab (the fleet view's "Open"): like the Start page.
+        deliver(d.target, { text: d.text, name: d.name, share: typeof d.text === "string", pair: d.pair }, from);
       } else if (d.type === "open" && d.target && o.canOpen(d.target)) {
         queue(d.target, { type: "focus", from, focus: d.focus ?? {} });
         o.open(d.target);
       }
     },
     /** The Start page opens content in a tool. A config also becomes the shared one. */
-    deliver(key: string, p: { text?: string; name?: string; share?: boolean; pair?: InPair[] }) {
-      if (p.share && p.text) share({ kind: "config", text: p.text, name: p.name || "", from: "start" }, key);
-      queue(key, { type: "load", text: p.text, name: p.name, pair: p.pair });
-      o.open(key);
-    },
+    deliver,
     /** Ask frames to say hello again: one that loaded before the listener existed was not heard. */
     ping(keys: Iterable<string>) {
       for (const k of keys) send(k, { type: "ping" });

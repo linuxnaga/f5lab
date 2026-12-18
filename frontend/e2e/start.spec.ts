@@ -98,7 +98,15 @@ test("configs of several BIG-IPs go to the fleet view, and a box opens in the he
   await f.getByRole("tab", { name: /Across the fleet/ }).click();
   await expect(f.getByText(/HA pair bigip1.example.com and bigip2.example.com/).first()).toBeVisible();
   await f.getByRole("tab", { name: "Boxes" }).click();
-  await f.locator('[data-open="lb1"]').click();
-  await expect(page).toHaveURL(/\/health$/);
-  await expect(page.getByText(/Shared: bigip1.example.com/)).toBeVisible();
+  // Each Open shows that box, even when the health report already shows another one.
+  const h = frame(page, "Health report"), nav = page.getByRole("navigation", { name: "Tools" });
+  for (const [box, host] of [["lb1", "bigip1.example.com"], ["web", "web"], ["lb2", "bigip2.example.com"]]) {
+    await nav.getByRole("button", { name: /Understand|Fleet view/ }).first().click();
+    await page.getByRole("menuitem", { name: /Fleet view/ }).click();
+    await f.locator(`[data-open="${box}"]`).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await expect(page.getByText(new RegExp(`Shared: ${host}`))).toBeVisible();
+    // The report's heading line names the box it was made from.
+    await expect(h.locator("h2.big + p")).toContainText(host === "web" ? "web" : `host ${host}`);
+  }
 });

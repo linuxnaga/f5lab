@@ -78,6 +78,18 @@ t('one delivery can share a config and send several files (LabForge: config and 
   assert.deepEqual(h.pairs, [['bigip1 (lab x)', 'tmsh show (lab x)']], 'the target gets both files');
   assert.equal(w.chip.at(-1).name, 'bigip1 (lab x)'); assert.deepEqual(g.loads, ['bigip1 (lab x)'], 'other tabs are offered the config');
 });
+t('a tool can load content into another tab, replacing what it shows (the fleet view\'s Open)', async () => {
+  const w = world(); w.hub = createHub({ send: (key, m) => w.frames.get(key)?.receive(m), open: k => w.opened.push(k), onShared: s => w.chip.push(s), canOpen: k => ['ltm', 'gtm', 'fleet'].includes(k), later: fn => setTimeout(fn, 0) });
+  const fleet = w.frame('fleet'); fleet.attach({ accepts: () => false });
+  const ltm = w.frame('ltm'); ltm.attach({ loadPair: fs => ltm.pairs.push(fs.map(f => f.name)) }); await settle();
+  ltm.typed('ltm pool /Common/mine {\n}\n');
+  fleet.BUS.deliver('ltm', { text: LTM_CFG, name: 'box1', pair: [{ name: 'box1', text: LTM_CFG }, { name: 'tmsh show (box1)', text: 'Ltm::Pool: p' }] }); await settle();
+  fleet.BUS.deliver('ltm', { text: GTM_CFG, name: 'box2', pair: [{ name: 'box2', text: GTM_CFG }] }); await settle();
+  assert.deepEqual(ltm.pairs, [['box1', 'tmsh show (box1)'], ['box2']], 'each Open loads, even over content already there');
+  assert.deepEqual(w.opened, ['ltm', 'ltm']); assert.equal(w.chip.at(-1).name, 'box2'); assert.equal(w.chip.at(-1).from, 'fleet');
+  fleet.BUS.deliver('fleet', { text: LTM_CFG }); fleet.BUS.deliver('nowhere', { text: LTM_CFG }); await settle();
+  assert.equal(w.opened.length, 2, 'not to itself, and only to tabs that exist');
+});
 t('Cmd/Ctrl-K inside a tool opens the switcher; other keys do nothing', async () => {
   const w = world(), a = w.frame('ltm'); a.attach(); await settle();
   assert.equal(a.key2({ key: 'k', metaKey: true }), true); assert.equal(a.key2({ key: 'K', ctrlKey: true }), true); assert.equal(a.key2({ key: 'k' }), false); assert.equal(a.key2({ key: 'j', metaKey: true }), false);

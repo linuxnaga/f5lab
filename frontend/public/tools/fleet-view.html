@@ -4670,7 +4670,7 @@ const BUS = (() => {
     if (m.type === 'ping') post({ type: 'hello', tool: me });
     else if (m.type === 'shared') receive(m);
     else if (m.type === 'load') {
-      if (m.pair && o.loadPair) { o.loadPair(m.pair); bar(o.pairNote ? o.pairNote(m.pair) : `Comparing ${m.pair[0].name} with ${m.pair[1].name}.`, [], 4000); }
+      if (m.pair && o.loadPair) { o.loadPair(m.pair); bar(o.pairNote ? o.pairNote(m.pair) : m.pair.length > 1 ? `Comparing ${m.pair[0].name} with ${m.pair[1].name}.` : `Showing ${m.pair[0] ? m.pair[0].name : 'it'}.`, [], 4000); }
       else if (typeof m.text === 'string' && o.load) { o.load(m.text, m.name || ''); bar(`Opened ${m.name || 'the file'}.`, [], 3500); }
     }
     else if (m.type === 'focus') focus(m.focus || {}, m.from);
@@ -4690,6 +4690,9 @@ const BUS = (() => {
     // Call when the person loads their own content (a file, or pasted text).
     loaded(text, name) { if (!embedded || !o || !o.kind || !text || !text.trim() || text === lastShared) return; lastShared = text; post({ type: 'share', tool: me, kind: o.kind, text, name: name || '' }); },
     open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },
+    // Load content into another tab and switch to it, as the Start page does: the person asked for
+    // exactly this, so it replaces what that tab shows. The config is also shared with every tab.
+    deliver(tool, p) { if (embedded && p && (p.text || p.pair)) post({ type: 'deliver', tool: me, target: tool, text: p.text, name: p.name || '', pair: p.pair }); },
   };
 })();
 /* ---------- Page plumbing shared by the tool pages ----------
@@ -4851,7 +4854,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-rm],[data-open],[data-sev]'); if (!t) return;
   if (t.dataset.rm) { boxes.splice(+t.dataset.rm, 1); load(); }
   else if (t.dataset.sev) { sevOn[t.dataset.sev] = !sevOn[t.dataset.sev]; findingsView(); }
-  else { const b = F.boxes.find(x => x.name === t.dataset.open); if (!b) return; if (!BUS.embedded) { toast('Open the toolkit to load a box into its tabs.'); return; } BUS.share('config', b.config, b.host); BUS.open('health'); }
+  else { const b = F.boxes.find(x => x.name === t.dataset.open); if (!b) return; if (!BUS.embedded) { toast('Open the toolkit to load a box into its tabs.'); return; } BUS.deliver('health', { text: b.config, name: b.host, pair: [{ name: b.host, text: b.config }, ...(b.state ? [{ name: `tmsh show (${b.host})`, text: b.state }] : [])] }); }
 });
 $('q').oninput = e => { query = e.target.value.trim(); render(); };
 $('clear').onclick = () => { boxes = []; sample = ''; for (const x of $('samples').children) x.setAttribute('aria-pressed', false); load(); };
