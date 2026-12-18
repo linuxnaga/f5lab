@@ -92,3 +92,77 @@ def test_tcp_check_quotes_the_host_inside_bash(monkeypatch):
     check = VerificationCheck.model_construct(type="tcp_connect", target="10.1.10.53:53", expected_value="open", source_node="client1")
     asyncio.run(Probe(HypervisorConnection(kind=HypervisorKind.CONTAINERLAB, local=True))._check_tcp(DeploymentState(lab_id="x", hypervisor=HypervisorKind.CONTAINERLAB), check))
     assert "bash -c '</dev/tcp/10.1.10.53/53'" in seen[0]
+
+
+@pytest.mark.parametrize("image", ["vrnetlab/f5_bigip-ve:17.5.1", "localhost:5000/vrnetlab/f5_bigip-ve:17.1.0", "f5_bigip-ve@sha256:" + "a" * 64])
+def test_docker_image_names_pass(image):
+    from adapters.containerlab import DOCKER_IMAGE_RE
+    assert DOCKER_IMAGE_RE.fullmatch(image)
+
+
+@pytest.mark.parametrize("image", ["x; id", "x:1 && id", "$(id)", "x\nid", "-v", "X/Upper", "x' y"])
+def test_preflight_refuses_an_image_name_a_shell_would_read(image):
+    """The BIG-IP image comes from the request: anything but an image name is refused before any command runs."""
+    from adapters.containerlab import ContainerlabAdapter
+
+    ran = []
+
+    class Runner:
+        local = True
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return None
+
+        async def run(self, command, sudo=False, timeout=600):
+            ran.append(command)
+            return remote.CommandResult(0, "16000" if "MemAvailable" in command else "present" if "kvm" in command else "version 0.60", "")
+
+        async def run_argv(self, argv, sudo=False, timeout=600):
+            ran.append(argv)
+            return remote.CommandResult(0, "", "")
+
+    adapter = ContainerlabAdapter(HypervisorConnection(kind=HypervisorKind.CONTAINERLAB, local=True, bigip_image=image))
+    adapter.runner = lambda: Runner()
+    result = asyncio.run(adapter.preflight_check())
+    item = next(i for i in result.checks if i.name == "bigip_image")
+    assert not item.ok and "Docker image name" in item.detail
+    assert not any(image in (c if isinstance(c, str) else " ".join(c)) for c in ran)
+
+
+def test_preflight_inspects_a_good_image_as_one_argument():
+    from adapters.containerlab import ContainerlabAdapter
+
+    ran = []
+
+    class Runner:
+        local = True
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return None
+
+        async def run(self, command, sudo=False, timeout=600):
+            return remote.CommandResult(0, "16000" if "MemAvailable" in command else "present", "")
+
+        async def run_argv(self, argv, sudo=False, timeout=600):
+            ran.append(argv)
+            return remote.CommandResult(0, "sha256:1", "")
+
+    adapter = ContainerlabAdapter(HypervisorConnection(kind=HypervisorKind.CONTAINERLAB, local=True, bigip_image="vrnetlab/f5_bigip-ve:17.1.0"))
+    adapter.runner = lambda: Runner()
+    item = next(i for i in asyncio.run(adapter.preflight_check()).checks if i.name == "bigip_image")
+    assert item.ok and ran == [["docker", "image", "inspect", "vrnetlab/f5_bigip-ve:17.1.0", "--format", "{{.Id}}"]]
+
+
+def test_run_argv_passes_values_as_arguments_without_a_shell(tmp_path):
+    """A value with shell syntax reaches the program as one literal argument."""
+    marker = tmp_path / "touched"
+    runner = CommandRunner(HypervisorConnection(kind=HypervisorKind.CONTAINERLAB, local=True), use_sudo=False)
+    out = asyncio.run(runner.run_argv(["printf", "%s", f"x; touch {marker}"]))
+    assert out.ok and out.stdout == f"x; touch {marker}"
+    assert not marker.exists()

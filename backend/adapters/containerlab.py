@@ -125,6 +125,10 @@ def netem_commands(spec: CanonicalLabSpec) -> list[str]:
     return commands
 
 
+# A Docker image reference ([registry[:port]/]name[:tag][@sha256:digest]): nothing a shell would read.
+DOCKER_IMAGE_RE = re.compile(r"([a-z0-9][a-z0-9.-]*(:\d{1,5})?/)?[a-z0-9][a-z0-9._/-]{0,199}(:[\w][\w.-]{0,127})?(@sha256:[0-9a-f]{64})?")
+
+
 class ContainerlabAdapter(HypervisorAdapter):
     kind = HypervisorKind.CONTAINERLAB.value
 
@@ -146,8 +150,11 @@ class ContainerlabAdapter(HypervisorAdapter):
                 free_mb = int(mem.stdout.strip() or 0) if mem.ok else 0
                 items.append(PreflightItem(name="memory", ok=free_mb >= MIN_FREE_RAM_MB, detail=f"{free_mb} MB available (need >= {MIN_FREE_RAM_MB} MB for BIG-IP VE)"))
                 image = self.conn.bigip_image or "vrnetlab/f5_bigip-ve:17.5.1"
-                img = await run.run(f"docker image inspect {shlex.quote(image)} --format '{{{{.Id}}}}'", sudo=True)
-                items.append(PreflightItem(name="bigip_image", ok=img.ok, detail=f"{image} present" if img.ok else f"{image} not found (build it with vrnetlab)"))
+                if not DOCKER_IMAGE_RE.fullmatch(image):
+                    items.append(PreflightItem(name="bigip_image", ok=False, detail="the BIG-IP image must be a Docker image name, such as vrnetlab/f5_bigip-ve:17.5.1"))
+                else:
+                    img = await run.run_argv(["docker", "image", "inspect", image, "--format", "{{.Id}}"], sudo=True)
+                    items.append(PreflightItem(name="bigip_image", ok=img.ok, detail=f"{image} present" if img.ok else f"{image} not found (build it with vrnetlab)"))
         except (OSError, asyncssh.Error) as exc:
             items.append(PreflightItem(name="connectivity", ok=False, detail=f"{type(exc).__name__}: {exc}"))
         return PreflightResult.from_items(HypervisorKind.CONTAINERLAB, items)

@@ -102,6 +102,9 @@ class CommandRunner:
                 proc.kill()
                 return CommandResult(124, "", f"command timed out after {timeout}s: {command}")
             return CommandResult(proc.returncode or 0, out.decode(errors="replace"), err.decode(errors="replace"))
+        return await self._run_ssh(wrapped, command, sudo, timeout)
+
+    async def _run_ssh(self, wrapped: str, command: str, sudo: bool, timeout: float) -> CommandResult:
         assert self._ssh is not None, "CommandRunner must be used as an async context manager"
         stdin = None
         if sudo and self.conn.password is not None and self.conn.username != "root":
@@ -115,6 +118,23 @@ class CommandRunner:
             str(result.stdout or ""),
             str(result.stderr or ""),
         )
+
+    async def run_argv(self, argv: list[str], sudo: bool = False, timeout: float = 600) -> CommandResult:
+        """One program and its arguments, for commands that carry a value from a request. Locally no
+        shell is involved: the values are arguments, never parsed as shell text. Over SSH the remote
+        shell gets each argument quoted."""
+        if not self.local:
+            command = shlex.join(argv)
+            return await self._run_ssh(self._wrap(command, sudo), command, sudo, timeout)
+        if sudo and self.use_sudo and os.geteuid() != 0:
+            argv = ["sudo", "-n", *argv]
+        proc = await asyncio.create_subprocess_exec(*argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        try:
+            out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+        except asyncio.TimeoutError:
+            proc.kill()
+            return CommandResult(124, "", f"command timed out after {timeout}s: {shlex.join(argv)}")
+        return CommandResult(proc.returncode or 0, out.decode(errors="replace"), err.decode(errors="replace"))
 
     async def write_file(self, remote_path: str, content: str) -> None:
         if self.local:
