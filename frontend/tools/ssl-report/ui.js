@@ -1,7 +1,7 @@
 /* ---------- 3. Interface ---------- */
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-let M = null, S = null, view = 'cert', query = '', name = '', bucket = null, hl = '';
+let M = null, S = null, view = 'cert', query = '', name = '', bucket = null, hl = '', renDays = 60;
 const sevOn = { error: true, warn: true, info: true };
 const src = $('src');
 const hit = (...x) => !query || x.some(s => String(s || '').toLowerCase().includes(query.toLowerCase()));
@@ -48,13 +48,27 @@ function findings() {
   const l = S.findings.filter(f => sevOn[f.sev] && hit(f.title, f.detail));
   P.innerHTML = `<div class="chips">${chip('error', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Notes')}</div>` + (l.length ? `<ul class="iss">${l.map(f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span></div>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}${f.fix ? `<p class="fx">${esc(f.fix)}</p>` : ''}${explainHtml(f.title)}<div class="row">${f.ids.map(id => id.startsWith('cert:') ? `<button class="link" data-cert="${esc(id.slice(5))}">certificate ${esc(bare(id.slice(5)))}</button>` : id.startsWith('prof:') ? `<button class="link" data-prof="${esc(id)}">profile ${esc(bare(id.slice(5)))}</button>` : vsLink(id)).join('<span class="dim">·</span>')}</div></li>`).join('')}</ul>` : `<p class="dim">${S.findings.length ? 'Nothing matches these filters.' : 'No findings. Certificates are current and the SSL settings hang together.'}</p>`);
 }
+const host = () => (/^sys global-settings\s*\{[\s\S]*?^\s+hostname\s+(\S+)/m.exec(src.value) || [])[1] || '';
+function renewals() {
+  const P = $('ren'); if (!S) { P.innerHTML = '<p class="dim">Load a config first.</p>'; return; }
+  const R = renewalPlan(S, { days: renDays, host: host() });
+  const sel = `<label class="dim">Certificates expiring within <select id="renDays">${[30, 60, 90, 180, 365].map(d => `<option value="${d}" ${d === renDays ? 'selected' : ''}>${d} days</option>`).join('')}</select></label>`;
+  if (!R.items.length) { P.innerHTML = `<div class="rplan">${sel}<p class="dim">No certificate in use expires within ${renDays} days.</p></div>`; return; }
+  const block = (k, t, file, note) => `<h3>${t}<span class="sp"></span><button class="btn" data-copy="${k}">Copy</button><button class="btn" data-save="${k}" data-file="${file}">Download</button></h3><p class="dim">${note}</p><pre>${esc(R[k])}</pre>`;
+  P.innerHTML = `<div class="rplan">${sel}<div class="tbl" style="margin:12px 0"><table><tr><th>Certificate</th><th>Name</th><th>Expires</th><th>Set in</th><th>Virtual servers</th></tr>${R.items.map(it => `<tr><td><button class="link" data-cert="${esc(it.cert.name)}">${esc(bare(it.cert.name))}</button></td><td class="n">${esc(it.cert.cn)}${it.sans.length > 1 ? ` <span class="dim">+${it.sans.length - 1}</span>` : ''}</td><td class="n" style="color:${it.cert.days < 0 ? 'var(--err)' : it.cert.days < 30 ? 'var(--warn)' : 'inherit'}">${ymd(it.cert.exp)} (${it.cert.days < 0 ? `${-it.cert.days} days ago` : `${it.cert.days} days`})</td><td class="n">${esc(it.uses.map(u => bare(u.profile) + (u.via.length ? ` (and ${u.via.length} child${u.via.length > 1 ? 'ren' : ''})` : '')).join(', '))}</td><td class="n">${esc(it.cert.vss.map(v => bare(v.slice(3))).join(', '))}</td></tr>`).join('')}</table></div>`
+    + block('csrScript', '1. New keys and signing requests', 'renewal-1-csr.sh', 'Makes each key on the BIG-IP, so it never leaves it, and prints the request to send to your certificate authority. The names, subject alternative names and key type come from the current certificate.')
+    + block('swapScript', '2. Install the signed certificates and use them', 'renewal-2-swap.sh', 'Saves a UCS, installs each signed certificate from /var/tmp, and swaps it into the profiles that used the old one: only that chain entry, so other chains stay. The old certificate and key stay on the box.')
+    + block('undoScript', 'Undo step 2', 'renewal-undo.sh', 'Puts the old certificate and key back into each profile.')
+    + '<p class="dim">Nothing here runs on a BIG-IP. Check the commands on a lab unit for your version first.</p></div>';
+}
 function render() {
   for (const b of $('views').children) b.setAttribute('aria-selected', b.dataset.v === view);
-  for (const [v, id] of [['cert', 'vCert'], ['prof', 'vProf'], ['vs', 'vVs'], ['fi', 'vFi']]) $(id).hidden = view !== v;
+  for (const [v, id] of [['cert', 'vCert'], ['prof', 'vProf'], ['vs', 'vVs'], ['ren', 'vRen'], ['fi', 'vFi']]) $(id).hidden = view !== v;
+  const rn = S ? renewalPlan(S, { days: 30 }).items.length : 0; $('nRen').textContent = rn; $('nRen').className = 'cnt' + (rn ? '' : ' z');
   const soon = S ? S.certs.filter(c => !c.missing && c.days < 30).length : 0, e = S ? S.findings.filter(f => f.sev === 'error').length : 0, w = S ? S.findings.filter(f => f.sev === 'warn').length : 0;
   $('nCert').textContent = S ? S.certs.filter(c => !c.missing).length : ''; $('nCert').className = 'cnt' + (soon ? '' : ' z');
   $('nFi').textContent = e || w || 0; $('nFi').className = 'cnt' + (e ? '' : w ? ' w' : ' z');
-  ({ cert: certs, prof: profs, vs: vsView, fi: findings })[view]();
+  ({ cert: certs, prof: profs, vs: vsView, ren: renewals, fi: findings })[view]();
   if (hl) { const el = document.getElementById(hl); if (el) el.scrollIntoView({ block: 'center' }); }
 }
 function show(id) { hl = id; bucket = null; query = ''; $('q').value = ''; view = id.startsWith('cert:') ? 'cert' : id.startsWith('prof:') ? 'prof' : 'vs'; render(); }
@@ -106,3 +120,11 @@ setText(SSL_SAMPLES[0].text, SSL_SAMPLES[0].name);
 // Toolkit: configs from other tabs, certificates or profiles another tab asks for, and files from the Start page.
 BUS.attach({ tool: 'ssl', kind: 'config', input: src, getText: () => src.value, samples: SSL_SAMPLES.map(s => s.text), accepts: t => /^(ltm profile (client|server)-ssl|sys file ssl-cert)\s/m.test(t), load: (t, n) => setText(t, n),
   focus: f => { const ok = f.id && (f.id.startsWith('cert:') ? S.certs.some(c => c.id === f.id) : S.profiles.some(p => p.id === f.id)); if (ok) show(f.id); else BUS.bar(`${f.label || 'That object'} is not in the config loaded here.`, [], 5000); } });
+
+document.addEventListener('change', e => { if (e.target.id === 'renDays') { renDays = +e.target.value; renewals(); } });
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-copy],[data-save]'); if (!t || !S) return;
+  const R = renewalPlan(S, { days: renDays, host: host() });
+  if (t.dataset.copy) (navigator.clipboard ? navigator.clipboard.writeText(R[t.dataset.copy]) : Promise.reject()).then(() => toast('Copied.'), () => toast('Copy did not work here. Use Download.'));
+  else save(t.dataset.file, R[t.dataset.save], 'text/x-shellscript');
+});

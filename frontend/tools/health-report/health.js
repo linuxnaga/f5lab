@@ -90,3 +90,42 @@ function healthMarkdown(H, names = '') {
   const sec = AREAS.filter(([k]) => H.areas[k].present).map(([k, l]) => { const A = H.areas[k]; return `\n## ${l}\n\n${A.inventory.map(([a, b]) => `${a}: ${b}`).join(' · ')}\n\n${A.findings.filter(f => f.sev !== 'info').map(f => `- **${sev[f.sev]}**: ${f.title}${f.detail ? `\n  ${f.detail}` : ''}${f.fix ? `\n  Fix: ${f.fix}` : ''}`).join('\n') || 'No errors or warnings.'}${A.counts.info ? `\n\n${plural(A.counts.info, 'note')} not listed.` : ''}\n`; }).join('');
   return head + sec;
 }
+
+/* ---------- Tickets ----------
+ * Findings as CSV for a ticket system: Jira (Summary, Description, Priority, Labels, Component,
+ * External ID) or ServiceNow incidents (short_description, description, priority, impact, urgency,
+ * category, correlation_id), or plain. The id is stable for the same host and finding, so a later
+ * import can update tickets instead of making new ones.
+ */
+const fnv = s => { let h = 0x811c9dc5; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+// Quote for CSV, and keep spreadsheets from reading a cell as a formula.
+const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+function ticketsCsv(H, opts = {}) {
+  const format = opts.format || 'plain', host = H.meta.hostname || opts.host || 'BIG-IP', date = new Date(H.date || Date.now()).toISOString().slice(0, 10);
+  const area = a => (AREAS.find(x => x[0] === a) || [a, a])[1];
+  const seen = new Map();
+  const rows = H.all.filter(f => opts.notes || f.sev !== 'info').map(f => {
+    const object = f.jump && f.jump.focus ? f.jump.focus.label || f.jump.focus.id || '' : '';
+    // The same host, area, finding and object give the same id; a repeat of all four gets -2, -3.
+    // Day counts and dates in a title change every day; the finding does not.
+    const stable = f.title.replace(/\b\d+ (days?|hours?)\b/g, 'N $1').replace(/\d{4}-\d{2}-\d{2}/g, 'DATE');
+    const key = `${host}|${f.area}|${stable}|${f.jump && f.jump.focus ? f.jump.focus.id || '' : ''}`, k = (seen.get(key) || 0) + 1; seen.set(key, k);
+    const id = `F5TK-${fnv(key)}${k > 1 ? `-${k}` : ''}`;
+    const body = `${f.detail || ''}${f.fix ? `\n\nFix: ${f.fix}` : ''}\n\nFound by the F5 Toolkit health report on ${host}${H.meta.version ? ` (BIG-IP ${H.meta.version})` : ''}${opts.source ? `, from ${opts.source}` : ''}, ${date}. Area: ${area(f.area)}.${object ? ` Object: ${object}.` : ''} Toolkit id: ${id}.`;
+    return { f, id, object, body };
+  });
+  const out = [];
+  if (format === 'jira') {
+    const pr = { error: 'High', warn: 'Medium', info: 'Low' };
+    out.push(['Summary', 'Description', 'Priority', 'Labels', 'Labels', 'Component', 'External ID']);
+    for (const r of rows) out.push([`[${host}] ${r.f.title}`.slice(0, 250), r.body, pr[r.f.sev], 'f5-toolkit', `f5-${r.f.area}`, area(r.f.area), r.id]);
+  } else if (format === 'servicenow') {
+    const level = { error: 2, warn: 3, info: 4 };
+    out.push(['short_description', 'description', 'priority', 'impact', 'urgency', 'category', 'correlation_id']);
+    for (const r of rows) out.push([`[${host}] ${r.f.title}`.slice(0, 160), r.body, level[r.f.sev], level[r.f.sev], level[r.f.sev], 'Network', r.id]);
+  } else {
+    out.push(['id', 'severity', 'area', 'title', 'detail', 'fix', 'object', 'host', 'found']);
+    for (const r of rows) out.push([r.id, r.f.sev, area(r.f.area), r.f.title, r.f.detail || '', r.f.fix || '', r.object, host, date]);
+  }
+  return out.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+}

@@ -1,6 +1,6 @@
 // npm run test:health
 const assert = require('assert'), { script } = require('./build.js');
-const X = eval(script() + '\n;({ healthReport, healthMarkdown, HEALTH_SAMPLES, LTM, GTM, WAF, NET, AFM, readState })');
+const X = eval(script() + '\n;({ healthReport, healthMarkdown, ticketsCsv, HEALTH_SAMPLES, LTM, GTM, WAF, NET, AFM, readState })');
 let n = 0; const t = (name, f) => { try { f(); n++; console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n', e.stack.split('\n').slice(0, 6).join('\n')); process.exitCode = 1; } };
 const S = name => { const s = X.HEALTH_SAMPLES.find(x => x.name === name); return X.healthReport(s.config, s.policies); };
 
@@ -63,6 +63,21 @@ t('live state from tmsh show output', () => {
   assert.equal(X.healthReport(s.config, []).areas.live.present, false);
   const stby = X.healthReport(s.config, [], { state: 'CM::Failover Status\nColor    gray\nStatus   STANDBY\n' }).areas.live.findings[0];
   assert.equal(stby.sev, 'warn'); assert(/was standby/.test(stby.detail));
+});
+t('ticket CSVs: Jira, ServiceNow and plain, with stable ids and no formulas', () => {
+  const s = X.HEALTH_SAMPLES[0], H = X.healthReport(s.config, s.policies, { now: Date.parse('2026-12-18') });
+  const parse = csv => csv.trim().split('\r\n').map(l => [...l.matchAll(/"((?:[^"]|"")*)"/g)].map(m => m[1].replace(/""/g, '"')));
+  const J = parse(X.ticketsCsv(H, { format: 'jira', host: 'lab1' })), SN = parse(X.ticketsCsv(H, { format: 'servicenow' })), P = parse(X.ticketsCsv(H, { format: 'plain' }));
+  const real = H.all.filter(f => f.sev !== 'info').length;
+  assert.deepEqual(J[0], ['Summary', 'Description', 'Priority', 'Labels', 'Labels', 'Component', 'External ID']); assert.equal(J.length - 1, real, 'errors and warnings only');
+  assert.deepEqual(SN[0], ['short_description', 'description', 'priority', 'impact', 'urgency', 'category', 'correlation_id']);
+  assert(J.slice(1).every(r => ['High', 'Medium'].includes(r[2]))); assert(SN.slice(1).every(r => ['2', '3'].includes(r[2])));
+  assert(/Fix: /.test(J.find(r => /Fix:/.test(r[1]))[1]));
+  const ids = P.slice(1).map(r => r[0]); assert.equal(new Set(ids).size, ids.length, 'one id per finding'); assert(ids.every(i => /^F5TK-[0-9a-f]{8}(-\d+)?$/.test(i)));
+  assert.deepEqual(parse(X.ticketsCsv(X.healthReport(s.config, s.policies, { now: Date.parse('2026-12-19') }), { format: 'plain' })).slice(1).map(r => r[0]), ids, 'the same finding keeps its id');
+  assert.equal(parse(X.ticketsCsv(H, { format: 'plain', notes: true })).length - 1, H.all.length);
+  const evil = { ...H, all: [{ sev: 'error', area: 'ltm', title: '=HYPERLINK("http://x")', detail: '+1', fix: '' }] };
+  assert(X.ticketsCsv(evil, { format: 'plain' }).includes(`"'=HYPERLINK(""http://x"")"`), 'formulas are neutralised');
 });
 t('Markdown report', () => {
   const H = S('Lab with problems'), md = X.healthMarkdown(H, 'lab.conf');

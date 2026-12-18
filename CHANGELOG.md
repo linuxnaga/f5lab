@@ -16,6 +16,9 @@ for networks with no internet access (see "Offline copy" in the README).
 - LabForge config snapshots: record a lab BIG-IP's config while someone works on it and replay
   it in Drift over time.
 - "Why this matters" explanations on findings in every tab.
+- SSL report "Renewals": certificates expiring soon, where they are set, and scripts to make keys and
+  CSRs on the BIG-IP, swap in the signed certificates, and undo.
+- Health report ticket exports: CSV for Jira, ServiceNow or plain, with stable ids.
 - Hardening after CodeQL: lab spec targets, images and names are validated before they reach a
   shell or the disk; fix script and handover Markdown escaping fixed.
 

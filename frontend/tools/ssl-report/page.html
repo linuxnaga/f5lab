@@ -121,6 +121,7 @@ tr.hl td{background:#232a36}
 @media(max-width:820px){.tbl table{min-width:760px}}
 @media(max-width:640px){#views{overflow-x:auto}#views button{flex:none;padding:0 10px}}
 td .link{display:inline-block;min-height:24px;padding:3px 0}
+.rplan pre{font:12.5px/1.5 var(--mono);background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-all;max-height:46vh;overflow:auto}.rplan h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rplan h3 .sp{flex:1}
 </style>
 <script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
 </head>
@@ -132,6 +133,7 @@ td .link{display:inline-block;min-height:24px;padding:3px 0}
     <button role="tab" data-v="cert" aria-controls="vCert">Certificates <span id="nCert" class="cnt z"></span></button>
     <button role="tab" data-v="prof" aria-controls="vProf">Profiles</button>
     <button role="tab" data-v="vs" aria-controls="vVs">Virtual servers</button>
+    <button role="tab" data-v="ren" aria-controls="vRen">Renewals <span id="nRen" class="cnt z"></span></button>
     <button role="tab" data-v="fi" aria-controls="vFi">Findings <span id="nFi" class="cnt z"></span></button>
   </div>
   <div id="find"><input id="q" type="search" placeholder="Filter ( / )" aria-label="Filter" autocomplete="off" spellcheck="false"><span id="hits" aria-live="polite"></span></div>
@@ -150,6 +152,7 @@ td .link{display:inline-block;min-height:24px;padding:3px 0}
     <div class="view" id="vCert" role="tabpanel"><div class="pane wide" id="cert"></div></div>
     <div class="view" id="vProf" role="tabpanel"><div class="pane wide" id="prof"></div></div>
     <div class="view" id="vVs" role="tabpanel"><div class="pane wide" id="vs"></div></div>
+    <div class="view" id="vRen" role="tabpanel"><div class="pane wide" id="ren"></div></div>
     <div class="view" id="vFi" role="tabpanel"><div class="pane wide" id="fi"></div></div>
   </section>
 </main>

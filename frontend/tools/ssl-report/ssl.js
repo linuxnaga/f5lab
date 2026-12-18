@@ -50,7 +50,7 @@ function sslReport(M, now = M.now || Date.now()) {
     const opts = optsOf(p.name), ciphers = M.pval(p.name, 'ciphers') || (p.builtin ? 'DEFAULT' : ''), group = M.pval(p.name, 'cipher-group');
     const explicit = !!(M.prop(M.profiles, 'prof:', p.name, 'options') || M.prop(M.profiles, 'prof:', p.name, 'tm-options'));
     const tls = { v10: explicit ? !opts.includes('no-tlsv1') && !/!TLSv1(?![._\d])/.test(ciphers) : null, v11: explicit ? !opts.includes('no-tlsv1.1') && !/!TLSv1[._]1/.test(ciphers) : null, v13: explicit ? !opts.includes('no-tlsv1.3') : null, ssl3: explicit ? !opts.includes('no-sslv3') && /SSLv3/.test(ciphers) : null };
-    const P = { id: p.id, name: p.name, client, builtin: !!p.builtin, parent: p.parent, chain: ch.chain.map(x => ({ cert: canon(x.cert), key: x.key ? canon(x.key) : '', chain: x.chain && x.chain !== 'none' ? canon(x.chain) : '' })), inherited: ch.from && ch.from !== p.name ? ch.from : '',
+    const P = { id: p.id, name: p.name, client, builtin: !!p.builtin, parent: p.parent, chain: ch.chain.map(x => ({ cert: canon(x.cert), key: x.key ? canon(x.key) : '', chain: x.chain && x.chain !== 'none' ? canon(x.chain) : '', name: x.name || '' })), inherited: ch.from && ch.from !== p.name ? ch.from : '',
       ciphers, group, opts, explicit, tls, sniDefault: M.pval(p.name, 'sni-default') === 'true', sniRequire: M.pval(p.name, 'sni-require') === 'true', serverName: M.pval(p.name, 'server-name'),
       peerMode: M.pval(p.name, 'peer-cert-mode') || (client ? 'ignore' : 'ignore'), caFile: M.pval(p.name, 'ca-file'), renegotiation: M.pval(p.name, 'renegotiation'), secureReneg: M.pval(p.name, 'secure-renegotiation'), users: users.map(v => v.id), line: p.line };
     profiles.push(P);

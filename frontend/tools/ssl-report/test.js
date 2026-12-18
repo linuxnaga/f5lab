@@ -1,6 +1,6 @@
 // npm run test:ssl
 const assert = require('assert'), { script } = require('./build.js');
-const X = eval(script() + '\n;({ sslReport, sslMarkdown, sslCsv, SSL_SAMPLES, LTM })');
+const X = eval(script() + '\n;({ sslReport, sslMarkdown, sslCsv, renewalPlan, SSL_SAMPLES, LTM })');
 let n = 0; const t = (name, f) => { try { f(); n++; console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n', e.stack.split('\n').slice(0, 6).join('\n')); process.exitCode = 1; } };
 const S = (text, now) => X.sslReport(X.LTM.buildModel(text, now ? { now } : {}), now);
 const estate = () => S(X.SSL_SAMPLES[0].text);
@@ -55,5 +55,25 @@ t('exports', () => {
   assert(md.startsWith('# Certificate and SSL report')); assert(/\| legacy.example.com.crt \| legacy.example.com \|/.test(md));
   assert(csv.startsWith('certificate,common_name,')); assert.equal(csv.trim().split('\n').length, 1 + R.certs.filter(c => !c.missing).length);
   assert(/"\*\.example\.com example\.com"|\*\.example\.com example\.com/.test(csv));
+});
+t('renewals: what expires soon, where it is set, and scripts bash can read', () => {
+  const now = Date.parse('2026-12-18'), S = X.sslReport(X.LTM.buildModel(X.SSL_SAMPLES[0].text, { now }), now);
+  const R = X.renewalPlan(S, { days: 90, now });
+  assert.deepEqual(R.items.map(i => i.cert.name), ['/Common/legacy.example.com.crt', '/Common/api.example.com.crt', '/Common/shop.example.com.crt'], 'soonest first, expired included');
+  assert.equal(X.renewalPlan(S, { days: 30, now }).items.length, 2);
+  assert(R.csrScript.includes('tmsh create sys crypto key /Common/api.example.com-202612.key key-size 2048 gen-csr common-name api.example.com subject-alternative-name DNS:api.example.com'));
+  assert(R.csrScript.includes('key-type ec-private curve-name prime256v1'), 'an ECDSA certificate gets an EC key');
+  assert(R.swapScript.includes('tmsh install sys crypto cert /Common/api.example.com-202612.crt from-local-file /var/tmp/api.example.com-202612.crt'));
+  assert(R.swapScript.includes('cert-key-chain modify { api_0 { cert /Common/api.example.com-202612.crt key /Common/api.example.com-202612.key } }'), 'only that chain entry changes');
+  assert(R.undoScript.includes('cert-key-chain modify { api_0 { cert /Common/api.example.com.crt key /Common/api.example.com.key } }'));
+  assert(/tmsh save sys ucs pre-renewal-202612\.ucs/.test(R.swapScript));
+  const fs = require('fs'), os = require('os'), p = require('path').join(os.tmpdir(), `renew-${process.pid}.sh`);
+  for (const k of ['csrScript', 'swapScript', 'undoScript']) { fs.writeFileSync(p, R[k]); require('child_process').execFileSync('bash', ['-n', p]); }
+  fs.unlinkSync(p);
+  // A profile that inherits its certificate: the parent is changed, and the child is named.
+  const inh = X.SSL_SAMPLES[0].text + '\nltm profile client-ssl /Common/clientssl_api_child {\n    defaults-from /Common/clientssl_api\n}\nltm virtual /Common/vs_api2 {\n    destination /Common/10.1.10.120:443\n    ip-protocol tcp\n    profiles {\n        /Common/clientssl_api_child {\n            context clientside\n        }\n        /Common/tcp { }\n    }\n}\n';
+  const R2 = X.renewalPlan(X.sslReport(X.LTM.buildModel(inh, { now }), now), { days: 30, now }), api = R2.items.find(i => /api/.test(i.cert.name));
+  assert.deepEqual(api.uses.map(u => [u.profile, u.via]), [['/Common/clientssl_api', ['/Common/clientssl_api_child']]]);
+  assert.deepEqual(X.renewalPlan(S, { days: 0, now }).items.map(i => i.cert.name), ['/Common/legacy.example.com.crt'], 'a 0-day window lists only what has expired');
 });
 console.log(`${n} passed`);

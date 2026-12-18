@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), r = f => fs.readFileSync(path.
 function script() {
   const parser = r('../apm-visualizer/core.js').split('/* ---------- 2.')[0];
   const ltm = `const LTM = (() => {\n${r('../ltm-viewer/ltm.js')}\n${r('../ltm-viewer/samples.js')}\nreturn { buildModel, SAMPLES, words };\n})();\n`;
-  return parser + ltm + r('ssl.js') + r('samples.js');
+  return parser + ltm + r('ssl.js') + r('renew.js') + r('samples.js');
 }
 if (require.main === module) {
   let h = r('page.html');

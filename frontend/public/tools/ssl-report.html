@@ -121,6 +121,7 @@ tr.hl td{background:#232a36}
 @media(max-width:820px){.tbl table{min-width:760px}}
 @media(max-width:640px){#views{overflow-x:auto}#views button{flex:none;padding:0 10px}}
 td .link{display:inline-block;min-height:24px;padding:3px 0}
+.rplan pre{font:12.5px/1.5 var(--mono);background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-all;max-height:46vh;overflow:auto}.rplan h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rplan h3 .sp{flex:1}
 </style>
 <script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
 </head>
@@ -132,6 +133,7 @@ td .link{display:inline-block;min-height:24px;padding:3px 0}
     <button role="tab" data-v="cert" aria-controls="vCert">Certificates <span id="nCert" class="cnt z"></span></button>
     <button role="tab" data-v="prof" aria-controls="vProf">Profiles</button>
     <button role="tab" data-v="vs" aria-controls="vVs">Virtual servers</button>
+    <button role="tab" data-v="ren" aria-controls="vRen">Renewals <span id="nRen" class="cnt z"></span></button>
     <button role="tab" data-v="fi" aria-controls="vFi">Findings <span id="nFi" class="cnt z"></span></button>
   </div>
   <div id="find"><input id="q" type="search" placeholder="Filter ( / )" aria-label="Filter" autocomplete="off" spellcheck="false"><span id="hits" aria-live="polite"></span></div>
@@ -150,6 +152,7 @@ td .link{display:inline-block;min-height:24px;padding:3px 0}
     <div class="view" id="vCert" role="tabpanel"><div class="pane wide" id="cert"></div></div>
     <div class="view" id="vProf" role="tabpanel"><div class="pane wide" id="prof"></div></div>
     <div class="view" id="vVs" role="tabpanel"><div class="pane wide" id="vs"></div></div>
+    <div class="view" id="vRen" role="tabpanel"><div class="pane wide" id="ren"></div></div>
     <div class="view" id="vFi" role="tabpanel"><div class="pane wide" id="fi"></div></div>
   </section>
 </main>
@@ -1796,7 +1799,7 @@ function sslReport(M, now = M.now || Date.now()) {
     const opts = optsOf(p.name), ciphers = M.pval(p.name, 'ciphers') || (p.builtin ? 'DEFAULT' : ''), group = M.pval(p.name, 'cipher-group');
     const explicit = !!(M.prop(M.profiles, 'prof:', p.name, 'options') || M.prop(M.profiles, 'prof:', p.name, 'tm-options'));
     const tls = { v10: explicit ? !opts.includes('no-tlsv1') && !/!TLSv1(?![._\d])/.test(ciphers) : null, v11: explicit ? !opts.includes('no-tlsv1.1') && !/!TLSv1[._]1/.test(ciphers) : null, v13: explicit ? !opts.includes('no-tlsv1.3') : null, ssl3: explicit ? !opts.includes('no-sslv3') && /SSLv3/.test(ciphers) : null };
-    const P = { id: p.id, name: p.name, client, builtin: !!p.builtin, parent: p.parent, chain: ch.chain.map(x => ({ cert: canon(x.cert), key: x.key ? canon(x.key) : '', chain: x.chain && x.chain !== 'none' ? canon(x.chain) : '' })), inherited: ch.from && ch.from !== p.name ? ch.from : '',
+    const P = { id: p.id, name: p.name, client, builtin: !!p.builtin, parent: p.parent, chain: ch.chain.map(x => ({ cert: canon(x.cert), key: x.key ? canon(x.key) : '', chain: x.chain && x.chain !== 'none' ? canon(x.chain) : '', name: x.name || '' })), inherited: ch.from && ch.from !== p.name ? ch.from : '',
       ciphers, group, opts, explicit, tls, sniDefault: M.pval(p.name, 'sni-default') === 'true', sniRequire: M.pval(p.name, 'sni-require') === 'true', serverName: M.pval(p.name, 'server-name'),
       peerMode: M.pval(p.name, 'peer-cert-mode') || (client ? 'ignore' : 'ignore'), caFile: M.pval(p.name, 'ca-file'), renegotiation: M.pval(p.name, 'renegotiation'), secureReneg: M.pval(p.name, 'secure-renegotiation'), users: users.map(v => v.id), line: p.line };
     profiles.push(P);
@@ -1859,6 +1862,63 @@ function sslMarkdown(S) {
 }
 const csvCell = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
 const sslCsv = S => 'certificate,common_name,subject_alt_names,issuer,expires,days_left,key,self_signed,profiles,virtual_servers\n' + S.certs.filter(c => !c.missing).map(c => [c.name, c.cn, c.sans.join(' '), c.issuer || '', Number.isNaN(c.exp) ? '' : ymd(c.exp), Number.isNaN(c.days) ? '' : c.days, [c.keyType, c.keySize || c.curve || ''].filter(Boolean).join(' '), c.selfSigned ? 'yes' : 'no', c.profiles.map(p => bare(p.slice(5))).join(' '), c.vss.map(v => bare(v.slice(3))).join(' ')].map(csvCell).join(',')).join('\n') + '\n';
+/* ---------- Certificate renewals ----------
+ * Certificates that expire within N days, where each is used, and three scripts for a person to
+ * read and run: (1) make a new key and certificate signing request on the BIG-IP, (2) once the CA
+ * has signed it, install the certificate and swap it into every profile that uses the old one,
+ * (3) undo the swap. New keys and certificates get new names, so the old ones stay for rollback.
+ */
+const LTM_IP = s => /^(\d{1,3}\.){3}\d{1,3}$/.test(s) || /^[0-9a-f:]+$/i.test(s) && s.includes(':');
+const rq = s => /^[\w./:%@+-]+$/.test(s) ? s : `'"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').split("'").join(`'\\''`)}"'`;
+function renewalPlan(S, opts = {}) {
+  const days = opts.days ?? 60, stamp = opts.stamp || new Date(opts.now || Date.now()).toISOString().slice(0, 7).replace('-', '');
+  const items = [];
+  for (const c of S.certs) {
+    if (c.missing || c.builtin || Number.isNaN(c.days) || c.days > days || !c.roles.includes('server certificate') && !c.roles.includes('client certificate')) continue;
+    const base = c.name.replace(/\.(crt|pem|cer)$/i, ''), part = (/^\/[^/]+\//.exec(c.name) || ['/Common/'])[0];
+    const next = `${base}-${stamp}`;
+    // Where the certificate is set: the profile that holds the chain (a parent when it is inherited).
+    const uses = new Map();
+    for (const P of S.profiles) for (const x of P.chain) {
+      if (x.cert !== c.name) continue;
+      const owner = P.inherited || P.name, k = `${owner}|${x.name || ''}`;
+      if (!uses.has(k)) uses.set(k, { profile: owner, client: P.client, entry: x.name || '', cert: x.cert, key: x.key, via: P.inherited ? [P.name] : [] });
+      else if (P.inherited) uses.get(k).via.push(P.name);
+    }
+    if (!uses.size) continue;
+    const sans = c.sans.map(s => (LTM_IP(s) ? `IP:${s}` : `DNS:${s}`));
+    items.push({ cert: c, next: { cert: `${next}.crt`, key: `${next}.key`, file: `/var/tmp/${bare(next)}.crt`, base: next, part }, uses: [...uses.values()], sans });
+  }
+  items.sort((a, b) => a.cert.days - b.cert.days);
+  const when = c => c.days < 0 ? `expired ${ymd(c.exp)}` : `expires ${ymd(c.exp)} (${c.days} days)`;
+  const csr = items.map((it, i) => {
+    const c = it.cert, ec = c.keyType === 'ECDSA';
+    const key = ec ? `key-type ec-private curve-name ${c.curve || 'prime256v1'}` : `key-size ${Math.max(2048, c.keySize || 2048)}`;
+    return `\n# ${i + 1}. ${bare(c.name)}: ${c.cn}, ${when(c)}\n#    Used by ${it.uses.map(u => bare(u.profile)).join(', ')}${c.vss.length ? `, on ${c.vss.map(v => bare(v.slice(3))).join(', ')}` : ''}.\n`
+      + `tmsh create sys crypto key ${it.next.key} ${key} gen-csr common-name ${rq(c.cn)}${it.sans.length ? ` subject-alternative-name ${rq(it.sans.join(', '))}` : ''}\n`
+      + `tmsh list sys crypto csr ${it.next.key}   # send this request to your certificate authority`;
+  }).join('\n');
+  const swap = items.map((it, i) => {
+    const lines = [`\n# ${i + 1}. ${bare(it.cert.name)} -> ${bare(it.next.cert)}`, `#    Copy the signed certificate (PEM, with the chain the CA sent) to ${it.next.file} first.`, `tmsh install sys crypto cert ${it.next.cert} from-local-file ${it.next.file}`];
+    for (const u of it.uses) {
+      const kind = u.client ? 'client-ssl' : 'server-ssl';
+      if (u.via.length) lines.push(`#    ${bare(u.profile)} is the parent of ${u.via.map(bare).join(', ')}: they change too.`);
+      lines.push(u.entry ? `tmsh modify ltm profile ${kind} ${u.profile} cert-key-chain modify { ${u.entry} { cert ${it.next.cert} key ${it.next.key} } }` : `tmsh modify ltm profile ${kind} ${u.profile} cert ${it.next.cert} key ${it.next.key}`);
+    }
+    return lines.join('\n');
+  }).join('\n');
+  const undo = items.map(it => it.uses.map(u => {
+    const kind = u.client ? 'client-ssl' : 'server-ssl';
+    return u.entry ? `tmsh modify ltm profile ${kind} ${u.profile} cert-key-chain modify { ${u.entry} { cert ${u.cert} key ${u.key} } }` : `tmsh modify ltm profile ${kind} ${u.profile} cert ${u.cert} key ${u.key}`;
+  }).join('\n')).join('\n');
+  const head = (what, extra = '') => `#!/bin/bash\n# ${what}, made by the F5 toolkit${opts.host ? ` for ${opts.host}` : ''}. Read every line before you run it.${extra}\nset -e\n`;
+  return {
+    days, items,
+    csrScript: items.length ? head('Step 1: new keys and certificate signing requests', '\n# Keys and requests are made on the BIG-IP: the private keys never leave it.') + csr + '\n' : '',
+    swapScript: items.length ? head('Step 2: install the signed certificates and use them', '\n# Run on the active unit; then sync the device group if there is one.') + `\ntmsh save sys ucs pre-renewal-${stamp}.ucs\n` + swap + '\n\ntmsh save sys config\n' : '',
+    undoScript: items.length ? head('Undo step 2: put the old certificates back') + '\n' + undo + '\n\ntmsh save sys config\n' : '',
+  };
+}
 /* ---------- Samples. Expiry dates are set relative to today, so the sample stays meaningful. ---------- */
 const SSL_SAMPLES = (() => {
   const now = Math.floor(Date.now() / 86400e3) * 86400, d = days => now + days * 86400;
@@ -2163,7 +2223,7 @@ function explainHtml(title) {
 /* ---------- 3. Interface ---------- */
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-let M = null, S = null, view = 'cert', query = '', name = '', bucket = null, hl = '';
+let M = null, S = null, view = 'cert', query = '', name = '', bucket = null, hl = '', renDays = 60;
 const sevOn = { error: true, warn: true, info: true };
 const src = $('src');
 const hit = (...x) => !query || x.some(s => String(s || '').toLowerCase().includes(query.toLowerCase()));
@@ -2210,13 +2270,27 @@ function findings() {
   const l = S.findings.filter(f => sevOn[f.sev] && hit(f.title, f.detail));
   P.innerHTML = `<div class="chips">${chip('error', 'Errors')}${chip('warn', 'Warnings')}${chip('info', 'Notes')}</div>` + (l.length ? `<ul class="iss">${l.map(f => `<li class="${f.sev}"><div class="row"><span class="sev ${f.sev}">${SEVL[f.sev]}</span><span class="t">${esc(f.title)}</span></div>${f.detail ? `<p>${esc(f.detail)}</p>` : ''}${f.fix ? `<p class="fx">${esc(f.fix)}</p>` : ''}${explainHtml(f.title)}<div class="row">${f.ids.map(id => id.startsWith('cert:') ? `<button class="link" data-cert="${esc(id.slice(5))}">certificate ${esc(bare(id.slice(5)))}</button>` : id.startsWith('prof:') ? `<button class="link" data-prof="${esc(id)}">profile ${esc(bare(id.slice(5)))}</button>` : vsLink(id)).join('<span class="dim">·</span>')}</div></li>`).join('')}</ul>` : `<p class="dim">${S.findings.length ? 'Nothing matches these filters.' : 'No findings. Certificates are current and the SSL settings hang together.'}</p>`);
 }
+const host = () => (/^sys global-settings\s*\{[\s\S]*?^\s+hostname\s+(\S+)/m.exec(src.value) || [])[1] || '';
+function renewals() {
+  const P = $('ren'); if (!S) { P.innerHTML = '<p class="dim">Load a config first.</p>'; return; }
+  const R = renewalPlan(S, { days: renDays, host: host() });
+  const sel = `<label class="dim">Certificates expiring within <select id="renDays">${[30, 60, 90, 180, 365].map(d => `<option value="${d}" ${d === renDays ? 'selected' : ''}>${d} days</option>`).join('')}</select></label>`;
+  if (!R.items.length) { P.innerHTML = `<div class="rplan">${sel}<p class="dim">No certificate in use expires within ${renDays} days.</p></div>`; return; }
+  const block = (k, t, file, note) => `<h3>${t}<span class="sp"></span><button class="btn" data-copy="${k}">Copy</button><button class="btn" data-save="${k}" data-file="${file}">Download</button></h3><p class="dim">${note}</p><pre>${esc(R[k])}</pre>`;
+  P.innerHTML = `<div class="rplan">${sel}<div class="tbl" style="margin:12px 0"><table><tr><th>Certificate</th><th>Name</th><th>Expires</th><th>Set in</th><th>Virtual servers</th></tr>${R.items.map(it => `<tr><td><button class="link" data-cert="${esc(it.cert.name)}">${esc(bare(it.cert.name))}</button></td><td class="n">${esc(it.cert.cn)}${it.sans.length > 1 ? ` <span class="dim">+${it.sans.length - 1}</span>` : ''}</td><td class="n" style="color:${it.cert.days < 0 ? 'var(--err)' : it.cert.days < 30 ? 'var(--warn)' : 'inherit'}">${ymd(it.cert.exp)} (${it.cert.days < 0 ? `${-it.cert.days} days ago` : `${it.cert.days} days`})</td><td class="n">${esc(it.uses.map(u => bare(u.profile) + (u.via.length ? ` (and ${u.via.length} child${u.via.length > 1 ? 'ren' : ''})` : '')).join(', '))}</td><td class="n">${esc(it.cert.vss.map(v => bare(v.slice(3))).join(', '))}</td></tr>`).join('')}</table></div>`
+    + block('csrScript', '1. New keys and signing requests', 'renewal-1-csr.sh', 'Makes each key on the BIG-IP, so it never leaves it, and prints the request to send to your certificate authority. The names, subject alternative names and key type come from the current certificate.')
+    + block('swapScript', '2. Install the signed certificates and use them', 'renewal-2-swap.sh', 'Saves a UCS, installs each signed certificate from /var/tmp, and swaps it into the profiles that used the old one: only that chain entry, so other chains stay. The old certificate and key stay on the box.')
+    + block('undoScript', 'Undo step 2', 'renewal-undo.sh', 'Puts the old certificate and key back into each profile.')
+    + '<p class="dim">Nothing here runs on a BIG-IP. Check the commands on a lab unit for your version first.</p></div>';
+}
 function render() {
   for (const b of $('views').children) b.setAttribute('aria-selected', b.dataset.v === view);
-  for (const [v, id] of [['cert', 'vCert'], ['prof', 'vProf'], ['vs', 'vVs'], ['fi', 'vFi']]) $(id).hidden = view !== v;
+  for (const [v, id] of [['cert', 'vCert'], ['prof', 'vProf'], ['vs', 'vVs'], ['ren', 'vRen'], ['fi', 'vFi']]) $(id).hidden = view !== v;
+  const rn = S ? renewalPlan(S, { days: 30 }).items.length : 0; $('nRen').textContent = rn; $('nRen').className = 'cnt' + (rn ? '' : ' z');
   const soon = S ? S.certs.filter(c => !c.missing && c.days < 30).length : 0, e = S ? S.findings.filter(f => f.sev === 'error').length : 0, w = S ? S.findings.filter(f => f.sev === 'warn').length : 0;
   $('nCert').textContent = S ? S.certs.filter(c => !c.missing).length : ''; $('nCert').className = 'cnt' + (soon ? '' : ' z');
   $('nFi').textContent = e || w || 0; $('nFi').className = 'cnt' + (e ? '' : w ? ' w' : ' z');
-  ({ cert: certs, prof: profs, vs: vsView, fi: findings })[view]();
+  ({ cert: certs, prof: profs, vs: vsView, ren: renewals, fi: findings })[view]();
   if (hl) { const el = document.getElementById(hl); if (el) el.scrollIntoView({ block: 'center' }); }
 }
 function show(id) { hl = id; bucket = null; query = ''; $('q').value = ''; view = id.startsWith('cert:') ? 'cert' : id.startsWith('prof:') ? 'prof' : 'vs'; render(); }
@@ -2268,6 +2342,14 @@ setText(SSL_SAMPLES[0].text, SSL_SAMPLES[0].name);
 // Toolkit: configs from other tabs, certificates or profiles another tab asks for, and files from the Start page.
 BUS.attach({ tool: 'ssl', kind: 'config', input: src, getText: () => src.value, samples: SSL_SAMPLES.map(s => s.text), accepts: t => /^(ltm profile (client|server)-ssl|sys file ssl-cert)\s/m.test(t), load: (t, n) => setText(t, n),
   focus: f => { const ok = f.id && (f.id.startsWith('cert:') ? S.certs.some(c => c.id === f.id) : S.profiles.some(p => p.id === f.id)); if (ok) show(f.id); else BUS.bar(`${f.label || 'That object'} is not in the config loaded here.`, [], 5000); } });
+
+document.addEventListener('change', e => { if (e.target.id === 'renDays') { renDays = +e.target.value; renewals(); } });
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-copy],[data-save]'); if (!t || !S) return;
+  const R = renewalPlan(S, { days: renDays, host: host() });
+  if (t.dataset.copy) (navigator.clipboard ? navigator.clipboard.writeText(R[t.dataset.copy]) : Promise.reject()).then(() => toast('Copied.'), () => toast('Copy did not work here. Use Download.'));
+  else save(t.dataset.file, R[t.dataset.save], 'text/x-shellscript');
+});
 
 }
 </script>

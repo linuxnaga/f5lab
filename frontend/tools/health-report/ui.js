@@ -60,6 +60,11 @@ async function files(fs) {
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
 PAGE.onDrop(fs => files(fs));
 
+const ticketBase = () => ((H.meta.hostname || name.split(',')[0] || 'bigip').replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_') || 'bigip');
+const ticketExport = (format, suffix) => () => { if (!H || !H.all.length) { toast('Load a config first.'); PAGE.closeMenu(); return; } save(`${ticketBase()}-${suffix}.csv`, ticketsCsv(H, { format, source: name }), 'text/csv'); toast('Errors and warnings exported. Each row has a stable id, so a later import can update the same tickets.'); };
+$('xJira').onclick = ticketExport('jira', 'jira-tickets');
+$('xSnow').onclick = ticketExport('servicenow', 'servicenow-incidents');
+$('xCsv').onclick = ticketExport('plain', 'findings');
 $('xMd').onclick = () => H && AREAS.some(([k]) => H.areas[k].present) ? save(((H.meta.hostname || name.split(',')[0] || 'bigip').replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_') || 'bigip') + '-health.md', healthMarkdown(H, name), 'text/markdown') : (toast('Load a config first.'), $('exp').open = false);
 
 $('samples').innerHTML = HEALTH_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');

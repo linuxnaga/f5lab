@@ -91,3 +91,24 @@ test("findings explain why they matter", async ({ page }) => {
   await why.locator("summary").click();
   await expect(why).toContainText("3 × interval + 1");
 });
+
+test("health report exports tickets for Jira and ServiceNow", async ({ page }) => {
+  await page.goto("/health");
+  const f = frame(page, "Health report");
+  await expect(f.locator("#stat")).not.toBeEmpty();
+  for (const [label, file] of [["Tickets for Jira (CSV)", /-jira-tickets\.csv$/], ["Tickets for ServiceNow (CSV)", /-servicenow-incidents\.csv$/]] as const) {
+    await f.locator("#exp summary").click();
+    const [dl] = await Promise.all([page.waitForEvent("download"), f.getByRole("button", { name: label }).click()]);
+    expect(dl.suggestedFilename()).toMatch(file);
+  }
+});
+
+test("SSL report plans certificate renewals", async ({ page }) => {
+  await page.goto("/ssl");
+  const f = frame(page, "SSL report");
+  await f.getByRole("tab", { name: /Renewals/ }).click();
+  await f.locator("#renDays").selectOption("365");
+  await expect(f.locator("#ren pre").first()).toContainText("gen-csr common-name");
+  const [dl] = await Promise.all([page.waitForEvent("download"), f.locator('[data-save="swapScript"]').click()]);
+  expect(dl.suggestedFilename()).toBe("renewal-2-swap.sh");
+});
