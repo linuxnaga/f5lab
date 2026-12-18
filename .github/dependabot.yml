@@ -10,6 +10,13 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        versions: [">=7"]
+      # Node's types follow the Node version CI and releases run (24).
+      - dependency-name: "@types/node"
+        versions: [">=25"]
   - package-ecosystem: pip
     directory: /backend
     schedule:
