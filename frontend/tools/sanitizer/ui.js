@@ -1,6 +1,4 @@
 /* ---------- 4. Interface ---------- */
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' };
 const src = $('src');
@@ -69,11 +67,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.id === 'pick') { pick = +e.target.value; out(); } else if (e.target.dataset.o) { opts[e.target.dataset.o] = e.target.checked; run(); } });
 let kd; $('key').oninput = () => { clearTimeout(kd); kd = setTimeout(run, 400); };
 $('q').oninput = e => { query = e.target.value.trim(); render(); };
-addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === '/') { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') $('exp').open = false; });
 let deb; src.addEventListener('input', () => { clearTimeout(deb); sample = ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', false); deb = setTimeout(run, 400); });
-function showCfg(on) { $('cfg').hidden = !on; $('tCfg').setAttribute('aria-expanded', on); }
-$('tCfg').onclick = () => showCfg($('cfg').hidden);
-for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
 $('clear').onclick = () => { files = []; src.value = ''; sample = ''; run(); src.focus(); };
 async function addFiles(fs) {
   for (const f of fs) {
@@ -85,25 +79,12 @@ async function addFiles(fs) {
   run();
 }
 $('file').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; addFiles([...e.dataTransfer.files]); });
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3500); };
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false; const blob = new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
+PAGE.onDrop(fs => addFiles(fs));
 $('xAll').onclick = () => { if (!R) { toast('Sanitize something first.'); $('exp').open = false; return; } R.files.forEach((f, i) => setTimeout(() => save(outName(f.name), f.text, 'text/plain'), i * 300)); };
 $('xMap').onclick = () => R ? save('replacements-KEEP-PRIVATE.csv', mappingCsv(R.S), 'text/csv') : (toast('Sanitize something first.'), $('exp').open = false);
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 $('samples').innerHTML = SAN_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; files = []; src.value = SAN_SAMPLES.find(s => s.name === b.dataset.s).text; sample = b.dataset.s; for (const x of $('samples').children) x.setAttribute('aria-pressed', x === b); run(); if (innerWidth <= 1000) showCfg(false); };
-showCfg(innerWidth >= 1280);
 $('samples').children[0].click();
 
 // Toolkit: the Start page can send one file or every file from an archive.

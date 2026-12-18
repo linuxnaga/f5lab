@@ -436,12 +436,31 @@ const LOG_SAMPLES = (() => {
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
   // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
   if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
+  // A file of megabytes in a textarea makes the page slow to lay out and impossible to edit, so
+  // above 1 MB the box shows the start of it, read-only, and value still gives the whole text.
+  const BIG = 1 << 20, SHOWN = 200000;
+  function bigText(el) {
+    if (!el || el.tagName !== 'TEXTAREA' || el.bigText) return;
+    const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    let full = null;
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() { return full !== null ? full : d.get.call(el); },
+      set(v) {
+        v = String(v ?? '');
+        if (v.length > BIG) { full = v; d.set.call(el, `${v.slice(0, SHOWN)}\n\n# ... ${(v.length / 2 ** 20).toFixed(1)} MB in all. Only the start is shown here, but the whole file is read. Clear the box to paste again.`); el.readOnly = true; }
+        else { full = null; d.set.call(el, v); el.readOnly = false; }
+      },
+    });
+    el.bigText = true;
+    if (d.get.call(el).length > BIG) el.value = d.get.call(el);
+  }
   const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
   const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // A small bar at the top of the tool: a message and some buttons.
@@ -489,6 +508,7 @@ const BUS = (() => {
     attach(opts) {
       me = opts.tool; o = opts;
       if (!embedded) return;
+      bigText(o.input);
       if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
       post({ type: 'hello', tool: me });
     },

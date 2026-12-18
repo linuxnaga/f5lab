@@ -1,6 +1,4 @@
 /* ---------- 3. Interface ---------- */
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' }, KIND = { client: 'Client', fw: 'Firewall', vs: 'BIG-IP', member: 'Server side', back: 'Reply', end: 'Result' };
 let P = null, rows = null, view = 'map', query = '', name = '', q = { src: '198.51.100.7', dst: '', port: '', proto: 'tcp', host: '', path: '', vlan: '' };
 const src = $('src');
@@ -66,12 +64,8 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('submit', e => { if (e.target.id === 'pf') { e.preventDefault(); q = readForm(e.target); trace(); } });
 $('q').oninput = e => { query = e.target.value.trim(); if (view === 'fi') all(); };
-addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === '/') { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') $('exp').open = false; });
 $('state').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(load, 400); });
 let deb; src.addEventListener('input', () => { clearTimeout(deb); for (const b of $('samples').children) b.setAttribute('aria-pressed', false); name = ''; deb = setTimeout(load, 400); });
-function showCfg(on) { $('cfg').hidden = !on; $('tCfg').setAttribute('aria-expanded', on); }
-$('tCfg').onclick = () => showCfg($('cfg').hidden);
-for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
 const setText = (t, label, st) => { if (st !== undefined) $('state').value = st; src.value = t; src.scrollTop = 0; name = label || ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.s === name); load(); };
 $('clear').onclick = () => { setText('', '', ''); src.focus(); };
 async function files(fs) {
@@ -86,24 +80,11 @@ async function files(fs) {
   if (out.length) { setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, ''), fs.map(f => f.name).join(', ')); BUS.loaded(src.value, name); }
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files([...e.dataTransfer.files]); });
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3500); };
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false; const blob = new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
+PAGE.onDrop(fs => files(fs));
 $('xMd').onclick = () => { const r = P && q.dst ? tracePath(P, q) : null; if (!r || r.error) { toast('Trace a connection first.'); $('exp').open = false; return; } save(`path-${q.dst.replace(/[^\w.]+/g, '_')}-${q.port}.md`, pathMarkdown(P, q, r), 'text/markdown'); };
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 $('samples').innerHTML = PATH_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; { const s = PATH_SAMPLES.find(x => x.name === b.dataset.s); setText(s.text, b.dataset.s, s.state || ''); } if (innerWidth <= 1000) showCfg(false); };
-showCfg(innerWidth >= 1280);
 setText(PATH_SAMPLES[0].text, PATH_SAMPLES[0].name);
 
 // Toolkit: a config from another tab or the Start page; the LTM viewer can ask for a virtual server.

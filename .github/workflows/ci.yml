@@ -1,6 +1,6 @@
 # Checks every push to main and every pull request: the browser tools' tests, lint, that the
 # built tool pages in frontend/public/tools match their sources, the Next.js build (which also
-# type-checks), the offline copy (kept as a download on each run), and the backend's pytest suite.
+# type-checks), browser tests (Playwright), the offline copy (kept as a download on each run), and the backend's pytest suite.
 name: CI
 
 on:
@@ -47,6 +47,16 @@ jobs:
           fi
       - name: Next.js build and type check
         run: npm run build
+      - name: Browser tests
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 14
       - name: Offline copy
         run: npm run build:offline
       # The offline copy, ready to download from the run's summary page.

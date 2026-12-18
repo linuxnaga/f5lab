@@ -1,6 +1,4 @@
 /* ---------- 3. Interface ---------- */
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' };
 let R = null, view = 'map', query = '';
 const sevOn = { error: true, warn: true, info: true }, names = { A: '', B: '' };
@@ -39,11 +37,7 @@ function load() {
 $('views').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; render(); } };
 document.addEventListener('click', e => { const t = e.target.closest('[data-sev]'); if (t) { sevOn[t.dataset.sev] = !sevOn[t.dataset.sev]; findings(); } });
 $('q').oninput = e => { query = e.target.value.trim(); render(); };
-addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === '/') { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') $('exp').open = false; });
 let deb; for (const u of ['A', 'B']) $('src' + u).addEventListener('input', () => { clearTimeout(deb); names[u] = ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', false); deb = setTimeout(load, 400); });
-function showCfg(on) { $('cfg').hidden = !on; $('tCfg').setAttribute('aria-expanded', on); }
-$('tCfg').onclick = () => showCfg($('cfg').hidden);
-for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
 const setBoth = (a, b, na = '', nb = '', label = '') => { $('srcA').value = a; $('srcB').value = b; names.A = na; names.B = nb; for (const x of $('samples').children) x.setAttribute('aria-pressed', x.dataset.s === label); load(); };
 $('clear').onclick = () => setBoth('', '');
 async function files(u, fs) {
@@ -59,26 +53,13 @@ for (const u of ['A', 'B']) {
   $('file' + u).onchange = e => { files(u, [...e.target.files]); e.target.value = ''; };
   const box = $('src' + u);
   box.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
-  box.addEventListener('drop', e => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); e.stopPropagation(); $('drop').hidden = true; depth = 0; files(u, [...e.dataTransfer.files]); });
+  box.addEventListener('drop', e => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); e.stopPropagation(); resetDrop(); files(u, [...e.dataTransfer.files]); });
 }
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files(!$('srcA').value.trim() ? 'A' : 'B', [...e.dataTransfer.files]); });
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3500); };
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false; const blob = new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
+const resetDrop = PAGE.onDrop(fs => files(!$('srcA').value.trim() ? 'A' : 'B', fs));
 $('xMd').onclick = () => R && !R.empty ? save(`ha-${R.names.map(n => n.replace(/[^\w.-]+/g, '_')).join('-')}.md`, haMarkdown(R), 'text/markdown') : (toast('Load both units first.'), $('exp').open = false);
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 $('samples').innerHTML = HA_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = HA_SAMPLES.find(x => x.name === b.dataset.s); setBoth(s.a, s.b, 'Sample unit 1', 'Sample unit 2', s.name); if (innerWidth <= 1000) showCfg(false); };
-showCfg(innerWidth >= 1280);
 setBoth(HA_SAMPLES[0].a, HA_SAMPLES[0].b, 'Sample unit 1', 'Sample unit 2', HA_SAMPLES[0].name);
 
 // Toolkit: the Start page sends two units as a pair (two UCS files, or two sets of configs).

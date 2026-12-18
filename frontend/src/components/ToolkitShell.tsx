@@ -1,11 +1,12 @@
 "use client";
 
-import { BrickWall, Braces, ChevronDown, ClipboardList, History, CircleArrowUp, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, Network, ScrollText, ServerCog, Route, Search, ShieldCheck, Waypoints, Workflow, Wrench, X } from "lucide-react";
+import { BrickWall, Braces, ChevronDown, Radar, HardDrive, ClipboardList, History, CircleArrowUp, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, Network, ScrollText, ServerCog, Route, Search, ShieldCheck, Waypoints, Workflow, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { createHub, type BusMessage, type Shared } from "@/lib/hub";
+import { forget, recall, remember, rememberOn, setRemember } from "@/lib/memory";
 
 import { LabForge } from "./LabForge";
 import { StartPage, type Deliver } from "./StartPage";
@@ -30,6 +31,7 @@ const TOOLS = [
   { href: "/irule", key: "irule", label: "iRule analyzer", short: "iRule", Icon: FileCode, src: "/tools/irule-analyzer.html", group: "understand", about: "iRule pitfalls and needs" },
   { href: "/nginx", key: "nginx", label: "NginxLens", short: "Nginx", Icon: ServerCog, src: "/tools/nginxlens.html", group: "understand", about: "nginx.conf explorer" },
   { href: "/path", key: "path", label: "Path tracer", short: "Path", Icon: Route, src: "/tools/path-tracer.html", group: "troubleshoot", about: "One connection end to end" },
+  { href: "/dns", key: "dns", label: "DNS end to end", short: "DNS", Icon: Radar, src: "/tools/dns-path.html", group: "troubleshoot", about: "A name to the BIG-IP that serves it" },
   { href: "/ha", key: "ha", label: "HA pair check", short: "HA", Icon: Combine, src: "/tools/ha-check.html", group: "troubleshoot", about: "Compare two units" },
   { href: "/logs", key: "logs", label: "Log timeline", short: "Logs", Icon: ScrollText, src: "/tools/log-timeline.html", group: "troubleshoot", about: "Outages, flaps, failovers" },
   { href: "/diff", key: "diff", label: "Config diff", short: "Diff", Icon: GitCompare, src: "/tools/config-diff.html", group: "troubleshoot", about: "What changed between two configs" },
@@ -43,6 +45,10 @@ const TOOLS = [
 ] as const;
 type Tool = (typeof TOOLS)[number];
 const noSubscribe = () => () => {};
+// The "remember" flag lives in localStorage; this lets React re-read it after a change.
+const memoryListeners = new Set<() => void>();
+const subscribeMemory = (f: () => void) => { memoryListeners.add(f); return () => { memoryListeners.delete(f); }; };
+const notifyMemory = () => { for (const f of memoryListeners) f(); };
 // Extra words the tool switcher matches.
 const KEYWORDS: Record<string, string> = {
   start: "drop open file ucs qkview archive", health: "report summary findings all checks", ltm: "virtual server pool node monitor profile persistence trace",
@@ -50,7 +56,7 @@ const KEYWORDS: Record<string, string> = {
   waf: "asm security policy attack", ssl: "certificate cert expiry tls cipher sni", irule: "tcl script", nginx: "nginx",
   path: "connection flow snat route reply asymmetric", ha: "failover sync device trust pair cluster standby active", logs: "log outage flap events",
   diff: "compare change before after", upgrade: "version release license", fix: "tmsh script remediate commands", as3: "declaration json automation",
-  labs: "lab deploy proxmox aws", drift: "history timeline snapshots changes over time audit", report: "handover document pdf print customer review summary", sanitize: "anonymize redact scrub privacy share",
+  labs: "lab deploy proxmox aws", dns: "gtm wide ip resolve name answer gslb query", drift: "history timeline snapshots changes over time audit", report: "handover document pdf print customer review summary", sanitize: "anonymize redact scrub privacy share",
 };
 
 
@@ -108,11 +114,13 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
         setOpened((o) => (o.includes(tool.href) ? o : [...o, tool.href]));
         routerRef.current.push(tool.href);
       },
-      onShared: setSharedLabel,
+      onShared: (s) => { setSharedLabel(s); void remember(s); },
       canOpen: (key) => TOOLS.some((t) => t.key === key && t.src),
       onPalette: () => setPalette(true),
     });
     hubRef.current = hub;
+    // A config remembered on this device comes back after a reload.
+    void recall().then((s) => { if (s) hub.restore({ kind: s.kind, text: s.text, name: s.name, from: s.from }); });
     const origin = window.location.origin;
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== origin) return;
@@ -127,6 +135,8 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
 
   const deliver: Deliver = useCallback((key, payload) => hubRef.current?.deliver(key, payload), []);
   const clearShared = () => hubRef.current?.clear();
+  const [memOpen, setMemOpen] = useState(false);
+  const memOn = useSyncExternalStore(subscribeMemory, rememberOn, () => false);
   const fromLabel = sharedLabel ? TOOLS.find((t) => t.key === sharedLabel.from)?.label : "";
 
   return (
@@ -142,13 +152,13 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setPalette(true)}
-          aria-label="Find a tool"
           className="ml-1 flex min-h-9 shrink-0 items-center gap-2 rounded-md border border-slate-700 px-2.5 text-sm text-slate-300 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500"
         >
           <Search className="h-4 w-4" aria-hidden />
-          <span className="hidden md:inline">Find a tool</span>
-          <kbd className="hidden rounded border border-slate-600 px-1 text-[11px] text-slate-400 md:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
+          <span className="sr-only md:not-sr-only">Find a tool</span>
+          <kbd aria-hidden className="hidden rounded border border-slate-600 px-1 text-[11px] text-slate-400 md:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
         </button>
+        <MemoryMenu open={memOpen} setOpen={setMemOpen} on={memOn} onToggle={(on) => { const saved = setRemember(on, sharedLabel); notifyMemory(); void saved.then(notifyMemory); }} onForget={() => { clearShared(); void forget(); }} hasShared={!!sharedLabel} />
         {sharedLabel && (
           <span
             className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full border border-slate-700 py-0.5 pr-1 pl-2.5 text-xs text-slate-300"
@@ -291,7 +301,7 @@ function Palette({ tools, onClose, onPick }: { tools: readonly Tool[]; onClose: 
             aria-label="Find a tool"
             aria-controls="palette-list"
             aria-activedescendant={list[at] ? `pal-${list[at].key}` : undefined}
-            className="min-h-12 flex-1 bg-transparent text-base text-slate-100 outline-none placeholder:text-slate-500"
+            className="min-h-12 flex-1 bg-transparent text-base text-slate-100 outline-none placeholder:text-slate-400"
           />
         </div>
         <ul id="palette-list" role="listbox" className="max-h-[50vh] overflow-auto p-1">
@@ -300,13 +310,52 @@ function Palette({ tools, onClose, onPick }: { tools: readonly Tool[]; onClose: 
               <button type="button" onClick={() => onPick(t)} onPointerEnter={() => setI(k)} className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm ${k === at ? "bg-slate-700 text-white" : "text-slate-200"}`}>
                 <t.Icon className="h-4 w-4 shrink-0 text-cyan-400" aria-hidden />
                 <span className="flex-1"><span className="font-medium">{t.label}</span> <span className="text-slate-400">· {t.about}</span></span>
-                <span className="text-xs text-slate-500">{group(t)}</span>
+                <span className="text-xs text-slate-400">{group(t)}</span>
               </button>
             </li>
           ))}
           {!list.length && <li className="px-3 py-4 text-sm text-slate-400">No tool matches.</li>}
         </ul>
       </div>
+    </div>
+  );
+}
+
+// "Remember on this device": off by default; what it keeps, and a way to forget it now.
+function MemoryMenu({ open, setOpen, on, onToggle, onForget, hasShared }: { open: boolean; setOpen: (o: boolean) => void; on: boolean; onToggle: (on: boolean) => void; onForget: () => void; hasShared: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", esc);
+    return () => { window.removeEventListener("pointerdown", away); window.removeEventListener("keydown", esc); };
+  }, [open, setOpen]);
+  return (
+    <div ref={box} className="relative shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(!open)}
+        className={`ml-1 grid min-h-9 min-w-9 place-items-center rounded-md border px-2 text-sm focus-visible:outline-2 focus-visible:outline-cyan-500 ${on ? "border-cyan-700 text-cyan-300" : "border-slate-700 text-slate-300 hover:bg-slate-800"}`}
+      >
+        <HardDrive className="h-4 w-4" aria-hidden />
+        <span className="sr-only">Remember on this device: {on ? "on" : "off"}</span>
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Remember on this device" className="fixed right-3 z-50 mt-1 w-80 rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-slate-200 shadow-xl">
+          <label className="flex items-start gap-2.5">
+            <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} className="mt-0.5 h-5 w-5" />
+            <span><span className="block font-medium text-white">Remember on this device</span><span className="text-slate-400">Keeps the config shared between tabs in this browser, so a reload does not lose it. It is stored only here and never sent anywhere.</span></span>
+          </label>
+          <button type="button" onClick={() => { onForget(); setOpen(false); }} disabled={!on && !hasShared} className="mt-3 min-h-9 w-full rounded-md border border-slate-600 px-3 text-sm hover:bg-slate-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-cyan-500">
+            Forget it now
+          </button>
+          <p className="mt-2 text-xs text-slate-400">On a shared computer, leave this off.</p>
+        </div>
+      )}
     </div>
   );
 }

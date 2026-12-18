@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "node tools/run-all.mjs test",
     "build:tools": "node tools/run-all.mjs build",
+    "e2e": "playwright test",
     "build:offline": "node tools/build-offline.mjs",
     "build:apm": "node tools/apm-visualizer/build.js",
     "build:nginx": "node tools/nginxlens/build.js",
@@ -40,6 +41,7 @@
     "build:fix": "node tools/fix-script/build.js",
     "build:report": "node tools/handover-report/build.js",
     "build:drift": "node tools/drift-timeline/build.js",
+    "build:dns": "node tools/dns-path/build.js",
     "test:ssl": "node tools/ssl-report/test.js",
     "test:net": "node tools/network-view/test.js",
     "test:afm": "node tools/firewall-viewer/test.js",
@@ -50,6 +52,7 @@
     "test:fix": "node tools/fix-script/test.js",
     "test:report": "node tools/handover-report/test.js",
     "test:drift": "node tools/drift-timeline/test.js",
+    "test:dns": "node tools/dns-path/test.js",
     "build:health": "node tools/health-report/build.js",
     "test:health": "node tools/health-report/test.js"
   },
@@ -62,6 +65,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

@@ -79,7 +79,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center bg-slate-950 border border-slate-800 rounded-lg px-2 py-1">
           <span class="text-xs text-slate-400 mr-2 hidden md:inline">Preset:</span>
-          <select id="presetSelect" class="bg-transparent text-xs sm:text-sm text-slate-200 font-medium focus:outline-none cursor-pointer pr-1">
+          <select id="presetSelect" aria-label="Sample config" class="bg-transparent text-xs sm:text-sm text-slate-200 font-medium focus:outline-none cursor-pointer pr-1">
             <option value="reverse_proxy" class="bg-slate-900">1. Reverse Proxy + SSL & Security</option>
             <option value="api_gateway" class="bg-slate-900">2. Microservices API Gateway</option>
             <option value="spa_alias" class="bg-slate-900">3. Static SPA + Caching & Alias Pitfall</option>
@@ -124,7 +124,7 @@
     <!-- Navigation Tabs & Global Filter Bar -->
     <div class="bg-slate-925 border-t border-slate-800/80">
       <div class="max-w-[1600px] mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
-        <nav class="flex items-center gap-1 overflow-x-auto py-1.5" role="tablist">
+        <nav class="flex items-center gap-1 overflow-x-auto py-1.5" aria-label="Views">
           <button data-tab="explorer" class="tab-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition bg-slate-800 text-emerald-400 border border-slate-700">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg>
             <span>Editor & Block Explorer</span>
@@ -224,7 +224,7 @@
               <button id="modeHighlightBtn" class="px-2.5 py-0.5 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200 transition">Inspect & Tooltips</button>
             </div>
           </div>
-          <span id="editorCursorInfo" class="text-[11px] font-mono text-slate-500">Live Parsed</span>
+          <span id="editorCursorInfo" class="text-[11px] font-mono text-slate-400">Live Parsed</span>
         </div>
 
         <!-- Raw Textarea Editor -->
@@ -1695,7 +1695,7 @@ http {
         let badgeColor = 'text-slate-300';
         let icon = '•';
         if (node.name === 'http') { badgeColor = 'text-cyan-400 font-semibold'; icon = '🌐'; }
-        else if (node.name === 'server') { badgeColor = 'text-indigo-400 font-semibold'; icon = '🖥️'; }
+        else if (node.name === 'server') { badgeColor = 'text-indigo-300 font-semibold'; icon = '🖥️'; }
         else if (node.name === 'location') { badgeColor = 'text-emerald-400 font-semibold'; icon = '📍'; }
         else if (node.name === 'upstream') { badgeColor = 'text-purple-400 font-semibold'; icon = '⚖️'; }
         else if (node.name === 'events') { badgeColor = 'text-amber-400 font-semibold'; icon = '⚡'; }
@@ -1718,7 +1718,7 @@ http {
                 ${isBlock ? escapeHtml(node.label) : `<span class="text-sky-300">${escapeHtml(node.name)}</span> <span class="text-slate-400">${escapeHtml(node.args.join(' '))}</span>`}
               </span>
             </div>
-            <span class="text-[10px] text-slate-500 ml-2 shrink-0">L${node.line}</span>
+            <span class="text-[10px] text-slate-400 ml-2 shrink-0">L${node.line}</span>
           </div>
         `;
 
@@ -1780,7 +1780,7 @@ http {
     function syntaxHighlightLine(line) {
       const trimmed = line.trim();
       if (trimmed.startsWith('#')) {
-        return `<span class="text-slate-500 italic">${escapeHtml(line)}</span>`;
+        return `<span class="text-slate-400 italic">${escapeHtml(line)}</span>`;
       }
       // Split comment if inline
       let codePart = line;
@@ -1788,7 +1788,7 @@ http {
       const commentIdx = line.indexOf('#');
       if (commentIdx !== -1 && !line.slice(0, commentIdx).includes('~')) {
         codePart = line.slice(0, commentIdx);
-        commentPart = `<span class="text-slate-500 italic">${escapeHtml(line.slice(commentIdx))}</span>`;
+        commentPart = `<span class="text-slate-400 italic">${escapeHtml(line.slice(commentIdx))}</span>`;
       }
 
       // Highlight leading directive keyword
@@ -1829,14 +1829,14 @@ http {
               <div class="bg-slate-950 border border-slate-800/90 rounded-lg p-2.5 text-xs">
                 <div class="flex items-center justify-between gap-2 font-mono">
                   <span class="text-sky-300 font-semibold">${escapeHtml(d.name)}</span>
-                  <span class="text-[10px] text-slate-500">${escapeHtml(d.file)}:L${d.line}</span>
+                  <span class="text-[10px] text-slate-400">${escapeHtml(d.file)}:L${d.line}</span>
                 </div>
                 <div class="font-mono text-slate-200 mt-1 break-all">${escapeHtml(d.args.join(' ')) || '(no args)'}</div>
                 ${doc ? `<p class="text-[11px] text-slate-400 mt-1.5 leading-snug">${escapeHtml(doc.desc)}</p>` : ''}
               </div>
             `;
           }).join('')
-        : `<p class="text-xs text-slate-500 italic">No direct directives inside this block.</p>`;
+        : `<p class="text-xs text-slate-400 italic">No direct directives inside this block.</p>`;
 
       // Overridden directives
       const overriddenHtml = eff.overriddenSingle.length > 0 ? `
@@ -1848,7 +1848,7 @@ http {
             <div class="bg-amber-950/20 border border-amber-500/30 rounded-lg p-2.5 text-xs font-mono">
               <div class="text-amber-300 font-semibold">${escapeHtml(ov.name)}</div>
               <div class="text-emerald-300 mt-0.5">+ Local: ${escapeHtml(ov.newValue)}</div>
-              <div class="text-slate-500 line-through text-[11px]">- Parent (${escapeHtml(ov.fromSource)}): ${escapeHtml(ov.oldValue)}</div>
+              <div class="text-slate-400 line-through text-[11px]">- Parent (${escapeHtml(ov.fromSource)}): ${escapeHtml(ov.oldValue)}</div>
             </div>
           `).join('')}
         </div>
@@ -1865,7 +1865,7 @@ http {
                   <span class="text-cyan-300">${escapeHtml(inh.name)}</span>
                   <span class="text-slate-300 ml-1">${escapeHtml(inh.value)}</span>
                 </div>
-                <span class="text-[10px] text-slate-500 shrink-0">from ${escapeHtml(inh.sourceLabel)}</span>
+                <span class="text-[10px] text-slate-400 shrink-0">from ${escapeHtml(inh.sourceLabel)}</span>
               </div>
             `).join('')}
           </div>
@@ -1986,7 +1986,7 @@ http {
                     }
                   </div>
                   <div class="font-mono text-sm font-bold text-slate-100 mb-2 break-all">
-                    ${names.length > 0 ? escapeHtml(names.join(', ')) : '<span class="text-slate-500 italic">_ (catch-all)</span>'}
+                    ${names.length > 0 ? escapeHtml(names.join(', ')) : '<span class="text-slate-400 italic">_ (catch-all)</span>'}
                   </div>
                   <div class="flex flex-wrap gap-1.5">
                     ${(listens.length ? listens : ['80']).map(l => `
@@ -2037,7 +2037,7 @@ http {
                       </div>
                     </div>
                   `;
-                }).join('') : (!srvReturn ? `<div class="text-xs text-slate-500 italic p-3">No location blocks defined in this server.</div>` : '')}
+                }).join('') : (!srvReturn ? `<div class="text-xs text-slate-400 italic p-3">No location blocks defined in this server.</div>` : '')}
               </div>
             </div>
           </div>
@@ -2148,7 +2148,7 @@ http {
                       <span>Server #${sc.index} (${escapeHtml(sc.serverNames.join(', ') || '_')})</span>
                       <span>${isWinner ? '✔ SELECTED' : (sc.portMatches ? 'Port match' : 'Wrong port')}</span>
                     </div>
-                    <div class="text-[10px] text-slate-500 mt-0.5">Ports: ${escapeHtml(sc.listenPorts.join(', '))} | Line ${sc.server.line}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">Ports: ${escapeHtml(sc.listenPorts.join(', '))} | Line ${sc.server.line}</div>
                   </div>
                 `;
               }).join('')}
@@ -2183,10 +2183,10 @@ http {
                       <span class="font-semibold text-slate-100">${escapeHtml(item.location.label)}</span>
                     </div>
                     <div class="flex items-center gap-2">
-                      <span class="text-[10px] text-slate-500">Line ${item.location.line}</span>
+                      <span class="text-[10px] text-slate-400">Line ${item.location.line}</span>
                       ${isWinner
                         ? `<span class="text-emerald-400 font-bold">★ WINNER</span>`
-                        : (item.matched ? `<span class="text-cyan-400">Matched (Outranked)</span>` : `<span class="text-slate-500">No Match</span>`)
+                        : (item.matched ? `<span class="text-cyan-400">Matched (Outranked)</span>` : `<span class="text-slate-400">No Match</span>`)
                       }
                     </div>
                   </div>

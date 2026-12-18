@@ -64,6 +64,13 @@ const LTM_CFG = 'ltm pool /Common/p1 {\n}\n', GTM_CFG = 'gtm datacenter /Common/
 
 let n = 0; const tests = [];
 const t = (name, f) => tests.push([name, f]);
+t('a remembered config comes back: the chip shows it and tools that say hello get it', async () => {
+  const w = world(); w.hub.restore({ kind: 'config', text: LTM_CFG, name: 'bigip.conf', from: 'ltm' });
+  assert.equal(w.chip.at(-1).name, 'bigip.conf');
+  const g = w.frame('gtm'); g.attach({ accepts: () => true }); await settle();
+  assert.deepEqual(g.loads, ['bigip.conf'], 'loaded where the sample was');
+  w.hub.restore(null); w.hub.restore({ kind: 'config' }); assert.equal(w.chip.length, 1, 'bad records are ignored');
+});
 t('Cmd/Ctrl-K inside a tool opens the switcher; other keys do nothing', async () => {
   const w = world(), a = w.frame('ltm'); a.attach(); await settle();
   assert.equal(a.key2({ key: 'k', metaKey: true }), true); assert.equal(a.key2({ key: 'K', ctrlKey: true }), true); assert.equal(a.key2({ key: 'k' }), false); assert.equal(a.key2({ key: 'j', metaKey: true }), false);

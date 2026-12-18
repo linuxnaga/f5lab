@@ -8,7 +8,7 @@ function script() {
 }
 if (require.main === module) {
   let h = r('page.html');
-  for (const [k, v] of [['/*SCRIPT*/', script()], ['/*UI*/', r('../shared/bus.js') + r('ui.js')]]) h = h.split(k).join(v);
+  for (const [k, v] of [['/*SCRIPT*/', script()], ['/*UI*/', r('../shared/bus.js') + r('../shared/page.js') + r('ui.js')]]) h = h.split(k).join(v);
   fs.writeFileSync(path.join(__dirname, '../../public/tools/drift-timeline.html'), h);
 }
 module.exports = { script };

@@ -1,6 +1,4 @@
 /* ---------- 4. Interface ---------- */
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' }, ST = { changed: 'changed', added: 'added', removed: 'removed', renamed: 'renamed', same: '·', absent: '' };
 let snaps = [], R = null, view = 'map', query = '', pick = '', sample = '';
 const hit = (...x) => !query || x.some(s => String(s || '').toLowerCase().includes(query.toLowerCase()));
@@ -53,10 +51,6 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { const n = e.target.dataset && e.target.dataset.date; if (n === undefined) return; const s = snaps.find(x => x.name === n), v = Date.parse(e.target.value + ':00Z'); if (s) { s.t = Number.isFinite(v) ? v : undefined; s.from = 'set'; load(); } });
 $('add').onclick = () => { if (!$('src').value.trim()) return toast('Paste a config first.'); add('', $('src').value); $('src').value = ''; load(); };
 $('q').oninput = e => { query = e.target.value.trim(); render(); };
-addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === '/') { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') $('exp').open = false; });
-function showCfg(on) { $('cfg').hidden = !on; $('tCfg').setAttribute('aria-expanded', on); }
-$('tCfg').onclick = () => showCfg($('cfg').hidden);
-for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
 $('clear').onclick = () => { snaps = []; pick = ''; sample = ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', false); load(); };
 async function files(fs) {
   if (sample) { snaps = []; sample = ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', false); }
@@ -68,24 +62,11 @@ async function files(fs) {
   load();
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files([...e.dataTransfer.files]); });
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3500); };
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false; const blob = new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
+PAGE.onDrop(fs => files(fs));
 $('xMd').onclick = () => R && R.steps.length ? save('drift.md', driftMarkdown(R), 'text/markdown') : (toast('Load two snapshots first.'), $('exp').open = false);
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 $('samples').innerHTML = DRIFT_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = DRIFT_SAMPLES.find(x => x.name === b.dataset.s); snaps = s.snaps.map(x => ({ ...x })); sample = s.name; pick = ''; for (const x of $('samples').children) x.setAttribute('aria-pressed', x === b); load(); if (innerWidth <= 1000) showCfg(false); };
-showCfg(innerWidth >= 1280);
 $('samples').children[0].click();
 
 // Toolkit: the Start page sends several configs or UCS files as a list.

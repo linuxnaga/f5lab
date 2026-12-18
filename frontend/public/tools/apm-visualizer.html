@@ -80,6 +80,7 @@ ul.l summary{cursor:pointer;font:13px/1.5 var(--mono)}ul.l summary span{color:va
 @media(prefers-reduced-motion:no-preference){#stage>svg #view.glide{transition:transform .22s ease-out}}
 /* Inside the toolkit shell the tab already names the tool. */
 .embed header h1{display:none}
+svg text.sr{fill:transparent;font-size:1px}
 </style>
 <script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
 </head>
@@ -847,12 +848,31 @@ const SAMPLES = (() => {
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
   // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
   if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
+  // A file of megabytes in a textarea makes the page slow to lay out and impossible to edit, so
+  // above 1 MB the box shows the start of it, read-only, and value still gives the whole text.
+  const BIG = 1 << 20, SHOWN = 200000;
+  function bigText(el) {
+    if (!el || el.tagName !== 'TEXTAREA' || el.bigText) return;
+    const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    let full = null;
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() { return full !== null ? full : d.get.call(el); },
+      set(v) {
+        v = String(v ?? '');
+        if (v.length > BIG) { full = v; d.set.call(el, `${v.slice(0, SHOWN)}\n\n# ... ${(v.length / 2 ** 20).toFixed(1)} MB in all. Only the start is shown here, but the whole file is read. Clear the box to paste again.`); el.readOnly = true; }
+        else { full = null; d.set.call(el, v); el.readOnly = false; }
+      },
+    });
+    el.bigText = true;
+    if (d.get.call(el).length > BIG) el.value = d.get.call(el);
+  }
   const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
   const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // A small bar at the top of the tool: a message and some buttons.
@@ -900,6 +920,7 @@ const BUS = (() => {
     attach(opts) {
       me = opts.tool; o = opts;
       if (!embedded) return;
+      bigText(o.input);
       if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
       post({ type: 'hello', tool: me });
     },
@@ -950,7 +971,7 @@ function nodeSvg(n, live) {
   const it = n.item, cat = it ? it.cat : 'missing', [fill, on] = KIND[cat], solid = ['allow', 'deny', 'redirect', 'terminal', 'start'].includes(cat);
   const cap = it ? it.caption : short(n.ref || n.id), type = !it ? 'not in this config' : n.unreached ? 'unreachable' : it.macro ? short(it.macro) : (it.agents[0] || {}).type || it.itemType || 'item';
   const go = it && it.macro && M.policies.has(it.macro), room = NW - 56 - (go ? 32 : 0);
-  let s = `<g class="n" data-n="${esc(n.id)}" transform="translate(${n.x} ${n.y})"${live ? ` tabindex="0" role="button" aria-label="${esc(`${cap}, ${type}`)}"` : ''}${n.unreached ? ' opacity=".62"' : ''}>${live ? `<title>${esc(cap)}</title>` : ''}`;
+  let s = `<g class="n" data-n="${esc(n.id)}" transform="translate(${n.x} ${n.y})"${live ? ` tabindex="0" role="button"` : ''}${n.unreached ? ' opacity=".62"' : ''}>${live ? `<title>${esc(cap)}</title><text class="sr" x="0" y="0">${esc(type)}, </text>` : ''}`;
   if (live) s += `<rect class="ring" x="-5" y="-5" width="${NW + 10}" height="${NH + 10}" rx="11" fill="none" stroke="transparent" stroke-width="2"/>`;
   if (cat === 'macro') s += `<rect class="bd" width="${NW}" height="${NH}" rx="7" fill="#0f1217" stroke="${fill}" stroke-width="1.4" stroke-dasharray="6 4"/><rect x="4" y="4" width="${NW - 8}" height="${NH - 8}" rx="4" fill="#1a1f27" stroke="${fill}" stroke-opacity=".55"/><rect x="4" y="4" width="36" height="${NH - 8}" rx="4" fill="${fill}"/>`;
   else s += `<rect class="bd" width="${NW}" height="${NH}" rx="7" fill="${solid ? fill : '#171b22'}" stroke="${cat === 'terminal' ? { 2: '#d4213d', 4: '#f0a020' }[it.color] || '#10b981' : fill}" stroke-width="1.3"${n.unreached || !it ? ' stroke-dasharray="3 3"' : ''}/>` + (solid ? '' : `<path d="M40 .6H7.600a7 7 0 00-7 7v${NH - 15.2}a7 7 0 007 7H40z" fill="${fill}"/>`);

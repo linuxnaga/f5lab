@@ -75,6 +75,11 @@ export function createHub(o: HubOptions) {
       shared.clear();
       o.onShared(null);
     },
+    /** A config remembered on this device, put back after a reload: offered to tools as they say hello. */
+    restore(s: Shared) {
+      if (!s || typeof s.text !== "string" || !s.kind) return;
+      share(s, "");
+    },
     state: { ready, shared, pending },
   };
 }

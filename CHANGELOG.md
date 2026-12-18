@@ -1,0 +1,33 @@
+# Changelog
+
+Each release on GitHub has `f5-toolkit-offline.zip` attached: the whole toolkit as static files,
+for networks with no internet access (see "Offline copy" in the README).
+
+## 1.0.0
+
+The first tagged version.
+
+- **Understand**: LTM viewer and connection tracer, GTM viewer and resolver, APM visualizer,
+  network view with route lookup, AFM firewall viewer with flow test, WAF policy viewer, SSL
+  report, iRule analyzer, NginxLens.
+- **Troubleshoot**: path tracer, HA pair check, log timeline, config diff, drift over time.
+- **Change**: upgrade readiness, fix commands (tmsh fix and undo scripts), tmsh to AS3
+  converter, LabForge AI labs (152 scenarios, 34 offline ready, including fix-drill).
+- **Share**: handover report (print, PDF, HTML, Markdown), sanitizer.
+- Start page that opens any file, UCS or qkview in the right tool; health report across all
+  checks; live state from tmsh show output; grouped navigation with a Cmd/Ctrl-K switcher;
+  offline copy; CI with unit tests, lint, built-page freshness and the backend suite.
+- Browser tests, accessibility checks and fixes, shared page code, remember on this device, DNS end
+  to end, large-config speedups and this release workflow:
+  - Browser tests (Playwright) for the shell, the Start page flows, every tab and the shared page
+    plumbing, run in CI; accessibility checks (axe-core) on every tab, with fixes for names,
+    contrast, keyboard access to scroll areas and target sizes.
+  - Shared page code for the newer tool pages (`tools/shared/page.js`).
+  - Remember on this device (off by default): the config shared between tabs survives a reload,
+    kept only in this browser's IndexedDB, with "Forget it now".
+  - DNS end to end: resolve a name the way BIG-IP DNS would and follow each answer to the LTM
+    virtual server and pool behind it, with live state.
+  - Large configs: LTM models are cached per page and virtual servers indexed by address, so a
+    10,000 virtual server config runs through every model in seconds (`node tools/bench.mjs`);
+    config boxes show only the start of files over 1 MB, so the heaviest pages draw in under 4 s.
+  - A release workflow that attaches the offline copy to each GitHub release.

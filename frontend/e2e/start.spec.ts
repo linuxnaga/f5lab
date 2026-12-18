@@ -1,0 +1,67 @@
+import { expect, test } from "@playwright/test";
+import { DNS, HA, LTM, STATE, dropOnStart, frame, watchErrors } from "./helpers";
+
+test("one config opens straight in its tool", async ({ page }) => {
+  await dropOnStart(page, [{ name: "bigip.conf", text: LTM[0].text }]);
+  await expect(page).toHaveURL(/\/ltm$/);
+  await expect(frame(page, "LTM viewer").locator("#stat")).toContainText("4 virtual servers");
+});
+
+test("config and tmsh show output: health report with live state, path tracer skips what was down", async ({ page }) => {
+  const errors = watchErrors(page);
+  await dropOnStart(page, [{ name: "bigip.conf", text: LTM[0].text }, { name: "show.txt", text: STATE }]);
+  await expect(page.getByRole("heading", { name: "Pick where to open them" })).toBeVisible();
+  await page.getByRole("button", { name: "Health report for all of these" }).click();
+  await expect(page).toHaveURL(/\/health$/);
+  const h = frame(page, "Health report");
+  await expect(h.getByText("Virtual server vs_www_http is disabled").first()).toBeVisible();
+  await page.goto("/");
+  await dropOnStart(page, [{ name: "bigip.conf", text: LTM[0].text }, { name: "show.txt", text: STATE }]);
+  await page.getByRole("button", { name: "Path tracer" }).click();
+  await expect(page).toHaveURL(/\/path$/);
+  await expect(frame(page, "Path tracer").locator("#stat")).toContainText("live state with 1 down");
+  expect(errors).toEqual([]);
+});
+
+test("two units go to the HA pair check", async ({ page }) => {
+  await dropOnStart(page, [{ name: "unit1.conf", text: HA[0].a }, { name: "unit2.conf", text: HA[0].b }]);
+  await page.getByRole("button", { name: "Check as an HA pair" }).click();
+  await expect(page).toHaveURL(/\/ha$/);
+  await expect(frame(page, "HA pair check").getByText("port lockdown on self_ha blocks config sync")).toBeVisible();
+});
+
+test("several snapshots go to drift; everything can be sanitized or reported", async ({ page }) => {
+  const a = LTM[0].text, b = a.replace("        /Common/web3:http {\n            address 10.1.20.13\n        }\n", "");
+  await dropOnStart(page, [{ name: "bigip_2026-01-01.conf", text: a }, { name: "bigip_2026-02-01.conf", text: b }]);
+  await page.getByRole("button", { name: "Drift over time" }).click();
+  await expect(page).toHaveURL(/\/drift$/);
+  await expect(frame(page, "Drift over time").getByText("1 changed, 0 added, 0 removed")).toBeVisible();
+  await dropOnStart(page, [{ name: "bigip_2026-01-01.conf", text: a }, { name: "bigip_2026-02-01.conf", text: b }]);
+  await page.getByRole("button", { name: "Sanitize all of these" }).click();
+  await expect(page).toHaveURL(/\/sanitize$/);
+  await expect(frame(page, "Sanitizer").locator("#pick")).toBeVisible();
+  await dropOnStart(page, [{ name: "bigip.conf", text: a }, { name: "show.txt", text: STATE }]);
+  await page.getByRole("button", { name: "Handover report" }).click();
+  await expect(page).toHaveURL(/\/report$/);
+  await expect(frame(page, "Handover report").getByText("Live state: failover ACTIVE")).toBeVisible();
+});
+
+test("a config loaded in one tab is offered in another, without reloading the page", async ({ page }) => {
+  await dropOnStart(page, [{ name: "bigip.conf", text: LTM[1].text }]);
+  await expect(page).toHaveURL(/\/ltm$/);
+  await expect(page.getByText(/Shared: bigip.conf/)).toBeVisible();
+  await page.getByRole("navigation", { name: "Tools" }).getByRole("link", { name: /Health report/ }).click();
+  await expect(page).toHaveURL(/\/health$/);
+  await expect(frame(page, "Health report").getByText(/Virtual server vs_api uses policy Drafts\/policy_api/).first()).toBeVisible();
+});
+
+test("a GTM config with the BIG-IPs behind it goes to DNS end to end", async ({ page }) => {
+  const D = DNS;
+  await dropOnStart(page, [{ name: "bigip_gtm.conf", text: D.gtm }, ...D.units.flatMap((u) => [{ name: `${u.name}.conf`, text: u.text }, ...(u.state ? [{ name: `${u.name}-show.txt`, text: u.state }] : [])])]);
+  await page.getByRole("button", { name: "DNS end to end" }).click();
+  await expect(page).toHaveURL(/\/dns$/);
+  const f = frame(page, "DNS end to end");
+  await expect(f.getByText(/vs_api_443 on GTM server bigip_east would be down/)).toBeVisible();
+  await f.getByRole("button", { name: "api.example.com" }).click();
+  await expect(f.getByText(/From the GTM config alone the answer would be 203.0.113.20/)).toBeVisible();
+});

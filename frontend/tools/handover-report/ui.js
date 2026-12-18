@@ -1,6 +1,4 @@
 /* ---------- 3. Interface ---------- */
-const $ = id => document.getElementById(id);
-const esc = hesc;
 let D = null, name = '';
 const src = $('src');
 const fields = () => ({ customer: $('fCustomer').value.trim(), author: $('fAuthor').value.trim(), purpose: $('fPurpose').value, notes: $('fNotes').value.trim(), allNotes: $('fAllNotes').checked, source: name });
@@ -21,10 +19,6 @@ for (const id of ['fPurpose', 'fAllNotes']) $(id).addEventListener('change', ren
 let td; $('fTarget').addEventListener('input', () => { clearTimeout(td); td = setTimeout(load, 400); });
 let deb; for (const el of [src, $('state')]) el.addEventListener('input', () => { clearTimeout(deb); for (const b of $('samples').children) b.setAttribute('aria-pressed', false); if (el === src) name = ''; deb = setTimeout(load, 500); });
 $('q').oninput = e => { const q = e.target.value.trim().toLowerCase(); for (const li of $('map').querySelectorAll('.finds li, tbody tr')) li.hidden = !!q && !li.textContent.toLowerCase().includes(q); };
-addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === '/') { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') $('exp').open = false; });
-function showCfg(on) { $('cfg').hidden = !on; $('tCfg').setAttribute('aria-expanded', on); }
-$('tCfg').onclick = () => showCfg($('cfg').hidden);
-for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
 const setAll = (t, st, label, f) => { src.value = t; $('state').value = st || ''; name = label || ''; if (f) { $('fCustomer').value = f.customer || ''; $('fAuthor').value = f.author || ''; $('fPurpose').value = f.purpose || 'handover'; $('fNotes').value = f.notes || ''; } for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.s === name); load(); };
 $('clear').onclick = () => { setAll('', '', '', { purpose: $('fPurpose').value }); src.focus(); };
 async function files(fs) {
@@ -37,28 +31,15 @@ async function files(fs) {
   setAll(cfg.length ? cfg.map(x => x.text).join('\n') : src.value, st.length ? st.map(x => x.text).join('\n') : $('state').value, cfg.map(x => x.name).join(', ') || name);
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files([...e.dataTransfer.files]); });
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3500); };
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false; const blob = new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
+PAGE.onDrop(fs => files(fs));
 const base = () => [fields().customer, D.meta.host || 'bigip', ymd(D.meta.date)].filter(Boolean).join('-').replace(/[^\w.-]+/g, '_');
 const ready = () => { if (D && !D.empty) return true; toast('Load a config first.'); $('exp').open = false; return false; };
 $('xPrint').onclick = () => { $('exp').open = false; if (ready()) print(); };
 $('xHtml').onclick = () => ready() && save(base() + '.html', handoverFile(D, fields()), 'text/html');
 $('xMd').onclick = () => ready() && save(base() + '.md', handoverMarkdown(D, fields()), 'text/markdown');
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 $('samples').innerHTML = REPORT_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = REPORT_SAMPLES.find(x => x.name === b.dataset.s); setAll(s.text, s.state, s.name, s.fields); if (innerWidth <= 1000) showCfg(false); };
-showCfg(innerWidth >= 1280);
 { const s = REPORT_SAMPLES[0]; setAll(s.text, s.state, s.name, s.fields); }
 
 // Toolkit: a config from another tab, or everything from the Start page (configs and live state).

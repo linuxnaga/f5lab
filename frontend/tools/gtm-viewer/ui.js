@@ -109,7 +109,7 @@ function drawMap(live) {
     const { x, y } = at.get(o.id), [c] = TYPE[o.t], stt = status(o), dn = stt && !stt[0], iss = worst(o.id), n = hasIssue(o.id);
     const cls = ['n', live && sel === o.id ? 'sel' : '', live && query && hits.includes(o.id) ? 'hit' : '', live && ((query && !hits.includes(o.id)) || (on && !on.has(o.id))) ? 'dimd' : ''].join(' ');
     const sub = o.ghost ? 'not defined in this config' : down.has(o.id) ? 'marked down' : o.disabled ? 'disabled' : subOf(o);
-    s += `<g class="${cls}" ${live ? `data-id="${esc(o.id)}" tabindex="0" role="button" aria-label="${esc(kindOf(o) + ' ' + title(o) + (dn ? ', unavailable' : ''))}"` : ''} transform="translate(${x} ${y})">`
+    s += `<g class="${cls}" ${live ? `data-id="${esc(o.id)}" tabindex="0" role="button"` : ''} transform="translate(${x} ${y})">`
       + `<rect class="bd" width="${NW}" height="${NH}" rx="8" fill="${o.ghost ? '#2a1218' : '#151920'}" stroke="${o.ghost ? '#b04a5c' : '#323a46'}" ${o.ghost || o.disabled ? 'stroke-dasharray="5 4"' : ''}/>`
       + `<path d="M8 0H4a4 4 0 0 0-4 4v${NH - 8}a4 4 0 0 0 4 4h4z" fill="${c}" ${o.disabled || o.ghost ? 'opacity=".45"' : ''}/>`
       + `<text class="ty" x="16" y="17">${esc(kindOf(o).toUpperCase())}</text>`
@@ -117,7 +117,7 @@ function drawMap(live) {
       + `<text class="sb" x="16" y="50" ${dn || o.ghost ? 'style="fill:#ff9aa8"' : ''}>${esc(clip(sub, '11.5px ' + UI, NW - 30))}</text>`
       + (stt ? `<circle cx="${NW - 14}" cy="${NH - 13}" r="4.5" fill="${stt[0] ? '#3ccf91' : '#ff6b81'}"/>` : '')
       + (n ? `<g transform="translate(${NW - 22} 7)"><rect width="16" height="16" rx="8" fill="${iss === 'error' ? '#ff6b81' : '#f3c26b'}"/><text x="8" y="12" text-anchor="middle" style="font:700 10.5px ${MONO};fill:#12151a">${n > 9 ? '9+' : n}</text></g>` : '')
-      + (live ? `<title>${esc(`${kindOf(o)}: ${title(o)}${stt && !stt[0] ? `\nUnavailable: ${stt[1]}` : ''}${n ? `\n${plural(n, 'problem')}` : ''}`)}</title>` : '') + '</g>';
+      + (live && dn ? '<text class="sr" x="16" y="50">, unavailable</text>' : '') + (live ? `<title>${esc(`${kindOf(o)}: ${title(o)}${stt && !stt[0] ? `\nUnavailable: ${stt[1]}` : ''}${n ? `\n${plural(n, 'problem')}` : ''}`)}</title>` : '') + '</g>';
   }
   return s;
 }

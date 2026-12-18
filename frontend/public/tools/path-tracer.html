@@ -417,7 +417,18 @@ function analyseRule(raw) {
   };
 }
 
+// Several tools on one page (the health report, path tracer, handover report and others) build the
+// model of the same text again; the last few are kept, read-only, keyed by the text and the clock
+// to the minute (certificate days depend on it).
+const MODEL_CACHE = [];
 function buildModel(text, opts = {}) {
+  const now = opts.now || Date.now(), hit = MODEL_CACHE.find(c => c.text === text && Math.floor(c.now / 60000) === Math.floor(now / 60000));
+  if (hit) return hit.M;
+  const M = buildModelFresh(text, { ...opts, now });
+  MODEL_CACHE.unshift({ text, now, M }); if (MODEL_CACHE.length > 4) MODEL_CACHE.pop();
+  return M;
+}
+function buildModelFresh(text, opts = {}) {
   const { objects, warnings } = parseConfig(text);
   const M = { text, objects, warnings, now: opts.now || Date.now(), vss: new Map(), pools: new Map(), nodes: new Map(), monitors: new Map(), profiles: new Map(), persists: new Map(), rules: new Map(), policies: new Map(),
     snatpools: new Map(), vaddrs: new Map(), dgroups: new Map(), vlans: new Map(), selfs: new Map(), routes: new Map(), certs: new Map(), ltmCount: 0, netCount: 0, defaultNodeMon: [] };
@@ -582,7 +593,8 @@ function checks(M) {
   const reachVs = id => { const S = new Set(), go = x => { for (const e of M.up.get(x) || []) if (!S.has(e.from)) { S.add(e.from); go(e.from); } }; go(id); return [...S].filter(x => x.startsWith('vs:')); };
   const memberUsable = m => !m.disabled && !m.forced && !(M.nodes.get(m.nodeId) || {}).ghost && !(M.nodes.get(m.nodeId) || {}).disabled && !(M.nodes.get(m.nodeId) || {}).forced;
   const hasNet = M.selfs.size > 0;
-  const selfFor = ip => [...M.selfs.values()].filter(s => s.net && ipIn(ip, s.net));
+  const selfNets = [...M.selfs.values()].filter(s => s.net), selfMemo = new Map();
+  const selfFor = ip => { const k = `${ip.bits}:${ip.v}`; let r = selfMemo.get(k); if (!r) { r = selfNets.filter(s => ipIn(ip, s.net)); selfMemo.set(k, r); } return r; };
   const routeFor = ip => [...M.routes.values()].filter(r => r.net && ipIn(ip, r.net)).sort((a, b) => b.net.len - a.net.len)[0];
   const isHttp = v => v.types.has('http') || v.types.has('fasthttp');
   const label = v => `Virtual server ${short(v.name)}`;
@@ -812,7 +824,14 @@ function health(M, down) {
 }
 function vsMatches(M, q) {
   const dst = parseIp(q.dst), src = q.src ? parseIp(q.src) : null, port = portNum(q.port), proto = (q.proto || 'tcp').toLowerCase();
-  return [...M.vss.values()].filter(v => !v.ghost && v.ipv && dst && ipIn(dst, { ...v.ipv, len: v.maskLen }) && (v.port === 0 || v.port === port) && (v.proto === 'any' || v.proto === proto)
+  // Host virtual servers by address, and the few network ones, so tracing every virtual server stays linear.
+  if (!M.vsIndex) {
+    const exact = new Map(), wide = [];
+    for (const v of M.vss.values()) if (!v.ghost && v.ipv) { if (v.maskLen === v.ipv.bits) { const k = `${v.ipv.bits}:${v.ipv.v}`; (exact.get(k) || exact.set(k, []).get(k)).push(v); } else wide.push(v); }
+    M.vsIndex = { exact, wide };
+  }
+  const cand = dst ? [...(M.vsIndex.exact.get(`${dst.bits}:${dst.v}`) || []), ...M.vsIndex.wide] : [];
+  return cand.filter(v => !v.ghost && v.ipv && dst && ipIn(dst, { ...v.ipv, len: v.maskLen }) && (v.port === 0 || v.port === port) && (v.proto === 'any' || v.proto === proto)
     && (!v.src || v.src.len === 0 || (src && ipIn(src, v.src))) && (!q.vlan || v.vlanMode === 'all' || (v.vlanMode === 'enabled' ? v.vlans.includes(q.vlan) : !v.vlans.includes(q.vlan))))
     .sort((a, b) => b.maskLen - a.maskLen || (b.src ? b.src.len : 0) - (a.src ? a.src.len : 0) || (b.port !== 0) - (a.port !== 0) || (b.proto !== 'any') - (a.proto !== 'any') || a.name.localeCompare(b.name));
 }
@@ -2635,12 +2654,31 @@ security firewall policy /Common/admin_policy {
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
   // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
   if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
+  // A file of megabytes in a textarea makes the page slow to lay out and impossible to edit, so
+  // above 1 MB the box shows the start of it, read-only, and value still gives the whole text.
+  const BIG = 1 << 20, SHOWN = 200000;
+  function bigText(el) {
+    if (!el || el.tagName !== 'TEXTAREA' || el.bigText) return;
+    const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    let full = null;
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() { return full !== null ? full : d.get.call(el); },
+      set(v) {
+        v = String(v ?? '');
+        if (v.length > BIG) { full = v; d.set.call(el, `${v.slice(0, SHOWN)}\n\n# ... ${(v.length / 2 ** 20).toFixed(1)} MB in all. Only the start is shown here, but the whole file is read. Clear the box to paste again.`); el.readOnly = true; }
+        else { full = null; d.set.call(el, v); el.readOnly = false; }
+      },
+    });
+    el.bigText = true;
+    if (d.get.call(el).length > BIG) el.value = d.get.call(el);
+  }
   const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
   const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // A small bar at the top of the tool: a message and some buttons.
@@ -2688,6 +2726,7 @@ const BUS = (() => {
     attach(opts) {
       me = opts.tool; o = opts;
       if (!embedded) return;
+      bigText(o.input);
       if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
       post({ type: 'hello', tool: me });
     },
@@ -2696,9 +2735,48 @@ const BUS = (() => {
     open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },
   };
 })();
-/* ---------- 3. Interface ---------- */
+/* ---------- Page plumbing shared by the tool pages ----------
+ * The config panel toggle, keyboard shortcuts ("/" filters, Escape closes the export menu), the
+ * export menu, a toast, saving a file (through the host's downloads API when there is one, else
+ * an anchor), and dropping files anywhere on the page. A tool page includes this before its ui.js
+ * and keeps only what is its own.
+ */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PAGE = (() => {
+  let tt;
+  const toast = m => { const t = $('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); };
+  let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
+  const closeMenu = () => { if ($('exp')) $('exp').open = false; };
+  async function save(filename, data, type) {
+    closeMenu(); const blob = new Blob([data], { type });
+    if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  function showCfg(on) { if (!$('cfg')) return; $('cfg').hidden = !on; if ($('tCfg')) $('tCfg').setAttribute('aria-expanded', on); }
+  if ($('tCfg')) $('tCfg').onclick = () => showCfg($('cfg').hidden);
+  for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
+  addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '/' && $('q')) { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') closeMenu();
+  });
+  addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) closeMenu(); });
+  // Files dropped anywhere on the page; the drop overlay shows while they are over it.
+  function onDrop(cb) {
+    let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files'), shade = on => { if ($('drop')) $('drop').hidden = !on; };
+    addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; shade(true); } });
+    addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
+    addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; shade(false); } });
+    addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; shade(false); cb([...e.dataTransfer.files]); });
+    return () => { depth = 0; shade(false); };
+  }
+  // Panels that scroll can be reached with the keyboard.
+  for (const id of ['stat', 'map', 'tbl', 'fi', 'flow']) { const el = $(id); if (el && !el.hasAttribute('tabindex')) el.tabIndex = 0; }
+  showCfg(innerWidth >= 1280);
+  return { toast, save, showCfg, onDrop, closeMenu };
+})();
+const { toast, save, showCfg } = PAGE;
+/* ---------- 3. Interface ---------- */
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' }, KIND = { client: 'Client', fw: 'Firewall', vs: 'BIG-IP', member: 'Server side', back: 'Reply', end: 'Result' };
 let P = null, rows = null, view = 'map', query = '', name = '', q = { src: '198.51.100.7', dst: '', port: '', proto: 'tcp', host: '', path: '', vlan: '' };
 const src = $('src');
@@ -2764,12 +2842,8 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('submit', e => { if (e.target.id === 'pf') { e.preventDefault(); q = readForm(e.target); trace(); } });
 $('q').oninput = e => { query = e.target.value.trim(); if (view === 'fi') all(); };
-addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === '/') { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') $('exp').open = false; });
 $('state').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(load, 400); });
 let deb; src.addEventListener('input', () => { clearTimeout(deb); for (const b of $('samples').children) b.setAttribute('aria-pressed', false); name = ''; deb = setTimeout(load, 400); });
-function showCfg(on) { $('cfg').hidden = !on; $('tCfg').setAttribute('aria-expanded', on); }
-$('tCfg').onclick = () => showCfg($('cfg').hidden);
-for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
 const setText = (t, label, st) => { if (st !== undefined) $('state').value = st; src.value = t; src.scrollTop = 0; name = label || ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.s === name); load(); };
 $('clear').onclick = () => { setText('', '', ''); src.focus(); };
 async function files(fs) {
@@ -2784,24 +2858,11 @@ async function files(fs) {
   if (out.length) { setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, ''), fs.map(f => f.name).join(', ')); BUS.loaded(src.value, name); }
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
-let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; $('drop').hidden = false; } });
-addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
-addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; } });
-addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; files([...e.dataTransfer.files]); });
-let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3500); };
-let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
-async function save(filename, data, type) {
-  $('exp').open = false; const blob = new Blob([data], { type });
-  if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
+PAGE.onDrop(fs => files(fs));
 $('xMd').onclick = () => { const r = P && q.dst ? tracePath(P, q) : null; if (!r || r.error) { toast('Trace a connection first.'); $('exp').open = false; return; } save(`path-${q.dst.replace(/[^\w.]+/g, '_')}-${q.port}.md`, pathMarkdown(P, q, r), 'text/markdown'); };
-addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 $('samples').innerHTML = PATH_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; { const s = PATH_SAMPLES.find(x => x.name === b.dataset.s); setText(s.text, b.dataset.s, s.state || ''); } if (innerWidth <= 1000) showCfg(false); };
-showCfg(innerWidth >= 1280);
 setText(PATH_SAMPLES[0].text, PATH_SAMPLES[0].name);
 
 // Toolkit: a config from another tab or the Start page; the LTM viewer can ask for a virtual server.

@@ -114,7 +114,18 @@ function analyseRule(raw) {
   };
 }
 
+// Several tools on one page (the health report, path tracer, handover report and others) build the
+// model of the same text again; the last few are kept, read-only, keyed by the text and the clock
+// to the minute (certificate days depend on it).
+const MODEL_CACHE = [];
 function buildModel(text, opts = {}) {
+  const now = opts.now || Date.now(), hit = MODEL_CACHE.find(c => c.text === text && Math.floor(c.now / 60000) === Math.floor(now / 60000));
+  if (hit) return hit.M;
+  const M = buildModelFresh(text, { ...opts, now });
+  MODEL_CACHE.unshift({ text, now, M }); if (MODEL_CACHE.length > 4) MODEL_CACHE.pop();
+  return M;
+}
+function buildModelFresh(text, opts = {}) {
   const { objects, warnings } = parseConfig(text);
   const M = { text, objects, warnings, now: opts.now || Date.now(), vss: new Map(), pools: new Map(), nodes: new Map(), monitors: new Map(), profiles: new Map(), persists: new Map(), rules: new Map(), policies: new Map(),
     snatpools: new Map(), vaddrs: new Map(), dgroups: new Map(), vlans: new Map(), selfs: new Map(), routes: new Map(), certs: new Map(), ltmCount: 0, netCount: 0, defaultNodeMon: [] };
@@ -279,7 +290,8 @@ function checks(M) {
   const reachVs = id => { const S = new Set(), go = x => { for (const e of M.up.get(x) || []) if (!S.has(e.from)) { S.add(e.from); go(e.from); } }; go(id); return [...S].filter(x => x.startsWith('vs:')); };
   const memberUsable = m => !m.disabled && !m.forced && !(M.nodes.get(m.nodeId) || {}).ghost && !(M.nodes.get(m.nodeId) || {}).disabled && !(M.nodes.get(m.nodeId) || {}).forced;
   const hasNet = M.selfs.size > 0;
-  const selfFor = ip => [...M.selfs.values()].filter(s => s.net && ipIn(ip, s.net));
+  const selfNets = [...M.selfs.values()].filter(s => s.net), selfMemo = new Map();
+  const selfFor = ip => { const k = `${ip.bits}:${ip.v}`; let r = selfMemo.get(k); if (!r) { r = selfNets.filter(s => ipIn(ip, s.net)); selfMemo.set(k, r); } return r; };
   const routeFor = ip => [...M.routes.values()].filter(r => r.net && ipIn(ip, r.net)).sort((a, b) => b.net.len - a.net.len)[0];
   const isHttp = v => v.types.has('http') || v.types.has('fasthttp');
   const label = v => `Virtual server ${short(v.name)}`;
@@ -509,7 +521,14 @@ function health(M, down) {
 }
 function vsMatches(M, q) {
   const dst = parseIp(q.dst), src = q.src ? parseIp(q.src) : null, port = portNum(q.port), proto = (q.proto || 'tcp').toLowerCase();
-  return [...M.vss.values()].filter(v => !v.ghost && v.ipv && dst && ipIn(dst, { ...v.ipv, len: v.maskLen }) && (v.port === 0 || v.port === port) && (v.proto === 'any' || v.proto === proto)
+  // Host virtual servers by address, and the few network ones, so tracing every virtual server stays linear.
+  if (!M.vsIndex) {
+    const exact = new Map(), wide = [];
+    for (const v of M.vss.values()) if (!v.ghost && v.ipv) { if (v.maskLen === v.ipv.bits) { const k = `${v.ipv.bits}:${v.ipv.v}`; (exact.get(k) || exact.set(k, []).get(k)).push(v); } else wide.push(v); }
+    M.vsIndex = { exact, wide };
+  }
+  const cand = dst ? [...(M.vsIndex.exact.get(`${dst.bits}:${dst.v}`) || []), ...M.vsIndex.wide] : [];
+  return cand.filter(v => !v.ghost && v.ipv && dst && ipIn(dst, { ...v.ipv, len: v.maskLen }) && (v.port === 0 || v.port === port) && (v.proto === 'any' || v.proto === proto)
     && (!v.src || v.src.len === 0 || (src && ipIn(src, v.src))) && (!q.vlan || v.vlanMode === 'all' || (v.vlanMode === 'enabled' ? v.vlans.includes(q.vlan) : !v.vlans.includes(q.vlan))))
     .sort((a, b) => b.maskLen - a.maskLen || (b.src ? b.src.len : 0) - (a.src ? a.src.len : 0) || (b.port !== 0) - (a.port !== 0) || (b.proto !== 'any') - (a.proto !== 'any') || a.name.localeCompare(b.name));
 }

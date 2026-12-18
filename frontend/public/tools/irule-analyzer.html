@@ -145,7 +145,7 @@ ul.iss li.click{cursor:pointer}ul.iss li.click:hover{border-color:var(--line2)}
     <div id="stat" aria-live="polite"></div>
   </aside>
   <section id="stage" aria-label="iRule views">
-    <div class="view" id="vRule" role="tabpanel"><div class="two"><nav id="rules" aria-label="iRules"></nav><div id="det" aria-live="polite"></div></div></div>
+    <div class="view" id="vRule" role="tabpanel"><div class="two"><nav id="rules" aria-label="iRules"></nav><div id="det" aria-live="polite" tabindex="0" aria-label="iRule details"></div></div></div>
     <div class="view" id="vAll" role="tabpanel"><div class="pane" id="all"></div></div>
     <div class="view" id="vRef" role="tabpanel"><div class="pane" id="ref"></div></div>
   </section>
@@ -411,7 +411,18 @@ function analyseRule(raw) {
   };
 }
 
+// Several tools on one page (the health report, path tracer, handover report and others) build the
+// model of the same text again; the last few are kept, read-only, keyed by the text and the clock
+// to the minute (certificate days depend on it).
+const MODEL_CACHE = [];
 function buildModel(text, opts = {}) {
+  const now = opts.now || Date.now(), hit = MODEL_CACHE.find(c => c.text === text && Math.floor(c.now / 60000) === Math.floor(now / 60000));
+  if (hit) return hit.M;
+  const M = buildModelFresh(text, { ...opts, now });
+  MODEL_CACHE.unshift({ text, now, M }); if (MODEL_CACHE.length > 4) MODEL_CACHE.pop();
+  return M;
+}
+function buildModelFresh(text, opts = {}) {
   const { objects, warnings } = parseConfig(text);
   const M = { text, objects, warnings, now: opts.now || Date.now(), vss: new Map(), pools: new Map(), nodes: new Map(), monitors: new Map(), profiles: new Map(), persists: new Map(), rules: new Map(), policies: new Map(),
     snatpools: new Map(), vaddrs: new Map(), dgroups: new Map(), vlans: new Map(), selfs: new Map(), routes: new Map(), certs: new Map(), ltmCount: 0, netCount: 0, defaultNodeMon: [] };
@@ -576,7 +587,8 @@ function checks(M) {
   const reachVs = id => { const S = new Set(), go = x => { for (const e of M.up.get(x) || []) if (!S.has(e.from)) { S.add(e.from); go(e.from); } }; go(id); return [...S].filter(x => x.startsWith('vs:')); };
   const memberUsable = m => !m.disabled && !m.forced && !(M.nodes.get(m.nodeId) || {}).ghost && !(M.nodes.get(m.nodeId) || {}).disabled && !(M.nodes.get(m.nodeId) || {}).forced;
   const hasNet = M.selfs.size > 0;
-  const selfFor = ip => [...M.selfs.values()].filter(s => s.net && ipIn(ip, s.net));
+  const selfNets = [...M.selfs.values()].filter(s => s.net), selfMemo = new Map();
+  const selfFor = ip => { const k = `${ip.bits}:${ip.v}`; let r = selfMemo.get(k); if (!r) { r = selfNets.filter(s => ipIn(ip, s.net)); selfMemo.set(k, r); } return r; };
   const routeFor = ip => [...M.routes.values()].filter(r => r.net && ipIn(ip, r.net)).sort((a, b) => b.net.len - a.net.len)[0];
   const isHttp = v => v.types.has('http') || v.types.has('fasthttp');
   const label = v => `Virtual server ${short(v.name)}`;
@@ -806,7 +818,14 @@ function health(M, down) {
 }
 function vsMatches(M, q) {
   const dst = parseIp(q.dst), src = q.src ? parseIp(q.src) : null, port = portNum(q.port), proto = (q.proto || 'tcp').toLowerCase();
-  return [...M.vss.values()].filter(v => !v.ghost && v.ipv && dst && ipIn(dst, { ...v.ipv, len: v.maskLen }) && (v.port === 0 || v.port === port) && (v.proto === 'any' || v.proto === proto)
+  // Host virtual servers by address, and the few network ones, so tracing every virtual server stays linear.
+  if (!M.vsIndex) {
+    const exact = new Map(), wide = [];
+    for (const v of M.vss.values()) if (!v.ghost && v.ipv) { if (v.maskLen === v.ipv.bits) { const k = `${v.ipv.bits}:${v.ipv.v}`; (exact.get(k) || exact.set(k, []).get(k)).push(v); } else wide.push(v); }
+    M.vsIndex = { exact, wide };
+  }
+  const cand = dst ? [...(M.vsIndex.exact.get(`${dst.bits}:${dst.v}`) || []), ...M.vsIndex.wide] : [];
+  return cand.filter(v => !v.ghost && v.ipv && dst && ipIn(dst, { ...v.ipv, len: v.maskLen }) && (v.port === 0 || v.port === port) && (v.proto === 'any' || v.proto === proto)
     && (!v.src || v.src.len === 0 || (src && ipIn(src, v.src))) && (!q.vlan || v.vlanMode === 'all' || (v.vlanMode === 'enabled' ? v.vlans.includes(q.vlan) : !v.vlans.includes(q.vlan))))
     .sort((a, b) => b.maskLen - a.maskLen || (b.src ? b.src.len : 0) - (a.src ? a.src.len : 0) || (b.port !== 0) - (a.port !== 0) || (b.proto !== 'any') - (a.proto !== 'any') || a.name.localeCompare(b.name));
 }
@@ -2035,12 +2054,31 @@ when HTTP_RESPONSE {
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
   // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
   if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
+  // A file of megabytes in a textarea makes the page slow to lay out and impossible to edit, so
+  // above 1 MB the box shows the start of it, read-only, and value still gives the whole text.
+  const BIG = 1 << 20, SHOWN = 200000;
+  function bigText(el) {
+    if (!el || el.tagName !== 'TEXTAREA' || el.bigText) return;
+    const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    let full = null;
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() { return full !== null ? full : d.get.call(el); },
+      set(v) {
+        v = String(v ?? '');
+        if (v.length > BIG) { full = v; d.set.call(el, `${v.slice(0, SHOWN)}\n\n# ... ${(v.length / 2 ** 20).toFixed(1)} MB in all. Only the start is shown here, but the whole file is read. Clear the box to paste again.`); el.readOnly = true; }
+        else { full = null; d.set.call(el, v); el.readOnly = false; }
+      },
+    });
+    el.bigText = true;
+    if (d.get.call(el).length > BIG) el.value = d.get.call(el);
+  }
   const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
   const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // A small bar at the top of the tool: a message and some buttons.
@@ -2088,6 +2126,7 @@ const BUS = (() => {
     attach(opts) {
       me = opts.tool; o = opts;
       if (!embedded) return;
+      bigText(o.input);
       if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
       post({ type: 'hello', tool: me });
     },

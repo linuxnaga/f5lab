@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BrickWall, Braces, CircleArrowUp, ClipboardList, History, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
+import { ArrowRight, BrickWall, Braces, CircleArrowUp, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -18,6 +18,7 @@ const CARDS = [
   { href: "/path", Icon: Route, title: "Path tracer", reads: "bigip.conf with bigip_base.conf", text: "One connection end to end: way in, firewall, virtual server, member, SNAT and the reply, with the return-path problems that break it." },
   { href: "/ha", Icon: Combine, title: "HA pair check", reads: "both units' configs, or two UCS", text: "Device trust, sync and failover addresses, port lockdown, floating and local self IPs, VLANs and whether the pair is in sync." },
   { href: "/report", Icon: ClipboardList, title: "Handover report", reads: "bigip.conf, a UCS or qkview", text: "One document with applications, network, certificates, findings and upgrade notes, to print as PDF or send." },
+  { href: "/dns", Icon: Radar, title: "DNS end to end", reads: "bigip_gtm.conf and the BIG-IPs behind it", text: "Resolve a name the way BIG-IP DNS would, then follow each answer to the LTM virtual server and pool behind it, with live state." },
   { href: "/drift", Icon: History, title: "Drift over time", reads: "several configs or UCS files", text: "Put snapshots in date order and see what changed at each step, which issues it brought, and each object's history." },
   { href: "/upgrade", Icon: CircleArrowUp, title: "Upgrade readiness", reads: "bigip.conf, or a UCS", text: "What could stop the config loading, deprecated features, old crypto, and a checklist with the license date." },
   { href: "/fix", Icon: Wrench, title: "Fix commands", reads: "bigip.conf, bigip_base.conf", text: "tmsh commands for the findings the config spells out, as a script to review, with an undo script." },
@@ -178,6 +179,11 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
                     <CircleArrowUp className="h-4 w-4" aria-hidden />Upgrade readiness
                   </button>
                 )}
+                {result.groups.some((g) => g.tool === "gtm") && (
+                  <button type="button" onClick={() => deliver("dns", { pair: result.files! })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
+                    <Radar className="h-4 w-4" aria-hidden />DNS end to end
+                  </button>
+                )}
                 {snapshots(result.files, result.groups) && (
                   <button type="button" onClick={() => deliver("drift", { pair: snapshots(result.files!, result.groups)! })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
                     <History className="h-4 w-4" aria-hidden />Drift over time
@@ -229,7 +235,7 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
                 <Link href={href} className="flex h-full flex-col gap-1.5 rounded-xl border border-slate-800 bg-slate-900/60 p-4 transition hover:border-slate-600 hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-cyan-500">
                   <span className="flex items-center gap-2 font-semibold text-white"><Icon className="h-4 w-4 text-cyan-400" aria-hidden />{title}</span>
                   <span className="text-sm text-slate-300">{text}</span>
-                  <span className="mt-auto pt-1 text-xs text-slate-500">Reads: {reads}</span>
+                  <span className="mt-auto pt-1 text-xs text-slate-400">Reads: {reads}</span>
                 </Link>
               </li>
             ))}

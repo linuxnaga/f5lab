@@ -78,9 +78,9 @@ function handoverHtml(D, f = {}) {
   return `<article class="handover">${sections.join('')}</article>`;
 }
 const HANDOVER_CSS = `.handover{font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;background:#fff;max-width:1000px;margin:0 auto;padding:32px}
-.handover h1{font-size:30px;margin:4px 0 12px}.handover h2{font-size:20px;border-bottom:2px solid #222;padding-bottom:4px;margin:28px 0 10px}.handover h3{font-size:15px;margin:16px 0 6px}
+.handover h1{font-size:30px;margin:4px 0 12px}.handover h2{font-size:20px;border-bottom:2px solid #222;padding-bottom:4px;margin:28px 0 10px}.handover h3{font-size:15px;margin:16px 0 6px;color:#111}
 .handover .kicker{text-transform:uppercase;letter-spacing:.08em;font-size:12px;color:#555;margin:0}.handover dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0;padding:0;border:0;background:none}.handover dt{color:#555;font:inherit}.handover dd{margin:0;font:inherit;color:#111}
-.handover table{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}.handover th,.handover td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}.handover th{background:#f1f1f1}
+.handover table{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}.handover th,.handover td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}.handover th{background:#f1f1f1;color:#111}
 .handover .bad{color:#b00020;font-weight:600}.handover .warn{color:#8a5a00;font-weight:600}.handover .muted{color:#666;font-weight:400}.handover .fix{color:#14532d}
 .handover .finds{list-style:none;padding:0;margin:0;display:grid;gap:6px}.handover .finds li{border-left:4px solid #999;padding:2px 8px}.handover .finds li.error{border-color:#b00020}.handover .finds li.warn{border-color:#c28a00}
 .handover .score{font-size:16px}.handover .notes{white-space:normal;background:#f7f7f7;padding:8px 12px;border-radius:6px}.handover footer{margin-top:28px}
