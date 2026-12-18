@@ -151,6 +151,7 @@ ol.tr li.end{background:var(--raise);font-weight:600}
     <div id="samples"></div>
     <div class="ph"><label class="btn" for="file"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg>Open files</label><input id="file" type="file" accept=".conf,.scf,.txt,text/plain" multiple style="position:absolute;opacity:0;width:1px;height:1px"><button id="clear">Clear</button></div>
     <textarea id="src" aria-label="Configuration" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste bigip.conf and bigip_base.conf together.&#10;Security firewall objects are followed too."></textarea>
+    <details id="stbox"><summary class="dim" style="cursor:pointer;font-size:13px;padding:6px 0">Live state (optional): tmsh show output</summary><textarea id="state" aria-label="Live state: tmsh show output" spellcheck="false" autocomplete="off" wrap="off" style="min-height:18vh" placeholder="Paste the output of tmsh show ltm virtual, tmsh show ltm pool members, tmsh show cm failover-status. Members that were down are skipped."></textarea></details>
     <div id="stat" aria-live="polite"></div>
   </aside>
   <section id="stage" aria-label="Path views"><div class="view" id="vMap" role="tabpanel"><div class="pane wide" id="map"></div></div><div class="view" id="vFi" role="tabpanel"><div class="pane wide" id="fi"></div></div></section>
@@ -2155,6 +2156,142 @@ function fwMarkdown(F) {
 
 return { buildFw, flowTest };
 })();
+/* ---------- Live state from tmsh show output ----------
+ * Reads the status blocks of `tmsh show ltm virtual`, `ltm pool … members`, `ltm node`,
+ * `cm failover-status` and `cm sync-status`, as pasted or as found in a qkview. The blocks are
+ * recognised by their headers ("Ltm::Pool Member: …"), with or without the "| " that tmsh puts
+ * in front of nested blocks, so the file they came from does not matter.
+ */
+const STATE_HEAD = /^[\s|]*(Ltm::(?:Virtual Server|Pool Member|Pool|Node)|CM::Failover Status|CM::Sync Status|Sys::Failover|Gtm::(?:Wide IP|Pool(?: Member)?)[^:]*)\s*:?\s*(.*?)\s*$/;
+const isState = text => /^[\s|]*(Ltm::(Virtual Server|Pool Member|Pool|Node)|CM::(Failover|Sync) Status)\b/m.test(String(text || ''));
+const stateBare = n => String(n || '').replace(/^\/[^/]+\//, '').replace(/\s*\(.*\)\s*$/, '').trim();
+
+function readState(text) {
+  const S = { vss: new Map(), pools: new Map(), members: new Map(), nodes: new Map(), failover: null, sync: null, count: 0 };
+  let cur = null, pool = '';
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.replace(/^[\s|]*/, '').replace(/\s+$/, '');
+    const h = STATE_HEAD.exec(raw);
+    if (h && !/^-+$/.test(line)) {
+      const kind = h[1], name = h[2];
+      if (kind === 'Ltm::Pool') { pool = name; cur = { kind: 'pool', name, avail: '', state: '', reason: '', conns: null }; S.pools.set(stateBare(name), cur); }
+      else if (kind === 'Ltm::Pool Member') {
+        // Inside `show ltm pool members` the pool is the block above; `show ltm pool members` on its own names "pool member".
+        const m = /^(\S+)\s+(\S+)$/.exec(name), p = m ? m[1] : pool, mem = m ? m[2] : name;
+        cur = { kind: 'member', pool: stateBare(p), name: mem, avail: '', state: '', reason: '', conns: null, monitor: '' }; S.members.set(`${stateBare(p)}|${stateBare(mem)}`, cur);
+      } else if (kind === 'Ltm::Virtual Server') { cur = { kind: 'vs', name, avail: '', state: '', reason: '', conns: null, dest: '' }; S.vss.set(stateBare(name), cur); }
+      else if (kind === 'Ltm::Node') { cur = { kind: 'node', name, avail: '', state: '', reason: '', conns: null }; S.nodes.set(stateBare(name), cur); }
+      else if (kind === 'CM::Failover Status' || kind === 'Sys::Failover') { cur = { kind: 'failover', status: '', color: '', summary: '' }; S.failover = cur; }
+      else if (kind === 'CM::Sync Status') { cur = { kind: 'sync', status: '', color: '', summary: '' }; S.sync = cur; }
+      else cur = null;
+      if (cur) S.count++;
+      continue;
+    }
+    if (!cur) continue;
+    let m;
+    if ((m = /^(Availability|State|Reason|Monitor Status|Monitor|Destination)\s*:\s*(.+)$/.exec(line))) {
+      const k = { Availability: 'avail', State: 'state', Reason: 'reason', 'Monitor Status': 'monitorStatus', Monitor: 'monitor', Destination: 'dest' }[m[1]];
+      if (k in cur || k === 'monitorStatus') cur[k] = m[2].trim();
+    } else if ((m = /^Current Connections\s+(\d+)/.exec(line)) && cur.conns === null && 'conns' in cur) cur.conns = +m[1];
+    else if ((cur.kind === 'failover' || cur.kind === 'sync') && (m = /^(Status|Color|Summary)\s+(.+)$/.exec(line))) cur[m[1].toLowerCase()] = m[2].trim();
+    else if (cur.kind === 'failover' && (m = /^Failover\s+(active|standby|offline|forced offline)\b/i.exec(line))) cur.status = m[1].toUpperCase();
+  }
+  const down = x => /^(offline|unavailable)$/i.test(x.avail) || /disabled/i.test(x.state) && /^unknown$/i.test(x.avail);
+  S.down = { vss: [...S.vss.values()].filter(down), pools: [...S.pools.values()].filter(down), members: [...S.members.values()].filter(down), nodes: [...S.nodes.values()].filter(down) };
+  return S;
+}
+
+// The LTM model's ids for what the show output says is down, so the LTM tracer skips them.
+function downIds(S, M) {
+  const ids = new Set();
+  const byBare = (map, n) => { const b = stateBare(n), l = [...map.values()].filter(x => stateBare(x.name) === b || x.name === n); return l.length === 1 ? l[0] : l.find(x => x.name === n) || null; };
+  for (const p of S.down.pools) { const x = byBare(M.pools, p.name); if (x) ids.add(x.id); }
+  for (const n of S.down.nodes) { const x = byBare(M.nodes, n.name); if (x) ids.add(x.id); }
+  for (const m of S.down.members) {
+    const p = byBare(M.pools, m.pool); if (!p) continue;
+    const mn = stateBare(m.name), mm = p.members.find(x => stateBare(x.key) === mn || `${x.ip}:${x.port}` === mn || `${stateBare(x.node)}:${x.port}` === mn); if (mm) ids.add(mm.id);
+  }
+  return ids;
+}
+/* A sample of tmsh show output for the LTM viewer's healthy sample: web2 down, vs_www_http disabled,
+ * the unit active and the pair changed but not synced. Used by the health report and path tracer. */
+const STATE_SAMPLE = String.raw`
+------------------------------------------------------------------------
+Ltm::Virtual Server: vs_www_https
+------------------------------------------------------------------------
+Status
+  Availability     : available
+  State            : enabled
+  Reason           : The virtual server is available
+  Destination      : 10.1.10.100:443
+
+Traffic                             ClientSide  Ephemeral  General
+  Current Connections                      182          0        -
+
+------------------------------------------------------------------------
+Ltm::Virtual Server: vs_www_http
+------------------------------------------------------------------------
+Status
+  Availability     : unknown
+  State            : disabled
+  Reason           : The virtual server has been disabled
+  Destination      : 10.1.10.100:80
+
+------------------------------------------------------------------------
+Ltm::Pool: pool_web
+------------------------------------------------------------------------
+Status
+  Availability : available
+  State        : enabled
+  Reason       : The pool is available
+  Monitor      : http_web_health
+  Current Active Members : 2
+  Available Members      : 2
+
+  -----------------------------------------------------------------------
+  | Ltm::Pool Member: web1:80
+  -----------------------------------------------------------------------
+  | Status
+  |   Availability   : available
+  |   State          : enabled
+  |   Reason         : Pool member is available
+  |   Monitor Status : up
+  |
+  | Traffic                    ServerSide  General
+  |   Current Connections              97        -
+
+  -----------------------------------------------------------------------
+  | Ltm::Pool Member: web2:80
+  -----------------------------------------------------------------------
+  | Status
+  |   Availability   : offline
+  |   State          : enabled
+  |   Reason         : Pool member has been marked down by a monitor
+  |   Monitor Status : down
+
+  -----------------------------------------------------------------------
+  | Ltm::Pool Member: web3:80
+  -----------------------------------------------------------------------
+  | Status
+  |   Availability   : available
+  |   State          : enabled
+  |   Reason         : Pool member is available
+  |   Monitor Status : up
+
+----------------------
+CM::Failover Status
+----------------------
+Color    green
+Status   ACTIVE
+Summary  1/1 active
+
+---------------------------------------------------
+CM::Sync Status
+---------------------------------------------------
+Color    yellow
+Status   Changes Pending
+Summary  There is a possible change conflict between bigip1 and bigip2.
+`;
 /* ---------- 2. End-to-end path ----------
  * Follows one connection through every part of the config the toolkit reads: the VLAN it arrives
  * on (network view), the AFM policies (firewall viewer), the virtual server, iRules, policies, pool
@@ -2169,7 +2306,9 @@ const RANK = { error: 0, warn: 1, info: 2 };
 function buildPath(text, opts = {}) {
   const t = String(text || '');
   const M = LTM.buildModel(t, opts), N = NET.buildNet(t, opts), F = /^security firewall |fw-(enforced|staged)-policy/m.test(t) ? AFM.buildFw(t, opts) : null;
-  return { M, N, F, text: t, ok: M.vss.size > 0 || N.netCount > 0 };
+  // Live state (tmsh show output): what was down when it was taken, as LTM model ids.
+  const S = opts.state ? readState(opts.state) : null;
+  return { M, N, F, S, down: S ? downIds(S, M) : new Set(), text: t, ok: M.vss.size > 0 || N.netCount > 0 };
 }
 const sameSubnet = (N, a, b, rd = 0) => { const s = N.selfFor(a, rd); return s.find(x => N.selfFor(b, rd).some(y => y.vlan === x.vlan)); };
 
@@ -2200,11 +2339,15 @@ function tracePath(P, q) {
     }
   }
   // 3. The virtual server, and what it picks
-  const T = LTM.trace(M, { src: client ? q.src : '', dst: q.dst, port: String(port), proto, host: q.host || '', path: q.path || '', vlan: vlan || '' });
+  const T = LTM.trace(M, { src: client ? q.src : '', dst: q.dst, port: String(port), proto, host: q.host || '', path: q.path || '', vlan: vlan || '', down: P.down });
   const vsLines = T.steps.filter(s => s.s !== 'end').map(s => s.t), end = (T.steps.find(s => s.s === 'end') || {}).t || '';
   const kind = T.result.kind;
   if (!T.vs) { hop('vs', 'No virtual server', vsLines.concat(end ? [end] : []), 'no'); issue('error', `No virtual server takes ${q.dst}:${port} (${proto})`, end); return { hops, issues: sortI(issues), result: 'nomatch' }; }
   const v = T.vs;
+  const live = P.S && P.S.vss.get(stateBare(v.name));
+  if (live && !/^available$/i.test(live.avail)) { vsLines.push(`Live state: ${live.avail}${live.state && !/enabled/i.test(live.state) ? `, ${live.state}` : ''}${live.reason ? ` (${live.reason})` : ''}.`); issue(/^(offline|unknown)$/i.test(live.avail) || /disabled/i.test(live.state) ? 'error' : 'warn', `Virtual server ${bare(v.name)} was ${/disabled/i.test(live.state) ? 'disabled' : live.avail.toLowerCase()} in the live state`, live.reason || ''); }
+  const liveDown = T.result.kind !== 'answer' && P.down.size && /No member can take|marked down|no member is available/i.test(end);
+  if (liveDown) issue('error', `No member of the pool was up in the live state`, end);
   hop('vs', `Virtual server ${bare(v.name)}`, vsLines, kind === 'answer' || kind === 'forward' || kind === 'redirect' ? 'ok' : 'no');
   if (kind === 'redirect') { hop('end', 'Answered by BIG-IP', [end], 'ok'); return { hops, issues: sortI(issues), result: 'redirect', vs: v }; }
   if (kind === 'forward') { hop('end', 'Routed on', [end], 'ok'); return { hops, issues: sortI(issues), result: 'forward', vs: v }; }
@@ -2483,6 +2626,7 @@ security firewall policy /Common/admin_policy {
 }
 ` },
 { name: 'Healthy two-arm setup', note: 'from the LTM viewer', text: LTM.SAMPLES[0].text },
+{ name: 'Two-arm with live state', note: 'tmsh show output: a member down', text: LTM.SAMPLES[0].text, state: STATE_SAMPLE },
 ];
 
 /* ---------- Toolkit bus ----------
@@ -2491,10 +2635,12 @@ security firewall policy /Common/admin_policy {
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
+  // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
+  if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
   const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
   const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // A small bar at the top of the tool: a message and some buttons.
@@ -2599,10 +2745,11 @@ function render() {
   ({ map: trace, fi: all })[view]();
 }
 function load() {
-  P = buildPath(src.value); rows = null;
+  P = buildPath(src.value, { state: $('state').value }); rows = null;
+  if ($('state').value.trim()) $('stbox').open = true;
   const vss = [...P.M.vss.values()].filter(v => !v.ghost && v.ipv);
   if (!vss.some(v => v.ip === q.dst)) { const v = vss.find(x => x.pool) || vss[0]; if (v) { q.dst = v.ip; q.port = String(v.port || ''); q.proto = v.proto === 'udp' ? 'udp' : 'tcp'; } else { q.dst = ''; q.port = ''; } }
-  $('stat').innerHTML = src.value.trim() ? `<p>${P.M.vss.size} virtual servers, ${P.N.vlans.size} VLANs, ${P.N.routes.length} routes${P.F ? `, ${P.F.policies.size} firewall policies` : ''}.</p><p class="dim">Nothing you load leaves this page.</p>` : '<p class="dim">Nothing you load leaves this page.</p>';
+  $('stat').innerHTML = src.value.trim() ? `<p>${P.M.vss.size} virtual servers, ${P.N.vlans.size} VLANs, ${P.N.routes.length} routes${P.F ? `, ${P.F.policies.size} firewall policies` : ''}${P.S && P.S.count ? `, live state with ${P.down.size} down` : ''}.</p><p class="dim">Nothing you load leaves this page.</p>` : '<p class="dim">Nothing you load leaves this page.</p>';
   render();
 }
 $('views').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; render(); } };
@@ -2618,19 +2765,22 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => { if (e.target.id === 'pf') { e.preventDefault(); q = readForm(e.target); trace(); } });
 $('q').oninput = e => { query = e.target.value.trim(); if (view === 'fi') all(); };
 addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === '/') { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') $('exp').open = false; });
+$('state').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(load, 400); });
 let deb; src.addEventListener('input', () => { clearTimeout(deb); for (const b of $('samples').children) b.setAttribute('aria-pressed', false); name = ''; deb = setTimeout(load, 400); });
 function showCfg(on) { $('cfg').hidden = !on; $('tCfg').setAttribute('aria-expanded', on); }
 $('tCfg').onclick = () => showCfg($('cfg').hidden);
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
-const setText = (t, label) => { src.value = t; src.scrollTop = 0; name = label || ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.s === name); load(); };
-$('clear').onclick = () => { setText(''); src.focus(); };
+const setText = (t, label, st) => { if (st !== undefined) $('state').value = st; src.value = t; src.scrollTop = 0; name = label || ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.s === name); load(); };
+$('clear').onclick = () => { setText('', '', ''); src.focus(); };
 async function files(fs) {
   const out = [];
   for (const f of fs) {
     if (/\.(ucs|gz|tgz|qkview|zip|tar)$/i.test(f.name)) { toast(BUS.embedded ? `${f.name} is an archive. Drop it on the Start page, which unpacks it.` : `${f.name} is an archive. Extract bigip.conf and bigip_base.conf first.`); return; }
     const t = await f.text(); if (t.slice(0, 4000).includes('\0')) { toast(`${f.name} is not a text file.`); return; }
+    if (isState(t)) { $('state').value = t; $('stbox').open = true; continue; }
     out.push(t);
   }
+  if (!out.length) { load(); return; }
   if (out.length) { setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, ''), fs.map(f => f.name).join(', ')); BUS.loaded(src.value, name); }
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
@@ -2650,12 +2800,14 @@ $('xMd').onclick = () => { const r = P && q.dst ? tracePath(P, q) : null; if (!r
 addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 $('samples').innerHTML = PATH_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(PATH_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; { const s = PATH_SAMPLES.find(x => x.name === b.dataset.s); setText(s.text, b.dataset.s, s.state || ''); } if (innerWidth <= 1000) showCfg(false); };
 showCfg(innerWidth >= 1280);
 setText(PATH_SAMPLES[0].text, PATH_SAMPLES[0].name);
 
 // Toolkit: a config from another tab or the Start page; the LTM viewer can ask for a virtual server.
-BUS.attach({ tool: 'path', kind: 'config', input: src, getText: () => src.value, samples: PATH_SAMPLES.map(s => s.text), accepts: t => /^ltm virtual /m.test(t), load: (t, n) => setText(t, n),
+BUS.attach({ tool: 'path', kind: 'config', input: src, getText: () => src.value, samples: PATH_SAMPLES.map(s => s.text), accepts: t => /^ltm virtual /m.test(t), load: (t, n) => isState(t) ? setText(src.value, name, t) : setText(t, n),
+  loadPair: fs => { const st = fs.filter(f => isState(f.text)), cfg = fs.filter(f => !isState(f.text)); setText(cfg.length ? cfg.map(f => f.text).join('\n') : src.value, cfg.map(f => f.name).join(', ') || name, st.map(f => f.text).join('\n')); },
+  pairNote: fs => fs.some(f => isState(f.text)) ? 'Config and live state loaded.' : 'Config loaded.',
   focus: f => { const v = f.id && P && P.M.vss.get(f.id); if (v) { q = { ...q, dst: v.ip, port: String(v.port || ''), proto: v.proto === 'udp' ? 'udp' : 'tcp' }; view = 'map'; render(); } else BUS.bar(`${f.label || 'That virtual server'} is not in the config loaded here.`, [], 5000); } });
 
 }

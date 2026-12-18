@@ -14,21 +14,22 @@ const settle = async () => { for (let i = 0; i < 6; i++) await tick(); };
 function world() {
   const frames = new Map(), opened = [], chip = [];
   const sent = [];
-  const w = { listening: true, opened, chip, frames, sent };
+  const w = { listening: true, opened, chip, frames, sent, palette: 0 };
   w.hub = createHub({
     send: (key, m) => { sent.push([key, m.type, m.from]); frames.get(key)?.receive(m); },
     open: k => opened.push(k),
     onShared: s => chip.push(s),
     canOpen: k => ['ltm', 'gtm', 'apm', 'as3', 'diff', 'irule', 'logs', 'waf', 'nginx'].includes(k),
     later: fn => setTimeout(fn, 0),
+    onPalette: () => w.palette++,
   });
   // A tool frame: its own sandbox with window, parent, location and a tiny document for the bar.
   w.frame = (key, opts = {}) => {
-    const listeners = [], els = [], inputListeners = [];
+    const listeners = [], els = [], inputListeners = [], keys = [];
     const parent = { postMessage: (m, origin) => { assert.equal(origin, ORIGIN, 'tools post only to the toolkit origin'); if (w.listening) setTimeout(() => w.hub.receive(key, structuredClone(m)), 0); } };
     const ctx = {
       location: { origin: ORIGIN }, console, setTimeout, clearTimeout,
-      addEventListener: (t, f) => { if (t === 'message') listeners.push(f); },
+      addEventListener: (t, f) => { if (t === 'message') listeners.push(f); if (t === 'keydown') keys.push(f); },
       document: { body: { append: el => els.push(el) }, createElement: () => ({ hidden: false, innerHTML: '', onclick: null, setAttribute() {} }) },
     };
     ctx.window = ctx; ctx.window.parent = opts.standalone ? ctx : parent;
@@ -46,6 +47,7 @@ function world() {
         assert(btn, `no "${label}" button in ${key}: ${t.barText()}`);
         b.onclick({ target: { closest: () => ({ dataset: { bus: btn[1] } }) } });
       },
+      key2(e) { let stopped = false; for (const f of keys) f({ ...e, preventDefault: () => { stopped = true; } }); return stopped; },
       typed(text) { t.input.value = text; t.text = text; for (const f of inputListeners) f(); },
     };
     t.attach = (extra = {}) => t.BUS.attach({
@@ -62,6 +64,12 @@ const LTM_CFG = 'ltm pool /Common/p1 {\n}\n', GTM_CFG = 'gtm datacenter /Common/
 
 let n = 0; const tests = [];
 const t = (name, f) => tests.push([name, f]);
+t('Cmd/Ctrl-K inside a tool opens the switcher; other keys do nothing', async () => {
+  const w = world(), a = w.frame('ltm'); a.attach(); await settle();
+  assert.equal(a.key2({ key: 'k', metaKey: true }), true); assert.equal(a.key2({ key: 'K', ctrlKey: true }), true); assert.equal(a.key2({ key: 'k' }), false); assert.equal(a.key2({ key: 'j', metaKey: true }), false);
+  await settle(); assert.equal(w.palette, 2);
+  const s = w.frame('gtm', { standalone: true }); assert.equal(s.key2({ key: 'k', metaKey: true }), false, 'a tool opened on its own keeps the key');
+});
 
 t('a tool that loaded before the shell listened is found by the ping', async () => {
   const w = world(); w.listening = false;

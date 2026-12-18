@@ -1,37 +1,57 @@
 "use client";
 
-import { BrickWall, Braces, CircleArrowUp, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, Network, ScrollText, ServerCog, Route, ShieldCheck, Waypoints, Workflow, Wrench, X } from "lucide-react";
+import { BrickWall, Braces, ChevronDown, ClipboardList, History, CircleArrowUp, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, Network, ScrollText, ServerCog, Route, Search, ShieldCheck, Waypoints, Workflow, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { createHub, type BusMessage, type Shared } from "@/lib/hub";
 
 import { LabForge } from "./LabForge";
 import { StartPage, type Deliver } from "./StartPage";
 
-const TOOLS = [
-  { href: "/", key: "start", label: "Start", short: "Start", Icon: House, src: null },
-  { href: "/health", key: "health", label: "Health report", short: "Health", Icon: HeartPulse, src: "/tools/health-report.html" },
-  { href: "/labs", key: "labs", label: "LabForge AI", short: "Labs", Icon: FlaskConical, src: null },
-  { href: "/apm", key: "apm", label: "APM visualizer", short: "APM", Icon: Workflow, src: "/tools/apm-visualizer.html" },
-  { href: "/ltm", key: "ltm", label: "LTM viewer", short: "LTM", Icon: Network, src: "/tools/ltm-viewer.html" },
-  { href: "/gtm", key: "gtm", label: "GTM viewer", short: "GTM", Icon: Globe, src: "/tools/gtm-viewer.html" },
-  { href: "/net", key: "net", label: "Network view", short: "Network", Icon: Waypoints, src: "/tools/network-view.html" },
-  { href: "/afm", key: "afm", label: "Firewall (AFM)", short: "AFM", Icon: BrickWall, src: "/tools/firewall-viewer.html" },
-  { href: "/path", key: "path", label: "Path tracer", short: "Path", Icon: Route, src: "/tools/path-tracer.html" },
-  { href: "/ha", key: "ha", label: "HA pair check", short: "HA", Icon: Combine, src: "/tools/ha-check.html" },
-  { href: "/waf", key: "waf", label: "WAF policy", short: "WAF", Icon: ShieldCheck, src: "/tools/waf-viewer.html" },
-  { href: "/ssl", key: "ssl", label: "SSL report", short: "SSL", Icon: FileBadge, src: "/tools/ssl-report.html" },
-  { href: "/irule", key: "irule", label: "iRule analyzer", short: "iRule", Icon: FileCode, src: "/tools/irule-analyzer.html" },
-  { href: "/diff", key: "diff", label: "Config diff", short: "Diff", Icon: GitCompare, src: "/tools/config-diff.html" },
-  { href: "/upgrade", key: "upgrade", label: "Upgrade readiness", short: "Upgrade", Icon: CircleArrowUp, src: "/tools/upgrade-check.html" },
-  { href: "/fix", key: "fix", label: "Fix commands", short: "Fix", Icon: Wrench, src: "/tools/fix-script.html" },
-  { href: "/sanitize", key: "sanitize", label: "Sanitizer", short: "Sanitize", Icon: Eraser, src: "/tools/sanitizer.html" },
-  { href: "/as3", key: "as3", label: "AS3 converter", short: "AS3", Icon: Braces, src: "/tools/as3-converter.html" },
-  { href: "/logs", key: "logs", label: "Log timeline", short: "Logs", Icon: ScrollText, src: "/tools/log-timeline.html" },
-  { href: "/nginx", key: "nginx", label: "NginxLens", short: "Nginx", Icon: ServerCog, src: "/tools/nginxlens.html" },
+export const GROUPS = [
+  { key: "understand", label: "Understand", about: "Read a config" },
+  { key: "troubleshoot", label: "Troubleshoot", about: "Find why something fails" },
+  { key: "change", label: "Change", about: "Plan and make changes" },
+  { key: "share", label: "Share", about: "Hand over or share safely" },
 ] as const;
+
+const TOOLS = [
+  { href: "/", key: "start", label: "Start", short: "Start", Icon: House, src: null, group: "", about: "Drop any file or archive" },
+  { href: "/health", key: "health", label: "Health report", short: "Health", Icon: HeartPulse, src: "/tools/health-report.html", group: "", about: "Every check in one report" },
+  { href: "/ltm", key: "ltm", label: "LTM viewer", short: "LTM", Icon: Network, src: "/tools/ltm-viewer.html", group: "understand", about: "Virtual servers, pools, nodes, tracer" },
+  { href: "/gtm", key: "gtm", label: "GTM viewer", short: "GTM", Icon: Globe, src: "/tools/gtm-viewer.html", group: "understand", about: "Wide IPs, pools, data centers" },
+  { href: "/apm", key: "apm", label: "APM visualizer", short: "APM", Icon: Workflow, src: "/tools/apm-visualizer.html", group: "understand", about: "Access policies as flowcharts" },
+  { href: "/net", key: "net", label: "Network view", short: "Network", Icon: Waypoints, src: "/tools/network-view.html", group: "understand", about: "VLANs, self IPs, routes" },
+  { href: "/afm", key: "afm", label: "Firewall (AFM)", short: "AFM", Icon: BrickWall, src: "/tools/firewall-viewer.html", group: "understand", about: "Firewall policies and lists" },
+  { href: "/waf", key: "waf", label: "WAF policy", short: "WAF", Icon: ShieldCheck, src: "/tools/waf-viewer.html", group: "understand", about: "ASM / Advanced WAF policies" },
+  { href: "/ssl", key: "ssl", label: "SSL report", short: "SSL", Icon: FileBadge, src: "/tools/ssl-report.html", group: "understand", about: "Certificates, ciphers, TLS" },
+  { href: "/irule", key: "irule", label: "iRule analyzer", short: "iRule", Icon: FileCode, src: "/tools/irule-analyzer.html", group: "understand", about: "iRule pitfalls and needs" },
+  { href: "/nginx", key: "nginx", label: "NginxLens", short: "Nginx", Icon: ServerCog, src: "/tools/nginxlens.html", group: "understand", about: "nginx.conf explorer" },
+  { href: "/path", key: "path", label: "Path tracer", short: "Path", Icon: Route, src: "/tools/path-tracer.html", group: "troubleshoot", about: "One connection end to end" },
+  { href: "/ha", key: "ha", label: "HA pair check", short: "HA", Icon: Combine, src: "/tools/ha-check.html", group: "troubleshoot", about: "Compare two units" },
+  { href: "/logs", key: "logs", label: "Log timeline", short: "Logs", Icon: ScrollText, src: "/tools/log-timeline.html", group: "troubleshoot", about: "Outages, flaps, failovers" },
+  { href: "/diff", key: "diff", label: "Config diff", short: "Diff", Icon: GitCompare, src: "/tools/config-diff.html", group: "troubleshoot", about: "What changed between two configs" },
+  { href: "/drift", key: "drift", label: "Drift over time", short: "Drift", Icon: History, src: "/tools/drift-timeline.html", group: "troubleshoot", about: "What changed across many snapshots" },
+  { href: "/upgrade", key: "upgrade", label: "Upgrade readiness", short: "Upgrade", Icon: CircleArrowUp, src: "/tools/upgrade-check.html", group: "change", about: "Before you upgrade" },
+  { href: "/fix", key: "fix", label: "Fix commands", short: "Fix", Icon: Wrench, src: "/tools/fix-script.html", group: "change", about: "tmsh fix and undo scripts" },
+  { href: "/as3", key: "as3", label: "AS3 converter", short: "AS3", Icon: Braces, src: "/tools/as3-converter.html", group: "change", about: "tmsh to AS3 declaration" },
+  { href: "/labs", key: "labs", label: "LabForge AI", short: "Labs", Icon: FlaskConical, src: null, group: "change", about: "Build and deploy labs (backend)" },
+  { href: "/report", key: "report", label: "Handover report", short: "Report", Icon: ClipboardList, src: "/tools/handover-report.html", group: "share", about: "One document to print or send" },
+  { href: "/sanitize", key: "sanitize", label: "Sanitizer", short: "Sanitize", Icon: Eraser, src: "/tools/sanitizer.html", group: "share", about: "Remove what identifies you" },
+] as const;
+type Tool = (typeof TOOLS)[number];
+const noSubscribe = () => () => {};
+// Extra words the tool switcher matches.
+const KEYWORDS: Record<string, string> = {
+  start: "drop open file ucs qkview archive", health: "report summary findings all checks", ltm: "virtual server pool node monitor profile persistence trace",
+  gtm: "dns wide ip wideip gslb", apm: "access login vpn sso", net: "vlan self ip route trunk route domain interface", afm: "firewall acl rule address list",
+  waf: "asm security policy attack", ssl: "certificate cert expiry tls cipher sni", irule: "tcl script", nginx: "nginx",
+  path: "connection flow snat route reply asymmetric", ha: "failover sync device trust pair cluster standby active", logs: "log outage flap events",
+  diff: "compare change before after", upgrade: "version release license", fix: "tmsh script remediate commands", as3: "declaration json automation",
+  labs: "lab deploy proxmox aws", drift: "history timeline snapshots changes over time audit", report: "handover document pdf print customer review summary", sanitize: "anonymize redact scrub privacy share",
+};
 
 
 /**
@@ -45,7 +65,8 @@ const TOOLS = [
  * object. Shared configs live only in this page's memory; nothing is stored or sent anywhere.
  */
 export function ToolkitShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  // The offline copy uses folder URLs (/ltm/), so a trailing slash is ignored.
+  const pathname = usePathname().replace(/(.)\/$/, "$1");
   const router = useRouter();
   const active = TOOLS.find((t) => t.href === pathname);
   const [opened, setOpened] = useState<string[]>(active ? [active.href] : []);
@@ -53,6 +74,25 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
 
   const frames = useRef(new Map<string, HTMLIFrameElement>()); // tool key -> frame
   const [sharedLabel, setSharedLabel] = useState<Shared | null>(null);
+  const [menu, setMenu] = useState("");
+  const [palette, setPalette] = useState(false);
+  const mac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), () => false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  // A menu closes when the page changes.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setMenu("");
+  }
   const routerRef = useRef(router);
   useEffect(() => {
     routerRef.current = router;
@@ -70,6 +110,7 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
       },
       onShared: setSharedLabel,
       canOpen: (key) => TOOLS.some((t) => t.key === key && t.src),
+      onPalette: () => setPalette(true),
     });
     hubRef.current = hub;
     const origin = window.location.origin;
@@ -90,29 +131,31 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-full flex-col text-slate-100">
-      <nav aria-label="Tools" className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-slate-800 bg-slate-900 px-3 py-1.5">
-        <span className="mr-3 hidden text-sm font-bold tracking-tight sm:inline">F5 Toolkit</span>
-        {TOOLS.map(({ href, label, short, Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active?.href === href ? "page" : undefined}
-            className={`flex min-h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-cyan-500 ${
-              active?.href === href ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800 hover:text-white"
-            }`}
-          >
-            <Icon className="h-4 w-4" aria-hidden />
-            <span className="sm:hidden">{short}</span>
-            <span className="hidden sm:inline">{label}</span>
-          </Link>
-        ))}
+      <nav aria-label="Tools" className="flex shrink-0 items-center gap-1 border-b border-slate-800 bg-slate-900 px-3 py-1.5">
+        <span className="mr-2 hidden text-sm font-bold tracking-tight lg:inline">F5 Toolkit</span>
+        <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+          {TOOLS.filter((t) => !t.group).map((t) => <NavLink key={t.href} t={t} current={active?.href === t.href} />)}
+          {GROUPS.map((g) => (
+            <GroupMenu key={g.key} label={g.label} tools={TOOLS.filter((t) => t.group === g.key)} active={active} open={menu === g.key} setOpen={(o) => setMenu(o ? g.key : "")} />
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setPalette(true)}
+          aria-label="Find a tool"
+          className="ml-1 flex min-h-9 shrink-0 items-center gap-2 rounded-md border border-slate-700 px-2.5 text-sm text-slate-300 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500"
+        >
+          <Search className="h-4 w-4" aria-hidden />
+          <span className="hidden md:inline">Find a tool</span>
+          <kbd className="hidden rounded border border-slate-600 px-1 text-[11px] text-slate-400 md:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        </button>
         {sharedLabel && (
           <span
             className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full border border-slate-700 py-0.5 pr-1 pl-2.5 text-xs text-slate-300"
             title="Tabs that can read this config are offered it. It stays in this page only."
           >
             <Link2 className="h-3.5 w-3.5" aria-hidden />
-            <span>
+            <span className="hidden sm:inline">
               Shared: {sharedLabel.name || "pasted config"}
               <span className="hidden md:inline"> from {fromLabel}</span>
             </span>
@@ -127,6 +170,7 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
           </span>
         )}
       </nav>
+      {palette && <Palette tools={TOOLS} onClose={() => setPalette(false)} onPick={(t) => { setPalette(false); router.push(t.href); }} />}
       <div className="relative min-h-0 flex-1">
         {TOOLS.filter((t) => opened.includes(t.href)).map(({ href, key, label, src }) => (
           <div key={href} className={`absolute inset-0 overflow-auto ${active?.href === href ? "" : "invisible"}`}>
@@ -151,6 +195,117 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
           </div>
         ))}
         {children}
+      </div>
+    </div>
+  );
+}
+
+function NavLink({ t, current }: { t: Tool; current: boolean }) {
+  const { Icon } = t;
+  return (
+    <Link
+      href={t.href}
+      aria-current={current ? "page" : undefined}
+      className={`flex min-h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-cyan-500 ${current ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`}
+    >
+      <Icon className="h-4 w-4" aria-hidden />
+      <span className="sm:hidden">{t.short}</span>
+      <span className="hidden sm:inline">{t.label}</span>
+    </Link>
+  );
+}
+
+// A group of tools: the button names the tool you are in, when it is in this group.
+function GroupMenu({ label, tools, active, open, setOpen }: { label: string; tools: Tool[]; active: Tool | undefined; open: boolean; setOpen: (o: boolean) => void }) {
+  const here = tools.find((t) => t.href === active?.href);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", esc);
+    return () => { window.removeEventListener("pointerdown", away); window.removeEventListener("keydown", esc); };
+  }, [open, setOpen]);
+  const Icon = here?.Icon;
+  return (
+    <div ref={box} className="relative shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen(!open)}
+        className={`flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-cyan-500 ${here ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`}
+      >
+        {Icon && <Icon className="h-4 w-4" aria-hidden />}
+        {here ? <><span className="sm:hidden">{here.short}</span><span className="hidden sm:inline">{here.label}</span></> : label}
+        <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden />
+      </button>
+      {open && (
+        <div className="fixed z-50 mt-1 w-72 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl" role="menu" aria-label={label}>
+          <p className="px-3 pt-1.5 pb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">{label}</p>
+          {tools.map((t) => (
+            <Link
+              key={t.href}
+              href={t.href}
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              aria-current={t.href === active?.href ? "page" : undefined}
+              className={`flex items-start gap-2.5 rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-cyan-500 ${t.href === active?.href ? "bg-slate-700 text-white" : "text-slate-200 hover:bg-slate-800"}`}
+            >
+              <t.Icon className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" aria-hidden />
+              <span><span className="block font-medium">{t.label}</span><span className="block text-xs text-slate-400">{t.about}</span></span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Cmd/Ctrl-K: type part of a tool's name or what it does, arrows to move, Enter to open.
+function Palette({ tools, onClose, onPick }: { tools: readonly Tool[]; onClose: () => void; onPick: (t: Tool) => void }) {
+  const [q, setQ] = useState("");
+  const [i, setI] = useState(0);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const group = (t: Tool) => GROUPS.find((g) => g.key === t.group)?.label ?? "";
+  const list = tools.filter((t) => words.every((w) => `${t.label} ${t.short} ${t.about} ${group(t)} ${t.key} ${KEYWORDS[t.key] ?? ""}`.toLowerCase().includes(w)));
+  const at = Math.min(i, Math.max(0, list.length - 1));
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setI(Math.min(at + 1, list.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setI(Math.max(at - 1, 0)); }
+    else if (e.key === "Enter" && list[at]) onPick(list[at]);
+    else if (e.key === "Escape") onClose();
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[12vh]" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-label="Find a tool" className="w-full max-w-lg overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+        <div className="flex items-center gap-2 border-b border-slate-800 px-3">
+          <Search className="h-4 w-4 text-slate-400" aria-hidden />
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => { setQ(e.target.value); setI(0); }}
+            onKeyDown={onKey}
+            placeholder="Find a tool: ssl, failover, upgrade…"
+            aria-label="Find a tool"
+            aria-controls="palette-list"
+            aria-activedescendant={list[at] ? `pal-${list[at].key}` : undefined}
+            className="min-h-12 flex-1 bg-transparent text-base text-slate-100 outline-none placeholder:text-slate-500"
+          />
+        </div>
+        <ul id="palette-list" role="listbox" className="max-h-[50vh] overflow-auto p-1">
+          {list.map((t, k) => (
+            <li key={t.href} id={`pal-${t.key}`} role="option" aria-selected={k === at}>
+              <button type="button" onClick={() => onPick(t)} onPointerEnter={() => setI(k)} className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm ${k === at ? "bg-slate-700 text-white" : "text-slate-200"}`}>
+                <t.Icon className="h-4 w-4 shrink-0 text-cyan-400" aria-hidden />
+                <span className="flex-1"><span className="font-medium">{t.label}</span> <span className="text-slate-400">· {t.about}</span></span>
+                <span className="text-xs text-slate-500">{group(t)}</span>
+              </button>
+            </li>
+          ))}
+          {!list.length && <li className="px-3 py-4 text-sm text-slate-400">No tool matches.</li>}
+        </ul>
       </div>
     </div>
   );

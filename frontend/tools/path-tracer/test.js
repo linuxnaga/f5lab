@@ -32,5 +32,14 @@ t('VLAN the virtual server does not listen on', () => {
   const r = tr({ src: '10.1.20.50', dst: '10.1.10.100', port: 80, vlan: '/Common/internal' }, X.buildPath(X.PATH_SAMPLES[0].text.replace('    source-address-translation {\n        type automap\n    }\n}\nltm virtual /Common/vs_onearm', '    source-address-translation {\n        type automap\n    }\n    vlans {\n        /Common/external\n    }\n    vlans-enabled\n}\nltm virtual /Common/vs_onearm')));
   assert.equal(r.result, 'nomatch');
 });
+t('live state: down members are skipped, a disabled virtual server is flagged', () => {
+  const s = X.PATH_SAMPLES.find(x => x.state), P2 = X.buildPath(s.text, { state: s.state });
+  assert.deepEqual([...P2.down], ['member:/Common/pool_web|/Common/web2:http']);
+  const r = tr({ src: '198.51.100.7', dst: '10.1.10.100', port: 443 }, P2), ips = r.hops.filter(h => h.kind === 'member').map(h => h.title);
+  assert(!ips.some(x => /10.1.20.12/.test(x)), 'web2 is down'); assert(ips.some(x => /10.1.20.11/.test(x)));
+  assert(/Virtual server vs_www_http was disabled in the live state/.test(I(tr({ src: '198.51.100.7', dst: '10.1.10.100', port: 80 }, P2))));
+  const all = X.buildPath(s.text, { state: s.state.replace(/Availability   : available/g, 'Availability   : offline') });
+  assert(/No member of the pool was up in the live state/.test(I(tr({ src: '198.51.100.7', dst: '10.1.10.100', port: 443 }, all))));
+});
 t('Markdown', () => { const q = { src: '198.51.100.7', dst: '10.1.10.100', port: 80, proto: 'tcp' }; const md = X.pathMarkdown(P, q, tr(q)); assert(md.startsWith('# Connection path')); assert(/1\. \*\*Client 198.51.100.7\*\*/.test(md)); });
 console.log(`${n} passed`);

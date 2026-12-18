@@ -12,7 +12,7 @@ function script() {
     + wrap('SSL', ['../ssl-report/ssl.js'], 'sslReport')
     + wrap('IRULE', ['../irule-analyzer/irule.js'], 'readRules')
     + wrap('WAF', ['../waf-viewer/waf.js', '../waf-viewer/samples.js'], 'readPolicy, checks, WAF_SAMPLES')
-    + r('health.js') + r('samples.js');
+    + r('../shared/state.js') + r('../shared/state-sample.js') + r('health.js') + r('samples.js');
 }
 if (require.main === module) {
   let h = r('page.html');

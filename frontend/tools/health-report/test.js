@@ -1,6 +1,6 @@
 // npm run test:health
 const assert = require('assert'), { script } = require('./build.js');
-const X = eval(script() + '\n;({ healthReport, healthMarkdown, HEALTH_SAMPLES, LTM, GTM, WAF, NET, AFM })');
+const X = eval(script() + '\n;({ healthReport, healthMarkdown, HEALTH_SAMPLES, LTM, GTM, WAF, NET, AFM, readState })');
 let n = 0; const t = (name, f) => { try { f(); n++; console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n', e.stack.split('\n').slice(0, 6).join('\n')); process.exitCode = 1; } };
 const S = name => { const s = X.HEALTH_SAMPLES.find(x => x.name === name); return X.healthReport(s.config, s.policies); };
 
@@ -52,6 +52,17 @@ t('network and firewall areas, and the network view keeps its own findings', () 
   const j = H.areas.afm.findings.find(f => /block_bad_host/.test(f.title)).jump; assert.equal(j.tool, 'afm'); assert.equal(j.focus.id, 'pol:/Common/web_policy');
   assert.equal(H.areas.net.findings.find(f => /to_partners/.test(f.title)).jump.tool, 'net');
   assert(/\| Network \| \d+ \| \d+ \| \d+ \|/.test(X.healthMarkdown(H)));
+});
+t('live state from tmsh show output', () => {
+  const s = X.HEALTH_SAMPLES.find(x => x.state), H = X.healthReport(s.config, [], { state: s.state }), T = H.areas.live.findings.map(f => `${f.sev} ${f.title}`).join('\n');
+  assert(H.areas.live.present); assert.equal(H.all[0].area, 'live', 'live problems come first among errors');
+  for (const re of [/error Virtual server vs_www_http is disabled/, /warn Pool pool_web: 1 of 3 members down/, /warn Config sync: Changes Pending/, /info Failover status: ACTIVE/]) assert(re.test(T), re);
+  assert(!/different systems/.test(T));
+  const other = X.healthReport(s.config, [], { state: s.state.replace(/vs_www_https/g, 'vs_a').replace(/vs_www_http/g, 'vs_b').replace(/pool_web/g, 'pool_x') });
+  assert(/different systems/.test(other.areas.live.findings.map(f => f.title).join(' ')));
+  assert.equal(X.healthReport(s.config, []).areas.live.present, false);
+  const stby = X.healthReport(s.config, [], { state: 'CM::Failover Status\nColor    gray\nStatus   STANDBY\n' }).areas.live.findings[0];
+  assert.equal(stby.sev, 'warn'); assert(/was standby/.test(stby.detail));
 });
 t('Markdown report', () => {
   const H = S('Lab with problems'), md = X.healthMarkdown(H, 'lab.conf');

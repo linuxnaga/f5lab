@@ -9,6 +9,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-offline/**", // npm run build:offline
     "out/**",
     "build/**",
     "next-env.d.ts",

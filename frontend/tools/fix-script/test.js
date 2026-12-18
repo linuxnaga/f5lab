@@ -36,5 +36,11 @@ t('the copy of an object ends at its closing brace, iRules included', () => {
   const txt = 'ltm rule /Common/r {\nwhen HTTP_REQUEST {\n    if { 1 } { log local0. "}" }\n}\n}\nltm pool /Common/p { }\n', l = txt.split('\n');
   assert.equal(X.rawObject(l, 1), 'ltm rule /Common/r {\nwhen HTTP_REQUEST {\n    if { 1 } { log local0. "}" }\n}\n}');
 });
+t('LabForge fix-drill lab: one fix for each planted fault', () => {
+  const l = X.buildFixes(X.FIX_SAMPLES.find(s => /fix-drill/.test(s.name)).text).fixes, c = C(l);
+  for (const s of [`tmsh modify ltm monitor http /LabTenant/Fix_App/web_monitor send '"GET /health HTTP/1.1\\r\\nHost: app.lab.local\\r\\nConnection: close\\r\\n\\r\\n"'`, 'tmsh modify ltm monitor http /LabTenant/Fix_App/web_monitor timeout 16',
+    'tmsh modify ltm pool /LabTenant/Fix_App/web_pool min-active-members 1', 'tmsh delete ltm monitor http /LabTenant/Fix_App/old_monitor']) assert(c.includes(s), s);
+  assert.equal(l.length, 4, l.map(f => f.title).join('; '));
+});
 t('a clean config has nothing to fix', () => { assert.deepEqual(X.buildFixes(X.LTM.SAMPLES[0].text).fixes.filter(f => f.on).map(f => f.title), []); });
 console.log(`${n} passed`);

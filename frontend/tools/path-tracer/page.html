@@ -151,6 +151,7 @@ ol.tr li.end{background:var(--raise);font-weight:600}
     <div id="samples"></div>
     <div class="ph"><label class="btn" for="file"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg>Open files</label><input id="file" type="file" accept=".conf,.scf,.txt,text/plain" multiple style="position:absolute;opacity:0;width:1px;height:1px"><button id="clear">Clear</button></div>
     <textarea id="src" aria-label="Configuration" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste bigip.conf and bigip_base.conf together.&#10;Security firewall objects are followed too."></textarea>
+    <details id="stbox"><summary class="dim" style="cursor:pointer;font-size:13px;padding:6px 0">Live state (optional): tmsh show output</summary><textarea id="state" aria-label="Live state: tmsh show output" spellcheck="false" autocomplete="off" wrap="off" style="min-height:18vh" placeholder="Paste the output of tmsh show ltm virtual, tmsh show ltm pool members, tmsh show cm failover-status. Members that were down are skipped."></textarea></details>
     <div id="stat" aria-live="polite"></div>
   </aside>
   <section id="stage" aria-label="Path views"><div class="view" id="vMap" role="tabpanel"><div class="pane wide" id="map"></div></div><div class="view" id="vFi" role="tabpanel"><div class="pane wide" id="fi"></div></div></section>

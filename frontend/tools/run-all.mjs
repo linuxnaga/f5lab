@@ -6,7 +6,7 @@ import fs from 'node:fs';
 
 const kind = process.argv[2] === 'build' ? 'build' : 'test';
 const scripts = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
-const names = Object.keys(scripts).filter(k => k.startsWith(kind + ':') && k !== 'build:tools');
+const names = Object.keys(scripts).filter(k => k.startsWith(kind + ':') && k !== 'build:tools' && k !== 'build:offline');
 const started = Date.now();
 let failed = 0, total = 0;
 for (const name of names) {

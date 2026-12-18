@@ -26,6 +26,7 @@ export type HubOptions = {
   onShared: (s: Shared | null) => void; // what the "Shared" chip shows
   canOpen: (key: string) => boolean; // a tool that has a frame
   later?: (fn: () => void) => void; // give a frame that just became visible a moment
+  onPalette?: () => void; // Cmd/Ctrl-K pressed inside a tool
 };
 
 export function createHub(o: HubOptions) {
@@ -53,6 +54,8 @@ export function createHub(o: HubOptions) {
         pending.delete(from);
       } else if (d.type === "share" && typeof d.text === "string" && d.kind) {
         share({ kind: d.kind, text: d.text, name: d.name || "", from }, from);
+      } else if (d.type === "palette") {
+        o.onPalette?.();
       } else if (d.type === "open" && d.target && o.canOpen(d.target)) {
         queue(d.target, { type: "focus", from, focus: d.focus ?? {} });
         o.open(d.target);

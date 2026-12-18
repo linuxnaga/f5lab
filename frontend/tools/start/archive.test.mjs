@@ -115,6 +115,9 @@ t('what cannot be opened says why', async () => {
   await assert.rejects(unpack(new Uint8Array([1, 2, 3, 4]), 'x.tgz'), /not a gzip or tar archive/);
   const u = await unpack(zlib.gzipSync(tarOf([['etc/motd', 'hi']])), 'other.tgz'); assert.equal(u.kind, 'tar'); assert.deepEqual(u.files, []); assert(/No bigip.conf/.test(u.notes[0]));
   const q = await unpack(zlib.gzipSync(tarOf([['qkview_info.json', '{}'], ['config/bigip.conf', CONF]])), 'case123.qkview'); assert.equal(q.kind, 'qkview');
+  const show = '----\nLtm::Pool: pool_web\n----\nStatus\n  Availability : available\n  | Ltm::Pool Member: web1:80\n  |   Availability   : offline\n';
+  const q2 = await unpack(zlib.gzipSync(tarOf([['qkview_info.json', '{}'], ['config/bigip.conf', CONF], ['shared/commands/tmsh_show_ltm_pool_members.out', show], ['shared/bin/thing', '\0\0Ltm::Pool: x'], ['var/log/ltm', 'Ltm::Pool: not this']])), 'case124.qkview');
+  const st = q2.files.find(f => f.name.startsWith('tmsh show output')); assert(st, 'show output found by content'); assert.equal(st.text, show); assert(q2.notes.some(n => /Live state/.test(n)));
 });
 t('certificate lines round-trip into tmsh the SSL report understands', () => {
   const c = { name: '/Common/x.crt', ...parseCert(pemCerts(fx('ec384.crt'))[0]) }, s = certTmsh(c);

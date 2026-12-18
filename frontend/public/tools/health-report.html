@@ -3879,6 +3879,142 @@ const WAF_SAMPLES = (() => {
 
 return { readPolicy, checks, WAF_SAMPLES };
 })();
+/* ---------- Live state from tmsh show output ----------
+ * Reads the status blocks of `tmsh show ltm virtual`, `ltm pool … members`, `ltm node`,
+ * `cm failover-status` and `cm sync-status`, as pasted or as found in a qkview. The blocks are
+ * recognised by their headers ("Ltm::Pool Member: …"), with or without the "| " that tmsh puts
+ * in front of nested blocks, so the file they came from does not matter.
+ */
+const STATE_HEAD = /^[\s|]*(Ltm::(?:Virtual Server|Pool Member|Pool|Node)|CM::Failover Status|CM::Sync Status|Sys::Failover|Gtm::(?:Wide IP|Pool(?: Member)?)[^:]*)\s*:?\s*(.*?)\s*$/;
+const isState = text => /^[\s|]*(Ltm::(Virtual Server|Pool Member|Pool|Node)|CM::(Failover|Sync) Status)\b/m.test(String(text || ''));
+const stateBare = n => String(n || '').replace(/^\/[^/]+\//, '').replace(/\s*\(.*\)\s*$/, '').trim();
+
+function readState(text) {
+  const S = { vss: new Map(), pools: new Map(), members: new Map(), nodes: new Map(), failover: null, sync: null, count: 0 };
+  let cur = null, pool = '';
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.replace(/^[\s|]*/, '').replace(/\s+$/, '');
+    const h = STATE_HEAD.exec(raw);
+    if (h && !/^-+$/.test(line)) {
+      const kind = h[1], name = h[2];
+      if (kind === 'Ltm::Pool') { pool = name; cur = { kind: 'pool', name, avail: '', state: '', reason: '', conns: null }; S.pools.set(stateBare(name), cur); }
+      else if (kind === 'Ltm::Pool Member') {
+        // Inside `show ltm pool members` the pool is the block above; `show ltm pool members` on its own names "pool member".
+        const m = /^(\S+)\s+(\S+)$/.exec(name), p = m ? m[1] : pool, mem = m ? m[2] : name;
+        cur = { kind: 'member', pool: stateBare(p), name: mem, avail: '', state: '', reason: '', conns: null, monitor: '' }; S.members.set(`${stateBare(p)}|${stateBare(mem)}`, cur);
+      } else if (kind === 'Ltm::Virtual Server') { cur = { kind: 'vs', name, avail: '', state: '', reason: '', conns: null, dest: '' }; S.vss.set(stateBare(name), cur); }
+      else if (kind === 'Ltm::Node') { cur = { kind: 'node', name, avail: '', state: '', reason: '', conns: null }; S.nodes.set(stateBare(name), cur); }
+      else if (kind === 'CM::Failover Status' || kind === 'Sys::Failover') { cur = { kind: 'failover', status: '', color: '', summary: '' }; S.failover = cur; }
+      else if (kind === 'CM::Sync Status') { cur = { kind: 'sync', status: '', color: '', summary: '' }; S.sync = cur; }
+      else cur = null;
+      if (cur) S.count++;
+      continue;
+    }
+    if (!cur) continue;
+    let m;
+    if ((m = /^(Availability|State|Reason|Monitor Status|Monitor|Destination)\s*:\s*(.+)$/.exec(line))) {
+      const k = { Availability: 'avail', State: 'state', Reason: 'reason', 'Monitor Status': 'monitorStatus', Monitor: 'monitor', Destination: 'dest' }[m[1]];
+      if (k in cur || k === 'monitorStatus') cur[k] = m[2].trim();
+    } else if ((m = /^Current Connections\s+(\d+)/.exec(line)) && cur.conns === null && 'conns' in cur) cur.conns = +m[1];
+    else if ((cur.kind === 'failover' || cur.kind === 'sync') && (m = /^(Status|Color|Summary)\s+(.+)$/.exec(line))) cur[m[1].toLowerCase()] = m[2].trim();
+    else if (cur.kind === 'failover' && (m = /^Failover\s+(active|standby|offline|forced offline)\b/i.exec(line))) cur.status = m[1].toUpperCase();
+  }
+  const down = x => /^(offline|unavailable)$/i.test(x.avail) || /disabled/i.test(x.state) && /^unknown$/i.test(x.avail);
+  S.down = { vss: [...S.vss.values()].filter(down), pools: [...S.pools.values()].filter(down), members: [...S.members.values()].filter(down), nodes: [...S.nodes.values()].filter(down) };
+  return S;
+}
+
+// The LTM model's ids for what the show output says is down, so the LTM tracer skips them.
+function downIds(S, M) {
+  const ids = new Set();
+  const byBare = (map, n) => { const b = stateBare(n), l = [...map.values()].filter(x => stateBare(x.name) === b || x.name === n); return l.length === 1 ? l[0] : l.find(x => x.name === n) || null; };
+  for (const p of S.down.pools) { const x = byBare(M.pools, p.name); if (x) ids.add(x.id); }
+  for (const n of S.down.nodes) { const x = byBare(M.nodes, n.name); if (x) ids.add(x.id); }
+  for (const m of S.down.members) {
+    const p = byBare(M.pools, m.pool); if (!p) continue;
+    const mn = stateBare(m.name), mm = p.members.find(x => stateBare(x.key) === mn || `${x.ip}:${x.port}` === mn || `${stateBare(x.node)}:${x.port}` === mn); if (mm) ids.add(mm.id);
+  }
+  return ids;
+}
+/* A sample of tmsh show output for the LTM viewer's healthy sample: web2 down, vs_www_http disabled,
+ * the unit active and the pair changed but not synced. Used by the health report and path tracer. */
+const STATE_SAMPLE = String.raw`
+------------------------------------------------------------------------
+Ltm::Virtual Server: vs_www_https
+------------------------------------------------------------------------
+Status
+  Availability     : available
+  State            : enabled
+  Reason           : The virtual server is available
+  Destination      : 10.1.10.100:443
+
+Traffic                             ClientSide  Ephemeral  General
+  Current Connections                      182          0        -
+
+------------------------------------------------------------------------
+Ltm::Virtual Server: vs_www_http
+------------------------------------------------------------------------
+Status
+  Availability     : unknown
+  State            : disabled
+  Reason           : The virtual server has been disabled
+  Destination      : 10.1.10.100:80
+
+------------------------------------------------------------------------
+Ltm::Pool: pool_web
+------------------------------------------------------------------------
+Status
+  Availability : available
+  State        : enabled
+  Reason       : The pool is available
+  Monitor      : http_web_health
+  Current Active Members : 2
+  Available Members      : 2
+
+  -----------------------------------------------------------------------
+  | Ltm::Pool Member: web1:80
+  -----------------------------------------------------------------------
+  | Status
+  |   Availability   : available
+  |   State          : enabled
+  |   Reason         : Pool member is available
+  |   Monitor Status : up
+  |
+  | Traffic                    ServerSide  General
+  |   Current Connections              97        -
+
+  -----------------------------------------------------------------------
+  | Ltm::Pool Member: web2:80
+  -----------------------------------------------------------------------
+  | Status
+  |   Availability   : offline
+  |   State          : enabled
+  |   Reason         : Pool member has been marked down by a monitor
+  |   Monitor Status : down
+
+  -----------------------------------------------------------------------
+  | Ltm::Pool Member: web3:80
+  -----------------------------------------------------------------------
+  | Status
+  |   Availability   : available
+  |   State          : enabled
+  |   Reason         : Pool member is available
+  |   Monitor Status : up
+
+----------------------
+CM::Failover Status
+----------------------
+Color    green
+Status   ACTIVE
+Summary  1/1 active
+
+---------------------------------------------------
+CM::Sync Status
+---------------------------------------------------
+Color    yellow
+Status   Changes Pending
+Summary  There is a possible change conflict between bigip1 and bigip2.
+`;
 /* ---------- 2. Health report ----------
  * Runs the toolkit's analyzers on one config (and any WAF policies) and puts their findings in
  * one list: LTM, network, firewall, GTM, SSL, iRules and WAF. Where two analyzers report the same problem, the more
@@ -3886,8 +4022,8 @@ return { readPolicy, checks, WAF_SAMPLES };
  */
 const plural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
 const bare = n => String(n || '').replace(/^\/[^/]+\//, '');
-const AREAS = [['ltm', 'LTM'], ['net', 'Network'], ['afm', 'Firewall (AFM)'], ['gtm', 'GTM (DNS)'], ['ssl', 'Certificates and SSL'], ['irule', 'iRules'], ['waf', 'WAF policies']];
-const TOOL_NAME = { ltm: 'LTM viewer', net: 'Network view', afm: 'Firewall viewer', gtm: 'GTM viewer', ssl: 'SSL report', irule: 'iRule analyzer', waf: 'WAF policy' };
+const AREAS = [['live', 'Live state'], ['ltm', 'LTM'], ['net', 'Network'], ['afm', 'Firewall (AFM)'], ['gtm', 'GTM (DNS)'], ['ssl', 'Certificates and SSL'], ['irule', 'iRules'], ['waf', 'WAF policies']];
+const TOOL_NAME = { live: 'Health report', ltm: 'LTM viewer', net: 'Network view', afm: 'Firewall viewer', gtm: 'GTM viewer', ssl: 'SSL report', irule: 'iRule analyzer', waf: 'WAF policy' };
 const RANK = { error: 0, warn: 1, info: 2 };
 // LTM issues that the SSL report or iRule analyzer cover in more detail.
 // SSL report findings about a virtual server that the LTM area already reports.
@@ -3940,6 +4076,27 @@ function healthReport(configText, policies = [], opts = {}) {
     for (const f of WAF.checks(P)) wf.push({ sev: f.sev, title: `Policy ${bare(P.name)}: ${f.title}`, detail: f.detail, fix: f.fix, jump: { tool: 'waf' } });
   }
   area('waf', policies.length > 0, winv, wf);
+  // Live state: what tmsh show output (pasted, or from a qkview) says is down right now.
+  const L = opts.state ? readState(opts.state) : null, lf = [];
+  if (L && L.count) {
+    const d = L.down, poolsHit = new Map();
+    for (const v of d.vss) lf.push({ sev: 'error', title: `Virtual server ${stateBare(v.name)} is ${/disabled/i.test(v.state) ? 'disabled' : v.avail.toLowerCase()}`, detail: v.reason || '', fix: '', jump: M && M.vss.has('vs:' + v.name) ? { tool: 'ltm', focus: { id: 'vs:' + v.name, label: stateBare(v.name) } } : { tool: 'path' } });
+    for (const p of d.pools) lf.push({ sev: 'error', title: `Pool ${stateBare(p.name)} is ${p.avail.toLowerCase()}`, detail: p.reason || '', fix: '', jump: { tool: 'ltm' } });
+    for (const m of d.members) poolsHit.set(m.pool, [...(poolsHit.get(m.pool) || []), m]);
+    for (const [p, l] of poolsHit) {
+      const all = [...L.members.values()].filter(x => x.pool === p), pd = d.pools.some(x => stateBare(x.name) === p);
+      if (!pd) lf.push({ sev: l.length === all.length ? 'error' : 'warn', title: `Pool ${p}: ${l.length} of ${all.length} member${all.length === 1 ? '' : 's'} down`, detail: l.map(m => `${m.name}${m.reason ? ` (${m.reason})` : ''}`).join('; '), fix: '', jump: { tool: 'ltm' } });
+    }
+    for (const n of d.nodes) lf.push({ sev: 'warn', title: `Node ${stateBare(n.name)} is ${n.avail.toLowerCase()}`, detail: n.reason || '', fix: '', jump: { tool: 'ltm' } });
+    if (L.failover && L.failover.status) lf.push({ sev: /ACTIVE/i.test(L.failover.status) ? 'info' : 'warn', title: `Failover status: ${L.failover.status}`, detail: /STANDBY/i.test(L.failover.status) ? 'This unit was standby when the output was taken, so it was not serving traffic: virtual servers can look fine here and still be down on the active unit.' : L.failover.summary || '', fix: '', jump: { tool: 'ha' } });
+    if (L.sync && L.sync.status && !/in sync|standalone/i.test(L.sync.status)) lf.push({ sev: 'warn', title: `Config sync: ${L.sync.status}`, detail: L.sync.summary || '', fix: 'Sync the device group from the unit with the right configuration.', jump: { tool: 'ha' } });
+    if (M) {
+      const names = new Set([...M.vss.values(), ...M.pools.values()].map(x => stateBare(x.name))), extra = [...L.vss.keys(), ...L.pools.keys()].filter(n => !names.has(n));
+      if (extra.length && extra.length >= (L.vss.size + L.pools.size) / 2) lf.push({ sev: 'info', title: 'The show output and the config may come from different systems', detail: `${extra.length} of the objects in the show output are not in this config, for example ${extra.slice(0, 3).join(', ')}.`, fix: '', jump: null });
+    }
+  }
+  const up = L ? [...L.vss.values()].filter(v => /^available$/i.test(v.avail)).length : 0;
+  area('live', !!(L && L.count), L && L.count ? [['Virtual servers up', up], ['Down', L.down.vss.length], ['Pool members down', L.down.members.length], ['Failover', L.failover ? L.failover.status : ''], ['Sync', L.sync ? L.sync.status : '']].filter(x => x[1] !== '' && x[1] !== 0) : [], lf);
   out.all.sort((a, b) => RANK[a.sev] - RANK[b.sev] || AREAS.findIndex(x => x[0] === a.area) - AREAS.findIndex(x => x[0] === b.area));
   out.date = now;
   return out;
@@ -3953,6 +4110,7 @@ function healthMarkdown(H, names = '') {
 /* ---------- Samples, made from the other tools' samples ---------- */
 const HEALTH_SAMPLES = [
   { name: 'Lab with problems', note: 'LTM, DNS, SSL, iRules and a WAF policy', config: LTM.SAMPLES[1].text + '\n' + GTM.SAMPLES.find(s => s.name === 'Broken config').text, policies: [{ name: 'portal_waf.json', text: WAF.WAF_SAMPLES[0].text }] },
+  { name: 'With live state', note: 'config plus tmsh show output from a qkview', config: LTM.SAMPLES[0].text, policies: [], state: STATE_SAMPLE },
   { name: 'Healthy setup', note: 'what a clean report looks like', config: LTM.SAMPLES[0].text + '\n' + GTM.SAMPLES[0].text, policies: [{ name: 'shop_waf.json', text: WAF.WAF_SAMPLES[1].text }] },
 ];
 
@@ -3962,10 +4120,12 @@ const HEALTH_SAMPLES = [
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
+  // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
+  if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
   const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
   const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // A small bar at the top of the tool: a message and some buttons.
@@ -4025,7 +4185,7 @@ const BUS = (() => {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SEVL = { error: 'Error', warn: 'Warning', info: 'Note' };
-let H = null, policies = [], name = '', query = '';
+let H = null, policies = [], name = '', query = '', state = '';
 const src = $('src');
 const isPolicy = t => /^\s*[[{<]/.test(t);
 const areaLabel = k => (AREAS.find(a => a[0] === k) || [k, k])[1];
@@ -4046,18 +4206,19 @@ function render() {
     + `<div class="cards">${AREAS.map(([k, l]) => { const A = H.areas[k]; return `<div class="card ${A.present ? '' : 'off'}"><h3>${esc(l)}</h3>${A.present ? `<div class="nums"><span class="e">${A.counts.error} E</span><span class="w">${A.counts.warn} W</span><span class="i">${A.counts.info} N</span></div><div class="inv">${A.inventory.map(([a, b]) => `${esc(a)}: ${esc(b)}`).join('<br>')}</div>${A.findings.length ? `<button class="link noprint" data-area="${k}">See all ${A.findings.length}</button>` : ''}` : `<div class="inv">Not in what was loaded.</div>`}</div>`; }).join('')}</div>`
     + `<h3>Fix first</h3>` + (top.length ? `<ul class="iss">${top.map(li).join('')}</ul>${H.all.filter(f => f.sev !== 'info' && hit(f)).length > top.length ? `<p class="dim" style="margin-top:8px">The first ${top.length} errors and warnings are listed here; every finding is in the sections below.</p>` : ''}` : `<p class="dim">${query ? 'No errors or warnings match the filter.' : 'No errors or warnings. The config hangs together.'}</p>`)
     + AREAS.filter(([k]) => H.areas[k].present).map(([k, l]) => { const A = H.areas[k], f = A.findings.filter(x => hit({ ...x, area: k })); return `<section class="area" id="area-${k}"><h3 style="font-size:15px;color:var(--ink)">${esc(l)} <span class="dim" style="font-weight:400">${A.counts.error} errors, ${A.counts.warn} warnings, ${A.counts.info} notes</span></h3>${f.length ? `<ul class="iss">${f.map(x => li({ ...x, area: k })).join('')}</ul>` : `<p class="dim">${A.findings.length ? 'Nothing matches the filter.' : 'Nothing to report.'}</p>`}</section>`; }).join('')
-    + '<p class="dim" style="margin-top:20px;font-size:13px">These are checks on the configuration, not live status: they cannot see what is up or down right now. Each finding comes from the tab named on it, which has the details.</p>';
+    + `<p class="dim" style="margin-top:20px;font-size:13px">${state ? 'Live state comes from the tmsh show output loaded with the config, as it was when it was taken. The rest are' : 'These are'} checks on the configuration${state ? '' : ', not live status: add tmsh show output (or a qkview from the Start page) to see what is up or down'}. Each finding comes from the tab named on it, which has the details.</p>`;
 }
-function pols() { $('pols').innerHTML = policies.length ? policies.map((p, i) => `<span class="tag">WAF: ${esc(p.name)} <button class="link" data-rm="${i}" aria-label="Remove ${esc(p.name)}">✕</button></span>`).join('') : '<span class="dim" style="font-size:12.5px">No WAF policies. Open JSON or XML exports to add them.</span>'; }
+function pols() { $('pols').innerHTML = (state ? `<span class="tag">Live state: tmsh show output <button class="link" data-rmstate="1" aria-label="Remove the live state">✕</button></span>` : '') + (policies.length ? policies.map((p, i) => `<span class="tag">WAF: ${esc(p.name)} <button class="link" data-rm="${i}" aria-label="Remove ${esc(p.name)}">✕</button></span>`).join('') : '<span class="dim" style="font-size:12.5px">No WAF policies. Open JSON or XML exports to add them. tmsh show output adds live state.</span>'); }
 function load() {
-  H = healthReport(src.value, policies);
+  H = healthReport(src.value, policies, { state });
   pols();
   $('stat').innerHTML = src.value.trim() || policies.length ? `<p>${src.value.split('\n').length} config lines, ${plural(policies.length, 'WAF policy', 'WAF policies')}.</p><p class="dim">Nothing you load leaves this page.</p>` : '<p class="dim">Nothing you load leaves this page.</p>';
   render();
 }
-function setAll(config, pl, label) { src.value = config; src.scrollTop = 0; policies = pl; name = label || ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.s === name); load(); }
+function setAll(config, pl, label, st = '') { state = st; src.value = config; src.scrollTop = 0; policies = pl; name = label || ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.s === name); load(); }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-j],[data-area],[data-rm]'); if (!t) return;
+  const t = e.target.closest('[data-j],[data-area],[data-rm],[data-rmstate]'); if (!t) return;
+  if (t.dataset.rmstate) { state = ''; load(); return; }
   if (t.dataset.j) { const j = JSON.parse(t.dataset.j); BUS.open(j.tool, j.focus ? { ...j.focus, text: j.tool === 'waf' ? undefined : src.value, name } : {}); }
   else if (t.dataset.area) { const el = $('area-' + t.dataset.area); if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   else if (t.dataset.rm) { policies.splice(+t.dataset.rm, 1); load(); }
@@ -4071,14 +4232,14 @@ $('tCfg').onclick = () => showCfg($('cfg').hidden);
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
 $('clear').onclick = () => { setAll('', [], ''); src.focus(); };
 async function files(fs) {
-  const cfg = [], pl = [];
+  const cfg = [], pl = [], st = [];
   for (const f of fs) {
     if (/\.(ucs|qkview|tgz|tar|gz|zip)$/i.test(f.name)) { toast(BUS.embedded ? `${f.name} is an archive. Drop it on the Start page, which unpacks it and offers this report.` : `${f.name} is an archive. Extract the configs first.`); return; }
     const t = (await f.text()).replace(/\r\n?/g, '\n').replace(/^\uFEFF/, ''); if (t.slice(0, 4000).includes('\0')) { toast(`${f.name} is not a text file.`); return; }
-    (isPolicy(t) ? pl : cfg).push({ name: f.name, text: t });
+    (isState(t) ? st : isPolicy(t) ? pl : cfg).push({ name: f.name, text: t });
   }
   // New configs replace the old ones; policies are added to the list.
-  setAll(cfg.length ? cfg.map(x => x.text).join('\n') : src.value, [...policies, ...pl], [...cfg, ...pl].map(x => x.name).join(', '));
+  setAll(cfg.length ? cfg.map(x => x.text).join('\n') : src.value, [...policies, ...pl], [...cfg, ...pl, ...st].map(x => x.name).join(', '), st.length ? st.map(x => x.text).join('\n') : state);
   if (cfg.length) BUS.loaded(src.value, cfg.map(x => x.name).join(', '));
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
@@ -4100,17 +4261,17 @@ $('xMd').onclick = () => H && AREAS.some(([k]) => H.areas[k].present) ? save(((H
 addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 $('samples').innerHTML = HEALTH_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = HEALTH_SAMPLES.find(x => x.name === b.dataset.s); setAll(s.config, s.policies.map(p => ({ ...p })), s.name); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = HEALTH_SAMPLES.find(x => x.name === b.dataset.s); setAll(s.config, s.policies.map(p => ({ ...p })), s.name, s.state || ''); if (innerWidth <= 1000) showCfg(false); };
 showCfg(innerWidth >= 1280);
 setAll(HEALTH_SAMPLES[0].config, HEALTH_SAMPLES[0].policies.map(p => ({ ...p })), HEALTH_SAMPLES[0].name);
 
 // Toolkit: a config loaded in another tab, or everything from the Start page (an archive, several files).
-BUS.attach({ tool: 'health', kind: 'config', input: src, getText: () => src.value, samples: HEALTH_SAMPLES.map(s => s.config), accepts: t => /^(ltm|gtm|net) /m.test(t), load: (t, n) => setAll(t, [], n),
+BUS.attach({ tool: 'health', kind: 'config', input: src, getText: () => src.value, samples: HEALTH_SAMPLES.map(s => s.config), accepts: t => /^(ltm|gtm|net) /m.test(t), load: (t, n) => isState(t) ? setAll(src.value, policies, name, t) : setAll(t, [], n),
   loadPair: fs => {
-    const cfg = fs.filter(f => !isPolicy(f.text)), pl = fs.filter(f => isPolicy(f.text));
+    const st = fs.filter(f => isState(f.text)), cfg = fs.filter(f => !isPolicy(f.text) && !isState(f.text)), pl = fs.filter(f => isPolicy(f.text));
     // "a (from x.ucs), b (from x.ucs)" -> "a, b (from x.ucs)"
     const names = [...new Set(fs.flatMap(f => f.name.split(/,\s*/)).map(n => n.replace(/ \(from [^)]*\)/, '')))], archives = [...new Set(fs.flatMap(f => [...f.name.matchAll(/\(from ([^)]*)\)/g)].map(m => m[1])))];
-    setAll(cfg.map(f => f.text).join('\n'), pl, names.join(', ') + (archives.length ? ` (from ${archives.join(', ')})` : ''));
+    setAll(cfg.map(f => f.text).join('\n'), pl, names.join(', ') + (archives.length ? ` (from ${archives.join(', ')})` : ''), st.map(f => f.text).join('\n'));
   },
   pairNote: fs => `Health report for ${plural(fs.length, 'file')}.` });
 

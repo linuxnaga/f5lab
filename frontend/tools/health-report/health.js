@@ -5,8 +5,8 @@
  */
 const plural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
 const bare = n => String(n || '').replace(/^\/[^/]+\//, '');
-const AREAS = [['ltm', 'LTM'], ['net', 'Network'], ['afm', 'Firewall (AFM)'], ['gtm', 'GTM (DNS)'], ['ssl', 'Certificates and SSL'], ['irule', 'iRules'], ['waf', 'WAF policies']];
-const TOOL_NAME = { ltm: 'LTM viewer', net: 'Network view', afm: 'Firewall viewer', gtm: 'GTM viewer', ssl: 'SSL report', irule: 'iRule analyzer', waf: 'WAF policy' };
+const AREAS = [['live', 'Live state'], ['ltm', 'LTM'], ['net', 'Network'], ['afm', 'Firewall (AFM)'], ['gtm', 'GTM (DNS)'], ['ssl', 'Certificates and SSL'], ['irule', 'iRules'], ['waf', 'WAF policies']];
+const TOOL_NAME = { live: 'Health report', ltm: 'LTM viewer', net: 'Network view', afm: 'Firewall viewer', gtm: 'GTM viewer', ssl: 'SSL report', irule: 'iRule analyzer', waf: 'WAF policy' };
 const RANK = { error: 0, warn: 1, info: 2 };
 // LTM issues that the SSL report or iRule analyzer cover in more detail.
 // SSL report findings about a virtual server that the LTM area already reports.
@@ -59,6 +59,27 @@ function healthReport(configText, policies = [], opts = {}) {
     for (const f of WAF.checks(P)) wf.push({ sev: f.sev, title: `Policy ${bare(P.name)}: ${f.title}`, detail: f.detail, fix: f.fix, jump: { tool: 'waf' } });
   }
   area('waf', policies.length > 0, winv, wf);
+  // Live state: what tmsh show output (pasted, or from a qkview) says is down right now.
+  const L = opts.state ? readState(opts.state) : null, lf = [];
+  if (L && L.count) {
+    const d = L.down, poolsHit = new Map();
+    for (const v of d.vss) lf.push({ sev: 'error', title: `Virtual server ${stateBare(v.name)} is ${/disabled/i.test(v.state) ? 'disabled' : v.avail.toLowerCase()}`, detail: v.reason || '', fix: '', jump: M && M.vss.has('vs:' + v.name) ? { tool: 'ltm', focus: { id: 'vs:' + v.name, label: stateBare(v.name) } } : { tool: 'path' } });
+    for (const p of d.pools) lf.push({ sev: 'error', title: `Pool ${stateBare(p.name)} is ${p.avail.toLowerCase()}`, detail: p.reason || '', fix: '', jump: { tool: 'ltm' } });
+    for (const m of d.members) poolsHit.set(m.pool, [...(poolsHit.get(m.pool) || []), m]);
+    for (const [p, l] of poolsHit) {
+      const all = [...L.members.values()].filter(x => x.pool === p), pd = d.pools.some(x => stateBare(x.name) === p);
+      if (!pd) lf.push({ sev: l.length === all.length ? 'error' : 'warn', title: `Pool ${p}: ${l.length} of ${all.length} member${all.length === 1 ? '' : 's'} down`, detail: l.map(m => `${m.name}${m.reason ? ` (${m.reason})` : ''}`).join('; '), fix: '', jump: { tool: 'ltm' } });
+    }
+    for (const n of d.nodes) lf.push({ sev: 'warn', title: `Node ${stateBare(n.name)} is ${n.avail.toLowerCase()}`, detail: n.reason || '', fix: '', jump: { tool: 'ltm' } });
+    if (L.failover && L.failover.status) lf.push({ sev: /ACTIVE/i.test(L.failover.status) ? 'info' : 'warn', title: `Failover status: ${L.failover.status}`, detail: /STANDBY/i.test(L.failover.status) ? 'This unit was standby when the output was taken, so it was not serving traffic: virtual servers can look fine here and still be down on the active unit.' : L.failover.summary || '', fix: '', jump: { tool: 'ha' } });
+    if (L.sync && L.sync.status && !/in sync|standalone/i.test(L.sync.status)) lf.push({ sev: 'warn', title: `Config sync: ${L.sync.status}`, detail: L.sync.summary || '', fix: 'Sync the device group from the unit with the right configuration.', jump: { tool: 'ha' } });
+    if (M) {
+      const names = new Set([...M.vss.values(), ...M.pools.values()].map(x => stateBare(x.name))), extra = [...L.vss.keys(), ...L.pools.keys()].filter(n => !names.has(n));
+      if (extra.length && extra.length >= (L.vss.size + L.pools.size) / 2) lf.push({ sev: 'info', title: 'The show output and the config may come from different systems', detail: `${extra.length} of the objects in the show output are not in this config, for example ${extra.slice(0, 3).join(', ')}.`, fix: '', jump: null });
+    }
+  }
+  const up = L ? [...L.vss.values()].filter(v => /^available$/i.test(v.avail)).length : 0;
+  area('live', !!(L && L.count), L && L.count ? [['Virtual servers up', up], ['Down', L.down.vss.length], ['Pool members down', L.down.members.length], ['Failover', L.failover ? L.failover.status : ''], ['Sync', L.sync ? L.sync.status : '']].filter(x => x[1] !== '' && x[1] !== 0) : [], lf);
   out.all.sort((a, b) => RANK[a.sev] - RANK[b.sev] || AREAS.findIndex(x => x[0] === a.area) - AREAS.findIndex(x => x[0] === b.area));
   out.date = now;
   return out;

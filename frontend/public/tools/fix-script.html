@@ -2838,10 +2838,58 @@ function scripts(fixes, meta = {}) {
   return { fix, undo, count: on.length };
 }
 /* ---------- Samples ---------- */
+// What `tmsh -c 'cd /LabTenant/Fix_App; list ltm recursive'` prints for LabForge's fix-drill lab
+// (AS3 names, shared nodes in /Common): the four faults the lab plants, one fix each.
+const FIX_DRILL = String.raw`ltm monitor http /LabTenant/Fix_App/old_monitor {
+    adaptive disabled
+    defaults-from /Common/http
+    interval 5
+    recv 200
+    send "GET / HTTP/1.0\r\n\r\n"
+    timeout 16
+}
+ltm monitor http /LabTenant/Fix_App/web_monitor {
+    adaptive disabled
+    defaults-from /Common/http
+    interval 5
+    recv 200
+    send "GET /health HTTP/1.1\r\nHost: app.lab.local\r\nConnection: close\r\n"
+    timeout 5
+}
+ltm pool /LabTenant/Fix_App/web_pool {
+    load-balancing-mode round-robin
+    members {
+        /Common/10.1.20.10:80 {
+            address 10.1.20.10
+            priority-group 10
+        }
+        /Common/10.1.20.10:8080 {
+            address 10.1.20.10
+            priority-group 5
+        }
+    }
+    min-active-members 0
+    monitor /LabTenant/Fix_App/web_monitor
+}
+ltm virtual /LabTenant/Fix_App/fix_vs {
+    destination /LabTenant/10.1.10.100:80
+    ip-protocol tcp
+    mask 255.255.255.255
+    pool /LabTenant/Fix_App/web_pool
+    profiles {
+        /Common/f5-tcp-progressive { }
+        /Common/http { }
+    }
+    source-address-translation {
+        type automap
+    }
+}
+`;
 const FIX_SAMPLES = [
   { name: 'Broken LTM config', note: 'from the LTM viewer', text: LTM.SAMPLES[1].text },
   { name: 'Network with problems', note: 'from the network view', text: NET.NET_SAMPLES[0].text },
   { name: 'Firewall with problems', note: 'from the firewall viewer', text: AFM.FW_SAMPLES[0].text },
+  { name: 'LabForge fix-drill lab', note: 'the lab to test these scripts on', text: FIX_DRILL },
 ];
 
 /* ---------- Toolkit bus ----------
@@ -2850,10 +2898,12 @@ const FIX_SAMPLES = [
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
+  // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
+  if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
   const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
   const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // A small bar at the top of the tool: a message and some buttons.

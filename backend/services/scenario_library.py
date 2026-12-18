@@ -1704,6 +1704,88 @@ def _afm_ipv6_list(lab_id: str, tmos: str) -> dict[str, Any]:
     )
 
 
+def _fix_drill(lab_id: str, tmos: str) -> dict[str, Any]:
+    """A lab for the toolkit's Fix commands tab: each fault is one it writes a tmsh fix for."""
+    app = "Fix_App"
+    monitor = {
+        "class": "Monitor",
+        "monitorType": "http",
+        "send": "GET /health HTTP/1.1\r\nHost: app.lab.local\r\nConnection: close\r\n",
+        "receive": "200",
+        "interval": 5,
+        "timeout": 5,
+    }
+    pool = {
+        "class": "Pool",
+        "loadBalancingMode": "round-robin",
+        "monitors": [{"use": "web_monitor"}],
+        "minimumMembersActive": 0,
+        "members": [
+            {"servicePort": 80, "serverAddresses": [BACKEND_IP], "shareNodes": True, "priorityGroup": 10},
+            {"servicePort": 8080, "serverAddresses": [BACKEND_IP], "shareNodes": True, "priorityGroup": 5},
+        ],
+    }
+    broken = {
+        "fix_vs": {"class": "Service_HTTP", "virtualAddresses": [VIP], "virtualPort": 80, "pool": "web_pool", "snat": "auto"},
+        "web_pool": pool,
+        "web_monitor": monitor,
+        "old_monitor": {"class": "Monitor", "monitorType": "http", "send": "GET / HTTP/1.0\r\n\r\n", "receive": "200", "interval": 5, "timeout": 16},
+    }
+    fixed = copy.deepcopy(broken)
+    fixed["web_monitor"].update(send="GET /health HTTP/1.1\r\nHost: app.lab.local\r\nConnection: close\r\n\r\n", timeout=16)
+    fixed["web_pool"]["minimumMembersActive"] = 1
+    del fixed["old_monitor"]
+    export = f"tmsh -c 'cd /{TENANT}/{app}; list ltm recursive' > /var/tmp/fix_app.conf"
+    return _lab(
+        lab_id,
+        tmos,
+        app=app,
+        broken=broken,
+        fixed=fixed,
+        title="Practice ground for the toolkit's fix scripts",
+        module="LTM",
+        difficulty="Intermediate",
+        symptom=(
+            f"http://{VIP}/ resets every connection although the web server on {BACKEND_IP} answers /health instantly. "
+            "The same application also has a monitor that would flap on a slow link, a pool that ignores its priority "
+            "groups, and a monitor nobody uses. Fix all four."
+        ),
+        minutes=30,
+        hints=[
+            f"Export the application's config with: {export}. Paste it into the toolkit's Fix commands tab (or the LTM viewer).",
+            "The Fix commands tab writes a fix script and an undo script. Read both, then run the fix script in bash on the BIG-IP.",
+            f"Check the result with 'tmsh show ltm pool /{TENANT}/{app}/web_pool members' and curl http://{VIP}/ from client1. Run the undo script to see the faults come back.",
+        ],
+        root_cause=(
+            "The HTTP monitor's send string ends with a single CRLF, so the server waits for the end of the request and the "
+            "probe times out: the pool has no available member and the virtual server resets. The same monitor's timeout "
+            "equals its interval, so one late probe would mark the member down. The pool has priority groups but "
+            "minimum-active-members is 0, so priority group activation is off. old_monitor is not used by anything."
+        ),
+        remediation=[
+            "End the send string of web_monitor with \\r\\n\\r\\n and set its timeout to 16 (3 x interval + 1).",
+            "Set min-active-members of web_pool to 1.",
+            "Delete old_monitor.",
+            "Or re-POST the corrected AS3 declaration, which does all of this.",
+        ],
+        checks=[
+            http_check(),
+            {
+                "type": "icontrol_rest",
+                "target": f"/mgmt/tm/ltm/monitor/http/~{TENANT}~{app}~web_monitor",
+                "expected_value": "timeout=16",
+                "description": "Monitor timeout follows the 3 x interval + 1 rule",
+            },
+            {
+                "type": "icontrol_rest",
+                "target": f"/mgmt/tm/ltm/pool/~{TENANT}~{app}~web_pool",
+                "expected_value": "minActiveMembers=1",
+                "description": "Priority group activation is on",
+            },
+        ],
+    )
+
+
 SCENARIOS: list[Scenario] = [
     Scenario("monitor-send", Module.LTM, Difficulty.BEGINNER, ("monitor", "send string", "health", "crlf"), _monitor_send_string),
     Scenario("pool-port", Module.LTM, Difficulty.BEGINNER, ("port", "member", "pool down", "migration"), _pool_port_mismatch),
@@ -1717,6 +1799,7 @@ SCENARIOS: list[Scenario] = [
     Scenario("monitor-receive", Module.LTM, Difficulty.BEGINNER, ("receive", "recv", "case"), _monitor_receive_case),
     Scenario("member-disabled", Module.LTM, Difficulty.BEGINNER, ("disabled", "maintenance", "admin state"), _member_disabled),
     Scenario("vs-port", Module.LTM, Difficulty.BEGINNER, ("refused", "listener", "virtual port", "8080"), _vs_port_mismatch),
+    Scenario("fix-drill", Module.LTM, Difficulty.INTERMEDIATE, ("fix script", "toolkit", "tmsh fix", "undo"), _fix_drill),
     Scenario("serverssl-plain", Module.LTM, Difficulty.INTERMEDIATE, ("server-ssl", "serverssl", "re-encrypt", "reencrypt"), _server_ssl_to_plain_http),
     Scenario("irule-redirect-loop", Module.LTM, Difficulty.EXPERT, ("redirect", "loop", "302", "too many redirects"), _irule_redirect_loop),
     Scenario("dns-monitor-query", Module.DNS, Difficulty.INTERMEDIATE, ("query name", "nxdomain", "dns monitor", "typo"), _dns_monitor_query_typo),

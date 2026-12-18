@@ -12,7 +12,9 @@ const RANK = { error: 0, warn: 1, info: 2 };
 function buildPath(text, opts = {}) {
   const t = String(text || '');
   const M = LTM.buildModel(t, opts), N = NET.buildNet(t, opts), F = /^security firewall |fw-(enforced|staged)-policy/m.test(t) ? AFM.buildFw(t, opts) : null;
-  return { M, N, F, text: t, ok: M.vss.size > 0 || N.netCount > 0 };
+  // Live state (tmsh show output): what was down when it was taken, as LTM model ids.
+  const S = opts.state ? readState(opts.state) : null;
+  return { M, N, F, S, down: S ? downIds(S, M) : new Set(), text: t, ok: M.vss.size > 0 || N.netCount > 0 };
 }
 const sameSubnet = (N, a, b, rd = 0) => { const s = N.selfFor(a, rd); return s.find(x => N.selfFor(b, rd).some(y => y.vlan === x.vlan)); };
 
@@ -43,11 +45,15 @@ function tracePath(P, q) {
     }
   }
   // 3. The virtual server, and what it picks
-  const T = LTM.trace(M, { src: client ? q.src : '', dst: q.dst, port: String(port), proto, host: q.host || '', path: q.path || '', vlan: vlan || '' });
+  const T = LTM.trace(M, { src: client ? q.src : '', dst: q.dst, port: String(port), proto, host: q.host || '', path: q.path || '', vlan: vlan || '', down: P.down });
   const vsLines = T.steps.filter(s => s.s !== 'end').map(s => s.t), end = (T.steps.find(s => s.s === 'end') || {}).t || '';
   const kind = T.result.kind;
   if (!T.vs) { hop('vs', 'No virtual server', vsLines.concat(end ? [end] : []), 'no'); issue('error', `No virtual server takes ${q.dst}:${port} (${proto})`, end); return { hops, issues: sortI(issues), result: 'nomatch' }; }
   const v = T.vs;
+  const live = P.S && P.S.vss.get(stateBare(v.name));
+  if (live && !/^available$/i.test(live.avail)) { vsLines.push(`Live state: ${live.avail}${live.state && !/enabled/i.test(live.state) ? `, ${live.state}` : ''}${live.reason ? ` (${live.reason})` : ''}.`); issue(/^(offline|unknown)$/i.test(live.avail) || /disabled/i.test(live.state) ? 'error' : 'warn', `Virtual server ${bare(v.name)} was ${/disabled/i.test(live.state) ? 'disabled' : live.avail.toLowerCase()} in the live state`, live.reason || ''); }
+  const liveDown = T.result.kind !== 'answer' && P.down.size && /No member can take|marked down|no member is available/i.test(end);
+  if (liveDown) issue('error', `No member of the pool was up in the live state`, end);
   hop('vs', `Virtual server ${bare(v.name)}`, vsLines, kind === 'answer' || kind === 'forward' || kind === 'redirect' ? 'ok' : 'no');
   if (kind === 'redirect') { hop('end', 'Answered by BIG-IP', [end], 'ok'); return { hops, issues: sortI(issues), result: 'redirect', vs: v }; }
   if (kind === 'forward') { hop('end', 'Routed on', [end], 'ok'); return { hops, issues: sortI(issues), result: 'forward', vs: v }; }

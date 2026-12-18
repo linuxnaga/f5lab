@@ -1,6 +1,6 @@
 # Checks every push to main and every pull request: the browser tools' tests, lint, that the
 # built tool pages in frontend/public/tools match their sources, the Next.js build (which also
-# type-checks), and the backend's pytest suite.
+# type-checks), the offline copy (kept as a download on each run), and the backend's pytest suite.
 name: CI
 
 on:
@@ -47,6 +47,15 @@ jobs:
           fi
       - name: Next.js build and type check
         run: npm run build
+      - name: Offline copy
+        run: npm run build:offline
+      # The offline copy, ready to download from the run's summary page.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: f5-toolkit-offline
+          path: frontend/out/f5-toolkit-offline.zip
+          if-no-files-found: error
+          retention-days: 30
 
   backend:
     name: Backend

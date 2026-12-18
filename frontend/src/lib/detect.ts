@@ -1,7 +1,7 @@
 // Works out which toolkit tool reads a file, from its content first and its name second.
 // Pure functions, so `node tools/start/test.mjs` can test them without a browser.
 
-export type ToolKey = "ltm" | "gtm" | "apm" | "waf" | "irule" | "logs" | "nginx";
+export type ToolKey = "ltm" | "gtm" | "apm" | "waf" | "irule" | "logs" | "nginx" | "state";
 export type Detected = { tool: ToolKey | null; label: string; why: string };
 export type InFile = { name: string; text: string };
 export type Group = { tool: ToolKey; label: string; files: string[]; text: string; name: string; note: string; pair?: [InFile, InFile] };
@@ -9,6 +9,8 @@ export type Group = { tool: ToolKey; label: string; files: string[]; text: strin
 const LOG_LINE =
   /^(?:<\d+>)?(?:\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}|\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}\S*)\s+\S+\s+(?:(?:emerg|alert|crit|err|error|warning|warn|notice|info|debug)\s+)?[^\s:[]+(?:\[\d+\])?:/i;
 const TMSH = /^(ltm|gtm|apm|net|sys|security|asm|pem|auth|cm|wom|analytics)\s+\S/gm;
+// Status blocks of tmsh show output (live state), with or without the "| " of nested blocks.
+export const SHOW = /^[\s|]*(Ltm::(Virtual Server|Pool Member|Pool|Node)|CM::(Failover|Sync) Status)\b/m;
 
 export const ARCHIVE = /\.(ucs|qkview|tgz|tar|tar\.gz)$/i; // opened by src/lib/archive.ts
 export const OTHER_ARCHIVE = /\.(zip|7z|rar|bz2|xz)$/i;
@@ -37,6 +39,7 @@ export function detect(text: string, name = ""): Detected {
       return { tool: "waf", label: "WAF policy (XML)", why: "It is an ASM / Advanced WAF policy export." };
     return { tool: null, label: "XML or HTML file", why: "It is not a WAF policy export." };
   }
+  if (SHOW.test(s)) return { tool: "state", label: "tmsh show output", why: "Status blocks from tmsh show: what was up or down when it was taken." };
   // tmsh config: count top-level objects by module
   const count: Record<string, number> = {};
   for (const m of s.matchAll(TMSH)) count[m[1]] = (count[m[1]] || 0) + 1;
@@ -63,7 +66,7 @@ export function detect(text: string, name = ""): Detected {
   return { tool: null, label: "Unknown file", why: "It is not a BIG-IP config, log, WAF policy or nginx config that the toolkit knows." };
 }
 
-const LABEL: Record<ToolKey, string> = { ltm: "LTM viewer", gtm: "GTM viewer", apm: "APM visualizer", waf: "WAF policy", irule: "iRule analyzer", logs: "Log timeline", nginx: "NginxLens" };
+const LABEL: Record<ToolKey, string> = { state: "Health report", ltm: "LTM viewer", gtm: "GTM viewer", apm: "APM visualizer", waf: "WAF policy", irule: "iRule analyzer", logs: "Log timeline", nginx: "NginxLens" };
 export const toolLabel = (t: ToolKey) => LABEL[t];
 
 // Rotated logs read oldest first: ltm.3.gz, ltm.2.gz, ltm.1, ltm.

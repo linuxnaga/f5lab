@@ -58,6 +58,7 @@ CATALOG: list[CatalogEntry] = [
     _t(L, "monitor-receive", B, "Intranet pool down although the server answers 200", "The intranet VIP resets while packet captures show HTTP 200 to every probe.", 15),
     _t(L, "member-disabled", B, "Blog stays offline after a maintenance window", "After patching night the blog VIP resets new connections; the health check is green.", 10),
     _t(L, "vs-port", B, "CRM VIP refuses connections on day one", "Browsers get 'connection refused' on the new CRM VIP while the pool is green.", 10),
+    _t(L, "fix-drill", I, "Practice ground for the toolkit's fix scripts", "A VIP resets, a monitor would flap, a pool ignores its priority groups: test the Fix commands scripts on a real box.", 30),
     _t(L, "selfip-mask", B, "Servers unreachable after re-addressing the BIG-IP", "After the BIG-IP internal interface was re-addressed during a change, every pool member is down and the BIG-IP cannot ping 10.1.20.10.", 20),
     _t(L, "ssl-cipher", I, "TLS handshake fails on hardened HTTPS virtual server", "Every client gets 'handshake failure' after the HTTPS service was hardened.", 30),
     _t(L, "asym-routing", I, "Pool is green but clients hang on the portal VIP", "The pool is green yet clients hang until timeout; server-side flows never complete.", 35),

@@ -207,4 +207,5 @@ security firewall policy /Common/admin_policy {
 }
 ` },
 { name: 'Healthy two-arm setup', note: 'from the LTM viewer', text: LTM.SAMPLES[0].text },
+{ name: 'Two-arm with live state', note: 'tmsh show output: a member down', text: LTM.SAMPLES[0].text, state: STATE_SAMPLE },
 ];

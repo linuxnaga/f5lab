@@ -65,6 +65,7 @@ npm test              # every tool's test suite (test:* scripts), with a summary
 npm run build:tools   # rebuild every page in public/tools from its sources
 npm run lint
 npm run build         # Next.js build, which also type-checks
+npm run build:offline # static copy for networks with no internet: out/f5-toolkit-offline(.zip)
 
 cd ../backend
 python -m pytest      # backend suite
@@ -74,12 +75,22 @@ python -m pytest      # backend suite
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request:
 
-- **Frontend job**: tool tests, lint, a check that `frontend/public/tools` matches its sources (it rebuilds the pages and fails if anything changed, so commit the output of `npm run build:tools`), and the Next.js build.
+- **Frontend job**: tool tests, lint, a check that `frontend/public/tools` matches its sources (it rebuilds the pages and fails if anything changed, so commit the output of `npm run build:tools`), the Next.js build, and the offline copy, kept for 30 days as the `f5-toolkit-offline` download on the run's summary page.
 - **Backend job**: pytest on Python 3.14.
+
+## Offline copy
+
+For networks with no internet access, `npm run build:offline` (or the `f5-toolkit-offline` download from a CI run) gives a static copy of the whole toolkit, about 5 MB. Unzip it and serve the folder on the same machine:
+
+```bash
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+Then open http://127.0.0.1:8080/. Any static web server works; opening `index.html` from the disk does not, because the tabs cannot talk to each other on `file://` pages. Each page in `tools/` also works on its own straight from the disk. LabForge needs its backend and does not work in this copy. The offline build is the normal app with `F5_OFFLINE=1`, which turns on Next.js static export with folder URLs (`next.config.ts`).
 
 ## Toolkit tabs
 
-The web app opens on a Start page and holds nineteen tools behind one navigation bar. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app opens on a Start page and holds twenty-one tools. The navigation bar has Start and the Health report, and four menus: **Understand** (LTM, GTM, APM, network, firewall, WAF, SSL, iRules, NginxLens), **Troubleshoot** (path tracer, HA pair check, log timeline, config diff, drift), **Change** (upgrade readiness, fix commands, AS3 converter, LabForge) and **Share** (handover report, sanitizer). Cmd/Ctrl-K opens a tool switcher from anywhere, even inside a tool. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
@@ -101,6 +112,8 @@ The web app opens on a Start page and holds nineteen tools behind one navigation
 | `/fix` | Fix commands | `frontend/tools/fix-script/`, built into `frontend/public/tools/fix-script.html` |
 | `/sanitize` | Config sanitizer | `frontend/tools/sanitizer/`, built into `frontend/public/tools/sanitizer.html` |
 | `/as3` | tmsh to AS3 converter | `frontend/tools/as3-converter/`, built into `frontend/public/tools/as3-converter.html` |
+| `/drift` | Drift over time | `frontend/tools/drift-timeline/`, built into `frontend/public/tools/drift-timeline.html` |
+| `/report` | Handover report | `frontend/tools/handover-report/`, built into `frontend/public/tools/handover-report.html` |
 | `/logs` | Log timeline | `frontend/tools/log-timeline/`, built into `frontend/public/tools/log-timeline.html` |
 | `/nginx` | NginxLens | `frontend/tools/nginxlens/`, built into `frontend/public/tools/nginxlens.html` |
 
@@ -112,7 +125,7 @@ On the Start page you can drop files, choose them, or paste text. Each one is re
 
 The tabs work together. A config you open or paste in one tool is offered to the others that can read it: the APM, LTM and GTM viewers, the AS3 converter, and Config diff (as Before or After). A tool still showing a sample switches to it on its own; a tool holding your own content asks first. A "Shared" chip in the tab bar shows what is shared and stops it. You can also jump between tabs: from a Log timeline lane or finding to the pool, node or GTM object in the LTM or GTM viewer, from a virtual server in the LTM viewer to its AS3 service, from an AS3 report item to the LTM viewer, and from a changed object in Config diff to the LTM or GTM viewer, carrying that config along. The shell passes these messages between its own frames with `postMessage` (`frontend/tools/shared/bus.js` in each tool, `frontend/src/lib/hub.ts` in the shell). `npm run test:hub` runs the real bus in simulated tool frames against the hub. It checks the startup handshake, sharing and asking first, jumps, Start page delivery, and that messages from another origin or sender are ignored. Shared configs stay in the page's memory and are never stored or sent anywhere.
 
-The health report and the APM, LTM, GTM, network, firewall, path, HA, upgrade, fix, sanitizer, WAF, SSL, iRule, Config diff, AS3 converter, Log timeline and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing the LTM or GTM viewer, run `npm run build:ltm` and `npm run test:ltm`, or `npm run build:gtm` and `npm run test:gtm`. Both viewers reuse the APM visualizer's tmsh parser, so rebuild them too after changing that parser. Config diff includes the parser and both viewers' models, so run `npm run build:diff` and `npm run test:diff` after changing any of them. The AS3 converter includes the parser and the LTM model: run `npm run build:as3` and `npm run test:as3` after changing them. After editing the log timeline, run `npm run build:logs` and `npm run test:logs`; for the WAF viewer, `npm run build:waf` and `npm run test:waf`; for the iRule analyzer, `npm run build:irule` and `npm run test:irule`; for the SSL report, `npm run build:ssl` and `npm run test:ssl`; for the network view, `npm run build:net` and `npm run test:net`; for the firewall viewer, `npm run build:afm` and `npm run test:afm`; for the health report, `npm run build:health` and `npm run test:health`. The network view and the firewall viewer use the LTM viewer's IP helpers. The sanitizer (`build:sanitize`, `test:sanitize`), path tracer (`build:path`, `test:path`), upgrade readiness (`build:upgrade`, `test:upgrade`), HA pair check (`build:ha`, `test:ha`) and fix commands (`build:fix`, `test:fix`) bundle the models they use, so rebuild them after changing those. The health report bundles the LTM, network, firewall, GTM, SSL, iRule and WAF code, so rebuild it after changing any of them (`npm run build:tools` rebuilds everything). After editing NginxLens, run `npm run build:nginx`.
+The health report and the APM, LTM, GTM, network, firewall, path, HA, upgrade, fix, sanitizer, WAF, SSL, iRule, Config diff, AS3 converter, Log timeline and Nginx tools run entirely in the browser, and a content security policy blocks them from making network requests. After editing the APM sources, run `npm run build:apm` and `npm run test:apm` in `frontend/`. After editing the LTM or GTM viewer, run `npm run build:ltm` and `npm run test:ltm`, or `npm run build:gtm` and `npm run test:gtm`. Both viewers reuse the APM visualizer's tmsh parser, so rebuild them too after changing that parser. Config diff includes the parser and both viewers' models, so run `npm run build:diff` and `npm run test:diff` after changing any of them. The AS3 converter includes the parser and the LTM model: run `npm run build:as3` and `npm run test:as3` after changing them. After editing the log timeline, run `npm run build:logs` and `npm run test:logs`; for the WAF viewer, `npm run build:waf` and `npm run test:waf`; for the iRule analyzer, `npm run build:irule` and `npm run test:irule`; for the SSL report, `npm run build:ssl` and `npm run test:ssl`; for the network view, `npm run build:net` and `npm run test:net`; for the firewall viewer, `npm run build:afm` and `npm run test:afm`; for the health report, `npm run build:health` and `npm run test:health`. The network view and the firewall viewer use the LTM viewer's IP helpers. The sanitizer (`build:sanitize`, `test:sanitize`), path tracer (`build:path`, `test:path`), upgrade readiness (`build:upgrade`, `test:upgrade`), HA pair check (`build:ha`, `test:ha`) fix commands (`build:fix`, `test:fix`), handover report (`build:report`, `test:report`) and drift (`build:drift`, `test:drift`) bundle the models they use, so rebuild them after changing those. The health report bundles the LTM, network, firewall, GTM, SSL, iRule and WAF code, so rebuild it after changing any of them (`npm run build:tools` rebuilds everything). After editing NginxLens, run `npm run build:nginx`.
 
 The LTM viewer reads `bigip.conf`, plus `bigip_base.conf` for VLANs, self IPs and routes, or `tmsh list ltm`, `tmsh list net` and `tmsh list sys file ssl-cert` output (multi-line or one-line, with or without partitions). It has three views:
 
@@ -186,7 +199,13 @@ The HA pair check takes both units' configs (or two UCS files from the Start pag
 
 Upgrade readiness reports what could stop the config loading (unreadable lines, missing references, iRules BIG-IP refuses), deprecated and legacy features (v9 iRule syntax, matchclass, SPDY, AAM, iApps, external monitor scripts), crypto newer clients reject, and a version check (downgrades, big jumps, very old versions). The checklist follows the config: HA pairs get "standby first", and a UCS from the Start page passes on the license service check date (only that line). It holds no list of what each version removed; that is in F5's release notes for the target version.
 
-Fix commands writes tmsh commands for findings the config itself spells out: monitor timeouts and send strings, priority group activation, TLS 1.0/1.1 and weak ciphers in profiles that set them, port lockdown (HA addresses keep `default`), AFM logging, rule order and redundant rules, and deleting unused objects. Each fix has an undo, and deleted or rewritten objects are saved into the undo script for `tmsh load sys config merge`. The fix script saves a UCS first. Fixes that may affect something outside the config start unticked. Nothing is sent to a BIG-IP: the scripts are for a person to read and run.
+Fix commands writes tmsh commands for findings the config itself spells out: monitor timeouts and send strings, priority group activation, TLS 1.0/1.1 and weak ciphers in profiles that set them, port lockdown (HA addresses keep `default`), AFM logging, rule order and redundant rules, and deleting unused objects. Each fix has an undo, and deleted or rewritten objects are saved into the undo script for `tmsh load sys config merge`. The fix script saves a UCS first. Fixes that may affect something outside the config start unticked. Nothing is sent to a BIG-IP: the scripts are for a person to read and run. To try them on a real box first, LabForge's offline-ready **fix-drill** scenario builds an application with four faults these scripts fix (a monitor send string, a monitor timeout, priority group activation and an unused monitor), with checks that pass once each fix is in; the Fix commands tab has its expected export as a sample.
+
+**Live state.** `tmsh show` output (`tmsh show ltm virtual`, `tmsh show ltm pool members`, `tmsh show cm failover-status`, `tmsh show cm sync-status`) is read by its status blocks (`Ltm::Pool Member: …`), wherever it comes from: pasted, opened as a file, or found inside a qkview, which the Start page searches by content. With it, the health report gets a Live state section (what was down, failover and sync status, and a note when the output and the config seem to come from different systems), the path tracer skips members, pools and nodes that were down, and the handover report counts what was up. The reader is `frontend/tools/shared/state.js`.
+
+The handover report puts one system on paper for a handover, change review or configuration review: a cover with the customer, author and date, a summary with what to fix first, your notes, a table of applications (each virtual server with its services, pool, members up, SNAT, certificate with expiry, iRules, policies and firewall policy), network and HA, certificates, firewall contexts, every finding by area, connection path problems and an upgrade section. Print it or save it as PDF from the browser, or download it as one HTML file (no scripts) or Markdown.
+
+Drift over time takes several snapshots of one system (configs, or UCS files from the Start page) and puts them in date order. The date comes from the newest `last-modified-time` or `creation-time` in the config, or from a date in the file name, and can be changed on the page. Each step shows what changed, which issues it added and which it fixed (Config diff does the comparing), "Objects" has the history of every object that changed with the diff of each version, and "Issues" shows the error and warning counts at each snapshot and where each issue started.
 
 The iRule analyzer reads an iRule pasted on its own, or every `ltm rule` and `gtm rule` in a bigip.conf. With a bigip.conf it also checks each rule against the virtual servers that use it. Each rule gets:
 
@@ -199,7 +218,7 @@ The code view highlights the flagged lines. A reference lists common events and 
 
 ## Scenario catalog
 
-The composer has a **Scenario catalog** tab with 151 ready-made labs (at least 30 each for LTM, DNS, WAF, AFM and APM), filterable by difficulty and searchable. 33 of them are **offline ready**: fully built and pre-validated, so they work with no LLM key. The rest are **AI generated**: the backend sends the LLM a curated fault brief (kept server-side so the root cause never reaches the browser) and validates the result like any other generation. The catalog lives in `backend/services/scenario_catalog.py`; `GET /api/scenarios` lists it and `POST /api/labs/generate` accepts a `scenario_key`.
+The composer has a **Scenario catalog** tab with 152 ready-made labs (at least 30 each for LTM, DNS, WAF, AFM and APM), filterable by difficulty and searchable. 34 of them are **offline ready**: fully built and pre-validated, so they work with no LLM key. The rest are **AI generated**: the backend sends the LLM a curated fault brief (kept server-side so the root cause never reaches the browser) and validates the result like any other generation. The catalog lives in `backend/services/scenario_catalog.py`; `GET /api/scenarios` lists it and `POST /api/labs/generate` accepts a `scenario_key`.
 
 The **Custom prompt** tab still lets users describe their own fault.
 

@@ -47,10 +47,11 @@ function render() {
   ({ map: trace, fi: all })[view]();
 }
 function load() {
-  P = buildPath(src.value); rows = null;
+  P = buildPath(src.value, { state: $('state').value }); rows = null;
+  if ($('state').value.trim()) $('stbox').open = true;
   const vss = [...P.M.vss.values()].filter(v => !v.ghost && v.ipv);
   if (!vss.some(v => v.ip === q.dst)) { const v = vss.find(x => x.pool) || vss[0]; if (v) { q.dst = v.ip; q.port = String(v.port || ''); q.proto = v.proto === 'udp' ? 'udp' : 'tcp'; } else { q.dst = ''; q.port = ''; } }
-  $('stat').innerHTML = src.value.trim() ? `<p>${P.M.vss.size} virtual servers, ${P.N.vlans.size} VLANs, ${P.N.routes.length} routes${P.F ? `, ${P.F.policies.size} firewall policies` : ''}.</p><p class="dim">Nothing you load leaves this page.</p>` : '<p class="dim">Nothing you load leaves this page.</p>';
+  $('stat').innerHTML = src.value.trim() ? `<p>${P.M.vss.size} virtual servers, ${P.N.vlans.size} VLANs, ${P.N.routes.length} routes${P.F ? `, ${P.F.policies.size} firewall policies` : ''}${P.S && P.S.count ? `, live state with ${P.down.size} down` : ''}.</p><p class="dim">Nothing you load leaves this page.</p>` : '<p class="dim">Nothing you load leaves this page.</p>';
   render();
 }
 $('views').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; render(); } };
@@ -66,19 +67,22 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => { if (e.target.id === 'pf') { e.preventDefault(); q = readForm(e.target); trace(); } });
 $('q').oninput = e => { query = e.target.value.trim(); if (view === 'fi') all(); };
 addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === '/') { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') $('exp').open = false; });
+$('state').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(load, 400); });
 let deb; src.addEventListener('input', () => { clearTimeout(deb); for (const b of $('samples').children) b.setAttribute('aria-pressed', false); name = ''; deb = setTimeout(load, 400); });
 function showCfg(on) { $('cfg').hidden = !on; $('tCfg').setAttribute('aria-expanded', on); }
 $('tCfg').onclick = () => showCfg($('cfg').hidden);
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
-const setText = (t, label) => { src.value = t; src.scrollTop = 0; name = label || ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.s === name); load(); };
-$('clear').onclick = () => { setText(''); src.focus(); };
+const setText = (t, label, st) => { if (st !== undefined) $('state').value = st; src.value = t; src.scrollTop = 0; name = label || ''; for (const b of $('samples').children) b.setAttribute('aria-pressed', b.dataset.s === name); load(); };
+$('clear').onclick = () => { setText('', '', ''); src.focus(); };
 async function files(fs) {
   const out = [];
   for (const f of fs) {
     if (/\.(ucs|gz|tgz|qkview|zip|tar)$/i.test(f.name)) { toast(BUS.embedded ? `${f.name} is an archive. Drop it on the Start page, which unpacks it.` : `${f.name} is an archive. Extract bigip.conf and bigip_base.conf first.`); return; }
     const t = await f.text(); if (t.slice(0, 4000).includes('\0')) { toast(`${f.name} is not a text file.`); return; }
+    if (isState(t)) { $('state').value = t; $('stbox').open = true; continue; }
     out.push(t);
   }
+  if (!out.length) { load(); return; }
   if (out.length) { setText(out.join('\n').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, ''), fs.map(f => f.name).join(', ')); BUS.loaded(src.value, name); }
 }
 $('file').onchange = e => { files([...e.target.files]); e.target.value = ''; };
@@ -98,10 +102,12 @@ $('xMd').onclick = () => { const r = P && q.dst ? tracePath(P, q) : null; if (!r
 addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) $('exp').open = false; });
 
 $('samples').innerHTML = PATH_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
-$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; setText(PATH_SAMPLES.find(s => s.name === b.dataset.s).text, b.dataset.s); if (innerWidth <= 1000) showCfg(false); };
+$('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; { const s = PATH_SAMPLES.find(x => x.name === b.dataset.s); setText(s.text, b.dataset.s, s.state || ''); } if (innerWidth <= 1000) showCfg(false); };
 showCfg(innerWidth >= 1280);
 setText(PATH_SAMPLES[0].text, PATH_SAMPLES[0].name);
 
 // Toolkit: a config from another tab or the Start page; the LTM viewer can ask for a virtual server.
-BUS.attach({ tool: 'path', kind: 'config', input: src, getText: () => src.value, samples: PATH_SAMPLES.map(s => s.text), accepts: t => /^ltm virtual /m.test(t), load: (t, n) => setText(t, n),
+BUS.attach({ tool: 'path', kind: 'config', input: src, getText: () => src.value, samples: PATH_SAMPLES.map(s => s.text), accepts: t => /^ltm virtual /m.test(t), load: (t, n) => isState(t) ? setText(src.value, name, t) : setText(t, n),
+  loadPair: fs => { const st = fs.filter(f => isState(f.text)), cfg = fs.filter(f => !isState(f.text)); setText(cfg.length ? cfg.map(f => f.text).join('\n') : src.value, cfg.map(f => f.name).join(', ') || name, st.map(f => f.text).join('\n')); },
+  pairNote: fs => fs.some(f => isState(f.text)) ? 'Config and live state loaded.' : 'Config loaded.',
   focus: f => { const v = f.id && P && P.M.vss.get(f.id); if (v) { q = { ...q, dst: v.ip, port: String(v.port || ''), proto: v.proto === 'udp' ? 'udp' : 'tcp' }; view = 'map'; render(); } else BUS.bar(`${f.label || 'That virtual server'} is not in the config loaded here.`, [], 5000); } });

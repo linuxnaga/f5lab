@@ -8,6 +8,12 @@ const LTM = load(['../ltm-viewer/samples.js'], 'SAMPLES'), GTM = load(['../gtm-v
 const LOGS = load(['../log-timeline/samples.js'], 'LOG_SAMPLES'), WAF = load(['../waf-viewer/samples.js'], 'WAF_SAMPLES');
 let n = 0; const t = (name, f) => { try { f(); n++; console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n', e.stack.split('\n').slice(0, 5).join('\n')); process.exitCode = 1; } };
 
+t('tmsh show output is live state, not a config', () => {
+  const ST = load(['../shared/state-sample.js'], 'STATE_SAMPLE');
+  assert.equal(detect(ST).tool, 'state'); assert.equal(detect('  | Ltm::Pool Member: web1:80\n  |   Availability : offline\n').tool, 'state');
+  const g = groupFiles([{ name: 'bigip.conf', text: LTM[0].text }, { name: 'show.txt', text: ST }]).groups;
+  assert.deepEqual(g.map(x => x.tool).sort(), ['ltm', 'state']);
+});
 t('every tool sample is recognised', () => {
   for (const s of LTM) assert.equal(detect(s.text).tool, 'ltm', s.name);
   for (const s of GTM) assert.equal(detect(s.text, 'bigip_gtm.conf').tool, 'gtm', s.name);

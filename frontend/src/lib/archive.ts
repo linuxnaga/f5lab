@@ -4,6 +4,8 @@
 // Pure functions apart from gunzip, so `node tools/start/archive.test.mjs` can test them.
 
 export type TarEntry = { path: string; data: Uint8Array };
+// Status blocks of tmsh show output (the same test as SHOW in detect.ts).
+const SHOW = /^[\s|]*(Ltm::(Virtual Server|Pool Member|Pool|Node)|CM::(Failover|Sync) Status)\b/m;
 // sans keep their type, as tmsh and OpenSSL print them: "DNS:www.example.com", "IP Address:192.0.2.1".
 export type CertInfo = { name: string; subject: string; issuer: string; notAfter: number; keyType: "RSA" | "ECDSA" | "DSA" | ""; keySize: number; curve: string; sans: string[] };
 export type Unpacked = {
@@ -202,6 +204,17 @@ export async function unpack(bytes: Uint8Array, archiveName: string): Promise<Un
     } catch {
       notes.push(`Could not unpack ${e.path}.`);
     }
+  }
+  // tmsh show output a qkview carries (status of virtual servers, pools, failover), wherever it is.
+  if (kind === "qkview") {
+    const shows: string[] = [];
+    let size = 0;
+    for (const e of tar) {
+      if (e.data.length > 32 * 2 ** 20 || /(^|\/)(config|var\/log)\//.test(e.path) || e.data.subarray(0, 4000).includes(0) || size > 64 * 2 ** 20) continue;
+      const t = text(e);
+      if (SHOW.test(t)) { shows.push(t); size += t.length; }
+    }
+    if (shows.length) { files.push({ name: "tmsh show output" + from, text: shows.join("\n") }); notes.push(`Live state: tmsh show output from ${shows.length} file${shows.length === 1 ? "" : "s"} in the qkview.`); }
   }
   if (parts.length) notes.push(`${parts.length} partition config file${parts.length === 1 ? "" : "s"} included.`);
   if (certs.length) notes.push(`${certs.length} certificate${certs.length === 1 ? "" : "s"} read from the file store, with expiry dates.`);

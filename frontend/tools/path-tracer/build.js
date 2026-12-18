@@ -8,7 +8,7 @@ function script() {
     + wrap('LTM', ['../ltm-viewer/ltm.js', '../ltm-viewer/samples.js'], 'buildModel, SAMPLES, words, parseIp, parseCidr, ipIn, trace, portNum')
     + wrap('NET', ['../network-view/net.js'], 'buildNet, lookup')
     + wrap('AFM', ['../firewall-viewer/fw.js'], 'buildFw, flowTest')
-    + r('path.js') + r('samples.js');
+    + r('../shared/state.js') + r('../shared/state-sample.js') + r('path.js') + r('samples.js');
 }
 if (require.main === module) {
   let h = r('page.html');

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BrickWall, Braces, CircleArrowUp, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
+import { ArrowRight, BrickWall, Braces, CircleArrowUp, ClipboardList, History, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -17,6 +17,8 @@ const CARDS = [
   { href: "/afm", Icon: BrickWall, title: "Firewall (AFM)", reads: "bigip.conf with security firewall", text: "Policies and lists in order, rules that can never match, admin ports open to anyone, and a flow test through every context." },
   { href: "/path", Icon: Route, title: "Path tracer", reads: "bigip.conf with bigip_base.conf", text: "One connection end to end: way in, firewall, virtual server, member, SNAT and the reply, with the return-path problems that break it." },
   { href: "/ha", Icon: Combine, title: "HA pair check", reads: "both units' configs, or two UCS", text: "Device trust, sync and failover addresses, port lockdown, floating and local self IPs, VLANs and whether the pair is in sync." },
+  { href: "/report", Icon: ClipboardList, title: "Handover report", reads: "bigip.conf, a UCS or qkview", text: "One document with applications, network, certificates, findings and upgrade notes, to print as PDF or send." },
+  { href: "/drift", Icon: History, title: "Drift over time", reads: "several configs or UCS files", text: "Put snapshots in date order and see what changed at each step, which issues it brought, and each object's history." },
   { href: "/upgrade", Icon: CircleArrowUp, title: "Upgrade readiness", reads: "bigip.conf, or a UCS", text: "What could stop the config loading, deprecated features, old crypto, and a checklist with the license date." },
   { href: "/fix", Icon: Wrench, title: "Fix commands", reads: "bigip.conf, bigip_base.conf", text: "tmsh commands for the findings the config spells out, as a script to review, with an undo script." },
   { href: "/sanitize", Icon: Eraser, title: "Sanitizer", reads: "any config or log", text: "Replace addresses, names, domains and secrets before sharing a config, keeping subnets and references intact." },
@@ -30,7 +32,7 @@ const CARDS = [
   { href: "/nginx", Icon: ServerCog, title: "NginxLens", reads: "nginx.conf", text: "Explore nginx configs: structure, routing tests and lint." },
   { href: "/labs", Icon: FlaskConical, title: "LabForge AI", reads: "needs the backend", text: "Generate BIG-IP troubleshooting labs and deploy them to Proxmox or AWS." },
 ];
-const TOOL_KEY: Record<string, string> = { ltm: "ltm", gtm: "gtm", apm: "apm", waf: "waf", irule: "irule", logs: "logs", nginx: "nginx" };
+const TOOL_KEY: Record<string, string> = { state: "health", ltm: "ltm", gtm: "gtm", apm: "apm", waf: "waf", irule: "irule", logs: "logs", nginx: "nginx" };
 const SHARES = new Set(["ltm", "gtm", "apm"]);
 // A BIG-IP config can also open in the network and firewall tabs, when it has those parts.
 const ALSO: [string, string, RegExp, typeof Waypoints][] = [
@@ -39,6 +41,14 @@ const ALSO: [string, string, RegExp, typeof Waypoints][] = [
   ["path", "Path tracer", /^ltm virtual /m, Route],
   ["fix", "Fix commands", /^(ltm|net|security firewall) /m, Wrench],
 ];
+// Snapshots of one system over time: one per archive, or each full config.
+function snapshots(files: InFile[], groups: Group[]): InFile[] | null {
+  const by = new Map<string, InFile[]>();
+  for (const f of files) { const m = / \(from (.+)\)$/.exec(f.name); if (m && /^bigip(_base)?\.conf/.test(f.name)) by.set(m[1], [...(by.get(m[1]) || []), f]); }
+  if (by.size >= 2) return [...by].map(([name, l]) => ({ name, text: l.map((f) => f.text).join("\n") }));
+  const full = files.filter((f) => groups.some((g) => g.tool === "ltm" && g.files.includes(f.name)) && /^ltm /m.test(f.text));
+  return full.length >= 2 ? full : null;
+}
 // Two units: two archives, or two files that each describe a device.
 function haPair(files: InFile[]): InFile[] | null {
   const by = new Map<string, InFile[]>();
@@ -81,7 +91,7 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
   const open = (g: Group) => deliver(TOOL_KEY[g.tool], { text: g.text, name: g.name, share: SHARES.has(g.tool) });
   const compare = (g: Group) => g.pair && deliver("diff", { pair: g.pair });
   // Everything the health report reads, in one go: configs and WAF policies.
-  const healthFiles = (gs: Group[]) => gs.filter((g) => ["ltm", "gtm", "apm", "waf"].includes(g.tool)).map((g) => ({ name: g.name, text: g.text }));
+  const healthFiles = (gs: Group[]) => gs.filter((g) => ["ltm", "gtm", "apm", "waf", "state"].includes(g.tool)).map((g) => ({ name: g.name, text: g.text }));
 
   async function take(files: File[]) {
     if (!files.length) return;
@@ -168,6 +178,16 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
                     <CircleArrowUp className="h-4 w-4" aria-hidden />Upgrade readiness
                   </button>
                 )}
+                {snapshots(result.files, result.groups) && (
+                  <button type="button" onClick={() => deliver("drift", { pair: snapshots(result.files!, result.groups)! })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
+                    <History className="h-4 w-4" aria-hidden />Drift over time
+                  </button>
+                )}
+                {result.groups.some((g) => g.tool === "ltm") && (
+                  <button type="button" onClick={() => deliver("report", { pair: result.groups.filter((g) => ["ltm", "gtm", "state"].includes(g.tool)).map((g) => ({ name: g.name, text: g.text })) })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
+                    <ClipboardList className="h-4 w-4" aria-hidden />Handover report
+                  </button>
+                )}
                 <button type="button" onClick={() => deliver("sanitize", { pair: result.files! })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
                   <Eraser className="h-4 w-4" aria-hidden />Sanitize all of these
                 </button>
@@ -185,7 +205,7 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
                   </button>
                 )}
                 {g.tool === "ltm" && ALSO.filter(([, , re]) => re.test(g.text)).map(([key, label, , Icon]) => (
-                  <button key={key} type="button" onClick={() => deliver(key, { text: g.text, name: g.name })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
+                  <button key={key} type="button" onClick={() => { const st = result.groups.filter((x) => x.tool === "state"); deliver(key, st.length && key === "path" ? { pair: [g, ...st].map((x) => ({ name: x.name, text: x.text })) } : { text: g.text, name: g.name }); }} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
                     <Icon className="h-4 w-4" aria-hidden />{label}
                   </button>
                 ))}
