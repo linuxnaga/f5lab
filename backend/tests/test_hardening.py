@@ -100,6 +100,16 @@ def test_docker_image_names_pass(image):
     assert DOCKER_IMAGE_RE.fullmatch(image)
 
 
+def test_docker_image_check_is_quick_on_long_input():
+    import time
+
+    from adapters.containerlab import DOCKER_IMAGE_RE
+    start = time.perf_counter()
+    for text in ("0" * 200_000, "0/" * 100_000, "a:1/" * 50_000):
+        assert not DOCKER_IMAGE_RE.fullmatch(text)
+    assert time.perf_counter() - start < 1
+
+
 @pytest.mark.parametrize("image", ["x; id", "x:1 && id", "$(id)", "x\nid", "-v", "X/Upper", "x' y"])
 def test_preflight_refuses_an_image_name_a_shell_would_read(image):
     """The BIG-IP image comes from the request: anything but an image name is refused before any command runs."""

@@ -126,7 +126,8 @@ def netem_commands(spec: CanonicalLabSpec) -> list[str]:
 
 
 # A Docker image reference ([registry[:port]/]name[:tag][@sha256:digest]): nothing a shell would read.
-DOCKER_IMAGE_RE = re.compile(r"([a-z0-9][a-z0-9.-]*(:\d{1,5})?/)?[a-z0-9][a-z0-9._/-]{0,199}(:[\w][\w.-]{0,127})?(@sha256:[0-9a-f]{64})?")
+# Every part is bounded and starts with a different character, so matching stays linear.
+DOCKER_IMAGE_RE = re.compile(r"[a-z0-9][a-z0-9._/-]{0,199}(:\d{1,5}/[a-z0-9._/-]{1,199})?(:\w[\w.-]{0,127})?(@sha256:[0-9a-f]{64})?")
 
 
 class ContainerlabAdapter(HypervisorAdapter):

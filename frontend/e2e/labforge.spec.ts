@@ -24,6 +24,9 @@ test("a lab with two BIG-IPs opens in the fleet view, one box each, read with on
     if (path === `/api/labs/${LAB}/bigip-configs`) return json({ boxes: [{ node: "bigip1", config: HA[0].a, state: "" }, { node: "bigip2", config: HA[0].b, state: "" }] });
     return route.fulfill({ status: 404, json: { detail: "not in this test" } });
   });
+  // The lab's console opens a WebSocket: answered here too, so no backend is needed (or reached).
+  const sockets: string[] = [];
+  await page.routeWebSocket(/:8005\/ws\//, (ws) => { sockets.push(new URL(ws.url()).pathname); });
   await page.goto("/labs");
   await page.getByRole("tab", { name: "Custom prompt" }).click();
   await page.getByRole("button", { name: "Generate Lab" }).click();
@@ -37,5 +40,6 @@ test("a lab with two BIG-IPs opens in the fleet view, one box each, read with on
   await f.getByRole("tab", { name: /Across the fleet/ }).click();
   await expect(f.getByText(/HA pair bigip1.example.com and bigip2.example.com/).first()).toBeVisible();
   expect(asked.filter((a) => a.includes("bigip-config"))).toEqual([`GET /api/labs/${LAB}/bigip-configs`]);
+  expect(sockets).toContain(`/ws/labs/${LAB}/console`);
   expect(errors).toEqual([]);
 });
