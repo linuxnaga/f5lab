@@ -5,6 +5,17 @@ for networks with no internet access (see "Offline copy" in the README).
 
 ## Unreleased
 
+- LabForge labs with two BIG-IPs: four HA pair scenarios for Containerlab, EVE-NG and the offline
+  bundle, which also open in the HA pair check and the fleet view.
+- LabForge practice without a hypervisor: read the broken lab's config in the toolkit, name what is
+  wrong and have it checked. Works for all 57 built-in labs.
+- LabForge scores and progress, exam mode, and a review after each lab (start, official fix, yours).
+- LabForge "My labs": reopen, continue or delete saved labs; the last one comes back after a reload,
+  and a deployed lab can be reconnected after a server restart.
+- LabForge "Your config": a lab from one of your own virtual servers, with a fault you choose.
+- LabForge catalog: 199 scenarios, 57 of them offline ready.
+- Accessibility fixes in LabForge: list roles, text contrast and keyboard scrolling.
+
 ## 1.1.0
 
 - AS3 declaration tab: what a declaration would create, AS3 checks, the LTM checks on the result,

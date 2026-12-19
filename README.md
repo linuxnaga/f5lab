@@ -21,8 +21,13 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   ├── services/
 │   │   ├── ai_generator.py          Prompt pipeline, OpenAI/Gemini structured outputs, 3-attempt self-healing loop
 │   │   ├── validators.py            jsonschema validation + addressing consistency checks
-│   │   ├── scenario_library.py      52 fully built, pre-validated fault scenarios (offline provider + few-shot example)
-│   │   ├── scenario_catalog.py      194-entry browsable catalog (offline templates + LLM fault briefs)
+│   │   ├── scenario_library.py      57 fully built, pre-validated fault scenarios (offline provider + few-shot example)
+│   │   ├── scenario_catalog.py      199-entry browsable catalog (offline templates + LLM fault briefs)
+│   │   ├── ha_scenarios.py          The labs with two BIG-IPs
+│   │   ├── lab_state.py             A lab, broken or fixed, as the tmsh config of each BIG-IP (no deployment)
+│   │   ├── diagnosis.py             Checks a diagnosis against what the official fix changes
+│   │   ├── own_config.py            A lab from one virtual server of your own config
+│   │   ├── scoring.py, exams.py     Scores, progress and exam mode
 │   │   ├── orchestrator.py          Provision → onboard → backend fault → ready; verify; teardown
 │   │   ├── console.py               SSH / docker-exec PTY bridged to xterm.js
 │   │   ├── lab_store.py             Disk persistence for specs and deployment state
@@ -258,9 +263,27 @@ The code view highlights the flagged lines. A reference lists common events and 
 
 ## Scenario catalog
 
-The composer has a **Scenario catalog** tab with 194 ready-made labs (at least 35 each for LTM, DNS, WAF, AFM and APM), filterable by difficulty and searchable. 52 of them are **offline ready**: fully built and pre-validated, so they work with no LLM key. The rest are **AI generated**: the backend sends the LLM a curated fault brief (kept server-side so the root cause never reaches the browser) and validates the result like any other generation. The catalog lives in `backend/services/scenario_catalog.py`; `GET /api/scenarios` lists it and `POST /api/labs/generate` accepts a `scenario_key`.
+The composer has a **Scenario catalog** tab with 199 ready-made labs (at least 35 each for LTM, DNS, WAF, AFM and APM), filterable by difficulty and searchable. 57 of them are **offline ready**: fully built and pre-validated, so they work with no LLM key. The rest are **AI generated**: the backend sends the LLM a curated fault brief (kept server-side so the root cause never reaches the browser) and validates the result like any other generation. The catalog lives in `backend/services/scenario_catalog.py`; `GET /api/scenarios` lists it and `POST /api/labs/generate` accepts a `scenario_key`.
 
 The **Custom prompt** tab still lets users describe their own fault.
+
+### Labs with two BIG-IPs
+
+Four LTM scenarios (`ha-*`) build a sync-failover pair: sync blocked by port lockdown, both units active, a standby that drifted, and a missing config sync address. Declarative Onboarding first builds a healthy pair, with both units onboarded at the same time; then a small iControl REST change on one unit makes the fault, because the same fault during onboarding would stop the pair from forming. External and internal are shared networks, so Containerlab gets a small Linux bridge for each. Pairs run on Containerlab, EVE-NG and in the offline bundle (`apply_fault.sh` sets the fault, encoded); Proxmox and AWS refuse them, because their Terraform modules build one BIG-IP. Each unit needs its own management address: on Containerlab the labs ask vrnetlab for management passthrough (`CLAB_MGMT_PASSTHROUGH`), which your BIG-IP image must support. A custom prompt that mentions HA, failover or config sync gives the LLM the pair's rules and example.
+
+### Your own config
+
+The **Your config** tab takes a `bigip.conf`, lists its virtual servers, and builds a lab from the one you pick with a fault you choose (or a surprise) and, if you like, your own ticket text. The virtual server, pool, monitor timing, persistence and TLS profiles are copied with their names. Addresses, ports of the members, certificates and what the monitor asks for change to what the lab has; iRules, policies and other profiles are left out, and each lab lists what differs. The config goes only to your LabForge server, which does not store it.
+
+## Learning with labs
+
+- **Practice without a hypervisor.** "Practice without deploying" writes the broken lab out as each BIG-IP's configuration and opens it in the health report, the HA pair check or the fleet view. You then name the object and setting at fault, and can change its value. The server compares that with what the official fix changes, so the answer never reaches the browser early. Live state (`tmsh show`) is not simulated: the panel lists what is true around the BIG-IP instead.
+- **Score.** 100 points, less 10 per hint, 5 per wrong attempt (30 at most), and 10 for going over the planned time (20 for more than twice). Showing the solution first scores nothing. The clock starts when you open practice or when a deployed lab is ready.
+- **Review.** A finished lab shows the official fix, your change, and the two compared, and opens them in Config diff. A deployed lab also saves its config when it is ready and when your fix passes.
+- **My labs.** Every lab is kept on the server: open, continue or delete it. The last one comes back after a reload. After a server restart a deployed lab asks for the hypervisor login again ("Reconnect"), because logins are kept in memory only.
+- **Exam.** 1 to 20 built-in labs against the clock, three answers each, with hints, solutions and results off until the end. The pass mark is 70%.
+
+Scores, progress and exams belong to the LabForge server, not to a person: everyone who uses one server shares them.
 
 ## How generation works
 
@@ -295,6 +318,14 @@ Addressing plan enforced for every lab:
 | GET | `/api/labs/{id}/bigip-config` | The lab BIG-IP's config (`tmsh list`) and live state (`tmsh show`), read-only, for the toolkit tabs |
 | POST | `/api/labs/{id}/solution` | Reveal root cause and remediation |
 | POST | `/api/labs/{id}/teardown` | Destroy the lab |
+| DELETE | `/api/labs/{id}` | Delete a saved lab (refused while it may still be deployed) |
+| POST | `/api/labs/{id}/reconnect` | Give a deployed lab its hypervisor login back after a server restart |
+| POST | `/api/labs/{id}/practice` | The broken lab as config, and the objects and settings a diagnosis can name |
+| POST | `/api/labs/{id}/diagnose` | Check a diagnosis (`object`, `setting`, optional `value`) |
+| GET | `/api/labs/{id}/review` | Start, official fix and your version, once the lab is finished |
+| GET | `/api/progress` | Scores by module and difficulty |
+| GET, POST | `/api/exams`, `/api/exams/{id}`, `/api/exams/{id}/finish` | List, start, read and finish exams |
+| POST | `/api/labs/from-config/inspect`, `/api/labs/from-config` | Virtual servers in a config, and a lab from one of them |
 | GET | `/api/labs/{id}/bundle` | Download the offline ZIP |
 | WS | `/ws/labs/{id}/console?node=bigip1` | Interactive terminal (JSON `input`/`resize` frames in, raw text out) |
 
