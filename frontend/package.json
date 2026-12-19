@@ -44,6 +44,7 @@
     "build:drift": "node tools/drift-timeline/build.js",
     "build:dns": "node tools/dns-path/build.js",
     "build:as3view": "node tools/as3-viewer/build.js",
+    "build:demo": "node tools/demo/build.js",
     "build:ask": "node tools/ask-config/build.js",
     "build:review": "node tools/change-review/build.js",
     "build:fleet": "node tools/fleet-view/build.js",

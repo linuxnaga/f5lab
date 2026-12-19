@@ -12,6 +12,8 @@ const TABS = [
 for (const [href, title] of TABS) {
   test(`${title} opens with its sample and no errors`, async ({ page }) => {
     const errors = watchErrors(page);
+    // The AI tab looks for the backend when it opens, and browsers log a request that fails.
+    if (href === "/ask") await page.route(/:8005\/api\/health/, (r) => r.fulfill({ json: { status: "ok", llm: {}, ask_config: false } }));
     await page.goto(href);
     const f = frame(page, title);
     await expect(f.locator("body")).not.toBeEmpty();

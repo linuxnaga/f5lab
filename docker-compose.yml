@@ -1,0 +1,37 @@
+# The toolkit and LabForge on this computer:  docker compose up --build   then open http://localhost:3000
+# Both ports listen on this computer only. Labs and accounts are kept in the "labforge-data" volume.
+# Settings (AI providers, logins) come from backend/.env when that file exists.
+services:
+  backend:
+    build: ./backend
+    ports: ["127.0.0.1:8005:8005"]
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      # These are the container's own and win over backend/.env.
+      LABFORGE_DATA_DIR: /data
+      HOST: 0.0.0.0
+      PORT: "8005"
+    volumes: ["labforge-data:/data"]
+    # Ollama on this computer: set OLLAMA_HOST=http://host.docker.internal:11434 in backend/.env
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8005/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+volumes:
+  labforge-data:

@@ -40,6 +40,11 @@ t('names: renamed everywhere, built-in and generic names kept', () => {
   const two = X.sanitize([{ name: 'a', text: 'ltm pool /Common/acme_pool { }\n' }, { name: 'b', text: 'ltm virtual /Common/vs_x {\n    pool /Common/acme_pool\n}\n' }], { key: 'k' });
   assert(/pool \/Common\/pool_1/.test(two.files[1].text), 'references across files follow');
 });
+t('names that are used but not defined here are replaced too, and a reused sanitizer never gives one name twice', () => {
+  const src = 'ltm virtual /Common/vs_a {\n    destination /Common/10.9.8.7:443\n    persist {\n        /Common/cookie { }\n    }\n    pool /Common/acme_gone\n    profiles {\n        /Common/fastL4 { }\n    }\n    rules {\n        /Common/_sys_https_redirect\n    }\n}\nltm profile client-ssl /Common/p {\n    cert-key-chain {\n        acme_0 {\n            cert /Common/acme.example.com.crt\n            key /Common/acme.example.com.key\n        }\n    }\n}\n# /var/log/acme stays\n';
+  const r = run(src), o = r.files[0].text; assert(!/acme_|acme\.example/.test(o), o); for (const k of ['/Common/cookie', '/Common/fastL4', '_sys_https_redirect', '.crt\n', '.key\n', '/var/log/acme', ':443']) assert(o.includes(k), k);
+  X.sanitize([{ name: 'b', text: 'ltm pool /Common/other {\n    monitor /Common/acme_mon\n}\n' }], { sanitizer: r.S }); const to = [...r.S.maps.name.values()]; assert.equal(new Set(to).size, to.length, to.join());
+});
 t('secrets: PEM blocks, key lines, hashes, iRule variables', () => {
   const pem = ['-----BEGIN RSA PRIV', 'ATE KEY-----\nMIIEow\nIBAAK\n-----END RSA PRIV', 'ATE KEY-----'].join('');
   const o = run(`sys file ssl-key /Common/k {\n    passphrase "x y z"\n}\n${pem}\nltm rule /Common/r {\nwhen HTTP_REQUEST { set api_token {abc123} ; set user_password "hunter2" }\n}\nauth user u {\n    encrypted-password none\n}\n`).files[0].text;

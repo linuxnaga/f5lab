@@ -56,12 +56,22 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 ## Quick start
 
 ```bash
+./start.sh            # then open http://localhost:3000
+```
+
+It uses Docker when Docker is running, and otherwise Python 3.11+ and Node 22.18+ on this computer (`--docker` and `--local` choose). Both programs listen on this computer only. If port 3000 or 8005 is in use it says so and stops; with `--local` you can choose others: `F5_PORT=3001 F5_API_PORT=8006 ./start.sh --local`. With Docker, `docker compose up --build` does the same, labs are kept in the `labforge-data` volume, and settings come from `backend/.env`. The container has no Terraform and cannot reach Containerlab on the same machine, so to deploy labs on Proxmox, AWS or local Containerlab start the backend without Docker.
+
+New here? "Take the tour" on the Start page goes through six steps with a demo config.
+
+By hand, for development:
+
+```bash
 # Backend
 cd backend
 python3 -m venv .venv && . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 cp .env.example .env            # add an AI provider (optional, see "AI providers")
-python -m pytest                # 135 tests
+python -m pytest
 python -m uvicorn main:app --env-file .env --port 8005
 
 # Frontend (second terminal)
@@ -94,6 +104,7 @@ python -m pytest      # backend suite
 
 - **Frontend job**: tool tests, lint, a check that `frontend/public/tools` matches its sources (it rebuilds the pages and fails if anything changed, so commit the output of `npm run build:tools`), the Next.js build, browser tests (Playwright: the shell, every tab, the Start page flows, dropping files, exports, "remember on this device", and axe-core accessibility checks on every tab, where serious and critical problems fail the run), and the offline copy, kept for 30 days as the `f5-toolkit-offline` download on the run's summary page.
 - **Backend job**: pytest on Python 3.14.
+- **One-command start job**: builds and starts the containers, checks that a lab survives a restart and that nothing runs as root, then does the same start with `start.sh --local`.
 
 ## Security
 
@@ -115,7 +126,7 @@ Then open http://127.0.0.1:8080/. Any static web server works; opening `index.ht
 
 ## Toolkit tabs
 
-The web app opens on a Start page and holds twenty-four tools. The navigation bar has Start and the Health report, and four menus: **Understand** (fleet view, LTM, GTM, APM, network, firewall, AS3 declaration, WAF, SSL, iRules, NginxLens), **Troubleshoot** (path tracer, DNS end to end, HA pair check, log timeline, config diff, drift), **Change** (upgrade readiness, fix commands, AS3 converter, LabForge) and **Share** (handover report, sanitizer). Cmd/Ctrl-K opens a tool switcher from anywhere, even inside a tool. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app opens on a Start page and holds twenty-six tools. The navigation bar has Start and the Health report, and four menus: **Understand** (fleet view, LTM, GTM, APM, network, firewall, AS3 declaration, WAF, SSL, iRules, NginxLens), **Troubleshoot** (path tracer, DNS end to end, HA pair check, log timeline, config diff, drift, ask about a config), **Change** (change review, upgrade readiness, fix commands, AS3 converter, LabForge) and **Share** (handover report, sanitizer). Cmd/Ctrl-K opens a tool switcher from anywhere, even inside a tool. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
@@ -136,6 +147,8 @@ The web app opens on a Start page and holds twenty-four tools. The navigation ba
 | `/ssl` | Certificate and SSL report | `frontend/tools/ssl-report/`, built into `frontend/public/tools/ssl-report.html` |
 | `/irule` | iRule analyzer | `frontend/tools/irule-analyzer/`, built into `frontend/public/tools/irule-analyzer.html` |
 | `/diff` | Config diff | `frontend/tools/config-diff/`, built into `frontend/public/tools/config-diff.html` |
+| `/review` | Change review | `frontend/tools/change-review/`, built into `frontend/public/tools/change-review.html` |
+| `/ask` | Ask about a config (needs the backend) | `frontend/tools/ask-config/`, built into `frontend/public/tools/ask-config.html` |
 | `/upgrade` | Upgrade readiness | `frontend/tools/upgrade-check/`, built into `frontend/public/tools/upgrade-check.html` |
 | `/fix` | Fix commands | `frontend/tools/fix-script/`, built into `frontend/public/tools/fix-script.html` |
 | `/sanitize` | Config sanitizer | `frontend/tools/sanitizer/`, built into `frontend/public/tools/sanitizer.html` |
@@ -314,6 +327,39 @@ The report (`selftest-report.json`) is written after every lab, and `--resume` s
 
 "Test connection and this lab" in the Hypervisor panel checks what the open lab needs before you launch it: enough memory for its BIG-IPs, the DO and AS3 packages, and for a pair on Containerlab whether the image can give each unit its own management address.
 
+## Accounts
+
+By default LabForge has no logins: learners pick a name, and anyone who can open the server can do everything. For a shared server, switch logins on:
+
+```bash
+cd backend
+.venv/bin/python accounts_cli.py add "Ada" --role teacher   # asks for a password
+# set LABFORGE_LOGIN=true in .env, then restart
+```
+
+With Docker: `docker compose run --rm backend python accounts_cli.py add "Ada" --role teacher`.
+
+- **Teachers** see every lab, the class report and the accounts, deploy labs, use consoles and change the catalog. They add people under **Class**; each gets a password that is shown once and has to be changed at the first login.
+- **Learners** see only their own labs, exams and scores. They practice in the simulation. Set `LABFORGE_LEARNERS_DEPLOY=true` to let them deploy their own labs too.
+- Labs made before under the same name belong to that account.
+
+Passwords are stored as scrypt hashes in `accounts.json` in the data folder, sessions end after 12 hours or a restart, and five wrong passwords block a name for 15 minutes (a teacher's reset lifts that). Use HTTPS in front of a server that others reach over a network: without it, passwords cross that network readable.
+
+## Ask about a config
+
+The **Ask** tab answers questions about a config with your AI provider. It is off until `LABFORGE_ASK_CONFIG=true` is in `backend/.env`. The tab picks the virtual server you ask about with what it uses, and replaces names, addresses, domains and secrets in the browser. It shows the whole text that would be sent, and sends it only when you press **Send this**. The real names are put back into the answer in the browser. The backend refuses text that still holds private keys or BIG-IP's encrypted passwords, shows only quotes that are really in the config, and drops suggested commands that would change something. Read the preview all the same: free text such as descriptions and iRule comments can hold things no pattern catches. With Ollama nothing leaves your own machines.
+
+## Nightly check
+
+`npm run nightly` runs the health report's checks over a folder of configs or archives without a browser, and reports only what is new since the last run.
+
+```bash
+cd frontend
+npm run -s nightly -- /backups/bigip --report /var/reports/bigip.md
+```
+
+It remembers known findings in a state file (`--state`), never the configs. `--all` lists everything again, `--cert-days 45` changes when certificates are reported, `--forget HOST` drops a BIG-IP that is gone for good, and `--quiet` prints nothing when nothing is new. The exit code is 0 when nothing is new, 2 when there are new errors and 1 when a file could not be read, so cron or a scheduler can send mail. It changes nothing on any BIG-IP and does not fetch configs itself.
+
 ## AI providers
 
 Everything built in works without AI. For AI labs, the tutor and the rest, set up one or more providers in `backend/.env`; `LABFORGE_PROVIDER` picks the default.
@@ -386,6 +432,8 @@ Addressing plan enforced for every lab:
 | POST | `/api/labs/{id}/tutor`, `/explain`, `/debrief` | AI help with one lab (`GET .../tutor` is the conversation so far) |
 | POST | `/api/labs/{id}/keep` | Save a verified lab to your own catalog; `DELETE /api/catalog/{key}` removes it |
 | POST | `/api/labs/from-incident/preview`, `/api/labs/from-incident` | Show an incident with names replaced, and build a lab from it |
+| POST | `/api/ask-config` | A question about a cleaned config; off without `LABFORGE_ASK_CONFIG` |
+| GET, POST | `/api/auth/me`, `/login`, `/logout`, `/password`, `/users` | Logins and accounts; 404 without `LABFORGE_LOGIN` |
 | GET | `/api/progress` | Scores by module and difficulty |
 | GET, POST | `/api/exams`, `/api/exams/{id}`, `/api/exams/{id}/finish` | List, start, read and finish exams |
 | POST | `/api/labs/from-config/inspect`, `/api/labs/from-config` | Virtual servers in a config, and a lab from one of them |
@@ -397,7 +445,7 @@ Addressing plan enforced for every lab:
 Use `python -m pip` / `python -m uvicorn` so the commands run inside the virtualenv. A bare `uvicorn` can resolve to a global install that lacks the backend's dependencies (for example `ModuleNotFoundError: No module named 'dotenv'`).
 
 If the UI shows "API unreachable" or the browser console reports a CORS error:
-- The backend accepts browser calls from localhost, 127.0.0.1 and private LAN addresses on any port. For any other origin, add it to `CORS_ORIGINS` in `backend/.env` (or set `CORS_ORIGINS=*`).
+- The backend accepts browser calls from localhost, 127.0.0.1 and private LAN addresses on any port. For any other origin, add it to `CORS_ORIGINS` in `backend/.env` (or set `CORS_ORIGINS=*`, which is ignored when logins are on).
 - `NEXT_PUBLIC_API_BASE` is baked in when the frontend starts. After changing `frontend/.env.local`, stop `npm run dev`, delete `frontend/.next`, and start it again.
 
 ## Hypervisor notes

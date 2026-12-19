@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { ApiError, api } from "./api";
 
 // What the AI tab asks for. The tab cleans the config and shows it; this only passes on what the person sent.
 export async function askAboutConfig(p: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -12,5 +12,10 @@ export async function askAboutConfig(p: Record<string, unknown>): Promise<Record
   }
   const text = (k: string) => (typeof p[k] === "string" ? (p[k] as string) : "");
   const history = Array.isArray(p.history) ? (p.history as { question: string; answer: string }[]).map((h) => ({ question: String(h.question), answer: String(h.answer) })) : [];
-  return { ...(await api.askConfig({ question: text("question"), config: text("config"), findings: text("findings"), history })) };
+  try {
+    return { ...(await api.askConfig({ question: text("question"), config: text("config"), findings: text("findings"), history })) };
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) throw new Error("Log in on the LabForge AI tab first, then ask again.");
+    throw e;
+  }
 }

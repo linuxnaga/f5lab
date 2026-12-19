@@ -17,3 +17,4 @@ next-env.d.ts
 .terraform.lock.hcl
 selftest-report.json
 ai-quality-report.json
+f5-nightly-state.json

@@ -57,6 +57,8 @@ export function LabWorkspace({
   connection,
   onBackToExam,
   aiName,
+  mayDeploy,
+  mayKeep,
 }: {
   lab: LabPayload;
   onLabChange: (lab: LabPayload) => void;
@@ -67,6 +69,9 @@ export function LabWorkspace({
   onBackToExam: () => void;
   /** The AI provider that answers, or null when none is set up. */
   aiName: string | null;
+  /** False for learners when only teachers may use the hypervisor, or change the catalog. */
+  mayDeploy: boolean;
+  mayKeep: boolean;
 }) {
   const labId = lab.spec.metadata.lab_id;
   const deployment = lab.deployment;
@@ -76,7 +81,7 @@ export function LabWorkspace({
   const [report, setReport] = useState<VerificationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const exam = lab.exam;
-  const practiceOnly = Boolean(lab.spec.practice_only);  // access policies cannot be deployed
+  const practiceOnly = Boolean(lab.spec.practice_only) || (!mayDeploy && !lab.deployment);  // access policies cannot be deployed
   const now = useNow(Boolean(exam));
   const finished = Boolean(lab.solved_at || lab.solution);
   const [practising, setPractising] = useState(Boolean(lab.exam || lab.spec.practice_only || (lab.started_at && !lab.deployment && !finished)));
@@ -277,7 +282,7 @@ export function LabWorkspace({
           {!exam && <a href={api.shareUrl(labId)} download title="A file a colleague can import under My labs. It does not show the answer." className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700">
             <Share2 className="h-4 w-4" aria-hidden /> Share
           </a>}
-          {!exam && keepable && <button type="button" onClick={keep} disabled={busy !== null || kept} title="Add this lab to your own catalog: it can then be built again without AI" className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-60">
+          {!exam && keepable && mayKeep && <button type="button" onClick={keep} disabled={busy !== null || kept} title="Add this lab to your own catalog: it can then be built again without AI" className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-60">
             <BookmarkPlus className="h-4 w-4" aria-hidden /> {kept ? "In your catalog" : "Keep in my catalog"}
           </button>}
         </div>

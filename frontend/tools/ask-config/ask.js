@@ -35,9 +35,13 @@ function findingsFor(text, part) {
 /* Everything that goes out, cleaned with one mapping so that names match between the parts. */
 function prepare(text, vs, question, sanitizer) {
   const part = partOfConfig(text, vs);
-  const { files, S } = sanitize([{ name: 'config', text: part }, { name: 'findings', text: findingsFor(text, part) }, { name: 'question', text: question }], sanitizer ? { sanitizer } : {});
-  const [config, findings, asked] = files.map(f => f.text);
-  return { config, findings, question: asked, S, left: residue(files, S), objects: parseConfig(part).objects.length, tooLong: config.length + findings.length > MAX_SENT, size: config.length + findings.length + asked.length };
+  const { files, S } = sanitize([{ name: 'config', text: part }, { name: 'findings', text: findingsFor(text, part) }, { name: 'question', text: question }, { name: 'rest', text }], sanitizer ? { sanitizer } : {});
+  // The whole config is read along, and dropped, so that a name from another part is replaced in the checks and the question too.
+  files.pop();
+  const [config, findings, asked] = files.map(f => f.text), all = `${config}\n${findings}\n${asked}`;
+  const used = (...kinds) => new Set(kinds.flatMap(k => [...S.maps[k].values()]).map(v => String(v).replace(/\/\d+$/, '')).filter(v => all.includes(v))).size;
+  const replaced = { name: used('name'), ip: used('ip'), domain: used('domain'), secret: (all.match(/REDACTED/g) || []).length };
+  return { config, findings, question: asked, S, replaced, left: residue(files, S), objects: parseConfig(part).objects.length, tooLong: config.length + findings.length > MAX_SENT, size: config.length + findings.length + asked.length };
 }
 /* Puts the real names back, longest first, so that pool_12 is not read as pool_1 and a 2. */
 function restore(answer, S) {

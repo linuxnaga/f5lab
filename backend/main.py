@@ -15,6 +15,7 @@ from api.assist import router as assist_router
 from api.auth import router as auth_router
 from api.learn import router as learn_router
 from api.routes import router, ws_router
+from services.accounts import enabled as logins
 from services.learners import DEFAULT_ORIGIN_REGEX
 from services.learners import origins as allowed_origins
 
@@ -27,10 +28,10 @@ app = FastAPI(title="F5 LabForge AI", version="1.0.0", description="Generate and
 # accepted (covers `next dev` falling back to 3001, or opening the UI by LAN IP).
 # CORS_ORIGINS adds exact origins; CORS_ORIGINS=* allows any origin.
 origins = allowed_origins()
-allow_all = "*" in origins
+allow_all = "*" in origins and not logins()  # a login must not work from any page on the web
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if allow_all else origins,
+    allow_origins=["*"] if allow_all else [o for o in origins if o != "*"],
     allow_origin_regex=None if allow_all else os.getenv("CORS_ORIGIN_REGEX", DEFAULT_ORIGIN_REGEX),
     allow_credentials=not allow_all,
     allow_methods=["*"],

@@ -13,8 +13,8 @@ const cell = (v: string | number | null) => {
 };
 const name = (r: ClassRow) => r.learner || "No name";
 
-/** One row per learner, for whoever teaches. Everyone who can open this server can read it. */
-export function ClassPanel() {
+/** One row per learner, for whoever teaches. Without logins, everyone who can open this server can read it. */
+export function ClassPanel({ logins = false }: { logins?: boolean }) {
   const [rows, setRows] = useState<ClassRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api.classReport().then(setRows, (e) => setError(e instanceof Error ? e.message : String(e))); }, []);
@@ -34,7 +34,7 @@ export function ClassPanel() {
       actions={rows?.length ? <button type="button" onClick={save} className="flex items-center gap-2 rounded-md border border-slate-600 px-3 py-1 text-sm text-slate-100 hover:bg-slate-800"><Download className="h-4 w-4" aria-hidden /> CSV</button> : undefined}>
       {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
       {!rows && !error && <p className="flex items-center gap-2 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…</p>}
-      {rows && <p className="mb-3 text-sm text-slate-400">Learners pick a name at the top of the page. It is not a login, so anyone can use any name, and everyone who can open this server can read this report.</p>}
+      {rows && <p className="mb-3 text-sm text-slate-400">{logins ? "Only teachers can read this report. Learners see their own labs and scores." : "Learners pick a name at the top of the page. It is not a login, so anyone can use any name, and everyone who can open this server can read this report."}</p>}
       {rows && !rows.length && <p className="text-sm text-slate-300">Nobody has started a lab yet.</p>}
       {rows && rows.length > 0 && (
         <div tabIndex={0} role="region" aria-label="Class results" className="overflow-x-auto">

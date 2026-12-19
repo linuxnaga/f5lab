@@ -18,6 +18,11 @@ how to reproduce it, and which version or commit you used. You should get a repl
 - LabForge AI is different: it talks to its own backend, which calls an LLM provider and your
   hypervisor to build labs. Do not paste production configs into lab prompts.
 
+- "Ask about a config" is off unless `LABFORGE_ASK_CONFIG=true`. When on, the cleaned text you were
+  shown goes to the AI provider you set up, and only after you press "Send this".
+- LabForge has no logins unless `LABFORGE_LOGIN=true`. Without them, keep it on your own computer or
+  a network you trust. With them, put HTTPS in front when others reach it over a network.
+
 ## Supported versions
 
 Only the latest release gets fixes.

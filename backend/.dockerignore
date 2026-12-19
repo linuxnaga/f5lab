@@ -1,0 +1,9 @@
+.venv
+venv
+data
+tests
+**/__pycache__
+.pytest_cache
+.env*
+selftest-report.json
+ai-quality-report.json

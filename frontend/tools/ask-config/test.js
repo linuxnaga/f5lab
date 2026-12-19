@@ -15,6 +15,11 @@ t('names, addresses, domains and secrets are replaced in the config, the finding
   for (const s of ['acmebank', '10.40.13.21', '81.2.69', 'Wint3r2026', 'monitor_svc\n    password W', 'pool_paygw', 'paygw-01']) assert(!all.includes(s), s);
   assert(vs === undefined || !all.includes(vs)); const m = /down in (\S+)\?/.exec(P.question)[1]; assert(P.config.includes(m), 'the question uses the same names as the config');
 });
+t('names from the rest of the config are replaced too, in the checks and in the question', () => {
+  const bad = X.LTM.SAMPLES[1].text, P = X.prepare(bad, '/Common/vs_any_forward', 'Is this why vs_shop and pool_api are down?'), all = P.config + P.findings + P.question;
+  const names = X.parseConfig(bad).objects.filter(o => /^ltm (virtual|pool|node)$/.test(o.kind)).map(o => o.name.split('/').pop());
+  names.push('pool_shop_v2', 'shop_0', 'shop.example.com'); assert(names.includes('vs_shop') && /shop_0 \{/.test(bad)); for (const n of names) assert(!new RegExp(`(?<![\\w-])${n}(?![\\w-])`).test(all), n);
+});
 t('the real names come back in the answer', () => {
   const P = X.prepare(own, '', 'Is 10.40.13.21 in pool_paygw?'), ip = /Is (\S+) in (\S+)\?/.exec(P.question);
   assert.equal(X.restore(`Yes: ${ip[1]}:8443 is a member of ${ip[2]}, not of ${ip[2]}9.`, P.S), `Yes: 10.40.13.21:8443 is a member of pool_paygw, not of ${ip[2]}9.`);

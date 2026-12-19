@@ -145,7 +145,7 @@ ol.tr li.end{background:var(--raise);font-weight:600}
   <section id="stage" aria-label="Questions"><div class="view" tabindex="0"><div class="pane">
     <div id="state" aria-live="polite"></div>
     <div id="talk" aria-live="polite"></div>
-    <label class="f">About<select id="vs"></select></label>
+    <label class="f">Virtual server<select id="vs"></select></label>
     <label class="f">Question<textarea id="question" rows="3" maxlength="1500"></textarea></label>
     <div id="ex" class="chips"></div>
     <p><button id="show" class="go">Show what will be sent</button></p>
@@ -2104,7 +2104,7 @@ function sanitize(files, opts = {}) {
   const step1 = files.map(f => ({ name: f.name, text: one(f.text) }));
   // 3. Names: collect from every file, then rename everywhere, so references across files still match.
   if (o.names) {
-    const leafMap = S.maps.name, nums = {}, add = (seg, prefix) => { if (!leafMap.has(seg)) { nums[prefix] = (nums[prefix] || 0) + 1; leafMap.set(seg, `${prefix}_${nums[prefix]}${(/\.(crt|key|pem|csr|app)$/i.exec(seg) || [''])[0]}`); S.originals.add(seg); } };
+    const leafMap = S.maps.name, nums = (S.nums ??= {}), add = (seg, prefix) => { if (!leafMap.has(seg)) { nums[prefix] = (nums[prefix] || 0) + 1; leafMap.set(seg, `${prefix}_${nums[prefix]}${(/\.(crt|key|pem|csr|app)$/i.exec(seg) || [''])[0]}`); S.originals.add(seg); } };
     for (const f of step1) for (const ob of parseConfig(f.text).objects) {
       if (!RENAME_KIND.test(ob.kind) || !ob.name) continue;
       const segs = ob.name.split('/').filter(Boolean), leaf = segs.pop();
@@ -2112,6 +2112,15 @@ function sanitize(files, opts = {}) {
       for (const s of segs.slice(1)) if (!GENERIC.has(s)) add(s, 'folder');
       if (ob.kind === 'auth partition' && !GENERIC.has(leaf)) { add(leaf, 'part'); continue; }
       if (!builtinName(leaf, ob.kind)) add(leaf, (PREFIX.find(([re]) => re.test(ob.kind)) || [0, 'obj'])[1]);
+    }
+    // Names that are used but not defined here (a missing pool, a key file), and the labels in a certificate chain.
+    const parts = new Set(['Common', ...[...leafMap].filter(([, to]) => /^part_/.test(to)).map(([from]) => from)]);
+    const known = leaf => ['ltm profile', 'ltm monitor', ''].some(k => builtinName(leaf, k)) || LTM_BUILTIN.profile.has(leaf.toLowerCase()) || LTM_BUILTIN.persist.has(leaf) || /^(private_net|images|aol|(first|best|all)-match)$/.test(leaf);
+    for (const f of step1) {
+      for (const [, part, rest] of f.text.matchAll(/(?<![\w.\/-])\/([\w.-]+)\/([\w.\/-]+)/g)) if (parts.has(part)) for (const s of rest.split('/')) {
+        const name = s.replace(/[.-]+$/, ''); if (name && !/^\d+$/.test(name) && !parseIp(name) && !parseIp(name.replace(/\.\w+$/, '')) && !known(name)) add(name, 'ref');
+      }
+      for (const [, label] of f.text.matchAll(/^[ \t]+([\w.-]+) \{[ \t]*\n(?=[ \t]+(?:cert|chain|key) \S)/gm)) if (!known(label)) add(label, 'chain');
     }
     if (leafMap.size) {
       const re = new RegExp(`(?<![\\w.-])(${[...leafMap.keys()].sort((a, b) => b.length - a.length).map(reEsc).join('|')})(?![\\w-]|\\.\\w)`, 'g');
@@ -2347,9 +2356,13 @@ function findingsFor(text, part) {
 /* Everything that goes out, cleaned with one mapping so that names match between the parts. */
 function prepare(text, vs, question, sanitizer) {
   const part = partOfConfig(text, vs);
-  const { files, S } = sanitize([{ name: 'config', text: part }, { name: 'findings', text: findingsFor(text, part) }, { name: 'question', text: question }], sanitizer ? { sanitizer } : {});
-  const [config, findings, asked] = files.map(f => f.text);
-  return { config, findings, question: asked, S, left: residue(files, S), objects: parseConfig(part).objects.length, tooLong: config.length + findings.length > MAX_SENT, size: config.length + findings.length + asked.length };
+  const { files, S } = sanitize([{ name: 'config', text: part }, { name: 'findings', text: findingsFor(text, part) }, { name: 'question', text: question }, { name: 'rest', text }], sanitizer ? { sanitizer } : {});
+  // The whole config is read along, and dropped, so that a name from another part is replaced in the checks and the question too.
+  files.pop();
+  const [config, findings, asked] = files.map(f => f.text), all = `${config}\n${findings}\n${asked}`;
+  const used = (...kinds) => new Set(kinds.flatMap(k => [...S.maps[k].values()]).map(v => String(v).replace(/\/\d+$/, '')).filter(v => all.includes(v))).size;
+  const replaced = { name: used('name'), ip: used('ip'), domain: used('domain'), secret: (all.match(/REDACTED/g) || []).length };
+  return { config, findings, question: asked, S, replaced, left: residue(files, S), objects: parseConfig(part).objects.length, tooLong: config.length + findings.length > MAX_SENT, size: config.length + findings.length + asked.length };
 }
 /* Puts the real names back, longest first, so that pool_12 is not read as pool_1 and a 2. */
 function restore(answer, S) {
@@ -2527,11 +2540,14 @@ function preview() {
   const q = $('question').value.trim();
   if (!src.value.trim()) { toast('Load a config first.'); return; }
   if (q.length < 5) { toast('Write a question first.'); $('question').focus(); return; }
+  // A question that names one virtual server is about that one.
+  const named = virtualsOf(src.value).filter(v => new RegExp(`(?<![\\w.-])${reEsc(bareOf(v))}(?![\\w-])`).test(q));
+  if (named.length === 1 && $('vs').value) $('vs').value = named[0];
   ready = prepare(src.value, $('vs').value, q, sanitizer); sanitizer = ready.S;
-  const c = ready.S.counts;
+  const c = ready.replaced;
   $('pre').hidden = false;
   $('sent').textContent = `QUESTION\n${ready.question}\n\nCHECKS\n${ready.findings || '(none)'}\n\nCONFIG\n${ready.config}`;
-  $('what').innerHTML = `<b>${ready.objects}</b> objects, ${Math.ceil(ready.size / 1000)} KB. Replaced: ${c.name} names, ${c.ip} addresses, ${c.domain} domains, ${c.secret} secrets.`
+  $('what').innerHTML = `<b>${ready.objects}</b> objects, ${Math.ceil(ready.size / 1000)} KB. Replaced: ${c.name} names, ${c.ip} addresses, ${c.domain} domains, ${c.secret} secrets. Read it before you send it: policy rule names and text inside iRules can still hold words of your own.`
     + (ready.tooLong ? ' <span style="color:var(--err)">That is too much for one question. Pick one virtual server.</span>' : '') + (ready.left.length ? `<br><span style="color:var(--warn)">Look at ${ready.left.slice(0, 4).map(x => `line ${x.line} of the ${esc(x.file)}: ${esc(x.title)}`).join('; ')}.</span>` : '');
   state(); $('sent').scrollTop = 0; $('pre').scrollIntoView({ block: 'nearest' });
 }
@@ -2566,7 +2582,11 @@ $('samples').innerHTML = `<button data-s="1"><span>${esc(LTM.SAMPLES[1].name)}</
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.setAttribute('aria-pressed', true); setText(LTM.SAMPLES[1].text, 'sample'); if (innerWidth <= 1000) PAGE.showCfg(false); };
 $('samples').children[0].click(); state();
 BUS.attach({ tool: 'ask', kind: 'config', input: src, getText: () => src.value, samples: [LTM.SAMPLES[1].text], accepts: t => /^(ltm|net) /m.test(t), load: (t, n) => { for (const x of $('samples').children) x.setAttribute('aria-pressed', false); setText(t, n); } });
-BUS.ask({ status: true }).then(s => { status = s; state(); }, () => { status = { reachable: false }; state(); });
+// This page can be ready before the toolkit around it listens, so it asks again until there is an answer.
+(function look(tries) {
+  BUS.ask({ status: true }).then(s => { status = s; state(); }, () => { status = { reachable: false }; state(); });
+  if (tries) setTimeout(() => { if (!status) look(tries - 1); }, 700);
+})(15);
 
 }
 </script>

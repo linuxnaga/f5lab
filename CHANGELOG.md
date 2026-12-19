@@ -3,8 +3,17 @@
 Each release on GitHub has `f5-toolkit-offline.zip` attached: the whole toolkit as static files,
 for networks with no internet access (see "Offline copy" in the README).
 
-## Unreleased
+## 1.2.0
 
+- Change review: what a list of tmsh commands does to a config, how risky it is, a checklist, and a
+  script to undo it.
+- Ask about a config: questions to an AI with names, addresses and secrets replaced in the browser,
+  and everything shown before it is sent. Off by default.
+- Nightly check: `npm run nightly` reports only what is new in a folder of configs or archives.
+- One-command start: `./start.sh`, with Docker or without, and a `docker-compose.yml`.
+- A guided tour with a demo config on the Start page.
+- Sanitizer: also replaces names that a config uses but does not define, and certificate chain labels.
+- LabForge accounts: teachers and learners with logins, off by default.
 - LabForge labs with two BIG-IPs: four HA pair scenarios for Containerlab, EVE-NG and the offline
   bundle, which also open in the HA pair check and the fleet view.
 - LabForge practice without a hypervisor: read the broken lab's config in the toolkit, name what is
@@ -30,6 +39,7 @@ for networks with no internet access (see "Offline copy" in the README).
 - Fixed the fix-drill lab: its official fix could not work, because its monitor asked for a page that
   did not exist.
 - Accessibility fixes in LabForge: list roles, text contrast and keyboard scrolling.
+- Dependencies: Next.js 16.5.2, google-genai 3.10.
 
 ## 1.1.0
 

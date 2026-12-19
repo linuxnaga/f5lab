@@ -171,7 +171,7 @@ function sanitize(files, opts = {}) {
   const step1 = files.map(f => ({ name: f.name, text: one(f.text) }));
   // 3. Names: collect from every file, then rename everywhere, so references across files still match.
   if (o.names) {
-    const leafMap = S.maps.name, nums = {}, add = (seg, prefix) => { if (!leafMap.has(seg)) { nums[prefix] = (nums[prefix] || 0) + 1; leafMap.set(seg, `${prefix}_${nums[prefix]}${(/\.(crt|key|pem|csr|app)$/i.exec(seg) || [''])[0]}`); S.originals.add(seg); } };
+    const leafMap = S.maps.name, nums = (S.nums ??= {}), add = (seg, prefix) => { if (!leafMap.has(seg)) { nums[prefix] = (nums[prefix] || 0) + 1; leafMap.set(seg, `${prefix}_${nums[prefix]}${(/\.(crt|key|pem|csr|app)$/i.exec(seg) || [''])[0]}`); S.originals.add(seg); } };
     for (const f of step1) for (const ob of parseConfig(f.text).objects) {
       if (!RENAME_KIND.test(ob.kind) || !ob.name) continue;
       const segs = ob.name.split('/').filter(Boolean), leaf = segs.pop();
@@ -179,6 +179,15 @@ function sanitize(files, opts = {}) {
       for (const s of segs.slice(1)) if (!GENERIC.has(s)) add(s, 'folder');
       if (ob.kind === 'auth partition' && !GENERIC.has(leaf)) { add(leaf, 'part'); continue; }
       if (!builtinName(leaf, ob.kind)) add(leaf, (PREFIX.find(([re]) => re.test(ob.kind)) || [0, 'obj'])[1]);
+    }
+    // Names that are used but not defined here (a missing pool, a key file), and the labels in a certificate chain.
+    const parts = new Set(['Common', ...[...leafMap].filter(([, to]) => /^part_/.test(to)).map(([from]) => from)]);
+    const known = leaf => ['ltm profile', 'ltm monitor', ''].some(k => builtinName(leaf, k)) || LTM_BUILTIN.profile.has(leaf.toLowerCase()) || LTM_BUILTIN.persist.has(leaf) || /^(private_net|images|aol|(first|best|all)-match)$/.test(leaf);
+    for (const f of step1) {
+      for (const [, part, rest] of f.text.matchAll(/(?<![\w.\/-])\/([\w.-]+)\/([\w.\/-]+)/g)) if (parts.has(part)) for (const s of rest.split('/')) {
+        const name = s.replace(/[.-]+$/, ''); if (name && !/^\d+$/.test(name) && !parseIp(name) && !parseIp(name.replace(/\.\w+$/, '')) && !known(name)) add(name, 'ref');
+      }
+      for (const [, label] of f.text.matchAll(/^[ \t]+([\w.-]+) \{[ \t]*\n(?=[ \t]+(?:cert|chain|key) \S)/gm)) if (!known(label)) add(label, 'chain');
     }
     if (leafMap.size) {
       const re = new RegExp(`(?<![\\w.-])(${[...leafMap.keys()].sort((a, b) => b.length - a.length).map(reEsc).join('|')})(?![\\w-]|\\.\\w)`, 'g');

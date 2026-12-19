@@ -11,6 +11,7 @@ import { forget, recall, remember, rememberOn, setRemember } from "@/lib/memory"
 
 import { LabForge } from "./LabForge";
 import { StartPage, type Deliver } from "./StartPage";
+import { TOUR, Tour } from "./Tour";
 
 export const GROUPS = [
   { key: "understand", label: "Understand", about: "Read a config" },
@@ -140,6 +141,15 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
   }, []);
 
   const deliver: Deliver = useCallback((key, payload) => hubRef.current?.deliver(key, payload), []);
+  // The guided tour opens the demo config in one tab after another.
+  const [tour, setTour] = useState<number | null>(null);
+  const tourStep = useCallback(async (i: number) => {
+    const { key } = TOUR[i];
+    setTour(i);
+    if (key === "start") { routerRef.current.push("/"); return; }
+    const res = await fetch("/tools/demo.conf").catch(() => null);
+    if (res?.ok) deliver(key, { text: await res.text(), name: "demo config" });
+  }, [deliver]);
   const clearShared = () => hubRef.current?.clear();
   const [memOpen, setMemOpen] = useState(false);
   const memOn = useSyncExternalStore(subscribeMemory, rememberOn, () => false);
@@ -204,7 +214,7 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
                 className="block h-full w-full border-0"
               />
             ) : key === "start" ? (
-              <StartPage deliver={deliver} />
+              <StartPage deliver={deliver} onTour={() => void tourStep(0)} />
             ) : (
               <LabForge deliver={deliver} />
             )}
@@ -212,6 +222,7 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
         ))}
         {children}
       </div>
+      {tour !== null && <Tour step={tour} onStep={(i) => void tourStep(i)} onEnd={() => setTour(null)} />}
     </div>
   );
 }

@@ -22,11 +22,14 @@ function preview() {
   const q = $('question').value.trim();
   if (!src.value.trim()) { toast('Load a config first.'); return; }
   if (q.length < 5) { toast('Write a question first.'); $('question').focus(); return; }
+  // A question that names one virtual server is about that one.
+  const named = virtualsOf(src.value).filter(v => new RegExp(`(?<![\\w.-])${reEsc(bareOf(v))}(?![\\w-])`).test(q));
+  if (named.length === 1 && $('vs').value) $('vs').value = named[0];
   ready = prepare(src.value, $('vs').value, q, sanitizer); sanitizer = ready.S;
-  const c = ready.S.counts;
+  const c = ready.replaced;
   $('pre').hidden = false;
   $('sent').textContent = `QUESTION\n${ready.question}\n\nCHECKS\n${ready.findings || '(none)'}\n\nCONFIG\n${ready.config}`;
-  $('what').innerHTML = `<b>${ready.objects}</b> objects, ${Math.ceil(ready.size / 1000)} KB. Replaced: ${c.name} names, ${c.ip} addresses, ${c.domain} domains, ${c.secret} secrets.`
+  $('what').innerHTML = `<b>${ready.objects}</b> objects, ${Math.ceil(ready.size / 1000)} KB. Replaced: ${c.name} names, ${c.ip} addresses, ${c.domain} domains, ${c.secret} secrets. Read it before you send it: policy rule names and text inside iRules can still hold words of your own.`
     + (ready.tooLong ? ' <span style="color:var(--err)">That is too much for one question. Pick one virtual server.</span>' : '') + (ready.left.length ? `<br><span style="color:var(--warn)">Look at ${ready.left.slice(0, 4).map(x => `line ${x.line} of the ${esc(x.file)}: ${esc(x.title)}`).join('; ')}.</span>` : '');
   state(); $('sent').scrollTop = 0; $('pre').scrollIntoView({ block: 'nearest' });
 }
@@ -61,4 +64,8 @@ $('samples').innerHTML = `<button data-s="1"><span>${esc(LTM.SAMPLES[1].name)}</
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; b.setAttribute('aria-pressed', true); setText(LTM.SAMPLES[1].text, 'sample'); if (innerWidth <= 1000) PAGE.showCfg(false); };
 $('samples').children[0].click(); state();
 BUS.attach({ tool: 'ask', kind: 'config', input: src, getText: () => src.value, samples: [LTM.SAMPLES[1].text], accepts: t => /^(ltm|net) /m.test(t), load: (t, n) => { for (const x of $('samples').children) x.setAttribute('aria-pressed', false); setText(t, n); } });
-BUS.ask({ status: true }).then(s => { status = s; state(); }, () => { status = { reachable: false }; state(); });
+// This page can be ready before the toolkit around it listens, so it asks again until there is an answer.
+(function look(tries) {
+  BUS.ask({ status: true }).then(s => { status = s; state(); }, () => { status = { reachable: false }; state(); });
+  if (tries) setTimeout(() => { if (!status) look(tries - 1); }, 700);
+})(15);

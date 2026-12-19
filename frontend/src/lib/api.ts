@@ -64,11 +64,22 @@ function describe(detail: unknown): string {
   return "Request failed";
 }
 
+export type Me = { name: string; role: "teacher" | "learner"; must_change: boolean; may_deploy: boolean; created_at: string };
+
+// Set from /api/health. Only a server with logins gets the cookie: one that allows any origin could not accept it.
+let loginOn = false;
+const loggedOut = new Set<() => void>();
+export function onLoggedOut(f: () => void): () => void {
+  loggedOut.add(f);
+  return () => { loggedOut.delete(f); };
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   // Only send a JSON content type when there is a body: a plain GET then needs no CORS preflight.
   const learner = learnerName();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
+    ...(loginOn ? { credentials: "include" as const } : {}),
     headers: { ...(learner ? { "X-Learner": encodeURIComponent(learner) } : {}), ...(init?.body ? { "Content-Type": "application/json" } : {}), ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
@@ -78,6 +89,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* body was not JSON */
     }
+    if (res.status === 401 && loginOn && !path.startsWith("/api/auth/login")) loggedOut.forEach((f) => f()); // the session has ended
     throw new ApiError(describe(detail), res.status, detail);
   }
   return (await res.json()) as T;
@@ -94,7 +106,21 @@ export type Snapshots = { recording: boolean; interval_minutes: number | null; l
 
 export const api = {
   meta: () => request<Meta>("/api/meta"),
-  health: () => request<{ status: string; llm: Llm; llm_default?: keyof Llm | null }>("/api/health"),
+  health: async () => {
+    const h = await request<{ status: string; llm: Llm; llm_default?: keyof Llm | null; ask_config?: boolean; login?: boolean }>("/api/health");
+    loginOn = h.login === true;
+    return h;
+  },
+  me: () => request<Me | null>("/api/auth/me"),
+  login: (name: string, password: string) => request<Me>("/api/auth/login", { method: "POST", body: JSON.stringify({ name, password }) }),
+  logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  changePassword: (old: string, next: string) => request<Me>("/api/auth/password", { method: "POST", body: JSON.stringify({ old, new: next }) }),
+  users: () => request<Me[]>("/api/auth/users"),
+  addUser: (name: string, role: Me["role"]) => request<{ name: string; password: string }>("/api/auth/users", { method: "POST", body: JSON.stringify({ name, role }) }),
+  resetUser: (name: string) => request<{ name: string; password: string }>("/api/auth/users/reset", { method: "POST", body: JSON.stringify({ name }) }),
+  removeUser: (name: string) => request<{ deleted: boolean }>("/api/auth/users/remove", { method: "POST", body: JSON.stringify({ name }) }),
+  askConfig: (body: { question: string; config: string; findings: string; history: { question: string; answer: string }[] }) =>
+    request<{ answer: string; evidence: string[]; commands: string[]; unsure: string }>("/api/ask-config", { method: "POST", body: JSON.stringify(body) }),
   generate: (body: {
     module: Module;
     difficulty: Difficulty;
@@ -129,7 +155,7 @@ export const api = {
   snapshotsStop: (id: string) => request<Snapshots>(`/api/labs/${id}/snapshots/stop`, { method: "POST" }),
   snapshotNow: (id: string) => request<Snapshots & { saved: boolean }>(`/api/labs/${id}/snapshots/now`, { method: "POST" }),
   snapshotText: async (id: string, name: string) => {
-    const res = await fetch(`${API_BASE}/api/labs/${id}/snapshots/${encodeURIComponent(name)}`);
+    const res = await fetch(`${API_BASE}/api/labs/${id}/snapshots/${encodeURIComponent(name)}`, loginOn ? { credentials: "include" } : undefined);
     if (!res.ok) throw new Error(`snapshot ${name}: HTTP ${res.status}`);
     return res.text();
   },

@@ -3,6 +3,7 @@
 import { Activity, AlertTriangle, CheckCircle2, Cpu } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
+import { AccountGate, AccountMenu, PeoplePanel } from "@/components/Account";
 import { ClassPanel } from "@/components/ClassPanel";
 import { ConfigViewer } from "@/components/ConfigViewer";
 import { ExamPanel } from "@/components/ExamPanel";
@@ -13,7 +14,7 @@ import { LearnerPicker } from "@/components/LearnerPicker";
 import { MyLabs } from "@/components/MyLabs";
 import { ScenarioComposer, type ComposerValue } from "@/components/ScenarioComposer";
 import { TopologyView } from "@/components/TopologyView";
-import { API_BASE, ApiError, api } from "@/lib/api";
+import { API_BASE, ApiError, api, type Me } from "@/lib/api";
 import { PROVIDERS, type HypervisorConnection, type LabPayload, type Llm, type Meta } from "@/lib/types";
 import { learnerName, onLearnerChange } from "@/lib/learner";
 import type { Deliver } from "./StartPage";
@@ -30,6 +31,10 @@ const VIEWS: [View, string][] = [["lab", "Lab"], ["learn", "Learn"], ["mine", "M
 const IN_FLIGHT = new Set(["pending", "provisioning", "configuring", "destroying"]);
 
 export function LabForge({ deliver }: { deliver?: Deliver }) {
+  return <AccountGate>{(me, setMe) => <Forge deliver={deliver} me={me} setMe={setMe} />}</AccountGate>;
+}
+
+function Forge({ deliver, me, setMe }: { deliver?: Deliver; me: Me | null; setMe: (me: Me | null) => void }) {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [llm, setLlm] = useState<Llm | null>(null);
   const [llmDefault, setLlmDefault] = useState<keyof Llm | null>(null);
@@ -41,7 +46,10 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
   const [deploying, setDeploying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("lab");
-  const learner = useSyncExternalStore(onLearnerChange, learnerName, () => "");
+  const picked = useSyncExternalStore(onLearnerChange, learnerName, () => "");
+  const learner = me?.name ?? picked;
+  // Without logins everyone may do everything, as before.
+  const teaches = me?.role !== "learner", mayDeploy = me?.may_deploy !== false;
 
   const aiName = PROVIDERS.find(([key]) => key === llmDefault)?.[1] ?? null;
   const show = useCallback(async (payload: LabPayload) => {
@@ -124,7 +132,7 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
-            <LearnerPicker name={learner} />
+            {me ? <AccountMenu me={me} onChange={setMe} /> : <LearnerPicker name={picked} />}
             {apiUp === null && <span className="text-slate-400">Connecting to API…</span>}
             {apiUp === true && (
               <span className="flex items-center gap-1 rounded-full bg-emerald-900/40 px-2 py-1 text-emerald-200">
@@ -148,17 +156,17 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
       <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-6 px-6 py-6 xl:grid-cols-[400px_1fr]">
         <aside className="space-y-6">
           <ScenarioComposer meta={meta} llm={llm} llmDefault={llmDefault} busy={generating} onGenerate={generate} onLab={(l) => void show(l).catch((e) => setError(e instanceof Error ? e.message : String(e)))} />
-          <HypervisorSelector connection={connection} onChange={setConnection} labId={lab && !lab.spec.practice_only ? labId : undefined} />
+          {mayDeploy && <HypervisorSelector connection={connection} onChange={setConnection} labId={lab && !lab.spec.practice_only ? labId : undefined} />}
         </aside>
 
         <section className="min-w-0 space-y-6">
           <div role="tablist" aria-label="LabForge" className="flex gap-1 overflow-x-auto border-b border-slate-800">
-            {VIEWS.map(([key, label]) => (
+            {VIEWS.filter(([key]) => key !== "class" || teaches).map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className={`shrink-0 border-b-2 px-4 py-2 text-sm font-medium ${view === key ? "border-rose-500 text-white" : "border-transparent text-slate-300 hover:text-white"}`}>{label}</button>
             ))}
           </div>
           {view === "learn" && <LearnPanel key={learner} onStart={startScenario} />}
-          {view === "class" && <ClassPanel />}
+          {view === "class" && teaches && <><ClassPanel logins={me !== null} />{me && <PeoplePanel me={me} />}</>}
           {view === "mine" && <MyLabs key={learner} onLab={(l) => void show(l).catch((e) => setError(e instanceof Error ? e.message : String(e)))} current={labId} onOpen={openLab} onDeleted={(id) => { if (id === labId) { setLab(null); setFiles({}); lastLab.set(null); } }} />}
           {view === "exam" && <ExamPanel key={learner} onOpen={openLab} />}
           <div hidden={view !== "lab"} className="space-y-6">
@@ -191,7 +199,7 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
               {lab.verified && lab.verified !== "yes" && (
                 <p className="flex items-start gap-2 rounded-lg border border-amber-700 bg-amber-950/30 p-3 text-sm text-amber-100"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> <span><b>Not verified.</b> {lab.verify_note}</span></p>
               )}
-              <LabWorkspace key={`workspace-${lab.spec.metadata.lab_id}`} aiName={aiName} lab={lab} connection={connection} onBackToExam={() => setView("exam")} onLabChange={setLab} onDeploy={deploy} deploying={deploying} deliver={deliver} />
+              <LabWorkspace key={`workspace-${lab.spec.metadata.lab_id}`} aiName={aiName} mayDeploy={mayDeploy} mayKeep={teaches} lab={lab} connection={connection} onBackToExam={() => setView("exam")} onLabChange={setLab} onDeploy={deploy} deploying={deploying} deliver={deliver} />
               <TopologyView spec={lab.spec} />
               {Object.keys(files).length > 0 && <ConfigViewer key={lab.spec.metadata.lab_id} files={files} />}
             </>

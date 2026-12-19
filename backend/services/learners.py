@@ -26,7 +26,9 @@ def origins() -> list[str]:
 
 def origin_ok(origin: str | None) -> bool:
     """Browsers name the page a request comes from; other programs name none."""
-    if not origin or "*" in origins() or origin in origins():
+    from services.accounts import enabled
+
+    if not origin or origin in origins() or ("*" in origins() and not enabled()):
         return True
     return re.match(os.getenv("CORS_ORIGIN_REGEX") or DEFAULT_ORIGIN_REGEX, origin) is not None
 

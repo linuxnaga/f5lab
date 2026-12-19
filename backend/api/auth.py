@@ -9,7 +9,10 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from services import learners
-from services.accounts import COOKIE, HOURS, AccountError, TooManyTries, User, accounts, enabled
+from services.accounts import COOKIE, HOURS, AccountError, TooManyTries, User, accounts, enabled, learners_may_deploy
+
+
+OPEN = {"/api/auth/me", "/api/auth/login", "/api/auth/logout"}
 
 
 async def _on(request: Request) -> None:
@@ -17,13 +20,16 @@ async def _on(request: Request) -> None:
         raise HTTPException(status_code=404, detail="logins are switched off on this server")
     if request.method != "GET" and not learners.origin_ok(request.headers.get("origin")):
         raise HTTPException(status_code=403, detail="this page may not use LabForge")
+    # Asked before the body is read, so that a stranger learns nothing about these routes.
+    if request.url.path not in OPEN and accounts.who(request.cookies.get(COOKIE)) is None:
+        raise HTTPException(status_code=401, detail="log in first")
 
 
 router = APIRouter(prefix="/api/auth", dependencies=[Depends(_on)])
 
 
 def _public(u: User) -> dict[str, Any]:
-    return {"name": u.name, "role": u.role, "must_change": u.must_change, "created_at": u.created_at}
+    return {"name": u.name, "role": u.role, "must_change": u.must_change, "may_deploy": u.role == "teacher" or learners_may_deploy(), "created_at": u.created_at}
 
 
 def _me(request: Request) -> User:

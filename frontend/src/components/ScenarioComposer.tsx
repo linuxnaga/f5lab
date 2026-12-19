@@ -191,7 +191,8 @@ export function ScenarioComposer({
 
             {catalogError && <p className="text-xs text-rose-300">Could not load the catalog: {catalogError}</p>}
 
-            <ul role="listbox" aria-label="Scenarios" className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
+            {visible.length === 0 && !catalogError && <p className="py-6 text-center text-xs text-slate-400">No scenarios match these filters.</p>}
+            <ul role="listbox" aria-label="Scenarios" hidden={visible.length === 0} className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
               {visible.map((s) => {
                 const active = s.key === selected;
                 const needsLlm = !s.offline_ready && !hasLlm;
@@ -229,7 +230,6 @@ export function ScenarioComposer({
                   </li>
                 );
               })}
-              {visible.length === 0 && !catalogError && <li className="py-6 text-center text-xs text-slate-400">No scenarios match these filters.</li>}
             </ul>
           </>
         ) : (

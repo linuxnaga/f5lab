@@ -78,6 +78,7 @@ def test_what_only_teachers_may_do(people, monkeypatch):
     for m, path, body in (("get", "/api/class", None), ("get", "/api/learners", None), ("get", "/api/auth/users", None), ("post", "/api/auth/users", {"name": "X"}), ("post", f"/api/labs/{mine}/keep", None),
                           ("post", "/api/hypervisors/preflight", {"connection": {"kind": "bundle"}}), ("post", f"/api/labs/{mine}/deploy", {"connection": {"kind": "bundle"}}), ("post", f"/api/labs/{mine}/teardown", None)):
         assert lee.request(m, path, json=body).status_code == 403, path
+    assert lee.get("/api/auth/me").json()["may_deploy"] is False and tess.get("/api/auth/me").json()["may_deploy"] is True
     assert tess.get("/api/class").status_code == 200 and tess.post("/api/hypervisors/preflight", json={"connection": {"kind": "bundle"}}).status_code == 200
     monkeypatch.setenv("LABFORGE_LEARNERS_DEPLOY", "true")
     assert lee.post("/api/hypervisors/preflight", json={"connection": {"kind": "bundle"}}).status_code == 200 and lee.get("/api/class").status_code == 403
@@ -112,10 +113,14 @@ def test_cookie_logout_and_guessing(people):
     assert people.login("Lee", PW)
 
 
-def test_other_web_pages_cannot_act_or_open_a_console(people):
+def test_other_web_pages_cannot_act_or_open_a_console(people, monkeypatch):
     tess = client("Tess")
     evil = {"Origin": "https://evil.example.com"}
     assert tess.post("/api/exams", json={"count": 1}, headers=evil).status_code == 403 and tess.post("/api/auth/logout", headers=evil).status_code == 403
+    monkeypatch.setenv("CORS_ORIGINS", "*")
+    assert not origin_ok("https://evil.example.com"), "any origin is not allowed together with logins"
+    monkeypatch.setenv("CORS_ORIGINS", "https://labs.example.org")
+    assert origin_ok("https://labs.example.org")
     assert origin_ok(None) and origin_ok("http://localhost:3000") and not origin_ok("http://localhost.evil.com") and not origin_ok("null")
     mine = lab(tess)
     with pytest.raises(WebSocketDisconnect):

@@ -33,3 +33,4 @@ Each tool also works on its own: open a file in tools/ directly in the browser
 // Zip it where a zip tool exists (macOS, Linux, CI).
 try { execFileSync('zip', ['-qr', 'f5-toolkit-offline.zip', 'f5-toolkit-offline'], { cwd: out }); console.log('Wrote out/f5-toolkit-offline.zip'); }
 catch { console.log('No zip tool here: the folder is out/f5-toolkit-offline'); }
+console.log('This replaced the normal build: run "npm run build" again before "npm start" or the browser tests.');

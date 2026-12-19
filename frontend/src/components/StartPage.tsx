@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
+import { ArrowRight, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -22,6 +22,7 @@ const CARDS = [
   { href: "/dns", Icon: Radar, title: "DNS end to end", reads: "bigip_gtm.conf and the BIG-IPs behind it", text: "Resolve a name the way BIG-IP DNS would, then follow each answer to the LTM virtual server and pool behind it, with live state." },
   { href: "/drift", Icon: History, title: "Drift over time", reads: "several configs or UCS files", text: "Put snapshots in date order and see what changed at each step, which issues it brought, and each object's history." },
   { href: "/review", Icon: ClipboardCheck, title: "Change review", reads: "bigip.conf and your tmsh commands", text: "What a planned change touches, how risky it is, a checklist, and a script to undo it. Nothing is run." },
+  { href: "/ask", Icon: MessageCircleQuestion, title: "Ask about a config", reads: "bigip.conf, and needs the backend", text: "Ask an AI in plain words. Names, addresses and secrets are replaced first, and you see what is sent. Off by default." },
   { href: "/upgrade", Icon: CircleArrowUp, title: "Upgrade readiness", reads: "bigip.conf, or a UCS", text: "What could stop the config loading, deprecated features, old crypto, and a checklist with the license date." },
   { href: "/fix", Icon: Wrench, title: "Fix commands", reads: "bigip.conf, bigip_base.conf", text: "tmsh commands for the findings the config spells out, as a script to review, with an undo script." },
   { href: "/sanitize", Icon: Eraser, title: "Sanitizer", reads: "any config or log", text: "Replace addresses, names, domains and secrets before sharing a config, keeping subnets and references intact." },
@@ -91,7 +92,7 @@ async function readFile(f: File): Promise<Read> {
 }
 
 /** The toolkit's front page: what each tool does, and a drop zone that opens any file in the right one. */
-export function StartPage({ deliver }: { deliver: Deliver }) {
+export function StartPage({ deliver, onTour }: { deliver: Deliver; onTour: () => void }) {
   const [result, setResult] = useState<{ groups: Group[]; skipped: { name: string; label: string; why: string }[]; notes?: string[]; files?: InFile[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -140,6 +141,7 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">F5 Toolkit</h1>
           <p className="mt-1 max-w-3xl text-slate-300">Read, check and troubleshoot BIG-IP configs, logs and WAF policies in your browser. Drop a file here and it opens in the right tool.</p>
+          <p className="mt-3 text-sm text-slate-300"><button type="button" onClick={onTour} className="mr-3 min-h-9 rounded-md border border-cyan-700 px-3 font-medium text-cyan-100 hover:bg-cyan-950/60 focus-visible:outline-2 focus-visible:outline-cyan-500">Take the tour</button>New here? Six short steps, with a demo config.</p>
         </div>
 
         <section aria-label="Open a file" className="grid gap-3 lg:grid-cols-[3fr_2fr]">
@@ -263,7 +265,7 @@ export function StartPage({ deliver }: { deliver: Deliver }) {
 
         <p className="flex items-start gap-2 text-sm text-slate-400">
           <Lock className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden />
-          Files you open here are read in this browser and stay in this page. The tools cannot send anything over the network. Only LabForge AI talks to a server: the backend you run yourself.
+          Files you open here are read in this browser and stay in this page. The tools cannot send anything over the network. Only LabForge AI and &ldquo;Ask about a config&rdquo; talk to a server: the backend you run yourself. Asking is off until you switch it on there, and it shows everything before it is sent.
         </p>
       </div>
     </div>
