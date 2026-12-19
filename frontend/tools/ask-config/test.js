@@ -18,7 +18,8 @@ t('names, addresses, domains and secrets are replaced in the config, the finding
 t('names from the rest of the config are replaced too, in the checks and in the question', () => {
   const bad = X.LTM.SAMPLES[1].text, P = X.prepare(bad, '/Common/vs_any_forward', 'Is this why vs_shop and pool_api are down?'), all = P.config + P.findings + P.question;
   const names = X.parseConfig(bad).objects.filter(o => /^ltm (virtual|pool|node)$/.test(o.kind)).map(o => o.name.split('/').pop());
-  names.push('pool_shop_v2', 'shop_0', 'shop.example.com'); assert(names.includes('vs_shop') && /shop_0 \{/.test(bad)); for (const n of names) assert(!new RegExp(`(?<![\\w-])${n}(?![\\w-])`).test(all), n);
+  names.push('pool_shop_v2', 'shop_0', 'shop.example.com'); assert(names.includes('vs_shop') && /shop_0 \{/.test(bad)); const words = new Set(all.match(/[\w.-]+/g).flatMap(w => [w, w.replace(/\.(crt|key)$/, ''), w.replace(/[.-]+$/, '')]));
+  for (const n of names) assert(!words.has(n), n);
 });
 t('the real names come back in the answer', () => {
   const P = X.prepare(own, '', 'Is 10.40.13.21 in pool_paygw?'), ip = /Is (\S+) in (\S+)\?/.exec(P.question);
