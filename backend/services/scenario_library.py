@@ -1216,6 +1216,7 @@ def _selfip_mask(lab_id: str, tmos: str) -> dict[str, Any]:
         ],
         checks=[http_check()],
     )
+    spec["troubleshooting_guide"]["fixed_do_json"] = copy.deepcopy(spec["f5_payloads"]["do_json"])
     spec["f5_payloads"]["do_json"]["Common"]["internal-self"]["address"] = f"{BIGIP_INTERNAL_SELF_IP}/32"
     return spec
 
@@ -1248,6 +1249,7 @@ def _vlan_tagging(lab_id: str, tmos: str) -> dict[str, Any]:
         ],
         checks=[http_check()],
     )
+    spec["troubleshooting_guide"]["fixed_do_json"] = copy.deepcopy(spec["f5_payloads"]["do_json"])
     spec["f5_payloads"]["do_json"]["Common"]["external"]["interfaces"][0]["tagged"] = True
     return spec
 
@@ -2377,6 +2379,10 @@ SCENARIOS: list[Scenario] = [
     Scenario("afm-port-direction", Module.AFM, Difficulty.BEGINNER, ("source port", "zero hits", "direction"), _afm_port_direction),
 ]
 
+from services.ha_scenarios import HA_SCENARIOS  # noqa: E402  (uses the building blocks above)
+
+SCENARIOS += HA_SCENARIOS
+
 SCENARIO_INDEX: dict[str, Scenario] = {s.key: s for s in SCENARIOS}
 
 
@@ -2419,6 +2425,8 @@ def build_from_template(request: GenerationRequest) -> dict[str, Any]:
     return spec
 
 
-def example_spec() -> dict[str, Any]:
+def example_spec(pair: bool = False) -> dict[str, Any]:
     """A reference spec embedded in the LLM prompt as a structural example."""
+    if pair:
+        return SCENARIO_INDEX["ha-sync-lockdown"].build("example-lab-001", "17.5.1")
     return _monitor_send_string("example-lab-001", "17.5.1")

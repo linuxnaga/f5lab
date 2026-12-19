@@ -11,6 +11,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from api.learn import router as learn_router
 from api.routes import router, ws_router
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -37,6 +38,7 @@ app.add_middleware(
 )
 
 app.include_router(router)
+app.include_router(learn_router)
 app.include_router(ws_router)
 
 

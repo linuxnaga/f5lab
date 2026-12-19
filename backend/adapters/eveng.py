@@ -143,6 +143,8 @@ class EveNgAdapter(HypervisorAdapter):
             mgmt = self._data(await client.post(f"{lab_url}/networks", json={"type": "pnet0", "name": "mgmt", "left": 600, "top": 60}))
             networks["mgmt"] = int(mgmt["id"])
             for idx, link in enumerate(spec.links):
+                if link.subnet in networks:
+                    continue  # another link on a segment that already has its network
                 name = link.vlan_name or f"net{idx + 1}"
                 created = self._data(
                     await client.post(f"{lab_url}/networks", json={"type": "bridge", "name": name, "left": 300 + idx * 300, "top": 450})

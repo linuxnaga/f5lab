@@ -112,33 +112,6 @@ def test_factory():
     assert get_adapter(HypervisorConnection(kind=HypervisorKind.BUNDLE)).supports_live is False
 
 
-class _Recorder:
-    def __init__(self, handler):
-        self.handler = handler
-        self.requests = []
-
-    def __call__(self, request):
-        self.requests.append(request)
-        return self.handler(request)
-
-
-@pytest.fixture
-def patch_httpx(monkeypatch):
-    original = httpx.AsyncClient.__init__
-
-    def install(handler):
-        recorder = _Recorder(handler)
-
-        def init(self, *args, **kwargs):
-            kwargs["transport"] = httpx.MockTransport(recorder)
-            original(self, *args, **kwargs)
-
-        monkeypatch.setattr(httpx.AsyncClient, "__init__", init)
-        return recorder
-
-    return install
-
-
 async def test_eveng_provision_calls_api(patch_httpx):
     counter = {"id": 0}
 

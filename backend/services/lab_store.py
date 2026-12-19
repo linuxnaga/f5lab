@@ -4,14 +4,27 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shutil
 import threading
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
-from models.deployment import DeploymentState, HypervisorConnection
+from models.deployment import DeploymentState, DeploymentStatus, HypervisorConnection
 from models.lab_spec import CanonicalLabSpec
 
 DATA_DIR = Path(os.getenv("LABFORGE_DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
+
+
+# What a learner did with a lab, kept beside its spec.
+HISTORY = ("created_at", "started_at", "solved_at", "solved_by", "wrong_attempts", "diagnoses", "found", "edits", "exam_id")
+IN_FLIGHT = {DeploymentStatus.PENDING, DeploymentStatus.PROVISIONING, DeploymentStatus.CONFIGURING, DeploymentStatus.DESTROYING}
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 @dataclass
@@ -21,6 +34,15 @@ class LabRecord:
     hints_revealed: int = 0
     solution_revealed: bool = False
     deployment: DeploymentState | None = None
+    created_at: str = field(default_factory=now)
+    started_at: str | None = None
+    solved_at: str | None = None
+    solved_by: str | None = None  # "verify" on a running lab, "diagnosis" in practice
+    wrong_attempts: int = 0
+    diagnoses: list[dict[str, Any]] = field(default_factory=list)
+    found: list[int] = field(default_factory=list)  # findings of the answer already named
+    edits: list[dict[str, Any]] = field(default_factory=list)  # the learner's own changes, for the review
+    exam_id: str | None = None
     connection: HypervisorConnection | None = field(default=None, repr=False)
 
 
@@ -41,10 +63,16 @@ class LabStore:
                     provider=data.get("provider", "template"),
                     hints_revealed=data.get("hints_revealed", 0),
                     solution_revealed=data.get("solution_revealed", False),
+                    **{k: data[k] for k in HISTORY if k in data},
                 )
+                if "created_at" not in data:  # saved by an older version
+                    record.created_at = datetime.fromtimestamp(spec_file.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
                 dep_file = spec_file.parent / "deployment.json"
                 if dep_file.exists():
                     record.deployment = DeploymentState.model_validate_json(dep_file.read_text(encoding="utf-8"))
+                    if record.deployment.status in IN_FLIGHT:  # nothing is working on it any more
+                        record.deployment.status = DeploymentStatus.FAILED
+                        record.deployment.error = "the LabForge server was restarted while this was running; reconnect and tear the lab down"
                 self._labs[record.spec.metadata.lab_id] = record
             except (OSError, ValueError, KeyError):
                 continue
@@ -57,6 +85,7 @@ class LabStore:
             "provider": record.provider,
             "hints_revealed": record.hints_revealed,
             "solution_revealed": record.solution_revealed,
+            **{k: getattr(record, k) for k in HISTORY},
         }
         with self._lock:
             self._labs[record.spec.metadata.lab_id] = record
@@ -64,11 +93,24 @@ class LabStore:
             if record.deployment is not None:
                 (lab_dir / "deployment.json").write_text(record.deployment.model_dump_json(indent=2), encoding="utf-8")
 
+    def delete(self, lab_id: str) -> bool:
+        """Remove a lab and its folder (spec, deployment state, snapshots)."""
+        with self._lock:
+            # The name comes from the store's own list and has the shape of a lab id.
+            known = next((k for k in self._labs if k == lab_id and re.fullmatch(r"[a-z0-9][a-z0-9-]{2,47}", k)), None)
+            if known is None:
+                return False
+            del self._labs[known]
+            folder = next((p for p in self.root.iterdir() if p.name == known and p.is_dir() and not p.is_symlink()), None)
+            if folder is not None:
+                shutil.rmtree(folder)
+            return True
+
     def get(self, lab_id: str) -> LabRecord | None:
         return self._labs.get(lab_id)
 
     def all(self) -> list[LabRecord]:
-        return sorted(self._labs.values(), key=lambda r: r.spec.metadata.lab_id)
+        return sorted(self._labs.values(), key=lambda r: (r.created_at, r.spec.metadata.lab_id), reverse=True)
 
 
 store = LabStore()

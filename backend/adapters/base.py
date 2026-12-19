@@ -22,7 +22,7 @@ from models.deployment import (
     PreflightResult,
     VerificationReport,
 )
-from models.lab_spec import CanonicalLabSpec, NodeRole, VerificationCheck
+from models.lab_spec import BIGIP_PASSWORD_PLACEHOLDER, BIGIP_USER_PLACEHOLDER, CanonicalLabSpec, NodeRole, VerificationCheck
 from services.remote import CommandResult
 
 logger = logging.getLogger("labforge.adapters")
@@ -72,6 +72,14 @@ class HypervisorAdapter(ABC):
 
     kind: str = "abstract"
     supports_live: bool = True
+    max_bigips: int = 2
+
+    def refuses(self, spec: CanonicalLabSpec) -> str | None:
+        """Why this target cannot run the lab, or None."""
+        n = len(spec.bigips())
+        if n > self.max_bigips:
+            return f"this lab has {n} BIG-IPs and this target builds {self.max_bigips}: use Containerlab, EVE-NG or the offline bundle"
+        return None
 
     def __init__(self, connection: HypervisorConnection, log: LogFn | None = None) -> None:
         self.conn = connection
@@ -227,22 +235,53 @@ class HypervisorAdapter(ABC):
             return
         raise F5InjectionError("AS3 task timed out")
 
-    async def inject_f5_configs(self, mgmt_ip: str, do_json: dict, as3_json: dict) -> bool:
-        """Wait for iControl REST and AS3 readiness, then POST the DO and AS3 declarations."""
+    def _fill_login(self, value: Any) -> Any:
+        """Put the lab BIG-IP's login where a declaration has the placeholders (device trust)."""
+        if isinstance(value, dict):
+            return {k: self._fill_login(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self._fill_login(v) for v in value]
+        if value == BIGIP_USER_PLACEHOLDER:
+            return self.conn.bigip_username
+        return (self.conn.secret("bigip_password") or "") if value == BIGIP_PASSWORD_PLACEHOLDER else value
+
+    async def onboard(self, state: DeploymentState, spec: CanonicalLabSpec) -> None:
+        """Onboard every BIG-IP, deploy the application, then make the faults that live on one unit."""
+        units = [(b.id, state.mgmt_ips.get(b.id, b.mgmt_ip)) for b in spec.bigips()]
+        if len(units) == 1:
+            self.log(f"onboarding {units[0][0]} at {units[0][1]}")
+            await self.inject_f5_configs(units[0][1], spec.f5_payloads.do_json, spec.f5_payloads.as3_json)
+        else:
+            # Units of a pair wait for each other while the trust forms, so both are onboarded at once.
+            self.log(f"onboarding {' and '.join(u for u, _ in units)} as a pair")
+            await asyncio.gather(*[self.inject_f5_configs(ip, spec.do_for(u), None) for u, ip in units])
+            await self.inject_f5_configs(units[0][1], None, spec.f5_payloads.as3_json)
+        for fault in spec.f5_payloads.device_faults:
+            async with self.bigip_endpoint(dict(units)[fault.node]) as base_url, self._bigip_client(base_url) as client:
+                response = await client.patch(fault.path, json=fault.body)
+                if response.status_code != 200:
+                    raise F5InjectionError(f"preparing {fault.node} failed: HTTP {response.status_code} {response.text[:400]}")
+        if spec.f5_payloads.device_faults:
+            self.log("scenario applied")  # without saying what was changed
+
+    async def inject_f5_configs(self, mgmt_ip: str, do_json: dict | None, as3_json: dict | None) -> bool:
+        """Wait for iControl REST and AS3 readiness, then POST the DO and AS3 declarations (either may be left out)."""
         async with self.bigip_endpoint(mgmt_ip) as base_url, self._bigip_client(base_url) as client:
             self.log(f"waiting for iControl REST on {mgmt_ip}")
             await self._wait_for(client, ["/mgmt/tm/sys/available", "/mgmt/tm/sys/ready"], "iControl REST")
             await self._ensure_extension(client, "/mgmt/shared/declarative-onboarding/info", "LABFORGE_DO_RPM", "Declarative Onboarding")
             await self._ensure_extension(client, "/mgmt/shared/appsvcs/info", "LABFORGE_AS3_RPM", "AS3")
-            self.log("posting DO declaration")
-            response = await client.post("/mgmt/shared/declarative-onboarding", json=do_json, timeout=120)
-            if response.status_code not in (200, 202):
-                raise F5InjectionError(f"DO rejected the declaration: HTTP {response.status_code} {response.text[:800]}")
-            body = response.json() if response.content else {}
-            await self._poll_do(client, body.get("id"))
-            await self._wait_for(client, ["/mgmt/shared/appsvcs/info"], "AS3")
-            self.log("posting AS3 declaration")
-            await self._post_as3(client, as3_json)
+            if do_json is not None:
+                self.log("posting DO declaration")
+                response = await client.post("/mgmt/shared/declarative-onboarding", json=self._fill_login(do_json), timeout=120)
+                if response.status_code not in (200, 202):
+                    raise F5InjectionError(f"DO rejected the declaration: HTTP {response.status_code} {response.text[:800]}")
+                body = response.json() if response.content else {}
+                await self._poll_do(client, body.get("id"))
+                await self._wait_for(client, ["/mgmt/shared/appsvcs/info"], "AS3")
+            if as3_json is not None:
+                self.log("posting AS3 declaration")
+                await self._post_as3(client, as3_json)
         return True
 
     async def apply_backend_fault(self, state: DeploymentState, spec: CanonicalLabSpec) -> None:
@@ -287,7 +326,8 @@ class HypervisorAdapter(ABC):
             return "closed"
 
     async def _check_icontrol(self, state: DeploymentState, check: VerificationCheck) -> str:
-        bigip_id = next((k for k, v in state.console_targets.items() if v.startswith("bigip:")), None)
+        bigips = [k for k, v in state.console_targets.items() if v.startswith("bigip:")]
+        bigip_id = check.source_node if check.source_node in bigips else next(iter(bigips), None)
         mgmt_ip = state.mgmt_ips.get(bigip_id or "", next(iter(state.mgmt_ips.values()), None))
         if not mgmt_ip:
             return "error: no BIG-IP management IP"
@@ -304,6 +344,23 @@ class HypervisorAdapter(ABC):
             return f"{key}={flat[key]}"
         suffix = [k for k in flat if k.endswith("." + key)]
         return f"{key}={flat[suffix[0]]}" if suffix else f"{key}=<missing>"
+
+    async def _check_ha(self, state: DeploymentState, check: VerificationCheck) -> str:
+        """What every unit of the pair says about itself, as one answer."""
+        path = "/mgmt/tm/cm/sync-status" if check.target == "sync" else "/mgmt/tm/cm/failover-status"
+        said: dict[str, str] = {}
+        for node in [k for k, v in state.console_targets.items() if v.startswith("bigip:")]:
+            try:
+                async with self.bigip_endpoint(state.mgmt_ips.get(node, "")) as base_url, self._bigip_client(base_url) as client:
+                    flat = flatten_icontrol((await client.get(path)).json())
+                said[node] = next((v for k, v in flat.items() if k == "status" or k.endswith(".status")), "unknown")
+            except (httpx.HTTPError, ValueError) as exc:
+                said[node] = f"error: {type(exc).__name__}"
+        if check.target == "sync" and said and all(v.lower() == "in sync" for v in said.values()):
+            return "in-sync"
+        if check.target == "failover" and [v.upper() for v in said.values()].count("ACTIVE") == 1 and all(v.upper() in ("ACTIVE", "STANDBY") for v in said.values()):
+            return "one-active"
+        return ", ".join(f"{n}: {v}" for n, v in said.items()) or "no BIG-IP"
 
     # ------------------------------------------------------------------ export for the toolkit
     # Read-only tmsh commands. The optional ones fail on a BIG-IP without that module, which is fine.
@@ -360,6 +417,9 @@ class HypervisorAdapter(ABC):
                 passed = actual == check.expected_value
             elif check.type == "tcp_connect":
                 actual = await self._check_tcp(state, check)
+                passed = actual == check.expected_value
+            elif check.type == "ha_state":
+                actual = await self._check_ha(state, check)
                 passed = actual == check.expected_value
             else:
                 actual = await self._check_icontrol(state, check)

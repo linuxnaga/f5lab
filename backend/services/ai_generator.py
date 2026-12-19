@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 from abc import ABC, abstractmethod
 from typing import Any
 
@@ -15,6 +16,7 @@ from models.lab_spec import (
     BIGIP_INTERNAL_SELF_IP,
     CLIENT_IP,
     EXTERNAL_SUBNET,
+    HA_SUBNET,
     INTERNAL_SUBNET,
     MGMT_SUBNET,
     CanonicalLabSpec,
@@ -46,18 +48,38 @@ SYSTEM_PROMPT = f"""You are an F5 Networks Solutions Architect and CCIE/F5-CTS L
 
 ### Output contract
 - Output ONLY valid JSON matching the `CanonicalLabSpec` schema. No markdown, no commentary.
-- Topology: exactly one `client` node (data_ip {CLIENT_IP}, gateway {BIGIP_EXTERNAL_SELF_IP}), one `f5_bigip` node, and one or more `backend` nodes (first backend data_ip {BACKEND_IP}, gateway {BIGIP_INTERNAL_SELF_IP} unless the fault is about the return route). BIG-IP mgmt_ip 172.20.20.5, client 172.20.20.10, backends from 172.20.20.20 upward.
+- Topology (single BIG-IP labs; for an HA pair see the section below): exactly one `client` node (data_ip {CLIENT_IP}, gateway {BIGIP_EXTERNAL_SELF_IP}), one `f5_bigip` node, and one or more `backend` nodes (first backend data_ip {BACKEND_IP}, gateway {BIGIP_INTERNAL_SELF_IP} unless the fault is about the return route). BIG-IP mgmt_ip 172.20.20.5, client 172.20.20.10, backends from 172.20.20.20 upward.
 - Links use `node:interface` endpoints. BIG-IP interfaces use TMOS names (`1.1` external, `1.2` internal). Linux nodes use `eth1`.
 - `do_json` is a DO `Device` declaration (schemaVersion "{DO_SCHEMA_VERSION}") with VLANs `external` (interface 1.1) and `internal` (interface 1.2), Self-IPs {BIGIP_EXTERNAL_SELF_IP}/24 and {BIGIP_INTERNAL_SELF_IP}/24, DNS, NTP and Provision objects (provision the module under test).
 - `as3_json` is an `AS3` request wrapping an `ADC` declaration (schemaVersion "{AS3_SCHEMA_VERSION}") with one Tenant named `LabTenant`. Virtual addresses live in {EXTERNAL_SUBNET} (use 10.1.10.100 for HTTP/HTTPS) and pool members must be the backend data IPs.
 - Reference objects inside the same Application by bare name or with {{"use": "name"}}. Reference built-in BIG-IP objects with {{"bigip": "/Common/..."}}. Use /Common/default.crt and /Common/default.key for certificates.
 - `troubleshooting_guide.fixed_as3_json` is the complete corrected AS3 request and must differ from `as3_json` only where the root cause is fixed.
 - Verification check types: `http_status` (target URL, expected status code, run from `source_node`, default client1), `tcp_connect` (target host:port, expected "open" or "closed"), `icontrol_rest` (target /mgmt/... path, expected "dotted.json.path=value"; stats endpoints are flattened so `status.availabilityState=available` works).
+- If the fault is in onboarding (a VLAN, Self-IP or route), `as3_json` and `fixed_as3_json` may be equal, and `troubleshooting_guide.fixed_do_json` is the complete corrected `do_json`. Otherwise leave `fixed_do_json` null.
+- `peer_do_json` is {{}} and `device_faults` is [] unless the lab is an HA pair.
 - `metadata.lab_id` is lowercase letters, digits and dashes. `symptom_description` describes only what the user observes and must not reveal the root cause.
 """
 
 
+HA_RULES = f"""This lab is an HA pair: two `f5_bigip` nodes, `bigip1` (mgmt 172.20.20.5) and `bigip2` (mgmt 172.20.20.6).
+- Keep the example's nodes, links, `do_json` and `peer_do_json` exactly as they are: they build a healthy pair on an extra VLAN `ha`
+  (interface 1.3, {HA_SUBNET}). `as3_json` goes to bigip1 only and syncs to its peer.
+- Put the fault in `device_faults`: small iControl REST changes made on one unit after onboarding. Each has `node`, `path` (a net, cm or
+  ltm object such as /mgmt/tm/net/self/~Common~ha-self), `body` (the broken properties) and `fixed` (the same properties, corrected).
+- `fixed_as3_json` may equal `as3_json` when the fault is in `device_faults`.
+- Besides the other check types you can use `ha_state`: target `sync` with expected `in-sync`, or target `failover` with expected
+  `one-active`. For `icontrol_rest` checks set `source_node` to the BIG-IP to ask.
+
+"""
+HA_WORDS = re.compile(r"\b(ha|high availability|fail-?over|config-?sync|device group|active[/ -]standby|standby|two big-?ips|pair of big-?ips)\b", re.I)
+
+
+def wants_ha_pair(request: GenerationRequest) -> bool:
+    return bool(HA_WORDS.search(request.custom_scenario_prompt))
+
+
 def build_user_prompt(request: GenerationRequest) -> str:
+    pair = wants_ha_pair(request)
     scenario = request.custom_scenario_prompt.strip() or "Choose a realistic, commonly seen production fault for this module."
     return (
         f"Design one troubleshooting lab.\n"
@@ -65,9 +87,10 @@ def build_user_prompt(request: GenerationRequest) -> str:
         f"- Difficulty: {request.difficulty.value}\n"
         f"- TMOS version: {request.tmos_version} (BIG-IP image tag {request.tmos_version})\n"
         f"- Requested scenario: {scenario}\n\n"
+        f"{HA_RULES if pair else ''}"
         "Here is a complete, valid example of the expected structure for a different fault. Do not copy its fault; "
         "use it only for shape and conventions:\n"
-        f"{json.dumps(example_spec(), indent=1)}"
+        f"{json.dumps(example_spec(pair), indent=1)}"
     )
 
 

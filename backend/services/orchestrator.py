@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from pathlib import Path
 
 from adapters import get_adapter
 from models.deployment import DeploymentState, DeploymentStatus, HypervisorConnection, VerificationReport
-from models.lab_spec import NodeRole
-from services.lab_store import LabRecord, store
+from services import snapshots
+from services.lab_store import LabRecord, now, store
+from services.remote import data_dir
 
 logger = logging.getLogger("labforge.orchestrator")
 _tasks: dict[str, asyncio.Task] = {}
@@ -39,13 +41,13 @@ async def run_deployment(record: LabRecord, connection: HypervisorConnection) ->
         if adapter.supports_live:
             state.status = DeploymentStatus.CONFIGURING
             store.save(record)
-            for bigip in spec.nodes_by_role(NodeRole.F5_BIGIP):
-                mgmt_ip = state.mgmt_ips.get(bigip.id, bigip.mgmt_ip)
-                log(f"onboarding {bigip.id} at {mgmt_ip}")
-                await adapter.inject_f5_configs(mgmt_ip, spec.f5_payloads.do_json, spec.f5_payloads.as3_json)
+            await adapter.onboard(state, spec)
             await adapter.apply_backend_fault(state, spec)
         state.status = DeploymentStatus.READY
+        record.started_at = record.started_at or now()
         log("lab ready")
+        if adapter.supports_live:
+            await _snapshot(record)  # the starting point, for the review afterwards
     except asyncio.CancelledError:
         record.deployment.status = DeploymentStatus.FAILED
         record.deployment.error = "deployment cancelled"
@@ -72,11 +74,27 @@ def start_deployment(record: LabRecord, connection: HypervisorConnection) -> Non
     _tasks[lab_id] = asyncio.create_task(run_deployment(record, connection))
 
 
+async def _snapshot(record: LabRecord) -> None:
+    """Save the BIG-IP's config for the after-lab review. A lab works without it, so a failure is only logged."""
+    try:
+        await snapshots.take(Path(data_dir()), record.spec.metadata.lab_id, lambda: export_config(record))
+    except Exception as exc:
+        logger.info("[%s] no review snapshot: %s", record.spec.metadata.lab_id, type(exc).__name__)
+
+
 async def verify(record: LabRecord) -> VerificationReport:
     if record.deployment is None or record.connection is None:
         raise RuntimeError("the lab is not deployed in this server session")
     adapter = get_adapter(record.connection, _logger_for(record))
-    return await adapter.verify_solution(record.deployment, record.spec.verification_checks)
+    report = await adapter.verify_solution(record.deployment, record.spec.verification_checks)
+    if report.passed and not record.solved_at:
+        if not record.solution_revealed:
+            record.solved_at, record.solved_by = now(), "verify"
+        await _snapshot(record)
+    elif not report.passed and not record.solved_at:
+        record.wrong_attempts += 1
+    store.save(record)
+    return report
 
 
 async def export_config(record: LabRecord) -> dict[str, str]:

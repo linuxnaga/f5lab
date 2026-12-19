@@ -42,6 +42,17 @@ def container_name(lab_id: str, node_id: str) -> str:
     return f"clab-{lab_id}-{node_id}"
 
 
+def shared_segments(spec: CanonicalLabSpec) -> dict[str, list[str]]:
+    """Subnets that join more than two interfaces, with those interfaces. Containerlab links are point to
+    point, so each of these gets a small switch."""
+    ends: dict[str, list[str]] = {}
+    for link in spec.links:
+        for ep in link.endpoints:
+            if ep not in ends.setdefault(link.subnet, []):
+                ends[link.subnet].append(ep)
+    return {subnet: eps for subnet, eps in ends.items() if len(eps) > 2}
+
+
 def _linux_exec(spec: CanonicalLabSpec, node: TopologyNode) -> list[str]:
     commands: list[str] = []
     for link in spec.links:
@@ -55,7 +66,7 @@ def _linux_exec(spec: CanonicalLabSpec, node: TopologyNode) -> list[str]:
             for other in spec.links:
                 if other.subnet != link.subnet:
                     commands.append(f"ip route replace {other.subnet} via {node.gateway} dev {iface}")
-    return commands
+    return list(dict.fromkeys(commands))  # a node on a shared segment has several links with one interface
 
 
 def compile_clab(spec: CanonicalLabSpec, bigip_image: str | None = None, linux_image: str | None = None) -> dict[str, Any]:
@@ -69,6 +80,9 @@ def compile_clab(spec: CanonicalLabSpec, bigip_image: str | None = None, linux_i
                 "labels": {"labforge-role": node.role.value},
                 "env": {"QEMU_SMP": str(node.vcpu), "QEMU_MEMORY": str(node.ram_mb)},
             }
+            if len(spec.bigips()) > 1:
+                # Two units with the same built-in management address cannot trust each other: give each VM its own.
+                nodes[node.id]["env"]["CLAB_MGMT_PASSTHROUGH"] = "true"
         else:
             entry: dict[str, Any] = {
                 "kind": LINUX_KIND,
@@ -80,15 +94,25 @@ def compile_clab(spec: CanonicalLabSpec, bigip_image: str | None = None, linux_i
             if node.data_ip:
                 entry["labels"]["labforge-data-ip"] = node.data_ip
             nodes[node.id] = entry
+    def clab_end(ep: str) -> str:
+        node_id, iface = ep.split(":", 1)
+        return f"{node_id}:{f5_iface_to_linux(iface) if spec.node(node_id).role == NodeRole.F5_BIGIP else iface}"
+
     links = []
+    shared = shared_segments(spec)
     for link in spec.links:
-        endpoints = []
-        for ep in link.endpoints:
-            node_id, iface = ep.split(":", 1)
-            if spec.node(node_id).role == NodeRole.F5_BIGIP:
-                iface = f5_iface_to_linux(iface)
-            endpoints.append(f"{node_id}:{iface}")
-        links.append({"endpoints": endpoints})
+        if link.subnet not in shared:
+            links.append({"endpoints": [clab_end(ep) for ep in link.endpoints]})
+    for i, (subnet, ends) in enumerate(shared.items(), 1):
+        switch = f"switch{i}"
+        while switch in nodes:
+            switch += "x"
+        ports = [f"eth{n}" for n in range(1, len(ends) + 1)]
+        nodes[switch] = {
+            "kind": LINUX_KIND, "image": linux_image or LINUX_IMAGE, "labels": {"labforge-role": "switch", "labforge-subnet": subnet},
+            "exec": ["ip link add br0 type bridge", *[f"ip link set {p} master br0" for p in ports], *[f"ip link set {p} up" for p in ports], "ip link set br0 up"],
+        }
+        links += [{"endpoints": [clab_end(ep), f"{switch}:{port}"]} for ep, port in zip(ends, ports)]
     return {
         "name": spec.metadata.lab_id,
         "prefix": "clab",

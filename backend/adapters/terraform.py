@@ -55,6 +55,8 @@ def build_tfvars(spec: CanonicalLabSpec, target: str, conn: HypervisorConnection
     net_by_subnet: dict[str, str] = {}
     for idx, link in enumerate(spec.links):
         name = link.vlan_name or f"net{idx + 1}"
+        if link.subnet in net_by_subnet:
+            continue  # several servers on one segment
         networks.append({"name": name, "subnet": link.subnet})
         net_by_subnet[link.subnet] = name
 
@@ -266,7 +268,11 @@ class TerraformAdapter(HypervisorAdapter):
         return items
 
     # ------------------------------------------------------------------ lifecycle
+    max_bigips = 1  # the Terraform modules describe one BIG-IP
+
     async def provision(self, spec: CanonicalLabSpec) -> DeploymentState:
+        if reason := self.refuses(spec):
+            raise RuntimeError(reason)
         lab_id = spec.metadata.lab_id
         state = DeploymentState(lab_id=lab_id, hypervisor=self.hypervisor, status=DeploymentStatus.PROVISIONING)
         workdir = self._workspace(lab_id)

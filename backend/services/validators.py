@@ -97,6 +97,31 @@ def _strip_ip(value: str) -> str:
     return value.split("%", 1)[0].split("/", 1)[0]
 
 
+def _do_errors(spec: CanonicalLabSpec, node_id: str, do: dict[str, Any], primary: bool) -> list[str]:
+    """One BIG-IP's onboarding: its self IPs, VLANs and the links that carry them."""
+    errors: list[str] = []
+    self_ips: dict[str, str] = {}
+    vlan_ifaces: dict[str, list[str]] = {}
+    for name, obj in iter_do_objects(do):
+        if obj["class"] == "SelfIp" and isinstance(obj.get("address"), str):
+            self_ips[_strip_ip(obj["address"])] = str(obj.get("vlan", ""))
+        if obj["class"] == "VLAN":
+            vlan_ifaces[name] = [i.get("name", "") for i in obj.get("interfaces", []) if isinstance(i, dict)]
+    if primary:
+        for expected in (BIGIP_EXTERNAL_SELF_IP, BIGIP_INTERNAL_SELF_IP):
+            if expected not in self_ips:
+                errors.append(f"do_json must define a SelfIp with address {expected}/24")
+    for ip, vlan in self_ips.items():
+        if vlan and vlan_ifaces and vlan not in vlan_ifaces:
+            errors.append(f"do_json SelfIp {ip} references VLAN '{vlan}' that is not declared")
+    link_ifaces = {iface for link in spec.links if (iface := link.interface_of(node_id))}
+    for vlan, ifaces in vlan_ifaces.items():
+        for iface in ifaces:
+            if link_ifaces and iface not in link_ifaces:
+                errors.append(f"do_json VLAN {vlan} uses interface {iface} that no topology link connects")
+    return errors
+
+
 def consistency_errors(spec: CanonicalLabSpec) -> list[str]:
     """Cross-check addressing between links, nodes, DO, AS3 and verification checks."""
     errors: list[str] = []
@@ -132,31 +157,26 @@ def consistency_errors(spec: CanonicalLabSpec) -> list[str]:
             if ipaddress.ip_address(node.data_ip) not in int_net:
                 errors.append(f"backend {node.id} data_ip must be inside {INTERNAL_SUBNET}")
 
-    # DO: VLAN interfaces and self IPs
-    self_ips: dict[str, str] = {}
-    vlan_ifaces: dict[str, list[str]] = {}
-    for name, obj in iter_do_objects(spec.f5_payloads.do_json):
-        if obj["class"] == "SelfIp" and isinstance(obj.get("address"), str):
-            self_ips[_strip_ip(obj["address"])] = str(obj.get("vlan", ""))
-        if obj["class"] == "VLAN":
-            vlan_ifaces[name] = [i.get("name", "") for i in obj.get("interfaces", []) if isinstance(i, dict)]
-    for expected in (BIGIP_EXTERNAL_SELF_IP, BIGIP_INTERNAL_SELF_IP):
-        if expected not in self_ips:
-            errors.append(f"do_json must define a SelfIp with address {expected}/24")
-    for ip, vlan in self_ips.items():
-        if vlan and vlan_ifaces and vlan not in vlan_ifaces:
-            errors.append(f"do_json SelfIp {ip} references VLAN '{vlan}' that is not declared")
-
-    bigip_link_ifaces = set()
-    for link in spec.links:
-        for node_id in bigip_ids:
-            iface = link.interface_of(node_id)
-            if iface:
-                bigip_link_ifaces.add(iface)
-    for vlan, ifaces in vlan_ifaces.items():
-        for iface in ifaces:
-            if bigip_link_ifaces and iface not in bigip_link_ifaces:
-                errors.append(f"do_json VLAN {vlan} uses interface {iface} that no topology link connects")
+    # DO: VLAN interfaces and self IPs, per BIG-IP
+    first, *peers = [n.id for n in bigips]
+    for node_id in spec.f5_payloads.peer_do_json:
+        if node_id not in peers:
+            errors.append(f"peer_do_json names '{node_id}', which is not a second BIG-IP node")
+    for node_id in peers:
+        if node_id not in spec.f5_payloads.peer_do_json:
+            errors.append(f"BIG-IP {node_id} needs its own onboarding declaration in peer_do_json")
+    for fault in spec.f5_payloads.device_faults:
+        if fault.node not in bigip_ids:
+            errors.append(f"device fault node '{fault.node}' is not a BIG-IP node")
+    owners: dict[str, str] = {}
+    for node_id in [first, *peers]:
+        errors += _do_errors(spec, node_id, spec.do_for(node_id), primary=node_id == first)
+        for _, obj in iter_do_objects(spec.do_for(node_id)) if node_id == first or node_id in spec.f5_payloads.peer_do_json else []:
+            if obj["class"] != "SelfIp" or str(obj.get("trafficGroup", "")).endswith("traffic-group-1"):
+                continue
+            ip = _strip_ip(str(obj.get("address", "")))
+            if owners.setdefault(ip, node_id) != node_id:
+                errors.append(f"self IP {ip} is on both {owners[ip]} and {node_id}")
 
     # AS3: virtual addresses on external subnet, pool members match backends
     found_service = False
@@ -187,7 +207,7 @@ def consistency_errors(spec: CanonicalLabSpec) -> list[str]:
         errors.append("as3_json must declare at least one Service_* virtual server")
 
     fixed = spec.troubleshooting_guide.fixed_as3_json
-    if fixed == spec.f5_payloads.as3_json:
+    if fixed == spec.f5_payloads.as3_json and not spec.f5_payloads.device_faults and spec.troubleshooting_guide.fixed_do_json in (None, spec.f5_payloads.do_json):
         errors.append("troubleshooting_guide.fixed_as3_json must differ from the broken as3_json")
 
     # Verification checks should point at lab addresses
@@ -208,6 +228,9 @@ def consistency_errors(spec: CanonicalLabSpec) -> list[str]:
                 errors.append("tcp_connect check expected_value must be 'open' or 'closed'")
             if ":" not in check.target:
                 errors.append(f"tcp_connect target {check.target} must be host:port")
+        elif check.type == "ha_state":
+            if len(bigips) < 2:
+                errors.append("ha_state checks need a lab with two BIG-IPs")
         elif check.type == "icontrol_rest":
             if not check.target.startswith("/mgmt/"):
                 errors.append(f"icontrol_rest target {check.target} must start with /mgmt/")
@@ -237,6 +260,10 @@ def validate_candidate(candidate: Any) -> tuple[CanonicalLabSpec | None, list[st
             f"CanonicalLabSpec error at '{'/'.join(str(p) for p in e['loc'])}': {e['msg']}" for e in exc.errors()[:25]
         ]
     errors = schema_errors("do", spec.f5_payloads.do_json)
+    for node_id, do in spec.f5_payloads.peer_do_json.items():
+        errors += [f"peer {node_id}: {e}" for e in schema_errors("do", do)]
+    if spec.troubleshooting_guide.fixed_do_json is not None:
+        errors += [e.replace("do_json", "fixed_do_json", 1) for e in schema_errors("do", spec.troubleshooting_guide.fixed_do_json)]
     errors += schema_errors("as3", spec.f5_payloads.as3_json)
     errors += [e.replace("as3_json", "fixed_as3_json", 1) for e in schema_errors("as3", spec.troubleshooting_guide.fixed_as3_json)]
     if not errors:

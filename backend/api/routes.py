@@ -18,11 +18,12 @@ from adapters.containerlab import render_clab_yaml
 from adapters.terraform import build_tfvars
 from models.deployment import DeploymentStatus, DeployRequest, PreflightRequest, PreflightResult, VerificationReport
 from models.lab_spec import Difficulty, GenerationRequest, Module
-from services import orchestrator, snapshots
+from services import exams, orchestrator, snapshots
 from services.ai_generator import GenerationFailed, generate_lab
 from services.console import bridge, build_terminal
 from services.lab_store import LabRecord, store
 from services.remote import data_dir
+from services.scoring import score
 from services.ai_generator import llm_available
 from services.scenario_catalog import public_catalog
 from services.scenario_library import SCENARIOS
@@ -49,8 +50,14 @@ def _record(lab_id: str) -> LabRecord:
     return record
 
 
+def _not_in_exam(record: LabRecord, what: str) -> None:
+    if exams.running(record):
+        raise HTTPException(status_code=409, detail=f"{what} until the exam is over")
+
+
 def _lab_payload(record: LabRecord) -> dict[str, Any]:
     guide = record.spec.troubleshooting_guide
+    exam = exams.running(record)
     return {
         "spec": record.spec.public_view(),
         "provider": record.provider,
@@ -61,9 +68,14 @@ def _lab_payload(record: LabRecord) -> dict[str, Any]:
                 "remediation_steps": guide.remediation_steps,
                 "fixed_as3_json": guide.fixed_as3_json,
             }
-            if record.solution_revealed
+            if (record.solution_revealed or record.solved_at) and not exam
             else None
         ),
+        "started_at": record.started_at,
+        "solved_at": None if exam else record.solved_at,
+        "wrong_attempts": 0 if exam else record.wrong_attempts,
+        "score": None if exam else score(record),
+        "exam": {"id": exam.id, "ends_at": exam.ends_at.isoformat(), "answers": len(record.diagnoses), "answers_max": exams.ANSWERS} if exam else None,
         "deployment": record.deployment.model_dump(mode="json") if record.deployment else None,
         "connected": record.connection is not None,
     }
@@ -122,6 +134,13 @@ async def list_labs() -> list[dict[str, Any]]:
             "module": r.spec.metadata.module.value,
             "difficulty": r.spec.metadata.difficulty.value,
             "status": r.deployment.status.value if r.deployment else "generated",
+            "hypervisor": r.deployment.hypervisor.value if r.deployment else None,
+            "provider": r.provider,
+            "created_at": r.created_at,
+            "started_at": r.started_at,
+            "solved_at": None if exams.running(r) else r.solved_at,
+            "score": None if exams.running(r) else score(r),
+            "exam_id": r.exam_id,
         }
         for r in store.all()
     ]
@@ -135,17 +154,21 @@ async def get_lab(lab_id: str) -> dict[str, Any]:
 @router.get("/labs/{lab_id}/artifacts")
 async def artifacts(lab_id: str) -> dict[str, str]:
     spec = _record(lab_id).spec
-    return {
+    files = {
         "do.json": json.dumps(spec.f5_payloads.do_json, indent=2),
+        **{f"do-{node}.json": json.dumps(do, indent=2) for node, do in spec.f5_payloads.peer_do_json.items()},
         "as3.json": json.dumps(spec.f5_payloads.as3_json, indent=2),
         "lab.clab.yml": render_clab_yaml(spec),
-        "terraform.tfvars.json": json.dumps(build_tfvars(spec, "common"), indent=2),
     }
+    if len(spec.bigips()) == 1:
+        files["terraform.tfvars.json"] = json.dumps(build_tfvars(spec, "common"), indent=2)
+    return files
 
 
 @router.get("/labs/{lab_id}/bundle")
 async def download_bundle(lab_id: str) -> Response:
     record = _record(lab_id)
+    _not_in_exam(record, "the bundle holds the solution, so it is not available")
     path = record.deployment.artifacts.get("bundle") if record.deployment else None
     data = Path(path).read_bytes() if path and Path(path).exists() else build_bundle_bytes(record.spec)
     return Response(
@@ -170,6 +193,8 @@ async def deploy(lab_id: str, request: DeployRequest) -> dict[str, Any]:
         DeploymentStatus.DESTROYING,
     ):
         raise HTTPException(status_code=409, detail=f"lab is {record.deployment.status.value}")
+    if reason := get_adapter(request.connection).refuses(record.spec):
+        raise HTTPException(status_code=409, detail=reason)
     try:
         orchestrator.start_deployment(record, request.connection)
     except RuntimeError as exc:
@@ -189,6 +214,7 @@ async def deployment(lab_id: str) -> dict[str, Any]:
 @router.post("/labs/{lab_id}/hints/next")
 async def next_hint(lab_id: str) -> dict[str, Any]:
     record = _record(lab_id)
+    _not_in_exam(record, "hints are off")
     hints = record.spec.troubleshooting_guide.progressive_hints
     if record.hints_revealed < len(hints):
         record.hints_revealed += 1
@@ -199,9 +225,11 @@ async def next_hint(lab_id: str) -> dict[str, Any]:
 @router.post("/labs/{lab_id}/solution")
 async def reveal_solution(lab_id: str) -> dict[str, Any]:
     record = _record(lab_id)
-    record.solution_revealed = True
-    record.hints_revealed = len(record.spec.troubleshooting_guide.progressive_hints)
-    store.save(record)
+    _not_in_exam(record, "the solution is hidden")
+    if not record.solved_at:  # a solved lab shows its solution already, and looking costs nothing
+        record.solution_revealed = True
+        record.hints_revealed = len(record.spec.troubleshooting_guide.progressive_hints)
+        store.save(record)
     return _lab_payload(record)
 
 
