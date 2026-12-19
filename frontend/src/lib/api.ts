@@ -10,14 +10,19 @@ import type {
   Difficulty,
   Provider,
   ClassRow,
+  Debrief,
   DiagnosisResult,
   Exam,
+  Explanation,
+  IncidentPreview,
   LabRow,
   LearningPaths,
+  Llm,
   OwnVirtual,
   Practice,
   Progress,
   Review,
+  TutorTurn,
 } from "./types";
 
 import { learnerName } from "./learner";
@@ -89,7 +94,7 @@ export type Snapshots = { recording: boolean; interval_minutes: number | null; l
 
 export const api = {
   meta: () => request<Meta>("/api/meta"),
-  health: () => request<{ status: string; llm: { openai: boolean; gemini: boolean } }>("/api/health"),
+  health: () => request<{ status: string; llm: Llm; llm_default?: keyof Llm | null }>("/api/health"),
   generate: (body: {
     module: Module;
     difficulty: Difficulty;
@@ -131,6 +136,15 @@ export const api = {
   teardown: (id: string) => request<LabPayload>(`/api/labs/${id}/teardown`, { method: "POST" }),
   console: (id: string, node: string, command: string) =>
     request<{ prompt: string; output: string }>(`/api/labs/${id}/console`, { method: "POST", body: JSON.stringify({ node, command }) }),
+  tutor: (id: string, text: string) => request<{ reply: string; left: number; lab: LabPayload }>(`/api/labs/${id}/tutor`, { method: "POST", body: JSON.stringify({ text }) }),
+  tutorHistory: (id: string) => request<TutorTurn[]>(`/api/labs/${id}/tutor`),
+  explain: (id: string, text: string) => request<Explanation>(`/api/labs/${id}/explain`, { method: "POST", body: JSON.stringify({ text }) }),
+  debrief: (id: string) => request<Debrief>(`/api/labs/${id}/debrief`, { method: "POST" }),
+  keep: (id: string) => request<{ key: string; title: string }>(`/api/labs/${id}/keep`, { method: "POST" }),
+  forget: (key: string) => request<{ deleted: boolean }>(`/api/catalog/${key}`, { method: "DELETE" }),
+  incidentPreview: (text: string, also: string[]) => request<IncidentPreview>("/api/labs/from-incident/preview", { method: "POST", body: JSON.stringify({ text, also }) }),
+  labFromIncident: (body: { text: string; also: string[]; module: Module; difficulty: Difficulty; tmos_version: string; provider: Provider }) =>
+    request<LabPayload>("/api/labs/from-incident", { method: "POST", body: JSON.stringify(body) }),
   paths: () => request<LearningPaths>("/api/paths"),
   learners: () => request<string[]>("/api/learners"),
   classReport: () => request<ClassRow[]>("/api/class"),

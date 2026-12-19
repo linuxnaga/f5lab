@@ -19,7 +19,11 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   │   ├── terraform.py             Proxmox / AWS via infra/terraform modules
 │   │   └── bundle.py                Offline ZIP packager (clab, tfvars, DO, AS3, verify.sh, guide)
 │   ├── services/
-│   │   ├── ai_generator.py          Prompt pipeline, OpenAI/Gemini structured outputs, 3-attempt self-healing loop
+│   │   ├── ai_generator.py          Prompts, and the 3-attempt loop that validates, simulates and has mistakes repaired
+│   │   ├── llm.py, llm_claude.py    OpenAI, Gemini, Ollama and Claude behind one interface
+│   │   ├── tutor.py                 Tutor, reasoning check and debrief, with a guard on the answer
+│   │   ├── incident.py              Replaces names and addresses in an incident
+│   │   ├── own_catalog.py           AI labs you kept
 │   │   ├── validators.py            jsonschema validation + addressing consistency checks
 │   │   ├── scenario_library.py      77 fully built, pre-validated fault scenarios (offline provider + few-shot example)
 │   │   ├── scenario_catalog.py      219-entry browsable catalog (offline templates + LLM fault briefs)
@@ -56,7 +60,7 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 cd backend
 python3 -m venv .venv && . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-cp .env.example .env            # add OPENAI_API_KEY or GEMINI_API_KEY (optional)
+cp .env.example .env            # add an AI provider (optional, see "AI providers")
 python -m pytest                # 135 tests
 python -m uvicorn main:app --env-file .env --port 8005
 
@@ -310,6 +314,34 @@ The report (`selftest-report.json`) is written after every lab, and `--resume` s
 
 "Test connection and this lab" in the Hypervisor panel checks what the open lab needs before you launch it: enough memory for its BIG-IPs, the DO and AS3 packages, and for a pair on Containerlab whether the image can give each unit its own management address.
 
+## AI providers
+
+Everything built in works without AI. For AI labs, the tutor and the rest, set up one or more providers in `backend/.env`; `LABFORGE_PROVIDER` picks the default.
+
+| Provider | Settings | Notes |
+|---|---|---|
+| Claude | Sign in with `ant auth login` and set `LABFORGE_CLAUDE_SIGNED_IN=true`, or set `ANTHROPIC_API_KEY` | `ANTHROPIC_MODEL` is `claude-opus-5-5` by default. If Claude's safety checks decline a request, the API passes it to a fallback model, billed at that model's price. |
+| OpenAI | `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` | |
+| Gemini | `GEMINI_API_KEY`, `GEMINI_MODEL` | |
+| Ollama | `OLLAMA_MODEL`, `OLLAMA_HOST`, `OLLAMA_NUM_CTX` | Models on your own machines: nothing leaves your network. Small models often fail at whole labs. |
+
+**What is checked.** An AI lab is simulated broken and corrected before a learner gets it. If it does not break, or its own fix does not work, the reason goes back to the model, within its three tries. The page then says one of three things: the lab breaks and recovers as designed; it uses something the simulation does not know, so nobody has checked it; or it never worked, and may not be solvable.
+
+**Keep the good ones.** "Keep in my catalog" saves a verified lab on your server. It then appears as "Saved by you" and is built again without AI and without cost.
+
+**Quality report.** `backend/ai_quality.py` generates a sample of the AI scenarios and reports how many are verified, how many tries they took and what they cost. It spends real money, so it asks first and needs a limit. A request that could pass the limit, counting the longest answer allowed, is not sent.
+
+```bash
+cd backend
+.venv/bin/python ai_quality.py --provider claude --count 10 --max-cost 5 --save
+```
+
+Prices are built in for Claude's current models (list prices, November 2026); for other providers give `--price-in` and `--price-out`. Treat the cost as an estimate and your provider's bill as the truth.
+
+**AI help with a lab.** The tutor answers with a pointer or a question, based on the lab and the commands you typed. It costs 3 points a question, 15 at most. It knows the answer so that it can steer; a reply that names the faulty object with its setting, or quotes the cause, is stopped on the server. That catches plain wording, not every possible hint. "Explain it in my own words" judges your reasoning and does not change your score. "Review how I worked" looks back at your commands once the lab is over. All of it is off in exams, and each lab has a limit (40 questions, 10 explanations). With a cloud provider, the lab's configuration, your commands and what you write are sent to it; for a lab from your own config that includes the names of your objects.
+
+**From an incident.** Paste a ticket or postmortem and get a lab with the same cause. Addresses, host names, mail addresses, links, keys, passwords, phone and ticket numbers are replaced on your server first, and you see and edit the text before it is sent. Names of people, companies and projects have no fixed form: list those yourself.
+
 ## How generation works
 
 1. The UI sends `module`, `difficulty`, `custom_scenario_prompt` and `tmos_version` to `POST /api/labs/generate`.
@@ -351,6 +383,9 @@ Addressing plan enforced for every lab:
 | POST | `/api/labs/{id}/console` | Answer one command from the simulation (`node`, `command`) |
 | GET | `/api/labs/{id}/export` | The lab as a file; `POST /api/labs/import` reads one |
 | GET | `/api/paths`, `/api/learners`, `/api/class` | Learning paths, names in use, and results per learner |
+| POST | `/api/labs/{id}/tutor`, `/explain`, `/debrief` | AI help with one lab (`GET .../tutor` is the conversation so far) |
+| POST | `/api/labs/{id}/keep` | Save a verified lab to your own catalog; `DELETE /api/catalog/{key}` removes it |
+| POST | `/api/labs/from-incident/preview`, `/api/labs/from-incident` | Show an incident with names replaced, and build a lab from it |
 | GET | `/api/progress` | Scores by module and difficulty |
 | GET, POST | `/api/exams`, `/api/exams/{id}`, `/api/exams/{id}/finish` | List, start, read and finish exams |
 | POST | `/api/labs/from-config/inspect`, `/api/labs/from-config` | Virtual servers in a config, and a lab from one of them |

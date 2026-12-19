@@ -6,6 +6,7 @@ import { frame, watchErrors } from "./helpers";
 
 // LabForge's learning features, with answers recorded from the real backend, so no backend is needed.
 // To record again: start one on a spare port with an empty LABFORGE_DATA_DIR, then
+// (the AI tests need a provider on that backend; a small stand-in that answers like Ollama is enough)
 //   RECORD=http://127.0.0.1:8125 npx playwright test e2e/learn.spec.ts --workers=1
 const RECORD = process.env.RECORD;
 type Tape = { at: number; calls: Record<string, { status: number; json: unknown }[]> };
@@ -33,8 +34,10 @@ async function backend(page: Page, name: string): Promise<() => void> {
   return () => {
     if (!RECORD) return;
     mkdirSync(join(__dirname, "fixtures"), { recursive: true });
-    const scenarios = tape.calls["GET /api/scenarios"]?.[0]?.json as { scenarios: { key: string }[] } | undefined;
-    if (scenarios) scenarios.scenarios = scenarios.scenarios.filter((s) => ["pool-port", "ha-both-active", "apm-group-typo"].includes(s.key));
+    for (const take of tape.calls["GET /api/scenarios"] ?? []) {
+      const list = take.json as { scenarios: { key: string; saved?: boolean }[] };
+      list.scenarios = list.scenarios.filter((x) => x.saved || ["pool-port", "ha-both-active", "apm-group-typo", "snat-exhaustion"].includes(x.key));
+    }
     writeFileSync(file, JSON.stringify(tape));
   };
 }
@@ -225,6 +228,53 @@ test("learning path, learner name, class report, and a lab shared and imported",
   await page.locator('input[type="file"][accept=".json"]').setInputFiles({ name: "lab.labforge.json", mimeType: "application/json", buffer: Buffer.from(shared) });
   await expect(page.getByRole("heading", { name: "CRM VIP refuses connections on day one" })).toBeVisible();
   await expect(page.getByText(/points$/)).toHaveCount(0);
+  done();
+  expect(errors).toEqual([]);
+});
+
+test("an AI lab: checked, kept, with a tutor, an explanation and a debrief", async ({ page }) => {
+  const errors = watchErrors(page), done = await backend(page, "ai");
+  await page.goto("/labs");
+  await pick(page, "Random connection failures at peak load");
+  await expect(page.getByText("Designed by Ollama in 1 try. In the simulation it breaks and recovers as designed.")).toBeVisible();
+  await page.getByRole("button", { name: "Keep in my catalog" }).click();
+  await expect(page.getByRole("button", { name: "In your catalog" })).toBeDisabled();
+  const help = page.getByRole("region", { name: "AI help" });
+  await help.getByRole("button", { name: "Ask the tutor" }).click();
+  await help.getByLabel("Question for the tutor").fill("why is the member down?");
+  await help.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(help.getByRole("log")).toContainText("Which port did it try");
+  await accessible(page);
+  await help.getByRole("button", { name: "Explain it in my own words" }).click();
+  await help.getByLabel(/What is wrong, and how/).fill("The pool uses the wrong port, I think.");
+  await help.getByRole("button", { name: "Check my explanation" }).click();
+  await expect(help.getByText("Partly right.")).toBeVisible();
+  await page.getByRole("button", { name: /Give up/ }).click();
+  await help.getByRole("button", { name: "Review how I worked" }).click();
+  await expect(help.getByText("You looked at the pool members first.")).toBeVisible();
+  await accessible(page);
+  await page.reload();
+  await page.getByRole("option", { name: /Saved by you/ }).click();
+  await page.getByRole("button", { name: "Build Selected Lab" }).click();
+  await expect(page.getByText(/From your own catalog/)).toBeVisible();
+  done();
+  expect(errors).toEqual([]);
+});
+
+test("a lab from an incident: names are replaced before anything is sent", async ({ page }) => {
+  const errors = watchErrors(page), done = await backend(page, "incident");
+  await page.goto("/labs");
+  await page.getByRole("tab", { name: "From an incident" }).click();
+  await page.getByLabel("Incident", { exact: true }).fill("Users of portal.example-bank.com got resets. The pool member 10.40.12.21 was marked down after the Falcon team changed the monitor send string. INC0045123");
+  await page.getByLabel("Also replace these words").fill("Falcon");
+  await page.getByRole("button", { name: "Show what will be sent" }).click();
+  const sent = page.getByLabel(/This is what will be sent to Ollama/);
+  await expect(sent).toHaveValue(/host1\.example\.com got resets\. The pool member ADDRESS-1 .* NAME-1 team .* TICKET-1/);
+  await page.getByText("4 things replaced").click();
+  await expect(page.getByText("10.40.12.21 \u2192 ADDRESS-1")).toBeVisible();
+  await accessible(page);
+  await page.getByRole("button", { name: "Build the lab" }).click();
+  await expect(page.getByRole("heading", { name: "Health monitor marks a healthy web pool down" })).toBeVisible();
   done();
   expect(errors).toEqual([]);
 });

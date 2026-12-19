@@ -1,10 +1,11 @@
 "use client";
 
-import { BookOpen, Clock, Loader2, FileCog, PenLine, Search, Sparkles, Wand2, WifiOff } from "lucide-react";
+import { BookOpen, Clock, Loader2, BookmarkCheck, FileCog, PenLine, Siren, Search, Sparkles, Wand2, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { api } from "@/lib/api";
-import type { LabPayload, CatalogScenario, Difficulty, Meta, Module, Provider } from "@/lib/types";
+import { PROVIDERS, type LabPayload, type CatalogScenario, type Difficulty, type Meta, type Module, type Provider, type Llm } from "@/lib/types";
+import { IncidentForm } from "./IncidentForm";
 import { OwnConfigForm } from "./OwnConfigForm";
 import { Panel, Pill, inputClass } from "./Panel";
 
@@ -31,17 +32,19 @@ export interface ComposerValue {
   scenario_key?: string;
 }
 
-type Mode = "catalog" | "custom" | "own";
+type Mode = "catalog" | "custom" | "own" | "incident";
 
 export function ScenarioComposer({
   meta,
   llm,
+  llmDefault,
   busy,
   onGenerate,
   onLab,
 }: {
   meta: Meta | null;
-  llm: { openai: boolean; gemini: boolean } | null;
+  llm: Llm | null;
+  llmDefault: keyof Llm | null;
   busy: boolean;
   onGenerate: (value: ComposerValue) => void;
   onLab: (lab: LabPayload) => void;
@@ -69,7 +72,9 @@ export function ScenarioComposer({
   }, []);
 
   const set = <K extends keyof ComposerValue>(key: K, v: ComposerValue[K]) => setValue((prev) => ({ ...prev, [key]: v }));
-  const hasLlm = Boolean(llm?.openai || llm?.gemini);
+  const hasLlm = PROVIDERS.some(([key]) => llm?.[key]);
+  const label = (key: string | null | undefined) => PROVIDERS.find(([k]) => k === key)?.[1] ?? null;
+  const chosenProvider = value.provider === "auto" ? label(llmDefault) : value.provider === "template" ? null : label(value.provider);
 
   const modules = meta?.modules ?? (["LTM", "DNS", "ASM_WAF", "AFM", "APM"] as Module[]);
   const difficulties = meta?.difficulties ?? (["Beginner", "Intermediate", "Expert"] as Difficulty[]);
@@ -112,16 +117,17 @@ export function ScenarioComposer({
   };
 
   const providerNote =
-    value.provider === "auto" ? (llm?.openai ? "OpenAI" : llm?.gemini ? "Gemini" : "built-in scenario library (no LLM key on the server)") : value.provider;
+    chosenProvider ?? "built-in scenario library (no AI provider on the server)";
 
   return (
     <Panel title="Scenario Composer" icon={<Wand2 className="h-4 w-4 text-rose-400" />}>
       <div className="space-y-4">
-        <div role="tablist" className="grid grid-cols-3 gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
+        <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
           {(
             [
               ["catalog", "Scenario catalog", <BookOpen key="i" className="h-3.5 w-3.5" />],
               ["custom", "Custom prompt", <PenLine key="i" className="h-3.5 w-3.5" />],
+              ["incident", "From an incident", <Siren key="i" className="h-3.5 w-3.5" />],
               ["own", "Your config", <FileCog key="i" className="h-3.5 w-3.5" />],
             ] as const
           ).map(([m, label, icon]) => (
@@ -163,7 +169,7 @@ export function ScenarioComposer({
           </div>
         </div>
 
-        {mode === "catalog" ? (
+        {mode === "incident" ? null : mode === "catalog" ? (
           <>
             <div className="flex flex-wrap items-center gap-2">
               {(["All", ...difficulties] as const).map((d) => (
@@ -210,8 +216,8 @@ export function ScenarioComposer({
                           <Clock className="h-3 w-3" />~{s.estimated_minutes} min
                         </span>
                         {s.offline_ready ? (
-                          <span className="flex items-center gap-1 text-cyan-300">
-                            <WifiOff className="h-3 w-3" /> Offline ready
+                          <span className={`flex items-center gap-1 ${s.saved ? "text-emerald-300" : "text-cyan-300"}`}>
+                            {s.saved ? <BookmarkCheck className="h-3 w-3" aria-hidden /> : <WifiOff className="h-3 w-3" />} {s.saved ? "Saved by you" : "Offline ready"}
                           </span>
                         ) : (
                           <span className="flex items-center gap-1 text-violet-300">
@@ -266,6 +272,11 @@ export function ScenarioComposer({
           </>
         )}
 
+        {mode === "incident" && (
+          <div className="flex flex-wrap gap-2">
+            {difficulties.map((d) => <Pill key={d} active={value.difficulty === d} onClick={() => set("difficulty", d)}>{d}</Pill>)}
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-400" htmlFor="tmos">
@@ -285,17 +296,17 @@ export function ScenarioComposer({
             </label>
             <select id="provider" className={inputClass} value={value.provider} onChange={(e) => set("provider", e.target.value as Provider)}>
               <option value="auto">Auto</option>
-              <option value="openai" disabled={llm ? !llm.openai : false}>
-                OpenAI
-              </option>
-              <option value="gemini" disabled={llm ? !llm.gemini : false}>
-                Gemini
-              </option>
+              {PROVIDERS.map(([key, name]) => <option key={key} value={key} disabled={llm ? !llm[key] : false}>{name}</option>)}
               <option value="template">Scenario library</option>
             </select>
           </div>
         </div>
 
+        {mode === "incident" && <IncidentForm module={value.module} difficulty={value.difficulty} tmos={value.tmos_version} provider={value.provider === "template" ? "auto" : value.provider} providerName={chosenProvider ?? label(llmDefault)} onLab={onLab} />}
+        {mode !== "incident" && <>
+        {mode === "catalog" && selectedScenario?.saved && (
+          <button type="button" onClick={() => void api.forget(selectedScenario.key).then(() => { setCatalog((c) => c.filter((s) => s.key !== selectedScenario.key)); setSelected(null); }, (e) => setCatalogError(e instanceof Error ? e.message : String(e)))} className="text-xs text-slate-300 underline underline-offset-2 hover:text-white">Remove this lab from my catalog</button>
+        )}
         <button
           type="button"
           disabled={busy || (mode === "catalog" && (!selectedScenario || selectedBlocked))}
@@ -308,10 +319,11 @@ export function ScenarioComposer({
         <p className="text-[11px] text-slate-400">
           {mode === "catalog"
             ? selectedBlocked
-              ? "This scenario is designed by the LLM. Add OPENAI_API_KEY or GEMINI_API_KEY to the backend, or pick an offline-ready one."
-              : "Offline-ready labs are pre-built and validated. AI-generated ones are designed by the LLM from a curated brief, then schema-checked."
-            : `Uses ${providerNote}. Output is schema-checked and repaired automatically (up to 3 attempts).`}
+              ? "This scenario is designed by AI. Set up an AI provider on the backend, or pick an offline-ready one."
+              : "Offline-ready labs are pre-built and validated. AI-generated ones are designed by AI from a curated brief, then checked and simulated."
+            : `Uses ${providerNote}. Labs are checked, simulated and repaired automatically (up to 3 attempts).`}
         </p>
+        </>}
         </>
         )}
       </div>

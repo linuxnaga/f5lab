@@ -1,6 +1,9 @@
 export type Module = "LTM" | "DNS" | "ASM_WAF" | "AFM" | "APM";
 export type Difficulty = "Beginner" | "Intermediate" | "Expert";
-export type Provider = "auto" | "openai" | "gemini" | "template";
+export type Provider = "auto" | "openai" | "gemini" | "claude" | "ollama" | "template";
+/** Which AI providers the backend has set up. */
+export type Llm = Partial<Record<"openai" | "gemini" | "claude" | "ollama", boolean>>;
+export const PROVIDERS: [keyof Llm, string][] = [["openai", "OpenAI"], ["gemini", "Gemini"], ["claude", "Claude"], ["ollama", "Ollama"]];
 export type HypervisorKind = "containerlab" | "eveng" | "proxmox" | "aws" | "bundle";
 export type NodeRole = "client" | "f5_bigip" | "backend";
 
@@ -108,6 +111,32 @@ export interface LabPayload {
   exam?: { id: string; ends_at: string; answers: number; answers_max: number } | null;
   /** Labs from your own config: what differs from the original. */
   notes?: string[];
+  /** What the simulation says about the lab. */
+  verified?: "yes" | "wrong" | "unknown";
+  verify_note?: string;
+}
+
+export interface TutorTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export interface Explanation {
+  verdict: "right" | "partly" | "wrong";
+  feedback: string;
+  missing: string[];
+}
+
+export interface Debrief {
+  helped: string[];
+  detours: string[];
+  faster_route: string[];
+  next_time: string;
+}
+
+export interface IncidentPreview {
+  text: string;
+  replaced: { kind: string; from: string; to: string }[];
 }
 
 export interface Score {
@@ -313,6 +342,8 @@ export interface CatalogScenario {
   symptom: string;
   estimated_minutes: number;
   offline_ready: boolean;
+  /** Kept from an AI lab, in your own catalog. */
+  saved?: boolean;
 }
 
 export interface CatalogResponse {

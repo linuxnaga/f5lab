@@ -19,6 +19,13 @@ for networks with no internet access (see "Offline copy" in the README).
   the connection test also checks what the open lab needs.
 - LabForge labs with two or three faults at once, and six APM labs for practice.
 - LabForge learning paths, learner names with a class report, and sharing a lab as a file.
+- LabForge AI labs are simulated before a learner gets them, and mistakes go back to the model. Labs
+  that could not be verified are marked.
+- LabForge works with Claude and with local models through Ollama, besides OpenAI and Gemini.
+- LabForge can keep verified AI labs in your own catalog, and `backend/ai_quality.py` reports how good
+  AI labs are and what they cost, within a spending limit.
+- LabForge AI tutor, a check of your explanation in your own words, and a debrief after the lab.
+- LabForge labs from a real incident, with names and addresses replaced before anything is sent.
 - LabForge catalog: 219 scenarios, 77 of them offline ready.
 - Fixed the fix-drill lab: its official fix could not work, because its monitor asked for a page that
   did not exist.

@@ -14,6 +14,7 @@ import {
   Loader2,
   Rocket,
   Share2,
+  BookmarkPlus,
   ShieldCheck,
   Terminal as TerminalIcon,
   Ticket,
@@ -25,6 +26,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type Snapshots } from "@/lib/api";
 import type { DeploymentState, HypervisorConnection, LabPayload, VerificationReport } from "@/lib/types";
 import { clock, useNow } from "./ExamPanel";
+import { AssistPanel } from "./AssistPanel";
 import { LabReview } from "./LabReview";
 import { ScoreBadge } from "./MyLabs";
 import { Panel } from "./Panel";
@@ -54,6 +56,7 @@ export function LabWorkspace({
   deliver,
   connection,
   onBackToExam,
+  aiName,
 }: {
   lab: LabPayload;
   onLabChange: (lab: LabPayload) => void;
@@ -62,11 +65,13 @@ export function LabWorkspace({
   deliver?: Deliver;
   connection: HypervisorConnection;
   onBackToExam: () => void;
+  /** The AI provider that answers, or null when none is set up. */
+  aiName: string | null;
 }) {
   const labId = lab.spec.metadata.lab_id;
   const deployment = lab.deployment;
   const total = lab.spec.hint_count;
-  const [busy, setBusy] = useState<"hint" | "verify" | "reconnect" | "teardown" | "solution" | "export" | "snap" | null>(null);
+  const [busy, setBusy] = useState<"hint" | "verify" | "reconnect" | "keep" | "teardown" | "solution" | "export" | "snap" | null>(null);
   const [snaps, setSnaps] = useState<Snapshots | null>(null);
   const [report, setReport] = useState<VerificationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -138,6 +143,9 @@ export function LabWorkspace({
       });
       deliver?.("fleet", { pair });
     });
+  const [kept, setKept] = useState(false);
+  const keepable = (lab.verified ?? "yes") === "yes" && !["template", "saved"].includes(lab.provider);
+  const keep = () => run("keep", async () => { await api.keep(labId); setKept(true); });
   const reconnect = () => run("reconnect", async () => onLabChange({ ...(await api.reconnect(labId, connection)), notes: lab.notes }));
   const orphaned = deployment && !lab.connected && deployment.hypervisor !== "bundle" && deployment.status !== "destroyed";
   const teardown = () =>
@@ -269,6 +277,9 @@ export function LabWorkspace({
           {!exam && <a href={api.shareUrl(labId)} download title="A file a colleague can import under My labs. It does not show the answer." className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700">
             <Share2 className="h-4 w-4" aria-hidden /> Share
           </a>}
+          {!exam && keepable && <button type="button" onClick={keep} disabled={busy !== null || kept} title="Add this lab to your own catalog: it can then be built again without AI" className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-60">
+            <BookmarkPlus className="h-4 w-4" aria-hidden /> {kept ? "In your catalog" : "Keep in my catalog"}
+          </button>}
         </div>
 
         {practising && <PracticePanel lab={lab} onLabChange={onLabChange} deliver={deliver} />}
@@ -365,6 +376,7 @@ export function LabWorkspace({
           </details>
         )}
 
+        {aiName && !exam && <AssistPanel lab={lab} provider={aiName} onLabChange={(l) => onLabChange({ ...l, notes: lab.notes, attempts: lab.attempts })} />}
         {finished && !exam && <LabReview labId={labId} deliver={deliver} />}
 
         {!exam && <div className="border-t border-slate-800 pt-3">
