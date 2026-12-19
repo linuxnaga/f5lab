@@ -9,6 +9,13 @@ import type {
   Module,
   Difficulty,
   Provider,
+  DiagnosisResult,
+  Exam,
+  LabRow,
+  OwnVirtual,
+  Practice,
+  Progress,
+  Review,
 } from "./types";
 
 export const API_PORT = 8005;
@@ -117,5 +124,22 @@ export const api = {
     return res.text();
   },
   teardown: (id: string) => request<LabPayload>(`/api/labs/${id}/teardown`, { method: "POST" }),
+  labs: () => request<LabRow[]>("/api/labs"),
+  deleteLab: (id: string) => request<{ deleted: boolean }>(`/api/labs/${id}`, { method: "DELETE" }),
+  reconnect: (id: string, connection: HypervisorConnection) =>
+    request<LabPayload>(`/api/labs/${id}/reconnect`, { method: "POST", body: JSON.stringify({ connection: clean(connection) }) }),
+  progress: () => request<Progress>("/api/progress"),
+  practice: (id: string) => request<Practice>(`/api/labs/${id}/practice`, { method: "POST" }),
+  diagnose: (id: string, body: { object: string; setting: string; value?: string }) =>
+    request<DiagnosisResult>(`/api/labs/${id}/diagnose`, { method: "POST", body: JSON.stringify(body) }),
+  review: (id: string) => request<Review>(`/api/labs/${id}/review`),
+  exams: () => request<(Omit<Exam, "labs"> & { count: number })[]>("/api/exams"),
+  exam: (id: string) => request<Exam>(`/api/exams/${id}`),
+  startExam: (body: { module?: Module; difficulty?: Difficulty; count: number; minutes: number }) =>
+    request<Exam>("/api/exams", { method: "POST", body: JSON.stringify(body) }),
+  finishExam: (id: string) => request<Exam>(`/api/exams/${id}/finish`, { method: "POST" }),
+  inspectConfig: (config: string) => request<OwnVirtual[]>("/api/labs/from-config/inspect", { method: "POST", body: JSON.stringify({ config }) }),
+  labFromConfig: (body: { config: string; virtual: string; fault: string; ticket: string; tmos_version: string }) =>
+    request<LabPayload>("/api/labs/from-config", { method: "POST", body: JSON.stringify(body) }),
   bundleUrl: (id: string) => `${API_BASE}/api/labs/${id}/bundle`,
 };

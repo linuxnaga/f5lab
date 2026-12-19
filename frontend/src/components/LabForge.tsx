@@ -4,13 +4,24 @@ import { Activity, AlertTriangle, CheckCircle2, Cpu } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { ConfigViewer } from "@/components/ConfigViewer";
+import { ExamPanel } from "@/components/ExamPanel";
 import { HypervisorSelector } from "@/components/HypervisorSelector";
 import { LabWorkspace } from "@/components/LabWorkspace";
+import { MyLabs } from "@/components/MyLabs";
 import { ScenarioComposer, type ComposerValue } from "@/components/ScenarioComposer";
 import { TopologyView } from "@/components/TopologyView";
-import { API_BASE, api } from "@/lib/api";
+import { API_BASE, ApiError, api } from "@/lib/api";
 import type { HypervisorConnection, LabPayload, Meta } from "@/lib/types";
 import type { Deliver } from "./StartPage";
+
+// The lab to show again after a reload. Only its id is kept in the browser.
+const LAST = "f5lab.lastLab";
+const lastLab = {
+  get: () => { try { return localStorage.getItem(LAST); } catch { return null; } },
+  set: (id: string | null) => { try { if (id) localStorage.setItem(LAST, id); else localStorage.removeItem(LAST); } catch { /* storage is off */ } },
+};
+type View = "lab" | "mine" | "exam";
+const VIEWS: [View, string][] = [["lab", "Lab"], ["mine", "My labs"], ["exam", "Exam"]];
 
 const IN_FLIGHT = new Set(["pending", "provisioning", "configuring", "destroying"]);
 
@@ -24,6 +35,22 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
   const [generating, setGenerating] = useState(false);
   const [deploying, setDeploying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<View>("lab");
+
+  const show = useCallback(async (payload: LabPayload) => {
+    setLab(payload);
+    setFiles({});
+    setView("lab");
+    setError(null);
+    lastLab.set(payload.spec.metadata.lab_id);
+    setFiles(await api.artifacts(payload.spec.metadata.lab_id));
+  }, []);
+  const openLab = useCallback(async (id: string) => show(await api.lab(id)), [show]);
+  useEffect(() => {
+    const id = lastLab.get();
+    // Forget it when the server does not have it; keep it when the server is only unreachable.
+    if (id) api.lab(id).then(show).catch((e) => { if (e instanceof ApiError && e.status === 404) lastLab.set(null); });
+  }, [show]);
 
   useEffect(() => {
     Promise.all([api.meta(), api.health()])
@@ -55,15 +82,13 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
     setGenerating(true);
     setError(null);
     try {
-      const generated = await api.generate(value);
-      setLab(generated);
-      setFiles(await api.artifacts(generated.spec.metadata.lab_id));
+      await show(await api.generate(value));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setGenerating(false);
     }
-  }, []);
+  }, [show]);
 
   const deploy = useCallback(async () => {
     if (!labId) return;
@@ -90,7 +115,7 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
             </div>
           </div>
           <div className="flex items-center gap-2 text-xs">
-            {apiUp === null && <span className="text-slate-500">Connecting to API…</span>}
+            {apiUp === null && <span className="text-slate-400">Connecting to API…</span>}
             {apiUp === true && (
               <span className="flex items-center gap-1 rounded-full bg-emerald-900/40 px-2 py-1 text-emerald-200">
                 <Activity className="h-3.5 w-3.5" /> API online
@@ -112,11 +137,19 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
 
       <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-6 px-6 py-6 xl:grid-cols-[400px_1fr]">
         <aside className="space-y-6">
-          <ScenarioComposer meta={meta} llm={llm} busy={generating} onGenerate={generate} />
+          <ScenarioComposer meta={meta} llm={llm} busy={generating} onGenerate={generate} onLab={(l) => void show(l).catch((e) => setError(e instanceof Error ? e.message : String(e)))} />
           <HypervisorSelector connection={connection} onChange={setConnection} />
         </aside>
 
-        <section className="space-y-6">
+        <section className="min-w-0 space-y-6">
+          <div role="tablist" aria-label="LabForge" className="flex gap-1 border-b border-slate-800">
+            {VIEWS.map(([key, label]) => (
+              <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${view === key ? "border-rose-500 text-white" : "border-transparent text-slate-300 hover:text-white"}`}>{label}</button>
+            ))}
+          </div>
+          {view === "mine" && <MyLabs current={labId} onOpen={openLab} onDeleted={(id) => { if (id === labId) { setLab(null); setFiles({}); lastLab.set(null); } }} />}
+          {view === "exam" && <ExamPanel onOpen={openLab} />}
+          <div hidden={view !== "lab"} className="space-y-6">
           {error && (
             <div className="flex items-start gap-2 rounded-lg border border-rose-800 bg-rose-950/40 p-3 text-sm text-rose-200">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
@@ -142,11 +175,12 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
                   Generated by {lab.provider}; schema validation passed on attempt {lab.attempts.length} of 3.
                 </p>
               )}
-              <LabWorkspace lab={lab} onLabChange={setLab} onDeploy={deploy} deploying={deploying} deliver={deliver} />
+              <LabWorkspace key={`workspace-${lab.spec.metadata.lab_id}`} lab={lab} connection={connection} onBackToExam={() => setView("exam")} onLabChange={setLab} onDeploy={deploy} deploying={deploying} deliver={deliver} />
               <TopologyView spec={lab.spec} />
               {Object.keys(files).length > 0 && <ConfigViewer key={lab.spec.metadata.lab_id} files={files} />}
             </>
           )}
+          </div>
         </section>
       </main>
     </div>

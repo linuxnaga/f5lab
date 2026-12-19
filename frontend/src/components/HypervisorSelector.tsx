@@ -230,7 +230,7 @@ export function HypervisorSelector({
               )}
               <span>
                 <span className="font-mono text-slate-300">{c.name}</span>
-                <span className="text-slate-500"> · {c.detail}</span>
+                <span className="text-slate-400"> · {c.detail}</span>
               </span>
             </li>
           ))}

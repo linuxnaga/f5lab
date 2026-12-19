@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import {
   AlertTriangle,
+  BookOpenCheck,
   Boxes,
   CheckCircle2,
   Download,
@@ -21,8 +22,12 @@ import {
 import { useCallback, useEffect, useState } from "react";
 
 import { api, type Snapshots } from "@/lib/api";
-import type { DeploymentState, LabPayload, VerificationReport } from "@/lib/types";
+import type { DeploymentState, HypervisorConnection, LabPayload, VerificationReport } from "@/lib/types";
+import { clock, useNow } from "./ExamPanel";
+import { LabReview } from "./LabReview";
+import { ScoreBadge } from "./MyLabs";
 import { Panel } from "./Panel";
+import { PracticePanel } from "./PracticePanel";
 import type { Deliver } from "./StartPage";
 
 const WebTerminal = dynamic(() => import("./WebTerminal"), {
@@ -46,20 +51,28 @@ export function LabWorkspace({
   onDeploy,
   deploying,
   deliver,
+  connection,
+  onBackToExam,
 }: {
   lab: LabPayload;
   onLabChange: (lab: LabPayload) => void;
   onDeploy: () => void;
   deploying: boolean;
   deliver?: Deliver;
+  connection: HypervisorConnection;
+  onBackToExam: () => void;
 }) {
   const labId = lab.spec.metadata.lab_id;
   const deployment = lab.deployment;
   const total = lab.spec.hint_count;
-  const [busy, setBusy] = useState<"hint" | "verify" | "teardown" | "solution" | "export" | "snap" | null>(null);
+  const [busy, setBusy] = useState<"hint" | "verify" | "reconnect" | "teardown" | "solution" | "export" | "snap" | null>(null);
   const [snaps, setSnaps] = useState<Snapshots | null>(null);
   const [report, setReport] = useState<VerificationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const exam = lab.exam;
+  const now = useNow(Boolean(exam));
+  const finished = Boolean(lab.solved_at || lab.solution);
+  const [practising, setPractising] = useState(Boolean(lab.exam || (lab.started_at && !lab.deployment && !finished)));
   const consoleNodes = deployment ? Object.keys(deployment.console_targets) : [];
   const [node, setNode] = useState<string>("");
   const activeNode = consoleNodes.includes(node) ? node : (consoleNodes.find((n) => deployment?.console_targets[n].startsWith("bigip")) ?? consoleNodes[0]);
@@ -86,6 +99,7 @@ export function LabWorkspace({
   const checkFix = () =>
     run("verify", async () => {
       setReport(await api.verify(labId));
+      onLabChange({ ...(await api.lab(labId)), notes: lab.notes });
     });
   // Config snapshots while someone works on the lab; drift over time replays them.
   const refreshSnaps = useCallback(() => api.snapshots(labId).then(setSnaps, () => setSnaps(null)), [labId]);
@@ -122,6 +136,8 @@ export function LabWorkspace({
       });
       deliver?.("fleet", { pair });
     });
+  const reconnect = () => run("reconnect", async () => onLabChange({ ...(await api.reconnect(labId, connection)), notes: lab.notes }));
+  const orphaned = deployment && !lab.connected && deployment.hypervisor !== "bundle" && deployment.status !== "destroyed";
   const teardown = () =>
     run("teardown", async () => {
       onLabChange(await api.teardown(labId));
@@ -153,6 +169,28 @@ export function LabWorkspace({
           <p className="mt-1 text-sm leading-relaxed text-slate-300">{lab.spec.metadata.symptom_description}</p>
         </div>
 
+        {exam && (
+          <p className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-700 bg-amber-950/20 p-3 text-sm text-amber-100">
+            <span>Exam: {clock(new Date(exam.ends_at).getTime() - now)} left. {exam.answers} of {exam.answers_max} answers given for this lab.</span>
+            <button type="button" onClick={onBackToExam} className="underline underline-offset-2 hover:text-white">Back to the exam</button>
+          </p>
+        )}
+        {lab.score && (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
+            <ScoreBadge score={lab.score} />
+            {lab.score.gave_up ? "The solution was shown before the lab was solved, so it does not score." : `Solved${lab.score.minutes !== null ? ` in ${lab.score.minutes} minutes` : ""}${lab.score.lost.length ? `. ${lab.score.lost.map((l) => `${l.why}: −${l.points}`).join(", ")}` : ", with no help"}.`}
+          </p>
+        )}
+        {lab.notes && lab.notes.length > 0 && (
+          <details className="rounded-lg border border-slate-800 p-3 text-sm text-slate-300"><summary className="cursor-pointer">What differs from your own config</summary><ul className="mt-2 list-disc space-y-1 pl-5">{lab.notes.map((n) => <li key={n}>{n}</li>)}</ul></details>
+        )}
+        {orphaned && (
+          <p className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-700 bg-amber-950/20 p-3 text-sm text-amber-100">
+            <span className="min-w-0 flex-1 basis-72">This lab was deployed before the LabForge server was restarted, and the server does not keep logins. Pick {deployment.hypervisor} and fill in its login on the left, then reconnect to use or tear down the lab.</span>
+            <button type="button" onClick={reconnect} disabled={busy !== null} className="rounded-md border border-amber-600 px-3 py-1.5 font-medium hover:bg-amber-900/40 disabled:opacity-50">{busy === "reconnect" ? "Connecting…" : "Reconnect"}</button>
+          </p>
+        )}
+
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -163,7 +201,12 @@ export function LabWorkspace({
             {deploying || inFlight ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
             {deployment?.status === "ready" ? "Deployed" : "Launch Lab"}
           </button>
-          <button
+          {!practising && (
+            <button type="button" onClick={() => setPractising(true)} className="flex items-center gap-2 rounded-lg border border-cyan-700 bg-cyan-950/40 px-3 py-2 text-sm font-medium text-cyan-100 hover:bg-cyan-900/40">
+              <BookOpenCheck className="h-4 w-4" aria-hidden /> Practice without deploying
+            </button>
+          )}
+          {!exam && <button
             type="button"
             onClick={revealHint}
             disabled={busy !== null || lab.hints.length >= total}
@@ -171,7 +214,7 @@ export function LabWorkspace({
           >
             {busy === "hint" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
             Reveal Hint ({Math.min(lab.hints.length + 1, total)}/{total})
-          </button>
+          </button>}
           <button
             type="button"
             onClick={checkFix}
@@ -215,13 +258,15 @@ export function LabWorkspace({
             {busy === "teardown" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
             Teardown Lab
           </button>
-          <a
+          {!exam && <a
             href={api.bundleUrl(labId)}
             className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
           >
             <Download className="h-4 w-4" /> ZIP
-          </a>
+          </a>}
         </div>
+
+        {practising && <PracticePanel lab={lab} onLabChange={onLabChange} deliver={deliver} />}
 
         {live && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 p-2 text-sm">
@@ -267,7 +312,7 @@ export function LabWorkspace({
                 <li key={i} className="flex items-start gap-2 text-xs">
                   {r.passed ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 text-emerald-400" /> : <XCircle className="mt-0.5 h-3.5 w-3.5 text-rose-400" />}
                   <span className="text-slate-300">
-                    {r.description ?? r.type} <span className="font-mono text-slate-500">({r.target})</span> expected{" "}
+                    {r.description ?? r.type} <span className="font-mono text-slate-400">({r.target})</span> expected{" "}
                     <span className="font-mono">{r.expected_value}</span>, got <span className="font-mono">{r.actual_value}</span>
                   </span>
                 </li>
@@ -311,11 +356,13 @@ export function LabWorkspace({
         {deployment && deployment.log.length > 0 && (
           <details className="rounded-lg border border-slate-800 bg-slate-950/60" open={Boolean(inFlight)}>
             <summary className="cursor-pointer px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Deployment log</summary>
-            <pre className="max-h-56 overflow-auto px-3 pb-3 font-mono text-[11px] text-slate-400">{deployment.log.slice(-80).join("\n")}</pre>
+            <pre tabIndex={0} aria-label="Deployment log" className="max-h-56 overflow-auto px-3 pb-3 font-mono text-[11px] text-slate-400">{deployment.log.slice(-80).join("\n")}</pre>
           </details>
         )}
 
-        <div className="border-t border-slate-800 pt-3">
+        {finished && !exam && <LabReview labId={labId} deliver={deliver} />}
+
+        {!exam && <div className="border-t border-slate-800 pt-3">
           {lab.solution ? (
             <div className="space-y-2 text-sm text-slate-300">
               <p className="font-semibold text-slate-100">Root cause</p>
@@ -331,12 +378,12 @@ export function LabWorkspace({
               type="button"
               onClick={revealSolution}
               disabled={busy !== null}
-              className="flex items-center gap-2 text-xs text-slate-500 hover:text-slate-300"
+              className="flex items-center gap-2 text-xs text-slate-400 hover:text-slate-300"
             >
               <Eye className="h-3.5 w-3.5" /> Give up and reveal the root cause
             </button>
           )}
-        </div>
+        </div>}
       </div>
     </Panel>
   );

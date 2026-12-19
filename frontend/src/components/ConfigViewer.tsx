@@ -45,7 +45,7 @@ export function ConfigViewer({ files }: { files: Record<string, string> }) {
           </button>
         ))}
       </div>
-      <pre className="max-h-[420px] overflow-auto rounded-lg bg-slate-950 p-3 font-mono text-[11.5px] leading-relaxed text-slate-200">
+      <pre tabIndex={0} aria-label="File contents" className="max-h-[420px] overflow-auto rounded-lg bg-slate-950 p-3 font-mono text-[11.5px] leading-relaxed text-slate-200">
         <code>{current}</code>
       </pre>
     </Panel>

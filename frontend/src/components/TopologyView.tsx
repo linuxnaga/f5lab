@@ -40,7 +40,9 @@ export function TopologyView({ spec }: { spec: PublicSpec }) {
       pos[n.id] = { x: COLUMN_X[role as TopologyNode["role"]], y: gap * (i + 1) - NODE_H / 2 };
     });
   }
-  const selfs = selfIps(spec.f5_payloads.do_json);
+  const first = spec.nodes.find((n) => n.role === "f5_bigip")?.id;
+  // Each BIG-IP has its own onboarding declaration, so its own self IPs.
+  const selfsOf = (id: string | undefined) => selfIps((id && id !== first && spec.f5_payloads.peer_do_json?.[id]) || spec.f5_payloads.do_json);
 
   return (
     <Panel title="Topology" icon={<Network className="h-4 w-4 text-cyan-400" />}>
@@ -63,7 +65,19 @@ export function TopologyView({ spec }: { spec: PublicSpec }) {
             const mx = (x1 + x2) / 2;
             const my = (y1 + y2) / 2;
             const impaired = link.impairment && (link.impairment.delay_ms || link.impairment.loss_percent || link.impairment.jitter_ms);
-            const selfIp = link.vlan_name ? selfs[link.vlan_name] : undefined;
+            const unit = [a[0], b[0]].find((id) => spec.nodes.some((n) => n.id === id && n.role === "f5_bigip"));
+            const selfIp = link.vlan_name ? selfsOf(unit)[link.vlan_name] : undefined;
+            if (pa.x === pb.x) {
+              // Two units of a pair sit above each other: their own link runs straight down.
+              const top = pa.y < pb.y ? pa : pb, low = pa.y < pb.y ? pb : pa, x = pa.x + NODE_W / 2, y = (top.y + NODE_H + low.y) / 2;
+              return (
+                <g key={idx}>
+                  <line x1={x} y1={top.y + NODE_H} x2={x} y2={low.y} stroke="#64748b" strokeWidth={2} />
+                  <text x={x + 8} y={y - 2} className="fill-slate-300 font-mono text-[10px]">{link.subnet}</text>
+                  <text x={x + 8} y={y + 11} className="fill-slate-400 text-[10px]">VLAN {link.vlan_name ?? "-"}</text>
+                </g>
+              );
+            }
             return (
               <g key={idx}>
                 <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={impaired ? "#f59e0b" : "#64748b"} strokeWidth={2} strokeDasharray={impaired ? "6 4" : undefined} />

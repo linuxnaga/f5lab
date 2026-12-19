@@ -1,10 +1,11 @@
 "use client";
 
-import { BookOpen, Clock, Loader2, PenLine, Search, Sparkles, Wand2, WifiOff } from "lucide-react";
+import { BookOpen, Clock, Loader2, FileCog, PenLine, Search, Sparkles, Wand2, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { api } from "@/lib/api";
-import type { CatalogScenario, Difficulty, Meta, Module, Provider } from "@/lib/types";
+import type { LabPayload, CatalogScenario, Difficulty, Meta, Module, Provider } from "@/lib/types";
+import { OwnConfigForm } from "./OwnConfigForm";
 import { Panel, Pill, inputClass } from "./Panel";
 
 export const MODULE_LABELS: Record<Module, string> = {
@@ -30,18 +31,20 @@ export interface ComposerValue {
   scenario_key?: string;
 }
 
-type Mode = "catalog" | "custom";
+type Mode = "catalog" | "custom" | "own";
 
 export function ScenarioComposer({
   meta,
   llm,
   busy,
   onGenerate,
+  onLab,
 }: {
   meta: Meta | null;
   llm: { openai: boolean; gemini: boolean } | null;
   busy: boolean;
   onGenerate: (value: ComposerValue) => void;
+  onLab: (lab: LabPayload) => void;
 }) {
   const [mode, setMode] = useState<Mode>("catalog");
   const [value, setValue] = useState<ComposerValue>({
@@ -114,11 +117,12 @@ export function ScenarioComposer({
   return (
     <Panel title="Scenario Composer" icon={<Wand2 className="h-4 w-4 text-rose-400" />}>
       <div className="space-y-4">
-        <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
+        <div role="tablist" className="grid grid-cols-3 gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
           {(
             [
               ["catalog", "Scenario catalog", <BookOpen key="i" className="h-3.5 w-3.5" />],
               ["custom", "Custom prompt", <PenLine key="i" className="h-3.5 w-3.5" />],
+              ["own", "Your config", <FileCog key="i" className="h-3.5 w-3.5" />],
             ] as const
           ).map(([m, label, icon]) => (
             <button
@@ -137,6 +141,9 @@ export function ScenarioComposer({
           ))}
         </div>
 
+        {mode === "own" && <OwnConfigForm tmos={value.tmos_version} onLab={onLab} />}
+        {mode !== "own" && (
+        <>
         <div>
           <label className="mb-2 block text-xs font-medium text-slate-400">Module</label>
           <div className="flex flex-wrap gap-2">
@@ -150,7 +157,7 @@ export function ScenarioComposer({
                 }}
               >
                 {MODULE_LABELS[m]}
-                {mode === "catalog" && counts[m] ? <span className="ml-1 text-slate-500">{counts[m]}</span> : null}
+                {mode === "catalog" && counts[m] ? <span className="ml-1 text-slate-400">{counts[m]}</span> : null}
               </Pill>
             ))}
           </div>
@@ -167,7 +174,7 @@ export function ScenarioComposer({
             </div>
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
                 <input className={`${inputClass} pl-8`} placeholder="Search scenarios" value={query} onChange={(e) => setQuery(e.target.value)} />
               </div>
               <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-slate-400" title="Show only scenarios that run without an LLM key">
@@ -183,7 +190,7 @@ export function ScenarioComposer({
                 const active = s.key === selected;
                 const needsLlm = !s.offline_ready && !hasLlm;
                 return (
-                  <li key={s.key}>
+                  <li key={s.key} role="presentation">
                     <button
                       type="button"
                       role="option"
@@ -198,7 +205,7 @@ export function ScenarioComposer({
                         <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${DIFFICULTY_STYLE[s.difficulty]}`}>{s.difficulty}</span>
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-slate-400">{s.symptom}</p>
-                      <div className="mt-2 flex items-center gap-3 text-[10px] text-slate-500">
+                      <div className="mt-2 flex items-center gap-3 text-[10px] text-slate-400">
                         <span className="flex items-center gap-1">
                           <Clock className="h-3 w-3" />~{s.estimated_minutes} min
                         </span>
@@ -216,7 +223,7 @@ export function ScenarioComposer({
                   </li>
                 );
               })}
-              {visible.length === 0 && !catalogError && <li className="py-6 text-center text-xs text-slate-500">No scenarios match these filters.</li>}
+              {visible.length === 0 && !catalogError && <li className="py-6 text-center text-xs text-slate-400">No scenarios match these filters.</li>}
             </ul>
           </>
         ) : (
@@ -298,13 +305,15 @@ export function ScenarioComposer({
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           {busy ? "Generating and validating…" : mode === "catalog" ? (selectedScenario ? "Build Selected Lab" : "Pick a scenario") : "Generate Lab"}
         </button>
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-slate-400">
           {mode === "catalog"
             ? selectedBlocked
               ? "This scenario is designed by the LLM. Add OPENAI_API_KEY or GEMINI_API_KEY to the backend, or pick an offline-ready one."
               : "Offline-ready labs are pre-built and validated. AI-generated ones are designed by the LLM from a curated brief, then schema-checked."
             : `Uses ${providerNote}. Output is schema-checked and repaired automatically (up to 3 attempts).`}
         </p>
+        </>
+        )}
       </div>
     </Panel>
   );

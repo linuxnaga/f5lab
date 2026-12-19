@@ -38,7 +38,7 @@ export interface TopologyLink {
 }
 
 export interface VerificationCheck {
-  type: "http_status" | "icontrol_rest" | "tcp_connect";
+  type: "http_status" | "icontrol_rest" | "tcp_connect" | "ha_state";
   target: string;
   expected_value: string;
   description: string | null;
@@ -52,6 +52,7 @@ export interface PublicSpec {
   links: TopologyLink[];
   f5_payloads: {
     do_json: Record<string, unknown>;
+    peer_do_json?: Record<string, Record<string, unknown>>;
     as3_json: Record<string, unknown>;
     backend_fault_cmd: string | null;
   };
@@ -99,6 +100,127 @@ export interface LabPayload {
   deployment: DeploymentState | null;
   connected: boolean;
   attempts?: GenerationAttempt[];
+  started_at?: string | null;
+  solved_at?: string | null;
+  wrong_attempts?: number;
+  score?: Score | null;
+  exam?: { id: string; ends_at: string; answers: number; answers_max: number } | null;
+  /** Labs from your own config: what differs from the original. */
+  notes?: string[];
+}
+
+export interface Score {
+  points: number;
+  gave_up: boolean;
+  minutes: number | null;
+  lost: { why: string; points: number }[];
+}
+
+export interface LabRow {
+  lab_id: string;
+  title: string;
+  module: Module;
+  difficulty: Difficulty;
+  status: DeploymentStatus | "generated";
+  hypervisor: HypervisorKind | null;
+  provider: string;
+  created_at: string;
+  started_at: string | null;
+  solved_at: string | null;
+  score: Score | null;
+  exam_id: string | null;
+}
+
+export interface Summary {
+  started: number;
+  solved: number;
+  gave_up: number;
+  average: number | null;
+  minutes: number | null;
+}
+
+export interface Progress {
+  total: Summary;
+  modules: Record<string, Summary>;
+  difficulties: Record<string, Summary>;
+}
+
+/** One BIG-IP's configuration, written out without deploying it. */
+export interface Box {
+  node: string;
+  config: string;
+  policies: { name: string; text: string }[];
+}
+
+export interface PracticeObject {
+  id: string;
+  name: string;
+  kind: string;
+  node: string;
+  settings: { name: string; value: string; set: boolean }[];
+}
+
+export interface Practice {
+  started_at: string;
+  boxes: Box[];
+  facts: string[];
+  objects: PracticeObject[];
+  total: number | null;
+  found: number;
+}
+
+export interface DiagnosisResult {
+  recorded: boolean;
+  lab: LabPayload;
+  answers_left?: number;
+  object_ok?: boolean;
+  setting_ok?: boolean;
+  value?: "match" | "differs" | "not_given";
+  again?: boolean;
+  found?: number;
+  total?: number;
+  solved?: boolean;
+}
+
+export interface Review {
+  start: Box[];
+  official: Box[];
+  mine: Box[] | null;
+  snapshots: string[];
+}
+
+export interface Exam {
+  id: string;
+  module: string;
+  minutes: number;
+  started_at: string;
+  ends_at: string;
+  over: boolean;
+  solved?: number;
+  percent?: number;
+  passed?: boolean;
+  pass_percent?: number;
+  finished_at?: string;
+  labs: {
+    lab_id: string;
+    title: string;
+    module: string;
+    difficulty: string;
+    answers: number;
+    answers_max?: number;
+    solved?: boolean;
+    root_cause?: string;
+    your_answers?: { object: string; setting: string; right: boolean }[];
+  }[];
+}
+
+export interface OwnVirtual {
+  name: string;
+  service: string;
+  port: number | null;
+  reason: string;
+  notes: string[];
+  faults: { key: string; title: string; difficulty: Difficulty }[];
 }
 
 export interface Preset {
