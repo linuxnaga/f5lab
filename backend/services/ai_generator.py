@@ -1,4 +1,4 @@
-"""AI orchestrator: prompt pipeline, structured outputs and the self-healing validation loop."""
+"""AI orchestrator: the prompts, and the loop that validates and simulates each lab and has mistakes repaired."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ import json
 import logging
 import os
 import re
-from abc import ABC, abstractmethod
 from typing import Any
 
 from models.lab_spec import (
@@ -15,6 +14,7 @@ from models.lab_spec import (
     BIGIP_EXTERNAL_SELF_IP,
     BIGIP_INTERNAL_SELF_IP,
     CLIENT_IP,
+    DNS_IMAGE,
     EXTERNAL_SUBNET,
     HA_SUBNET,
     INTERNAL_SUBNET,
@@ -23,8 +23,12 @@ from models.lab_spec import (
     GenerationAttempt,
     GenerationRequest,
     GenerationResult,
+    Module,
 )
+from services import llm
+from services.llm import LLMError, LLMProvider
 from services.scenario_library import AS3_SCHEMA_VERSION, DO_SCHEMA_VERSION, build_from_template, example_spec
+from services.simulator import Verdict, judge
 from services.validators import validate_candidate
 
 logger = logging.getLogger("labforge.ai")
@@ -57,6 +61,9 @@ SYSTEM_PROMPT = f"""You are an F5 Networks Solutions Architect and CCIE/F5-CTS L
 - Verification check types: `http_status` (target URL, expected status code, run from `source_node`, default client1), `tcp_connect` (target host:port, expected "open" or "closed"), `icontrol_rest` (target /mgmt/... path, expected "dotted.json.path=value"; stats endpoints are flattened so `status.availabilityState=available` works).
 - If the fault is in onboarding (a VLAN, Self-IP or route), `as3_json` and `fixed_as3_json` may be equal, and `troubleshooting_guide.fixed_do_json` is the complete corrected `do_json`. Otherwise leave `fixed_do_json` null.
 - `peer_do_json` is {{}} and `device_faults` is [] unless the lab is an HA pair.
+- What the backends do: a web backend (the multitool image) answers `HTTP/1.1 200 OK` for `/` on ports 80 and 443 and 404 for every other path, so a monitor or check for another page needs `backend_fault_cmd` to create it, in this form: `mkdir -p /usr/share/nginx/html/api && echo ok > /usr/share/nginx/html/api/status`. A DNS backend (image `{DNS_IMAGE}`) answers on port 53 for names added with: `grep -q app.lab.local /etc/hosts || echo '10.1.20.80 app.lab.local' >> /etc/hosts; kill -HUP 1`. /Common/default.crt is an RSA certificate.
+- Every lab is simulated broken and corrected before a learner gets it: with the fault at least one `verification_check` must fail, and with the corrected configuration all of them must pass. Prefer checks that a client would notice.
+- `apm_objects` is {{}} and `fixed_apm_objects` is null unless the module is APM.
 - `metadata.lab_id` is lowercase letters, digits and dashes. `symptom_description` describes only what the user observes and must not reveal the root cause.
 """
 
@@ -69,6 +76,17 @@ HA_RULES = f"""This lab is an HA pair: two `f5_bigip` nodes, `bigip1` (mgmt 172.
 - `fixed_as3_json` may equal `as3_json` when the fault is in `device_faults`.
 - Besides the other check types you can use `ha_state`: target `sync` with expected `in-sync`, or target `failover` with expected
   `one-active`. For `icontrol_rest` checks set `source_node` to the BIG-IP to ask.
+
+"""
+APM_RULES = """This lab is about an access policy. AS3 cannot build one, so the lab is for practice only: the policy is in `apm_objects`.
+- Keep the example's `as3_json`, `nodes`, `links` and `do_json`. `fixed_as3_json` equals `as3_json`. Put the fault in `apm_objects` and the complete
+  corrected objects in `troubleshooting_guide.fixed_apm_objects`, with the same object names.
+- Use only the classes and properties of the example: APM_AD_Server, APM_Webtop, APM_Access_Profile, APM_Access_Policy, APM_Policy_Item. Branch
+  expressions test `session.ad.last.authresult`, `session.ad.last.queryresult` or `session.ad.last.attr.memberOf`.
+- If the requested scenario needs something these objects cannot express, design the closest fault that they can.
+- The users are alice and bob (group CN=Sales,OU=Groups,DC=corp,DC=lab,DC=local) and carol (CN=Contractors,OU=Groups,DC=corp,DC=lab,DC=local), in
+  the domain corp.lab.local with its domain controller at 10.1.20.50. Everyone types the right password.
+- Use `apm_logon` checks: target is a user, or a user and idle time such as `alice idle 300`; expected is `allow` or `deny`.
 
 """
 HA_WORDS = re.compile(r"\b(ha|high availability|fail-?over|config-?sync|device group|active[/ -]standby|standby|two big-?ips|pair of big-?ips)\b", re.I)
@@ -87,10 +105,10 @@ def build_user_prompt(request: GenerationRequest) -> str:
         f"- Difficulty: {request.difficulty.value}\n"
         f"- TMOS version: {request.tmos_version} (BIG-IP image tag {request.tmos_version})\n"
         f"- Requested scenario: {scenario}\n\n"
-        f"{HA_RULES if pair else ''}"
+        f"{HA_RULES if pair else APM_RULES if request.module == Module.APM else ''}"
         "Here is a complete, valid example of the expected structure for a different fault. Do not copy its fault; "
         "use it only for shape and conventions:\n"
-        f"{json.dumps(example_spec(pair), indent=1)}"
+        f"{json.dumps(example_spec(pair, request.module), indent=1)}"
     )
 
 
@@ -98,82 +116,11 @@ def build_repair_prompt(errors: list[str]) -> str:
     joined = "\n".join(f"- {e}" for e in errors)
     return (
         "Your previous JSON (the assistant message above) failed validation. Fix exactly these errors and return the "
-        "complete corrected CanonicalLabSpec JSON. Keep the same scenario and fault design.\n\n"
+        "complete corrected CanonicalLabSpec JSON. Keep the same scenario and fault design. Where an error says what a "
+        "simulation of the lab observed, change the configuration so that the fault shows in verification_checks while "
+        "the lab is broken, and is gone with the corrected configuration.\n\n"
         f"Validation errors:\n{joined}"
     )
-
-
-def response_json_schema() -> dict[str, Any]:
-    return CanonicalLabSpec.model_json_schema()
-
-
-class LLMProvider(ABC):
-    name: str
-
-    @abstractmethod
-    async def complete(self, messages: list[dict[str, str]]) -> str:
-        """Return the raw JSON text for a conversation of {role, content} messages."""
-
-
-class OpenAIProvider(LLMProvider):
-    name = "openai"
-
-    def __init__(self, api_key: str, model: str | None = None, base_url: str | None = None) -> None:
-        from openai import AsyncOpenAI
-
-        self.client = AsyncOpenAI(api_key=api_key, base_url=base_url)
-        self.model = model or os.getenv("OPENAI_MODEL", "gpt-5")
-
-    async def complete(self, messages: list[dict[str, str]]) -> str:
-        system = "\n".join(m["content"] for m in messages if m["role"] == "system")
-        conversation = [{"role": m["role"], "content": m["content"]} for m in messages if m["role"] != "system"]
-        response = await self.client.responses.create(
-            model=self.model,
-            instructions=system,
-            input=conversation,
-            text={
-                "format": {
-                    "type": "json_schema",
-                    "name": "CanonicalLabSpec",
-                    "schema": response_json_schema(),
-                    # Free-form DO/AS3 objects cannot satisfy OpenAI strict mode; the local
-                    # jsonschema loop enforces correctness instead.
-                    "strict": False,
-                }
-            },
-        )
-        return response.output_text
-
-
-class GeminiProvider(LLMProvider):
-    name = "gemini"
-
-    def __init__(self, api_key: str, model: str | None = None) -> None:
-        from google import genai
-
-        self.client = genai.Client(api_key=api_key)
-        self.model = model or os.getenv("GEMINI_MODEL", "gemini-2.5-pro")
-
-    async def complete(self, messages: list[dict[str, str]]) -> str:
-        from google.genai import types
-
-        system = "\n".join(m["content"] for m in messages if m["role"] == "system")
-        contents = [
-            types.Content(role="model" if m["role"] == "assistant" else "user", parts=[types.Part(text=m["content"])])
-            for m in messages
-            if m["role"] != "system"
-        ]
-        response = await self.client.aio.models.generate_content(
-            model=self.model,
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=system,
-                response_mime_type="application/json",
-                response_json_schema=response_json_schema(),
-                temperature=0.4,
-            ),
-        )
-        return response.text or ""
 
 
 class TemplateProvider(LLMProvider):
@@ -189,7 +136,7 @@ class TemplateProvider(LLMProvider):
 
 
 def llm_available() -> bool:
-    return bool(os.getenv("OPENAI_API_KEY") or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
+    return any(llm.available().values())
 
 
 def apply_catalog_entry(request: GenerationRequest) -> GenerationRequest:
@@ -205,7 +152,7 @@ def apply_catalog_entry(request: GenerationRequest) -> GenerationRequest:
     else:
         if request.provider == "template" or (request.provider == "auto" and not llm_available()):
             raise LookupError(
-                f"'{entry.title}' is generated by an LLM. Set OPENAI_API_KEY or GEMINI_API_KEY on the backend, "
+                f"'{entry.title}' is generated by an LLM. {llm.SETUP}, "
                 "or pick a scenario marked offline ready."
             )
         update["scenario_key"] = None
@@ -219,20 +166,9 @@ def apply_catalog_entry(request: GenerationRequest) -> GenerationRequest:
 
 
 def resolve_provider(request: GenerationRequest) -> LLMProvider:
-    choice = request.provider
-    openai_key = os.getenv("OPENAI_API_KEY")
-    gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-    if choice == "auto":
-        choice = "openai" if openai_key else "gemini" if gemini_key else "template"
-    if choice == "openai":
-        if not openai_key:
-            raise RuntimeError("OPENAI_API_KEY is not set on the backend")
-        return OpenAIProvider(openai_key, base_url=os.getenv("OPENAI_BASE_URL") or None)
-    if choice == "gemini":
-        if not gemini_key:
-            raise RuntimeError("GEMINI_API_KEY (or GOOGLE_API_KEY) is not set on the backend")
-        return GeminiProvider(gemini_key)
-    return TemplateProvider(request)
+    if request.provider == "template" or (request.provider == "auto" and not llm_available()):
+        return TemplateProvider(request)
+    return llm.make(request.provider)
 
 
 class GenerationFailed(Exception):
@@ -251,12 +187,17 @@ async def generate_lab(request: GenerationRequest, provider: LLMProvider | None 
         {"role": "user", "content": build_user_prompt(request)},
     ]
     attempts: list[GenerationAttempt] = []
+    candidate: tuple[CanonicalLabSpec, Verdict] | None = None  # valid, but the simulation disagrees
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
-            raw = await asyncio.wait_for(provider.complete(messages), timeout=float(os.getenv("LLM_TIMEOUT_SECONDS", "240")))
+            raw = await asyncio.wait_for(provider.complete(messages), timeout=float(os.getenv("LLM_TIMEOUT_SECONDS") or 480))
         except asyncio.TimeoutError:
             attempts.append(GenerationAttempt(attempt=attempt, ok=False, errors=["LLM call timed out"]))
             continue
+        except LLMError:
+            if candidate is None:
+                raise
+            break  # a lab that is paid for and can be used, with a warning, is better than nothing
         spec, errors = validate_candidate(raw)
         if spec is not None:
             if spec.metadata.module != request.module:
@@ -264,11 +205,21 @@ async def generate_lab(request: GenerationRequest, provider: LLMProvider | None 
             elif spec.tmos_version != request.tmos_version:
                 errors = [f"tmos_version must be {request.tmos_version}, got {spec.tmos_version}"]
             else:
-                attempts.append(GenerationAttempt(attempt=attempt, ok=True))
-                logger.info("lab %s generated by %s in %d attempt(s)", spec.metadata.lab_id, provider.name, attempt)
-                return GenerationResult(spec=spec, provider=provider.name, attempts=attempts)
+                verdict = judge(spec)
+                if verdict.state != "wrong":
+                    attempts.append(GenerationAttempt(attempt=attempt, ok=True))
+                    logger.info("lab %s generated by %s in %d attempt(s), simulation: %s", spec.metadata.lab_id, provider.name, attempt, verdict.state)
+                    return GenerationResult(spec=spec, provider=provider.name, attempts=attempts, verified=verdict.state, verify_note=verdict.public)
+                candidate = (spec, verdict)
+                errors = verdict.reasons
         logger.warning("attempt %d failed validation: %s", attempt, errors)
-        attempts.append(GenerationAttempt(attempt=attempt, ok=False, errors=errors))
+        simulated = candidate is not None and errors is candidate[1].reasons
+        # What the simulation found names the fault, so the browser only learns that it found something.
+        shown = ["the simulated lab did not break and recover as designed"] if simulated else errors
+        attempts.append(GenerationAttempt(attempt=attempt, ok=False, errors=shown))
         messages.append({"role": "assistant", "content": raw})
         messages.append({"role": "user", "content": build_repair_prompt(errors)})
+    if candidate is not None:
+        spec, verdict = candidate
+        return GenerationResult(spec=spec, provider=provider.name, attempts=attempts, verified="wrong", verify_note=verdict.public)
     raise GenerationFailed(f"Lab generation failed validation after {MAX_ATTEMPTS} attempts", attempts)

@@ -19,7 +19,7 @@ DATA_DIR = Path(os.getenv("LABFORGE_DATA_DIR", Path(__file__).resolve().parent.p
 
 
 # What a learner did with a lab, kept beside its spec.
-HISTORY = ("created_at", "started_at", "solved_at", "solved_by", "wrong_attempts", "diagnoses", "found", "edits", "exam_id", "learner", "scenario_key")
+HISTORY = ("created_at", "started_at", "solved_at", "solved_by", "wrong_attempts", "diagnoses", "found", "edits", "exam_id", "learner", "scenario_key", "verified", "verify_note", "source_key", "commands", "tutor", "tutor_used", "explanations", "debrief")
 IN_FLIGHT = {DeploymentStatus.PENDING, DeploymentStatus.PROVISIONING, DeploymentStatus.CONFIGURING, DeploymentStatus.DESTROYING}
 
 
@@ -45,6 +45,14 @@ class LabRecord:
     exam_id: str | None = None
     learner: str = ""
     scenario_key: str | None = None  # the catalog entry it was built from
+    source_key: str | None = None  # the AI catalog entry it was generated from
+    verified: str = "yes"  # what the simulation says: yes, wrong or unknown
+    verify_note: str = ""
+    commands: list[dict[str, Any]] = field(default_factory=list)  # typed on the simulated console
+    tutor: list[dict[str, str]] = field(default_factory=list)
+    tutor_used: int = 0  # questions asked before the lab was solved: they cost points
+    explanations: int = 0
+    debrief: dict[str, Any] | None = None
     connection: HypervisorConnection | None = field(default=None, repr=False)
 
 

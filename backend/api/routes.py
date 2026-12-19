@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -19,10 +18,11 @@ from adapters.containerlab import render_clab_yaml
 from adapters.terraform import build_tfvars
 from models.deployment import DeploymentStatus, DeployRequest, PreflightItem, PreflightRequest, PreflightResult, VerificationReport
 from models.lab_spec import Difficulty, GenerationRequest, Module
-from services import exams, learners, orchestrator, snapshots
+from services import exams, learners, llm, orchestrator, snapshots
 from services.ai_generator import GenerationFailed, generate_lab
 from services.console import bridge, build_terminal
 from services.lab_store import LabRecord, store
+from services.own_catalog import catalog
 from services.remote import data_dir
 from services.scoring import score
 from services.ai_generator import llm_available
@@ -62,6 +62,8 @@ def _lab_payload(record: LabRecord) -> dict[str, Any]:
     return {
         "spec": record.spec.public_view(),
         "provider": record.provider,
+        "verified": record.verified,
+        "verify_note": record.verify_note,
         "hints": guide.progressive_hints[: record.hints_revealed],
         "solution": (
             {
@@ -87,9 +89,9 @@ async def health() -> dict[str, Any]:
     return {
         "status": "ok",
         "llm": {
-            "openai": bool(os.getenv("OPENAI_API_KEY")),
-            "gemini": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")),
+            **llm.available(),
         },
+        "llm_default": llm.default_name(),
     }
 
 
@@ -108,19 +110,23 @@ async def meta() -> dict[str, Any]:
 
 @router.get("/scenarios")
 async def scenarios() -> dict[str, Any]:
-    return {"llm_available": llm_available(), "scenarios": public_catalog()}
+    return {"llm_available": llm_available(), "scenarios": catalog.public() + public_catalog()}
 
 
 @router.post("/labs/generate")
 async def generate(request: GenerationRequest) -> dict[str, Any]:
     try:
-        result = await generate_lab(request)
+        saved = catalog.build(request.scenario_key or "")
+        result = saved or await generate_lab(request)
     except GenerationFailed as exc:
         raise HTTPException(status_code=422, detail={"message": str(exc), "attempts": [a.model_dump() for a in exc.attempts]})
     except (LookupError, RuntimeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     key = request.scenario_key or result.spec.metadata.lab_id.rsplit("-", 1)[0]
-    record = LabRecord(spec=result.spec, provider=result.provider, learner=learners.current.get(), scenario_key=key if request.scenario_key or key in SCENARIO_INDEX else None)
+    record = LabRecord(
+        spec=result.spec, provider=result.provider, learner=learners.current.get(), scenario_key=key if request.scenario_key or key in SCENARIO_INDEX else None,
+        source_key=request.scenario_key if request.scenario_key and not saved and request.scenario_key not in SCENARIO_INDEX else None, verified=result.verified, verify_note=result.verify_note,
+    )
     store.save(record)
     payload = _lab_payload(record)
     payload["attempts"] = [a.model_dump() for a in result.attempts]

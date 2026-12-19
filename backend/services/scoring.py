@@ -8,6 +8,7 @@ from typing import Any
 from services.lab_store import LabRecord
 
 HINT, WRONG, WRONG_MAX, LATE, VERY_LATE, FLOOR = 10, 5, 30, 10, 20, 10
+ASKED, ASKED_MAX = 3, 15
 
 
 def minutes_spent(record: LabRecord) -> float | None:
@@ -24,6 +25,9 @@ def score(record: LabRecord) -> dict[str, Any] | None:
     lost = []
     if record.hints_revealed:
         lost.append({"why": f"{record.hints_revealed} hint{'s' if record.hints_revealed != 1 else ''}", "points": HINT * record.hints_revealed})
+    if record.tutor_used:
+        n = record.tutor_used
+        lost.append({"why": f"{n} question{'s' if n != 1 else ''} to the tutor", "points": min(ASKED_MAX, ASKED * n)})
     if record.wrong_attempts:
         n = record.wrong_attempts
         lost.append({"why": f"{n} wrong attempt{'s' if n != 1 else ''}", "points": min(WRONG_MAX, WRONG * n)})

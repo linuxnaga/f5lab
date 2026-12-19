@@ -122,9 +122,30 @@ def _do_errors(spec: CanonicalLabSpec, node_id: str, do: dict[str, Any], primary
     return errors
 
 
+APM_CLASSES = {
+    "APM_AD_Server": {"domain", "domainController"}, "APM_Webtop": {"webtopType"}, "APM_Access_Profile": {"accessPolicy", "inactivityTimeout"},
+    "APM_Access_Policy": {"startItem", "defaultEnding", "items"}, "APM_Policy_Item": {"caption", "itemType", "agent"},
+}
+
+
+def _apm_errors(objects: dict[str, dict[str, Any]], where: str) -> list[str]:
+    errors = []
+    for name, o in objects.items():
+        cls = o.get("class")
+        if cls not in APM_CLASSES:
+            errors.append(f"{where}/{name}: class must be one of {', '.join(sorted(APM_CLASSES))}")
+            continue
+        if missing := APM_CLASSES[cls] - set(o):
+            errors.append(f"{where}/{name} needs {', '.join(sorted(missing))}")
+        for r in o.get("rules", []):
+            if not isinstance(r, dict) or not isinstance(r.get("caption"), str) or objects.get(str(r.get("nextItem")), {}).get("class") != "APM_Policy_Item":
+                errors.append(f"{where}/{name}: every rule needs a caption and a nextItem that is a policy item")
+    return errors
+
+
 def consistency_errors(spec: CanonicalLabSpec) -> list[str]:
     """Cross-check addressing between links, nodes, DO, AS3 and verification checks."""
-    errors: list[str] = []
+    errors: list[str] = _apm_errors(spec.f5_payloads.apm_objects, "apm_objects") + _apm_errors(spec.troubleshooting_guide.fixed_apm_objects or {}, "fixed_apm_objects")
     ext_net = ipaddress.ip_network(EXTERNAL_SUBNET)
     int_net = ipaddress.ip_network(INTERNAL_SUBNET)
 

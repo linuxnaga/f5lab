@@ -483,17 +483,93 @@ class Simulation:
         return [(c, got := self.check(c), got == c.expected_value) for c in self.spec.verification_checks]
 
 
+@dataclass(frozen=True)
+class Verdict:
+    """yes: breaks and recovers as designed. wrong: it does not. unknown: it uses things not simulated."""
+
+    state: str
+    reasons: list[str] = field(default_factory=list)  # names the fault: for the model that wrote the lab, not the learner
+    public: str = ""
+
+
+# What the simulation understands. Anything else in a lab means it cannot judge it.
+_SERVICE = {"class", "virtualAddresses", "virtualPort", "pool", "snat", "remark", "label", "enable", "iRules", "allowVlans", "policyFirewallEnforced", "policyWAF", "profileHTTP", "persistenceMethods",
+            "serverTLS", "clientTLS", "redirect80", "profileAccess"}
+KNOWN_PROPS: dict[str, set[str]] = {
+    **{c: _SERVICE for c in ("Service_HTTP", "Service_HTTPS", "Service_TCP", "Service_UDP")},
+    "Pool": {"class", "loadBalancingMode", "members", "monitors", "minimumMonitors", "minimumMembersActive", "remark", "label"},
+    "Monitor": {"class", "monitorType", "send", "receive", "interval", "timeout", "queryName", "queryType", "answerContains", "targetAddress", "targetPort", "remark", "label"},
+    "TLS_Server": {"class", "certificates", "ciphers", "tls1_0Enabled", "tls1_1Enabled", "tls1_2Enabled", "tls1_3Enabled", "remark", "label"},
+    "TLS_Client": {"class", "validateCertificate", "remark", "label"}, "Certificate": {"class", "certificate", "privateKey", "remark", "label"},
+    "HTTP_Profile": {"class", "xForwardedFor", "remark", "label"}, "iRule": {"class", "iRule", "remark", "label"},
+    "Firewall_Address_List": {"class", "addresses", "remark", "label"}, "Firewall_Port_List": {"class", "ports", "remark", "label"},
+    "Firewall_Rule_List": {"class", "rules", "remark", "label"}, "Firewall_Policy": {"class", "rules", "remark", "label"},
+    "WAF_Policy": {"class", "policy", "ignoreChanges", "enforcementMode", "remark", "label"},
+}
+KNOWN_MEMBER = {"servicePort", "serverAddresses", "shareNodes", "adminState", "enable", "connectionLimit", "ratio", "priorityGroup", "remark"}
+KNOWN_WAF = {"name", "description", "template", "applicationLanguage", "enforcementMode", "blocking-settings", "response-pages", "methods", "urls", "filetypes", "parameters", "whitelist-ips", "general",
+             "signature-settings", "caseInsensitive", "type"}
+RULE_WORDS = {"IP::client_addr", "IP::addr", "HTTP::uri", "HTTP::path", "HTTP::host", "HTTP::respond", "HTTP::redirect", "HTTP::header"}
+
+
+def not_simulated(spec: CanonicalLabSpec) -> list[str]:
+    """Things in this lab that the simulation does not know."""
+    out: set[str] = set()
+    for fixed in (False, True):
+        for unit in lab_state(spec, fixed).values():
+            for _, _, _, o in iter_as3_objects(unit["as3"]):
+                cls = o["class"]
+                if cls not in KNOWN_PROPS:
+                    out.add(cls)
+                    continue
+                out |= {f"{cls}.{p}" for p in set(o) - KNOWN_PROPS[cls]}
+                if cls == "Pool":
+                    out |= {f"Pool.members.{p}" for m in o.get("members", []) for p in set(m) - KNOWN_MEMBER}
+                if cls == "Monitor" and o.get("monitorType", "http") not in ("http", "https", "tcp", "tcp-half-open", "icmp", "gateway-icmp", "dns"):
+                    out.add(f"{o['monitorType']} monitor")
+                if cls == "iRule":
+                    code = re.sub(r"^\s*#.*$", "", str(o.get("iRule", "")), flags=re.M)
+                    words = set(re.findall(r"\b[A-Z]+::\w+", code)) - RULE_WORDS
+                    flow = set(re.findall(r"\b(?:switch|foreach|while|table|class|after|catch|proc|regexp|binary|persist|node|else|elseif)\b", code))
+                    if words or flow or len(re.findall(r"\bwhen\s", code)) > 2:
+                        out.add("iRule logic")
+                if cls == "WAF_Policy" and isinstance(o.get("policy"), dict) and "text" in o["policy"]:
+                    try:
+                        out |= {f"WAF {k}" for k in set(json.loads(o["policy"]["text"]).get("policy", {})) - KNOWN_WAF}
+                    except (ValueError, AttributeError):
+                        out.add("WAF policy")
+            for name, o in unit["do"].items():
+                if o["class"] in ("RouteDomain", "Tunnel", "Trunk"):
+                    out.add(o["class"])
+    cmd = spec.f5_payloads.backend_fault_cmd or ""
+    if cmd and not re.search(r"/usr/share/nginx/html|/etc/hosts", cmd):
+        out.add("the command on the backends")
+    return sorted(out)
+
+
 @lru_cache(maxsize=256)
-def _faithful(spec_json: str) -> bool:
+def _judge(spec_json: str) -> Verdict:
     spec = CanonicalLabSpec.model_validate_json(spec_json)
     try:
         broken = Simulation(spec, lab_state(spec, False)).checks()
         fixed = Simulation(spec, lab_state(spec, True)).checks()
     except (KeyError, ValueError, TypeError, IndexError, AttributeError, StopIteration):
-        return False
-    return not all(ok for *_, ok in broken) and all(ok for *_, ok in fixed)
+        return Verdict("unknown", [], "It does things the simulation does not know, so nobody has checked that it breaks and recovers as designed.")
+    reasons = []
+    if all(ok for *_, ok in broken):
+        reasons.append("Simulation of the broken lab: every verification check already passes, so the fault does not show. " + "; ".join(f"{c.type} {c.target} gives {got}" for c, got, _ in broken))
+    reasons += [f"Simulation of the corrected lab: {c.type} {c.target} still gives '{got}' where '{c.expected_value}' is expected" for c, got, ok in fixed if not ok]
+    if not reasons:
+        return Verdict("yes")
+    if strange := not_simulated(spec):
+        return Verdict("unknown", [], f"It uses things the simulation does not know ({', '.join(strange[:3])}), so nobody has checked that it breaks and recovers as designed.")
+    return Verdict("wrong", reasons, "In the simulation this lab does not break and recover as designed. It may not be solvable.")
+
+
+def judge(spec: CanonicalLabSpec) -> Verdict:
+    return _judge(spec.model_dump_json())
 
 
 def faithful(spec: CanonicalLabSpec) -> bool:
     """Whether the simulation reproduces this lab: it fails its checks broken and passes them fixed."""
-    return _faithful(spec.model_dump_json())
+    return judge(spec).state == "yes"

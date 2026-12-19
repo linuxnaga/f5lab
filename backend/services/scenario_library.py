@@ -2400,7 +2400,7 @@ def pick_scenario(request: GenerationRequest) -> Scenario:
         supported = sorted({s.module.value for s in SCENARIOS})
         raise LookupError(
             f"The built-in scenario library has no {request.module.value} labs (it covers {', '.join(supported)}). "
-            "Set OPENAI_API_KEY or GEMINI_API_KEY to generate this module with an LLM."
+            "Set up an AI provider (OPENAI_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY or OLLAMA_MODEL) to generate it."
         )
 
     def score(s: Scenario) -> tuple[int, int]:
@@ -2429,8 +2429,10 @@ def build_from_template(request: GenerationRequest) -> dict[str, Any]:
     return spec
 
 
-def example_spec(pair: bool = False) -> dict[str, Any]:
+def example_spec(pair: bool = False, module: Module = Module.LTM) -> dict[str, Any]:
     """A reference spec embedded in the LLM prompt as a structural example."""
     if pair:
         return SCENARIO_INDEX["ha-sync-lockdown"].build("example-lab-001", "17.5.1")
+    if module == Module.APM:
+        return SCENARIO_INDEX["apm-group-typo"].build("example-lab-001", "17.5.1")
     return _monitor_send_string("example-lab-001", "17.5.1")

@@ -284,9 +284,9 @@ class CanonicalLabSpec(StrictModel):
 class GenerationRequest(StrictModel):
     module: Module = Module.LTM
     difficulty: Difficulty = Difficulty.INTERMEDIATE
-    custom_scenario_prompt: str = Field(default="", max_length=4000)
+    custom_scenario_prompt: str = Field(default="", max_length=16000)
     tmos_version: str = Field(default="17.5.1", pattern=r"^\d+\.\d+(\.\d+)*$")
-    provider: Literal["auto", "openai", "gemini", "template"] = "auto"
+    provider: Literal["auto", "openai", "gemini", "claude", "ollama", "template"] = "auto"
     scenario_key: str | None = Field(default=None, description="Build this catalog scenario instead of generating a new one")
 
 
@@ -300,3 +300,5 @@ class GenerationResult(BaseModel):
     spec: CanonicalLabSpec
     provider: str
     attempts: list[GenerationAttempt]
+    verified: Literal["yes", "wrong", "unknown"] = "yes"
+    verify_note: str = ""

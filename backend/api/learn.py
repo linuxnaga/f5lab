@@ -103,7 +103,11 @@ async def simulated_console(lab_id: str, body: Command) -> dict[str, str]:
     console = Console(record.spec, _console_state(record))
     if body.node not in console.nodes():
         raise HTTPException(status_code=404, detail="no such node in this lab")
-    return {"prompt": console.prompt(body.node), "output": console.run(body.node, body.command)}
+    output = console.run(body.node, body.command)
+    if body.command.strip():  # for the debrief
+        record.commands = [*record.commands, {"node": body.node, "command": body.command.strip(), "at": now()}][-200:]
+        store.save(record)
+    return {"prompt": console.prompt(body.node), "output": output}
 
 
 class Diagnosis(BaseModel):
