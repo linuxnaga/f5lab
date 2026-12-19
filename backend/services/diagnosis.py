@@ -43,6 +43,8 @@ def objects(state: State) -> dict[str, dict[str, Any]]:
         for name, o in unit["do"].items():
             if o["class"] in DO_KINDS:
                 out[f"{node}/Common/{name}"] = o
+        for name, o in unit.get("apm", {}).items():
+            out[f"{node}/Common/{name}"] = o
         for tenant, app, name, o in iter_as3_objects(unit["as3"]):
             out[f"{node}/{tenant}/{app}/{name}"] = o
     return out
@@ -96,6 +98,8 @@ def _known_settings() -> dict[str, list[str]]:
     out: dict[str, set[str]] = {}
     for s in SCENARIOS:
         d = s.build("settings-scan", "17.5.1")
+        for o in d["f5_payloads"].get("apm_objects", {}).values():
+            out.setdefault(o["class"], set()).update(set(o) - COSMETIC)
         for as3 in (d["f5_payloads"]["as3_json"], d["troubleshooting_guide"]["fixed_as3_json"]):
             for _, _, _, o in iter_as3_objects(as3):
                 out.setdefault(o["class"], set()).update(set(o) - COSMETIC)
@@ -150,7 +154,7 @@ def options(spec: CanonicalLabSpec) -> list[dict[str, Any]]:
             "id": oid, "name": rest.rsplit("/", 1)[-1], "kind": DO_KINDS.get(cls, cls.replace("_", " ")), "node": node if many else "",
             "settings": [{"name": n, "value": to_text(o.get(n)), "set": n in o} for n in names],
         })
-    classes = sorted({*known, *(o["class"] for o in broken.values())} - set(DO_KINDS))
+    classes = sorted(c for c in {*known, *(o["class"] for o in broken.values())} - set(DO_KINDS) if not c.startswith("APM_"))
     out.append({"id": MISSING, "name": "Something is missing", "kind": "an object that should exist", "node": "", "settings": [{"name": c, "value": "", "set": False} for c in classes]})
     return out
 
@@ -206,13 +210,41 @@ def with_edits(spec: CanonicalLabSpec, edits: list[dict[str, Any]]) -> State:
         parts = rest.split("/")
         if node not in state:
             continue
-        obj = state[node]["do"].get(parts[1]) if parts[0] == "Common" and len(parts) == 2 else as3_object(state[node]["as3"], *parts) if len(parts) == 3 else None
+        obj = state[node]["do"].get(parts[1]) or state[node].get("apm", {}).get(parts[1]) if parts[0] == "Common" and len(parts) == 2 else as3_object(state[node]["as3"], *parts) if len(parts) == 3 else None
         if obj is None:
             continue
         if e["value"] is None:
             obj.pop(e["setting"], None)
         else:
             obj[e["setting"]] = e["value"]
+    return state
+
+
+def with_findings(spec: CanonicalLabSpec, found: list[int]) -> State:
+    """The broken lab with the findings already named put right: what the simulated console shows."""
+    state, fixed = copy.deepcopy(lab_state(spec, False)), lab_state(spec, True)
+    for i, f in enumerate(answer(spec)):
+        if i not in found:
+            continue
+        for oid, setting in f.accept:
+            if oid == MISSING:
+                for node, unit in fixed.items():
+                    for tenant, app, name, o in iter_as3_objects(unit["as3"]):
+                        if o["class"] == setting and as3_object(state[node]["as3"], tenant, app, name) is None:
+                            adc = state[node]["as3"]
+                            adc.get("declaration", adc)[tenant][app][name] = copy.deepcopy(o)
+                continue
+            obj = objects(state).get(oid)
+            if obj is None or (setting == "*" and f.values):
+                continue
+            if setting == "*":
+                node, tenant, app, name = oid.split("/")
+                adc = state[node]["as3"]
+                del adc.get("declaration", adc)[tenant][app][name]
+            elif f.values[(oid, setting)] is None:
+                obj.pop(setting, None)
+            else:
+                obj[setting] = copy.deepcopy(f.values[(oid, setting)])
     return state
 
 
@@ -230,6 +262,11 @@ def facts(spec: CanonicalLabSpec) -> list[str]:
         if link.impairment:
             i = link.impairment
             out.append(f"The link {' to '.join(link.endpoints)} adds {i.delay_ms} ms delay, {i.jitter_ms} ms jitter and {i.loss_percent}% loss.")
+    if spec.practice_only:
+        from services.apm_labs import DC, DOMAIN, USERS
+
+        out.append(f"The Active Directory domain is {DOMAIN}, with its domain controller at {DC}.")
+        out += [f"{u} is in {', '.join(g)} and types the right password." for u, g in USERS.items()]
     if any(o["class"] == "Certificate" for o in objects(lab_state(spec, False)).values()):
         out.append("/Common/default.crt is an RSA certificate.")
     return out

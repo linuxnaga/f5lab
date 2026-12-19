@@ -54,9 +54,9 @@ def test_generate_preview_hint_and_bundle_flow():
         assert down["deployment"]["status"] == "destroyed"
 
 
-def test_apm_without_llm_key_returns_400():
+def test_ai_scenario_without_llm_key_returns_400():
     with TestClient(app) as client:
-        resp = client.post("/api/labs/generate", json={"module": "APM"})
+        resp = client.post("/api/labs/generate", json={"scenario_key": "apm-ad-domain"})
         assert resp.status_code == 400
         assert "OPENAI_API_KEY" in resp.json()["detail"]
 

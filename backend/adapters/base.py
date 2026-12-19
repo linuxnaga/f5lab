@@ -19,6 +19,7 @@ from models.deployment import (
     CheckResult,
     DeploymentState,
     HypervisorConnection,
+    PreflightItem,
     PreflightResult,
     VerificationReport,
 )
@@ -76,6 +77,8 @@ class HypervisorAdapter(ABC):
 
     def refuses(self, spec: CanonicalLabSpec) -> str | None:
         """Why this target cannot run the lab, or None."""
+        if spec.practice_only:
+            return "this lab is for practice only: its access policy cannot be deployed"
         n = len(spec.bigips())
         if n > self.max_bigips:
             return f"this lab has {n} BIG-IPs and this target builds {self.max_bigips}: use Containerlab, EVE-NG or the offline bundle"
@@ -263,6 +266,36 @@ class HypervisorAdapter(ABC):
                     raise F5InjectionError(f"preparing {fault.node} failed: HTTP {response.status_code} {response.text[:400]}")
         if spec.f5_payloads.device_faults:
             self.log("scenario applied")  # without saying what was changed
+
+    async def apply_fix(self, state: DeploymentState, spec: CanonicalLabSpec) -> None:
+        """Make the official fix on a deployed lab (used by the self-test)."""
+        guide, pay = spec.troubleshooting_guide, spec.f5_payloads
+        ips = {b.id: state.mgmt_ips.get(b.id, b.mgmt_ip) for b in spec.bigips()}
+        first = next(iter(ips.values()))
+        do = guide.fixed_do_json if guide.fixed_do_json and guide.fixed_do_json != pay.do_json else None
+        as3 = guide.fixed_as3_json if guide.fixed_as3_json != pay.as3_json else None
+        if do is not None or as3 is not None:
+            await self.inject_f5_configs(first, do, as3)
+        for fault in pay.device_faults:
+            async with self.bigip_endpoint(ips[fault.node]) as base_url, self._bigip_client(base_url) as client:
+                (await client.patch(fault.path, json=fault.fixed)).raise_for_status()
+        group = next((n for n, o in pay.do_json.get("Common", {}).items() if isinstance(o, dict) and o.get("class") == "DeviceGroup"), None)
+        if pay.device_faults and group:
+            async with self.bigip_endpoint(first) as base_url, self._bigip_client(base_url) as client:
+                (await client.post("/mgmt/tm/cm", json={"command": "run", "utilCmdArgs": f"config-sync to-group {group}"})).raise_for_status()
+
+    async def lab_checks(self, spec: CanonicalLabSpec) -> list[PreflightItem]:
+        """What this one lab needs, beyond the target being reachable."""
+        if reason := self.refuses(spec):
+            return [PreflightItem(name="this_lab", ok=False, detail=reason)]
+        items = []
+        for env, what in (("LABFORGE_DO_RPM", "Declarative Onboarding"), ("LABFORGE_AS3_RPM", "AS3")):
+            path = os.getenv(env)
+            if path and not Path(path).is_file():
+                items.append(PreflightItem(name=env, ok=False, detail=f"{env} points to a file that does not exist"))
+            elif not path:
+                items.append(PreflightItem(name=env, ok=True, warning=True, detail=f"{env} is not set: the lab works only if {what} is already installed in your BIG-IP image"))
+        return items
 
     async def inject_f5_configs(self, mgmt_ip: str, do_json: dict | None, as3_json: dict | None) -> bool:
         """Wait for iControl REST and AS3 readiness, then POST the DO and AS3 declarations (either may be left out)."""

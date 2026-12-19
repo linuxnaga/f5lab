@@ -184,6 +184,23 @@ class ContainerlabAdapter(HypervisorAdapter):
             items.append(PreflightItem(name="connectivity", ok=False, detail=f"{type(exc).__name__}: {exc}"))
         return PreflightResult.from_items(HypervisorKind.CONTAINERLAB, items)
 
+    async def lab_checks(self, spec: CanonicalLabSpec) -> list[PreflightItem]:
+        items = await super().lab_checks(spec)
+        if any(not i.ok and i.name == "this_lab" for i in items):
+            return items
+        need = sum(n.ram_mb for n in spec.nodes)
+        image = self.conn.bigip_image or spec.bigips()[0].image
+        async with self.runner() as run:
+            mem = await run.run("awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo")
+            free = int(mem.stdout.strip() or 0) if mem.ok and mem.stdout.strip().isdigit() else 0
+            items.append(PreflightItem(name="memory_for_lab", ok=free >= need, detail=f"this lab needs {need} MB ({len(spec.bigips())} BIG-IP), {free} MB available"))
+            if len(spec.bigips()) > 1 and DOCKER_IMAGE_RE.fullmatch(image):
+                # The image's own launch script says whether a VM can have its own management address.
+                found = await run.run_argv(["docker", "run", "--rm", "--network", "none", "--entrypoint", "sh", image, "-c", "grep -l CLAB_MGMT_PASSTHROUGH /*.py"], sudo=True, timeout=60)
+                ok = found.ok and bool(found.stdout.strip())
+                items.append(PreflightItem(name="own_management_address", ok=ok, detail="the image can give each BIG-IP its own management address" if ok else "this image gives every BIG-IP the same management address, so a pair cannot form: build it with a vrnetlab that supports CLAB_MGMT_PASSTHROUGH"))
+        return items
+
     async def provision(self, spec: CanonicalLabSpec) -> DeploymentState:
         lab_id = spec.metadata.lab_id
         state = DeploymentState(lab_id=lab_id, hypervisor=HypervisorKind.CONTAINERLAB, status=DeploymentStatus.PROVISIONING)

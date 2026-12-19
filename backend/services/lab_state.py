@@ -73,7 +73,8 @@ def lab_state(spec: CanonicalLabSpec, fixed: bool) -> State:
     for node in spec.bigips():
         do = guide.fixed_do_json if fixed and guide.fixed_do_json and node.id == first else spec.do_for(node.id)
         objects = dict(iter_do_objects(do))
-        state[node.id] = {"do": copy.deepcopy(_resolve_pointers(objects)), "as3": copy.deepcopy(guide.fixed_as3_json if fixed else pay.as3_json)}
+        state[node.id] = {"do": copy.deepcopy(_resolve_pointers(objects)), "as3": copy.deepcopy(guide.fixed_as3_json if fixed else pay.as3_json),
+                          "apm": copy.deepcopy((guide.fixed_apm_objects if fixed else None) or pay.apm_objects)}
     if not fixed:
         for fault in pay.device_faults:
             apply_fault(state, fault, fault.body)
@@ -233,6 +234,8 @@ def _virtual(path: str, base: str, tenant: str, o: dict[str, Any]) -> list[str]:
     for key, side in (("serverTLS", "clientside"), ("clientTLS", "serverside")):
         if o.get(key):
             profiles.append(f"{_ref(o[key], base)} {{\n            context {side}\n        }}")
+    if o.get("profileAccess"):
+        profiles += [f"{_ref(o['profileAccess'], base)} {{ }}", "/Common/rba { }"]
     if o.get("policyWAF"):
         profiles.append("/Common/websecurity { }")
     snat = o.get("snat", "auto")
@@ -292,6 +295,10 @@ def render_tmsh(spec: CanonicalLabSpec, state: State) -> list[dict[str, Any]]:
                 text = (o.get("policy") or {}).get("text") if isinstance(o.get("policy"), dict) else None
                 if text:
                     policies.append({"name": f"{name}.json", "text": json.dumps(json.loads(text), indent=2)})
+        if state[node].get("apm"):
+            from services.apm_labs import render
+
+            early += render(state[node]["apm"])
         out += [f"auth partition {t} {{ }}" for t in partitions] + early + virtuals
         boxes.append({"node": node, "config": "\n".join(out) + "\n", "policies": policies})
     return boxes

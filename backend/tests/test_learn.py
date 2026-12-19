@@ -194,7 +194,7 @@ def test_exam_hides_everything_until_the_end(client):
 
 
 def test_exam_ends_by_itself_and_refuses_impossible_sizes(client):
-    assert client.post("/api/exams", json={"module": "APM", "count": 1}).status_code == 400
+    assert client.post("/api/exams", json={"module": "APM", "count": 20}).status_code == 400
     e = exams.Exam(id="exam-old", module="LTM", minutes=5, started_at=(datetime.now(timezone.utc) - timedelta(minutes=6)).isoformat(), lab_ids=[])
     assert e.over and not exams.Exam(id="exam-new", module="LTM", minutes=5, started_at=now(), lab_ids=[]).over
 

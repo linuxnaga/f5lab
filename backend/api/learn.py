@@ -5,21 +5,24 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from adapters import get_adapter
 from api.routes import _lab_payload, _not_in_exam, _record
 from models.deployment import DeploymentStatus, DeployRequest
 from models.lab_spec import Difficulty, Module
-from services import diagnosis, exams, own_config, snapshots
+from services import diagnosis, exams, learners, own_config, paths, sharing, snapshots
+from services.lab_console import Console
 from services.lab_state import lab_state, render_tmsh
 from services.lab_store import LabRecord, now, store
 from services.remote import data_dir
 from services.scoring import progress
+from services.simulator import faithful
 from services.validators import validate_candidate
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", dependencies=[Depends(learners.set_learner)])
 TMOS = r"^\d+\.\d+(\.\d+)*$"
 
 
@@ -54,7 +57,7 @@ async def reconnect(lab_id: str, request: DeployRequest) -> dict[str, Any]:
 
 @router.get("/progress")
 async def get_progress() -> dict[str, Any]:
-    return progress([r for r in store.all() if not exams.running(r)])
+    return progress([r for r in store.all() if not exams.running(r) and learners.mine(r.learner)])
 
 
 # ---------------------------------------------------------------------- practice
@@ -67,14 +70,40 @@ async def practice(lab_id: str) -> dict[str, Any]:
         record.started_at = now()
         store.save(record)
     spec = record.spec
+    state = lab_state(spec, fixed=False)
+    console = Console(spec, _console_state(record)) if faithful(spec) else None
+    live = Console(spec, state) if console else None
     return {
         "started_at": record.started_at,
-        "boxes": render_tmsh(spec, lab_state(spec, fixed=False)),
+        "boxes": [{**b, "state": live.status(b["node"]) if live else ""} for b in render_tmsh(spec, state)],
+        "console": {"nodes": [{"node": n, "prompt": console.prompt(n)} for n in console.nodes()]} if console else None,
         "facts": diagnosis.facts(spec),
         "objects": diagnosis.options(spec),
         "total": None if exams.running(record) else len(diagnosis.answer(spec)),
         "found": 0 if exams.running(record) else len(record.found),
     }
+
+
+def _console_state(record: LabRecord) -> Any:
+    """Faults already found show as fixed, so the ones that are left stand out. Never during an exam."""
+    return lab_state(record.spec, fixed=False) if exams.running(record) else diagnosis.with_findings(record.spec, record.found)
+
+
+class Command(BaseModel):
+    node: str = Field(max_length=40)
+    command: str = Field(max_length=500)
+
+
+@router.post("/labs/{lab_id}/console")
+async def simulated_console(lab_id: str, body: Command) -> dict[str, str]:
+    """Answer one troubleshooting command from the simulation. Nothing is run anywhere."""
+    record = _record(lab_id)
+    if not faithful(record.spec):
+        raise HTTPException(status_code=409, detail="this lab does things the simulation does not know, so it has no simulated console")
+    console = Console(record.spec, _console_state(record))
+    if body.node not in console.nodes():
+        raise HTTPException(status_code=404, detail="no such node in this lab")
+    return {"prompt": console.prompt(body.node), "output": console.run(body.node, body.command)}
 
 
 class Diagnosis(BaseModel):
@@ -154,15 +183,15 @@ def _exam(exam_id: str) -> exams.Exam:
 
 @router.get("/exams")
 async def list_exams() -> list[dict[str, Any]]:
-    return [{k: v for k, v in exams.view(e, store).items() if k != "labs"} | {"count": len(e.lab_ids)} for e in exams.exams.all()]
+    return [{k: v for k, v in exams.view(e, store).items() if k != "labs"} | {"count": len(e.lab_ids)} for e in exams.exams.all() if learners.mine(e.learner)]
 
 
 @router.post("/exams")
 async def start_exam(body: ExamRequest) -> dict[str, Any]:
-    if any(not e.over for e in exams.exams.all()):
+    if any(not e.over and e.learner == learners.current.get() for e in exams.exams.all()):
         raise HTTPException(status_code=409, detail="an exam is already running: finish it first")
     try:
-        exam = exams.start(store, exams.exams, body.module, body.difficulty, body.count, body.minutes, body.tmos_version)
+        exam = exams.start(store, exams.exams, body.module, body.difficulty, body.count, body.minutes, body.tmos_version, learners.current.get())
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     return exams.view(exam, store)
@@ -215,6 +244,59 @@ def lab_from_config(body: OwnLab) -> dict[str, Any]:
     spec, errors = validate_candidate(candidate)
     if spec is None:
         raise HTTPException(status_code=422, detail=f"this virtual server could not be made into a lab: {errors[0]}")
-    record = LabRecord(spec=spec, provider="your config")
+    record = LabRecord(spec=spec, provider="your config", learner=learners.current.get())
+    store.save(record)
+    return _lab_payload(record) | {"notes": notes}
+
+
+# ---------------------------------------------------------------------- paths, learners, class
+
+@router.get("/paths")
+async def learning_paths() -> dict[str, Any]:
+    return paths.view([r for r in store.all() if learners.mine(r.learner) and not exams.running(r)])
+
+
+@router.get("/learners")
+async def learner_names() -> list[str]:
+    return sorted({r.learner for r in store.all() if r.learner} | {e.learner for e in exams.exams.all() if e.learner}, key=str.casefold)
+
+
+@router.get("/class")
+async def class_report() -> list[dict[str, Any]]:
+    """One row per learner, for whoever teaches."""
+    names = {r.learner for r in store.all()} | {e.learner for e in exams.exams.all()}
+    rows = []
+    for name in sorted(names, key=str.casefold):
+        records = [r for r in store.all() if r.learner == name and not exams.running(r)]
+        done = [exams.view(e, store) for e in exams.exams.all() if e.learner == name and e.over]
+        summary = progress(records)
+        last = max((r.solved_at or r.started_at or "" for r in records), default="")
+        if summary["total"]["started"] or done:
+            rows.append({"learner": name, **summary["total"], "modules": {k: v["average"] for k, v in summary["modules"].items()}, "last": last or None,
+                         "exams": [{"percent": e["percent"], "passed": e["passed"], "module": e["module"], "started_at": e["started_at"]} for e in done]})
+    return rows
+
+
+# ---------------------------------------------------------------------- sharing
+
+@router.get("/labs/{lab_id}/export")
+async def export_lab(lab_id: str) -> Response:
+    record = _record(lab_id)
+    _not_in_exam(record, "labs cannot be shared")
+    name = record.spec.metadata.lab_id
+    return Response(sharing.pack(record), media_type="application/json", headers={"Content-Disposition": f'attachment; filename="{name}.labforge.json"'})
+
+
+class SharedLab(BaseModel):
+    file: str = Field(min_length=2, max_length=sharing.MAX_FILE)
+
+
+@router.post("/labs/import")
+def import_lab(body: SharedLab) -> dict[str, Any]:
+    try:
+        spec, provider, notes = sharing.unpack(body.file, {r.spec.metadata.lab_id for r in store.all()})
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    record = LabRecord(spec=spec, provider=provider, learner=learners.current.get())
     store.save(record)
     return _lab_payload(record) | {"notes": notes}

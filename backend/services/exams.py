@@ -23,7 +23,7 @@ from services.scenario_library import SCENARIOS
 from services.validators import validate_candidate
 
 ANSWERS, PASS_PERCENT = 3, 70
-NOT_FOR_EXAMS = {"fix-drill"}  # needs as many answers as an exam allows
+NOT_FOR_EXAMS = {"fix-drill", "multi-two", "multi-three"}  # need nearly every answer an exam allows
 
 
 @dataclass
@@ -34,6 +34,7 @@ class Exam:
     started_at: str
     lab_ids: list[str]
     finished_at: str | None = None
+    learner: str = ""
     keys: list[str] = field(default_factory=list)
 
     @property
@@ -83,17 +84,17 @@ def available(module: Module | None, difficulty: Difficulty | None) -> list[Any]
     return [s for s in SCENARIOS if s.key not in NOT_FOR_EXAMS and (module is None or s.module == module) and (difficulty is None or s.difficulty == difficulty)]
 
 
-def start(labs: LabStore, store: ExamStore, module: Module | None, difficulty: Difficulty | None, count: int, minutes: int, tmos: str) -> Exam:
+def start(labs: LabStore, store: ExamStore, module: Module | None, difficulty: Difficulty | None, count: int, minutes: int, tmos: str, learner: str = "") -> Exam:
     pool = available(module, difficulty)
     if len(pool) < count:
         raise ValueError(f"only {len(pool)} built-in labs match, so an exam of {count} is not possible")
-    exam = Exam(id=f"exam-{secrets.token_hex(4)}", module=module.value if module else "Mixed", minutes=minutes, started_at=now(), lab_ids=[])
+    exam = Exam(id=f"exam-{secrets.token_hex(4)}", module=module.value if module else "Mixed", minutes=minutes, started_at=now(), lab_ids=[], learner=learner)
     for i, scenario in enumerate(random.SystemRandom().sample(pool, count), 1):
         # The lab id must not name the scenario: "pool-port-…" would be the answer.
         spec, errors = validate_candidate(scenario.build(f"{exam.id}-{i}", tmos))
         if spec is None:
             raise RuntimeError(f"scenario {scenario.key} is not valid: {errors[0]}")
-        labs.save(LabRecord(spec=spec, started_at=exam.started_at, exam_id=exam.id))
+        labs.save(LabRecord(spec=spec, started_at=exam.started_at, exam_id=exam.id, learner=learner, scenario_key=scenario.key))
         exam.lab_ids.append(spec.metadata.lab_id)
         exam.keys.append(scenario.key)
     store.save(exam)
@@ -118,7 +119,7 @@ def view(exam: Exam, labs: LabStore) -> dict[str, Any]:
                 "your_answers": [{"object": names.get(d["object"], d["object"]), "setting": d["setting"], "right": d["right"]} for d in r.diagnoses],
             }
         items.append(item)
-    out = {"id": exam.id, "module": exam.module, "minutes": exam.minutes, "started_at": exam.started_at, "ends_at": exam.ends_at.isoformat(), "over": exam.over, "labs": items}
+    out = {"id": exam.id, "learner": exam.learner, "module": exam.module, "minutes": exam.minutes, "started_at": exam.started_at, "ends_at": exam.ends_at.isoformat(), "over": exam.over, "labs": items}
     if exam.over:
         percent = round(100 * solved / len(exam.lab_ids)) if exam.lab_ids else 0
         out |= {"solved": solved, "percent": percent, "passed": percent >= PASS_PERCENT, "pass_percent": PASS_PERCENT, "finished_at": exam.finished_at or exam.ends_at.isoformat()}

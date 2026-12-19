@@ -7,8 +7,9 @@ import os
 from pathlib import Path
 from typing import Any
 
+import asyncssh
 import httpx
-from fastapi import APIRouter, HTTPException, Query, WebSocket
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -16,9 +17,9 @@ from adapters import get_adapter
 from adapters.bundle import build_bundle_bytes
 from adapters.containerlab import render_clab_yaml
 from adapters.terraform import build_tfvars
-from models.deployment import DeploymentStatus, DeployRequest, PreflightRequest, PreflightResult, VerificationReport
+from models.deployment import DeploymentStatus, DeployRequest, PreflightItem, PreflightRequest, PreflightResult, VerificationReport
 from models.lab_spec import Difficulty, GenerationRequest, Module
-from services import exams, orchestrator, snapshots
+from services import exams, learners, orchestrator, snapshots
 from services.ai_generator import GenerationFailed, generate_lab
 from services.console import bridge, build_terminal
 from services.lab_store import LabRecord, store
@@ -26,9 +27,9 @@ from services.remote import data_dir
 from services.scoring import score
 from services.ai_generator import llm_available
 from services.scenario_catalog import public_catalog
-from services.scenario_library import SCENARIOS
+from services.scenario_library import SCENARIO_INDEX, SCENARIOS
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", dependencies=[Depends(learners.set_learner)])
 ws_router = APIRouter()
 
 TMOS_VERSIONS = ["17.5.1", "17.1.2", "16.1.5", "15.1.10"]
@@ -118,7 +119,8 @@ async def generate(request: GenerationRequest) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail={"message": str(exc), "attempts": [a.model_dump() for a in exc.attempts]})
     except (LookupError, RuntimeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    record = LabRecord(spec=result.spec, provider=result.provider)
+    key = request.scenario_key or result.spec.metadata.lab_id.rsplit("-", 1)[0]
+    record = LabRecord(spec=result.spec, provider=result.provider, learner=learners.current.get(), scenario_key=key if request.scenario_key or key in SCENARIO_INDEX else None)
     store.save(record)
     payload = _lab_payload(record)
     payload["attempts"] = [a.model_dump() for a in result.attempts]
@@ -126,7 +128,7 @@ async def generate(request: GenerationRequest) -> dict[str, Any]:
 
 
 @router.get("/labs")
-async def list_labs() -> list[dict[str, Any]]:
+async def list_labs(everyone: bool = False) -> list[dict[str, Any]]:
     return [
         {
             "lab_id": r.spec.metadata.lab_id,
@@ -141,8 +143,11 @@ async def list_labs() -> list[dict[str, Any]]:
             "solved_at": None if exams.running(r) else r.solved_at,
             "score": None if exams.running(r) else score(r),
             "exam_id": r.exam_id,
+            "learner": r.learner,
+            "practice_only": r.spec.practice_only,
         }
         for r in store.all()
+        if everyone or learners.mine(r.learner)
     ]
 
 
@@ -169,6 +174,8 @@ async def artifacts(lab_id: str) -> dict[str, str]:
 async def download_bundle(lab_id: str) -> Response:
     record = _record(lab_id)
     _not_in_exam(record, "the bundle holds the solution, so it is not available")
+    if record.spec.practice_only:
+        raise HTTPException(status_code=409, detail="this lab is for practice only: its access policy cannot be deployed")
     path = record.deployment.artifacts.get("bundle") if record.deployment else None
     data = Path(path).read_bytes() if path and Path(path).exists() else build_bundle_bytes(record.spec)
     return Response(
@@ -181,7 +188,14 @@ async def download_bundle(lab_id: str) -> Response:
 @router.post("/hypervisors/preflight")
 async def preflight(request: PreflightRequest) -> PreflightResult:
     adapter = get_adapter(request.connection)
-    return await adapter.preflight_check()
+    result = await adapter.preflight_check()
+    record = store.get(request.lab_id) if request.lab_id else None
+    if record and not any(c.name == "connectivity" and not c.ok for c in result.checks):
+        try:
+            result = PreflightResult.from_items(result.hypervisor, result.checks + await adapter.lab_checks(record.spec))
+        except (OSError, RuntimeError, asyncssh.Error) as exc:
+            result = PreflightResult.from_items(result.hypervisor, [*result.checks, PreflightItem(name="this_lab", ok=False, detail=f"{type(exc).__name__}: {exc}")])
+    return result
 
 
 @router.post("/labs/{lab_id}/deploy")

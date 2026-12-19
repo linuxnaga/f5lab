@@ -164,6 +164,7 @@ class DeviceFault(StrictModel):
 class F5Payloads(StrictModel):
     do_json: dict[str, Any] = Field(description="F5 Declarative Onboarding declaration of the first BIG-IP")
     peer_do_json: dict[str, dict[str, Any]] = Field(default_factory=dict, description="Declarative Onboarding for each further BIG-IP, by node id")
+    apm_objects: dict[str, dict[str, Any]] = Field(default_factory=dict, description="Access policy objects for practice; such a lab cannot be deployed")
     device_faults: list[DeviceFault] = Field(default_factory=list, max_length=6, description="Changes made on one unit after onboarding")
     as3_json: dict[str, Any] = Field(description="F5 AS3 declaration containing the intentional fault")
     backend_fault_cmd: str | None = Field(default=None, description="Optional shell command run on backend nodes")
@@ -175,6 +176,7 @@ class TroubleshootingGuide(StrictModel):
     remediation_steps: list[str] = Field(min_length=1)
     fixed_as3_json: dict[str, Any]
     fixed_do_json: dict[str, Any] | None = Field(default=None, description="Corrected onboarding declaration, when the fault is there")
+    fixed_apm_objects: dict[str, dict[str, Any]] | None = Field(default=None, description="Corrected access policy objects, when the fault is there")
 
 
 # Container images a lab node may use. Lab specs can come from an LLM; any other image would be
@@ -189,7 +191,7 @@ URL_RE = re.compile(r"^https?://[A-Za-z0-9.\-\[\]:]+(?:/[A-Za-z0-9._~!$&()*+,;=:
 
 
 class VerificationCheck(StrictModel):
-    type: Literal["http_status", "icontrol_rest", "tcp_connect", "ha_state"]
+    type: Literal["http_status", "icontrol_rest", "tcp_connect", "ha_state", "apm_logon"]
     target: str = Field(description="URL for http_status, host:port for tcp_connect, iControl REST path for icontrol_rest, 'sync' or 'failover' for ha_state")
     expected_value: str = Field(description="Status code, 'open'/'closed', 'json.path=value' for icontrol_rest, 'in-sync'/'one-active' for ha_state")
     description: str | None = None
@@ -204,6 +206,9 @@ class VerificationCheck(StrictModel):
         elif self.type == "ha_state":
             if (self.target, self.expected_value) not in (("sync", "in-sync"), ("failover", "one-active")):
                 raise ValueError("ha_state checks are target 'sync' with 'in-sync', or 'failover' with 'one-active'")
+        elif self.type == "apm_logon":
+            if not re.fullmatch(r"[a-z]{1,20}( idle \d{1,6})?", self.target) or self.expected_value not in ("allow", "deny"):
+                raise ValueError("apm_logon checks are a user, optionally with 'idle <seconds>', and 'allow' or 'deny'")
         elif self.type == "http_status" and not URL_RE.match(self.target):
             raise ValueError(f"http_status target '{self.target}' must be an http(s) URL without spaces or quotes")
         elif self.type == "icontrol_rest" and not re.match(r"^/mgmt/[A-Za-z0-9._~/?&=%:-]*$", self.target):
@@ -248,6 +253,11 @@ class CanonicalLabSpec(StrictModel):
     def nodes_by_role(self, role: NodeRole) -> list[TopologyNode]:
         return [n for n in self.nodes if n.role == role]
 
+    @property
+    def practice_only(self) -> bool:
+        """Labs that cannot be deployed: AS3 cannot build an access policy from objects."""
+        return bool(self.f5_payloads.apm_objects)
+
     def bigips(self) -> list[TopologyNode]:
         return self.nodes_by_role(NodeRole.F5_BIGIP)
 
@@ -266,6 +276,7 @@ class CanonicalLabSpec(StrictModel):
         data = self.model_dump(mode="json")
         guide = data.pop("troubleshooting_guide")
         data["f5_payloads"].pop("device_faults")  # these name the broken object
+        data["practice_only"] = self.practice_only
         data["hint_count"] = len(guide["progressive_hints"])
         return data
 

@@ -53,6 +53,7 @@ class PreflightItem(BaseModel):
     name: str
     ok: bool
     detail: str = ""
+    warning: bool = False  # worth knowing, and no reason to stop
 
 
 class PreflightResult(BaseModel):

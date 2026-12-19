@@ -111,6 +111,13 @@ class EveNgAdapter(HypervisorAdapter):
             await client.aclose()
         return PreflightResult.from_items(HypervisorKind.EVE_NG, items)
 
+    async def lab_checks(self, spec: CanonicalLabSpec) -> list[PreflightItem]:
+        items = await super().lab_checks(spec)
+        if not any(not i.ok and i.name == "this_lab" for i in items):
+            need = sum(n.ram_mb for n in spec.nodes)
+            items.append(PreflightItem(name="memory_for_lab", ok=True, warning=True, detail=f"this lab needs {need} MB; EVE-NG reports only a percentage, so check that this much is free"))
+        return items
+
     def _node_body(self, spec: CanonicalLabSpec, node: TopologyNode, position: int) -> dict[str, Any]:
         common = {"name": node.id, "left": 150 + position * 250, "top": 250, "ram": node.ram_mb, "cpu": node.vcpu, "delay": 0}
         if node.role == NodeRole.F5_BIGIP:

@@ -2279,6 +2279,7 @@ def _fix_drill(lab_id: str, tmos: str) -> dict[str, Any]:
         app=app,
         broken=broken,
         fixed=fixed,
+        backend_fault_cmd="mkdir -p /usr/share/nginx/html && echo ok > /usr/share/nginx/html/health",
         title="Practice ground for the toolkit's fix scripts",
         module="LTM",
         difficulty="Intermediate",
@@ -2379,9 +2380,12 @@ SCENARIOS: list[Scenario] = [
     Scenario("afm-port-direction", Module.AFM, Difficulty.BEGINNER, ("source port", "zero hits", "direction"), _afm_port_direction),
 ]
 
-from services.ha_scenarios import HA_SCENARIOS  # noqa: E402  (uses the building blocks above)
+# These use the building blocks above, so they are imported last.
+from services.apm_labs import APM_SCENARIOS  # noqa: E402
+from services.ha_scenarios import HA_SCENARIOS  # noqa: E402
+from services.more_labs import MORE_SCENARIOS  # noqa: E402
 
-SCENARIOS += HA_SCENARIOS
+SCENARIOS += HA_SCENARIOS + MORE_SCENARIOS + APM_SCENARIOS
 
 SCENARIO_INDEX: dict[str, Scenario] = {s.key: s for s in SCENARIOS}
 

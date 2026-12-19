@@ -207,7 +207,7 @@ def consistency_errors(spec: CanonicalLabSpec) -> list[str]:
         errors.append("as3_json must declare at least one Service_* virtual server")
 
     fixed = spec.troubleshooting_guide.fixed_as3_json
-    if fixed == spec.f5_payloads.as3_json and not spec.f5_payloads.device_faults and spec.troubleshooting_guide.fixed_do_json in (None, spec.f5_payloads.do_json):
+    if fixed == spec.f5_payloads.as3_json and not spec.f5_payloads.device_faults and spec.troubleshooting_guide.fixed_do_json in (None, spec.f5_payloads.do_json) and spec.troubleshooting_guide.fixed_apm_objects in (None, spec.f5_payloads.apm_objects):
         errors.append("troubleshooting_guide.fixed_as3_json must differ from the broken as3_json")
 
     # Verification checks should point at lab addresses
@@ -231,6 +231,9 @@ def consistency_errors(spec: CanonicalLabSpec) -> list[str]:
         elif check.type == "ha_state":
             if len(bigips) < 2:
                 errors.append("ha_state checks need a lab with two BIG-IPs")
+        elif check.type == "apm_logon":
+            if not spec.practice_only:
+                errors.append("apm_logon checks need a lab with apm_objects")
         elif check.type == "icontrol_rest":
             if not check.target.startswith("/mgmt/"):
                 errors.append(f"icontrol_rest target {check.target} must start with /mgmt/")

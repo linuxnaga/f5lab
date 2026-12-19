@@ -37,7 +37,10 @@ def test_preset_keywords_pick_matching_scenario():
     assert pick_scenario(req).key == "asym-routing"
 
 
-def test_template_without_module_raises_helpful_error():
+def test_template_without_module_raises_helpful_error(monkeypatch):
+    from services import scenario_library
+
+    monkeypatch.setattr(scenario_library, "SCENARIOS", [s for s in scenario_library.SCENARIOS if s.module != Module.APM])
     with pytest.raises(LookupError, match="OPENAI_API_KEY"):
         build_from_template(GenerationRequest(module=Module.APM))
 
