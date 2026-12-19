@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ChevronDown, Cloud, Download, Loader2, Network, Plug, Server, Boxes, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Cloud, Download, Loader2, Network, Plug, Server, Boxes, XCircle } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { api } from "@/lib/api";
@@ -86,9 +86,12 @@ const FIELDS: Record<HypervisorKind, Field[]> = {
 export function HypervisorSelector({
   connection,
   onChange,
+  labId,
 }: {
   connection: HypervisorConnection;
   onChange: (c: HypervisorConnection) => void;
+  /** The open lab: the test then also checks what this lab needs. */
+  labId?: string;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [testing, setTesting] = useState(false);
@@ -111,7 +114,7 @@ export function HypervisorSelector({
     setTesting(true);
     setError(null);
     try {
-      setResult(await api.preflight(connection));
+      setResult(await api.preflight(connection, labId));
     } catch (e) {
       setResult(null);
       setError(e instanceof Error ? e.message : String(e));
@@ -215,7 +218,7 @@ export function HypervisorSelector({
         className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-cyan-700 bg-cyan-950/50 px-4 py-2 text-sm font-semibold text-cyan-100 hover:bg-cyan-900/50 disabled:opacity-60"
       >
         {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />}
-        Test Hypervisor Connection
+        {labId ? "Test connection and this lab" : "Test Hypervisor Connection"}
       </button>
 
       {error && <p className="mt-3 rounded-md border border-rose-800 bg-rose-950/40 p-2 text-xs text-rose-200">{error}</p>}
@@ -223,7 +226,9 @@ export function HypervisorSelector({
         <ul className="mt-3 space-y-1.5">
           {result.checks.map((c) => (
             <li key={c.name} className="flex items-start gap-2 text-xs">
-              {c.ok ? (
+              {c.warning ? (
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" aria-label="Check this" />
+              ) : c.ok ? (
                 <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
               ) : (
                 <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />

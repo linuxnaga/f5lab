@@ -8,12 +8,20 @@ for networks with no internet access (see "Offline copy" in the README).
 - LabForge labs with two BIG-IPs: four HA pair scenarios for Containerlab, EVE-NG and the offline
   bundle, which also open in the HA pair check and the fleet view.
 - LabForge practice without a hypervisor: read the broken lab's config in the toolkit, name what is
-  wrong and have it checked. Works for all 57 built-in labs.
+  wrong and have it checked. Works for all built-in labs.
 - LabForge scores and progress, exam mode, and a review after each lab (start, official fix, yours).
 - LabForge "My labs": reopen, continue or delete saved labs; the last one comes back after a reload,
   and a deployed lab can be reconnected after a server restart.
 - LabForge "Your config": a lab from one of your own virtual servers, with a fault you choose.
-- LabForge catalog: 199 scenarios, 57 of them offline ready.
+- LabForge practice has simulated live state and a simulated console (tmsh list and show, curl, dig,
+  openssl, logs). Every built-in lab's simulation is checked against the lab's own verification.
+- LabForge self-test: `backend/selftest.py` deploys, fixes and judges labs on a real hypervisor, and
+  the connection test also checks what the open lab needs.
+- LabForge labs with two or three faults at once, and six APM labs for practice.
+- LabForge learning paths, learner names with a class report, and sharing a lab as a file.
+- LabForge catalog: 219 scenarios, 77 of them offline ready.
+- Fixed the fix-drill lab: its official fix could not work, because its monitor asked for a page that
+  did not exist.
 - Accessibility fixes in LabForge: list roles, text contrast and keyboard scrolling.
 
 ## 1.1.0

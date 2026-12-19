@@ -1,10 +1,11 @@
 "use client";
 
-import { BookOpenCheck, Boxes, CheckCircle2, Combine, HeartPulse, Loader2, Send, XCircle } from "lucide-react";
+import { BookOpenCheck, Boxes, CheckCircle2, Combine, HeartPulse, Loader2, Send, Workflow, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
 import type { DiagnosisResult, LabPayload, Practice } from "@/lib/types";
+import { SimConsole } from "./SimConsole";
 import type { Deliver } from "./StartPage";
 import { inputClass } from "./Panel";
 
@@ -43,7 +44,8 @@ export function PracticePanel({ lab, onLabChange, deliver }: { lab: LabPayload; 
   const pair = practice.boxes.length > 1;
   const files = practice.boxes.flatMap((b) => {
     const box = `${b.node} (lab ${labId})`;
-    return [{ name: pair ? `bigip.conf (from ${box})` : box, text: b.config }, ...b.policies.map((p) => ({ name: pair ? `${p.name} (from ${box})` : p.name, text: p.text }))];
+    return [{ name: pair ? `bigip.conf (from ${box})` : box, text: b.config }, ...b.policies.map((p) => ({ name: pair ? `${p.name} (from ${box})` : p.name, text: p.text })),
+      ...(b.state ? [{ name: pair ? `tmsh show (from ${box})` : `tmsh show (lab ${labId})`, text: b.state }] : [])];
   });
   const openHealth = () => deliver?.("health", { text: practice.boxes[0].config, name: files[0].name, share: true, pair: files });
   const openPair = () => deliver?.("ha", { pair: practice.boxes.map((b) => ({ name: `${b.node} (lab ${labId})`, text: b.config })) });
@@ -81,6 +83,7 @@ export function PracticePanel({ lab, onLabChange, deliver }: { lab: LabPayload; 
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={openHealth} className={cyan}><HeartPulse className="h-4 w-4" aria-hidden /> Open the config in the toolkit</button>
           {pair && <button type="button" onClick={openPair} className={cyan}><Combine className="h-4 w-4" aria-hidden /> Open both units in the HA pair check</button>}
+          {lab.spec.practice_only && <button type="button" onClick={() => deliver("apm", { text: practice.boxes[0].config, name: files[0].name, share: true })} className={cyan}><Workflow className="h-4 w-4" aria-hidden /> Open the access policy</button>}
           {pair && <button type="button" onClick={() => deliver("fleet", { pair: files })} className={cyan}><Boxes className="h-4 w-4" aria-hidden /> Fleet view</button>}
         </div>
       )}
@@ -89,6 +92,8 @@ export function PracticePanel({ lab, onLabChange, deliver }: { lab: LabPayload; 
         <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">What is true around the BIG-IP</h4>
         <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-300">{practice.facts.map((f) => <li key={f} className="break-words">{f}</li>)}</ul>
       </div>
+
+      {practice.console ? <SimConsole labId={labId} nodes={practice.console.nodes} /> : <p className="text-sm text-slate-400">This lab does things the simulation does not know, so it has no simulated console or live state.</p>}
 
       {!finished && left !== 0 && (
         <form className="space-y-3 border-t border-slate-800 pt-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>

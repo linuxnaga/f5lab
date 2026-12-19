@@ -1,17 +1,21 @@
 "use client";
 
 import { Activity, AlertTriangle, CheckCircle2, Cpu } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
+import { ClassPanel } from "@/components/ClassPanel";
 import { ConfigViewer } from "@/components/ConfigViewer";
 import { ExamPanel } from "@/components/ExamPanel";
 import { HypervisorSelector } from "@/components/HypervisorSelector";
 import { LabWorkspace } from "@/components/LabWorkspace";
+import { LearnPanel } from "@/components/LearnPanel";
+import { LearnerPicker } from "@/components/LearnerPicker";
 import { MyLabs } from "@/components/MyLabs";
 import { ScenarioComposer, type ComposerValue } from "@/components/ScenarioComposer";
 import { TopologyView } from "@/components/TopologyView";
 import { API_BASE, ApiError, api } from "@/lib/api";
 import type { HypervisorConnection, LabPayload, Meta } from "@/lib/types";
+import { learnerName, onLearnerChange } from "@/lib/learner";
 import type { Deliver } from "./StartPage";
 
 // The lab to show again after a reload. Only its id is kept in the browser.
@@ -20,8 +24,8 @@ const lastLab = {
   get: () => { try { return localStorage.getItem(LAST); } catch { return null; } },
   set: (id: string | null) => { try { if (id) localStorage.setItem(LAST, id); else localStorage.removeItem(LAST); } catch { /* storage is off */ } },
 };
-type View = "lab" | "mine" | "exam";
-const VIEWS: [View, string][] = [["lab", "Lab"], ["mine", "My labs"], ["exam", "Exam"]];
+type View = "lab" | "learn" | "mine" | "exam" | "class";
+const VIEWS: [View, string][] = [["lab", "Lab"], ["learn", "Learn"], ["mine", "My labs"], ["exam", "Exam"], ["class", "Class"]];
 
 const IN_FLIGHT = new Set(["pending", "provisioning", "configuring", "destroying"]);
 
@@ -36,6 +40,7 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
   const [deploying, setDeploying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("lab");
+  const learner = useSyncExternalStore(onLearnerChange, learnerName, () => "");
 
   const show = useCallback(async (payload: LabPayload) => {
     setLab(payload);
@@ -45,6 +50,7 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
     lastLab.set(payload.spec.metadata.lab_id);
     setFiles(await api.artifacts(payload.spec.metadata.lab_id));
   }, []);
+  const startScenario = useCallback(async (key: string) => show(await api.generate({ module: "LTM", difficulty: "Beginner", custom_scenario_prompt: "", tmos_version: "17.5.1", provider: "auto", scenario_key: key })), [show]);
   const openLab = useCallback(async (id: string) => show(await api.lab(id)), [show]);
   useEffect(() => {
     const id = lastLab.get();
@@ -114,7 +120,8 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
               <p className="text-[11px] text-slate-400">BIG-IP troubleshooting labs, generated and deployed on demand</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
+            <LearnerPicker name={learner} />
             {apiUp === null && <span className="text-slate-400">Connecting to API…</span>}
             {apiUp === true && (
               <span className="flex items-center gap-1 rounded-full bg-emerald-900/40 px-2 py-1 text-emerald-200">
@@ -138,17 +145,19 @@ export function LabForge({ deliver }: { deliver?: Deliver }) {
       <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-6 px-6 py-6 xl:grid-cols-[400px_1fr]">
         <aside className="space-y-6">
           <ScenarioComposer meta={meta} llm={llm} busy={generating} onGenerate={generate} onLab={(l) => void show(l).catch((e) => setError(e instanceof Error ? e.message : String(e)))} />
-          <HypervisorSelector connection={connection} onChange={setConnection} />
+          <HypervisorSelector connection={connection} onChange={setConnection} labId={lab && !lab.spec.practice_only ? labId : undefined} />
         </aside>
 
         <section className="min-w-0 space-y-6">
-          <div role="tablist" aria-label="LabForge" className="flex gap-1 border-b border-slate-800">
+          <div role="tablist" aria-label="LabForge" className="flex gap-1 overflow-x-auto border-b border-slate-800">
             {VIEWS.map(([key, label]) => (
-              <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${view === key ? "border-rose-500 text-white" : "border-transparent text-slate-300 hover:text-white"}`}>{label}</button>
+              <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className={`shrink-0 border-b-2 px-4 py-2 text-sm font-medium ${view === key ? "border-rose-500 text-white" : "border-transparent text-slate-300 hover:text-white"}`}>{label}</button>
             ))}
           </div>
-          {view === "mine" && <MyLabs current={labId} onOpen={openLab} onDeleted={(id) => { if (id === labId) { setLab(null); setFiles({}); lastLab.set(null); } }} />}
-          {view === "exam" && <ExamPanel onOpen={openLab} />}
+          {view === "learn" && <LearnPanel key={learner} onStart={startScenario} />}
+          {view === "class" && <ClassPanel />}
+          {view === "mine" && <MyLabs key={learner} onLab={(l) => void show(l).catch((e) => setError(e instanceof Error ? e.message : String(e)))} current={labId} onOpen={openLab} onDeleted={(id) => { if (id === labId) { setLab(null); setFiles({}); lastLab.set(null); } }} />}
+          {view === "exam" && <ExamPanel key={learner} onOpen={openLab} />}
           <div hidden={view !== "lab"} className="space-y-6">
           {error && (
             <div className="flex items-start gap-2 rounded-lg border border-rose-800 bg-rose-950/40 p-3 text-sm text-rose-200">

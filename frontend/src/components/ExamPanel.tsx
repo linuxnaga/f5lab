@@ -124,7 +124,7 @@ export function ExamPanel({ onOpen }: { onOpen: (labId: string) => Promise<void>
           <p className="text-sm text-slate-300">A set of built-in labs against the clock. You solve them from their configuration, so no hypervisor is needed.</p>
           <div className="grid gap-3 sm:grid-cols-4">
             <label className="text-sm text-slate-300">Module
-              <select className={`${inputClass} mt-1`} value={module} onChange={(e) => setModule(e.target.value as Module | "")}><option value="">Mixed</option><option value="LTM">LTM</option><option value="DNS">DNS</option><option value="ASM_WAF">WAF</option><option value="AFM">AFM</option></select></label>
+              <select className={`${inputClass} mt-1`} value={module} onChange={(e) => setModule(e.target.value as Module | "")}><option value="">Mixed</option><option value="LTM">LTM</option><option value="DNS">DNS</option><option value="ASM_WAF">WAF</option><option value="AFM">AFM</option><option value="APM">APM</option></select></label>
             <label className="text-sm text-slate-300">Difficulty
               <select className={`${inputClass} mt-1`} value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty | "")}><option value="">Any</option><option>Beginner</option><option>Intermediate</option><option>Expert</option></select></label>
             <label className="text-sm text-slate-300">Labs<input type="number" min={1} max={20} required className={`${inputClass} mt-1`} value={count} onChange={(e) => setCount(Number(e.target.value))} /></label>

@@ -1,10 +1,10 @@
 "use client";
 
-import { FolderOpen, Loader2, Trash2, Trophy } from "lucide-react";
+import { FileUp, FolderOpen, Loader2, Trash2, Trophy } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
-import type { LabRow, Progress, Score, Summary } from "@/lib/types";
+import type { LabPayload, LabRow, Progress, Score, Summary } from "@/lib/types";
 import { Panel } from "./Panel";
 
 const day = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -36,7 +36,7 @@ function Table({ title, rows }: { title: string; rows: Record<string, Summary> }
 }
 
 /** Every lab this LabForge server has saved, to open again, and what the learner achieved so far. */
-export function MyLabs({ current, onOpen, onDeleted }: { current?: string; onOpen: (labId: string) => Promise<void>; onDeleted: (labId: string) => void }) {
+export function MyLabs({ current, onOpen, onDeleted, onLab }: { current?: string; onLab: (lab: LabPayload) => void; onOpen: (labId: string) => Promise<void>; onDeleted: (labId: string) => void }) {
   const [rows, setRows] = useState<LabRow[] | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [query, setQuery] = useState("");
@@ -64,7 +64,13 @@ export function MyLabs({ current, onOpen, onDeleted }: { current?: string; onOpe
           <div className="grid gap-6 md:grid-cols-2"><Table title="Module" rows={progress.modules} /><Table title="Difficulty" rows={progress.difficulties} /></div>
         </Panel>
       )}
-      <Panel title="My labs" icon={<FolderOpen className="h-4 w-4 text-cyan-400" aria-hidden />}>
+      <Panel title="My labs" icon={<FolderOpen className="h-4 w-4 text-cyan-400" aria-hidden />}
+        actions={
+          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-600 px-3 py-1 text-sm text-slate-100 focus-within:ring-2 focus-within:ring-cyan-400 hover:bg-slate-800">
+            <FileUp className="h-4 w-4" aria-hidden /> Import a lab
+            <input type="file" accept=".json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void act("import", async () => onLab(await api.importLab(await f.text()))); }} />
+          </label>
+        }>
         {error && <p role="alert" className="mb-3 rounded-md border border-rose-800 bg-rose-950/40 p-2 text-sm text-rose-200">{error}</p>}
         {!rows && !error && <p className="flex items-center gap-2 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…</p>}
         {rows && !rows.length && <p className="text-sm text-slate-300">No labs yet. Build one from the catalog and it is kept here.</p>}
@@ -76,7 +82,7 @@ export function MyLabs({ current, onOpen, onDeleted }: { current?: string; onOpe
                 <li key={r.lab_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
                   <div className="min-w-0 flex-1 basis-64">
                     <p className="text-sm font-medium text-slate-100">{r.title}{r.lab_id === current ? <span className="ml-2 text-xs font-normal text-cyan-300">open now</span> : null}</p>
-                    <p className="text-xs text-slate-400">{r.module.replace("_", " ")} · {r.difficulty} · {state(r)} · {day(r.created_at)}{r.exam_id ? " · exam" : ""}{r.provider === "your config" ? " · from your config" : ""}</p>
+                    <p className="text-xs text-slate-400">{r.module.replace("_", " ")} · {r.difficulty} · {state(r)} · {day(r.created_at)}{r.exam_id ? " · exam" : ""}{r.provider === "your config" ? " · from your config" : r.provider === "shared" ? " · imported" : ""}{r.practice_only ? " · practice only" : ""}</p>
                   </div>
                   <ScoreBadge score={r.score} />
                   {asking === r.lab_id ? (

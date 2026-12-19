@@ -9,14 +9,18 @@ import type {
   Module,
   Difficulty,
   Provider,
+  ClassRow,
   DiagnosisResult,
   Exam,
   LabRow,
+  LearningPaths,
   OwnVirtual,
   Practice,
   Progress,
   Review,
 } from "./types";
+
+import { learnerName } from "./learner";
 
 export const API_PORT = 8005;
 
@@ -57,9 +61,10 @@ function describe(detail: unknown): string {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   // Only send a JSON content type when there is a body: a plain GET then needs no CORS preflight.
+  const learner = learnerName();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
-    headers: { ...(init?.body ? { "Content-Type": "application/json" } : {}), ...(init?.headers ?? {}) },
+    headers: { ...(learner ? { "X-Learner": encodeURIComponent(learner) } : {}), ...(init?.body ? { "Content-Type": "application/json" } : {}), ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
     let detail: unknown = res.statusText;
@@ -96,10 +101,10 @@ export const api = {
   scenarios: () => request<CatalogResponse>("/api/scenarios"),
   lab: (id: string) => request<LabPayload>(`/api/labs/${id}`),
   artifacts: (id: string) => request<Record<string, string>>(`/api/labs/${id}/artifacts`),
-  preflight: (connection: HypervisorConnection) =>
+  preflight: (connection: HypervisorConnection, labId?: string) =>
     request<PreflightResult>("/api/hypervisors/preflight", {
       method: "POST",
-      body: JSON.stringify({ connection: clean(connection) }),
+      body: JSON.stringify({ connection: clean(connection), ...(labId ? { lab_id: labId } : {}) }),
     }),
   deploy: (id: string, connection: HypervisorConnection) =>
     request<LabPayload>(`/api/labs/${id}/deploy`, {
@@ -124,6 +129,13 @@ export const api = {
     return res.text();
   },
   teardown: (id: string) => request<LabPayload>(`/api/labs/${id}/teardown`, { method: "POST" }),
+  console: (id: string, node: string, command: string) =>
+    request<{ prompt: string; output: string }>(`/api/labs/${id}/console`, { method: "POST", body: JSON.stringify({ node, command }) }),
+  paths: () => request<LearningPaths>("/api/paths"),
+  learners: () => request<string[]>("/api/learners"),
+  classReport: () => request<ClassRow[]>("/api/class"),
+  importLab: (file: string) => request<LabPayload>("/api/labs/import", { method: "POST", body: JSON.stringify({ file }) }),
+  shareUrl: (id: string) => `${API_BASE}/api/labs/${id}/export`,
   labs: () => request<LabRow[]>("/api/labs"),
   deleteLab: (id: string) => request<{ deleted: boolean }>(`/api/labs/${id}`, { method: "DELETE" }),
   reconnect: (id: string, connection: HypervisorConnection) =>

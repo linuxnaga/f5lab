@@ -38,7 +38,7 @@ export interface TopologyLink {
 }
 
 export interface VerificationCheck {
-  type: "http_status" | "icontrol_rest" | "tcp_connect" | "ha_state";
+  type: "http_status" | "icontrol_rest" | "tcp_connect" | "ha_state" | "apm_logon";
   target: string;
   expected_value: string;
   description: string | null;
@@ -58,6 +58,7 @@ export interface PublicSpec {
   };
   verification_checks: VerificationCheck[];
   hint_count: number;
+  practice_only?: boolean;
 }
 
 export type DeploymentStatus =
@@ -129,6 +130,20 @@ export interface LabRow {
   solved_at: string | null;
   score: Score | null;
   exam_id: string | null;
+  learner?: string;
+  practice_only?: boolean;
+}
+
+export interface LearningPaths {
+  next: { key: string; title: string; why: string } | null;
+  paths: { id: string; title: string; about: string; done: number; steps: { key: string; title: string; module: Module; difficulty: Difficulty; minutes: number; best: number | null }[] }[];
+}
+
+export interface ClassRow extends Summary {
+  learner: string;
+  modules: Record<string, number | null>;
+  last: string | null;
+  exams: { percent: number; passed: boolean; module: string; started_at: string }[];
 }
 
 export interface Summary {
@@ -150,6 +165,8 @@ export interface Box {
   node: string;
   config: string;
   policies: { name: string; text: string }[];
+  /** Simulated `tmsh show` output; empty when the lab cannot be simulated. */
+  state?: string;
 }
 
 export interface PracticeObject {
@@ -165,6 +182,7 @@ export interface Practice {
   boxes: Box[];
   facts: string[];
   objects: PracticeObject[];
+  console?: { nodes: { node: string; prompt: string }[] } | null;
   total: number | null;
   found: number;
 }
@@ -262,6 +280,7 @@ export interface PreflightItem {
   name: string;
   ok: boolean;
   detail: string;
+  warning?: boolean;
 }
 
 export interface PreflightResult {

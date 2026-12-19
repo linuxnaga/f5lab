@@ -13,6 +13,7 @@ import {
   History,
   Loader2,
   Rocket,
+  Share2,
   ShieldCheck,
   Terminal as TerminalIcon,
   Ticket,
@@ -70,9 +71,10 @@ export function LabWorkspace({
   const [report, setReport] = useState<VerificationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const exam = lab.exam;
+  const practiceOnly = Boolean(lab.spec.practice_only);  // access policies cannot be deployed
   const now = useNow(Boolean(exam));
   const finished = Boolean(lab.solved_at || lab.solution);
-  const [practising, setPractising] = useState(Boolean(lab.exam || (lab.started_at && !lab.deployment && !finished)));
+  const [practising, setPractising] = useState(Boolean(lab.exam || lab.spec.practice_only || (lab.started_at && !lab.deployment && !finished)));
   const consoleNodes = deployment ? Object.keys(deployment.console_targets) : [];
   const [node, setNode] = useState<string>("");
   const activeNode = consoleNodes.includes(node) ? node : (consoleNodes.find((n) => deployment?.console_targets[n].startsWith("bigip")) ?? consoleNodes[0]);
@@ -182,7 +184,7 @@ export function LabWorkspace({
           </p>
         )}
         {lab.notes && lab.notes.length > 0 && (
-          <details className="rounded-lg border border-slate-800 p-3 text-sm text-slate-300"><summary className="cursor-pointer">What differs from your own config</summary><ul className="mt-2 list-disc space-y-1 pl-5">{lab.notes.map((n) => <li key={n}>{n}</li>)}</ul></details>
+          <details open={lab.provider === "shared"} className="rounded-lg border border-slate-800 p-3 text-sm text-slate-300"><summary className="cursor-pointer">{lab.provider === "shared" ? "About this shared lab" : "What differs from your own config"}</summary><ul className="mt-2 list-disc space-y-1 pl-5">{lab.notes.map((n) => <li key={n}>{n}</li>)}</ul></details>
         )}
         {orphaned && (
           <p className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-700 bg-amber-950/20 p-3 text-sm text-amber-100">
@@ -192,7 +194,7 @@ export function LabWorkspace({
         )}
 
         <div className="flex flex-wrap gap-2">
-          <button
+          {!practiceOnly && <button
             type="button"
             onClick={onDeploy}
             disabled={deploying || Boolean(inFlight) || deployment?.status === "ready"}
@@ -200,7 +202,7 @@ export function LabWorkspace({
           >
             {deploying || inFlight ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
             {deployment?.status === "ready" ? "Deployed" : "Launch Lab"}
-          </button>
+          </button>}
           {!practising && (
             <button type="button" onClick={() => setPractising(true)} className="flex items-center gap-2 rounded-lg border border-cyan-700 bg-cyan-950/40 px-3 py-2 text-sm font-medium text-cyan-100 hover:bg-cyan-900/40">
               <BookOpenCheck className="h-4 w-4" aria-hidden /> Practice without deploying
@@ -215,7 +217,7 @@ export function LabWorkspace({
             {busy === "hint" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
             Reveal Hint ({Math.min(lab.hints.length + 1, total)}/{total})
           </button>}
-          <button
+          {!practiceOnly && <button
             type="button"
             onClick={checkFix}
             disabled={busy !== null || !live}
@@ -224,8 +226,8 @@ export function LabWorkspace({
           >
             {busy === "verify" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
             Check My Fix
-          </button>
-          {deliver && (
+          </button>}
+          {deliver && !practiceOnly && (
             <button
               type="button"
               onClick={openInToolkit}
@@ -249,7 +251,7 @@ export function LabWorkspace({
               Fleet view ({bigips} BIG-IPs)
             </button>
           )}
-          <button
+          {!practiceOnly && <button
             type="button"
             onClick={teardown}
             disabled={busy !== null || !deployment || deployment.status === "destroyed" || !lab.connected}
@@ -257,12 +259,15 @@ export function LabWorkspace({
           >
             {busy === "teardown" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
             Teardown Lab
-          </button>
-          {!exam && <a
+          </button>}
+          {!exam && !practiceOnly && <a
             href={api.bundleUrl(labId)}
             className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
           >
             <Download className="h-4 w-4" /> ZIP
+          </a>}
+          {!exam && <a href={api.shareUrl(labId)} download title="A file a colleague can import under My labs. It does not show the answer." className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700">
+            <Share2 className="h-4 w-4" aria-hidden /> Share
           </a>}
         </div>
 

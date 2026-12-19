@@ -34,7 +34,7 @@ async function backend(page: Page, name: string): Promise<() => void> {
     if (!RECORD) return;
     mkdirSync(join(__dirname, "fixtures"), { recursive: true });
     const scenarios = tape.calls["GET /api/scenarios"]?.[0]?.json as { scenarios: { key: string }[] } | undefined;
-    if (scenarios) scenarios.scenarios = scenarios.scenarios.filter((s) => ["pool-port", "ha-both-active"].includes(s.key));
+    if (scenarios) scenarios.scenarios = scenarios.scenarios.filter((s) => ["pool-port", "ha-both-active", "apm-group-typo"].includes(s.key));
     writeFileSync(file, JSON.stringify(tape));
   };
 }
@@ -59,9 +59,22 @@ test("practice: read the config in the toolkit, diagnose, score, review, and fin
   await practice.getByRole("button", { name: "Check my diagnosis" }).click();
   await expect(practice.getByText(/Not this one/)).toBeVisible();
 
+  const type = practice.getByRole("textbox", { name: /^Command on/ }), output = practice.getByRole("log");
+  await type.fill("tmsh show ltm pool members | grep Reason");
+  await type.press("Enter");
+  await expect(output).toContainText("marked down by a monitor. Could not connect.");
+  await practice.getByRole("button", { name: "client1", exact: true }).click();
+  await type.fill("curl http://10.1.10.100/");
+  await practice.getByRole("button", { name: "Run" }).click();
+  await expect(output).toContainText("Connection reset by peer");
+  await type.press("ArrowUp");
+  await expect(type).toHaveValue("curl http://10.1.10.100/");
+  await accessible(page);
+
   await practice.getByRole("button", { name: "Open the config in the toolkit" }).click();
   await expect(page).toHaveURL(/\/health$/);
   await expect(frame(page, "Health report").locator("h2.big + p")).toContainText("bigip1.lab.local");
+  await expect(frame(page, "Health report").getByText(/shop_pool is offline/).first(), "the simulated live state came along").toBeVisible();
   await page.goBack();
 
   await practice.getByLabel("What is wrong?").selectOption({ label: "shop_pool (Pool)" });
@@ -152,6 +165,66 @@ test("your own config becomes a lab with a fault in it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "crm_vs went dark for everyone" })).toBeVisible();
   await page.getByText("What differs from your own config").click();
   await expect(page.getByText("iRules are left out: crm_redirect.").last()).toBeVisible();
+  done();
+  expect(errors).toEqual([]);
+});
+
+test("an access policy lab: logon, APM log, the policy as a flowchart", async ({ page }) => {
+  const errors = watchErrors(page), done = await backend(page, "apm");
+  await page.goto("/labs");
+  await page.getByRole("button", { name: /^APM/ }).click();
+  await pick(page, "Sales team locked out of the portal");
+  await expect(page.getByRole("button", { name: "Launch Lab" })).toHaveCount(0);
+  const practice = page.getByRole("region", { name: "Practice" });
+  await practice.getByRole("button", { name: "client1", exact: true }).click();
+  const type = practice.getByRole("textbox", { name: /^Command on/ });
+  await type.fill("logon alice");
+  await type.press("Enter");
+  await expect(practice.getByRole("log")).toContainText("access denied");
+  await practice.getByRole("button", { name: "bigip1", exact: true }).click();
+  await type.fill("grep memberOf /var/log/apm");
+  await type.press("Enter");
+  await expect(practice.getByRole("log")).toContainText("OU=Groups");
+  await practice.getByRole("button", { name: "Open the access policy" }).click();
+  await expect(page).toHaveURL(/\/apm$/);
+  await expect(frame(page, "APM visualizer").getByText("Sales Only").filter({ visible: true }).first()).toBeVisible();
+  done();
+  expect(errors).toEqual([]);
+});
+
+test("learning path, learner name, class report, and a lab shared and imported", async ({ page, request }) => {
+  const errors = watchErrors(page), done = await backend(page, "class");
+  await page.goto("/labs");
+  await page.getByRole("button", { name: "Who is learning?" }).click();
+  await page.getByLabel("Your name").fill("Ada L\u00f6we");
+  await page.getByRole("button", { name: "Use", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ada L\u00f6we" })).toBeVisible();
+  await page.getByRole("tab", { name: "Learn" }).click();
+  await expect(page.getByText("A good place to start")).toBeVisible();
+  await accessible(page);
+  await page.getByRole("button", { name: "Start this lab" }).click();
+  await expect(page.getByRole("heading", { name: "CRM VIP refuses connections on day one" })).toBeVisible();
+  await page.getByRole("button", { name: "Practice without deploying" }).click();
+  const practice = page.getByRole("region", { name: "Practice" });
+  await practice.getByLabel("What is wrong?").selectOption({ label: "crm_vs (Service HTTP)" });
+  await practice.getByLabel("Which setting?").selectOption("virtualPort");
+  await practice.getByRole("button", { name: "Check my diagnosis" }).click();
+  await expect(practice.getByText(/Solved/)).toBeVisible();
+  await page.getByRole("tab", { name: "Class" }).click();
+  await expect(page.getByRole("row", { name: /Ada L\u00f6we 1 of 1 100/ })).toBeVisible();
+  await accessible(page);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "CSV" }).click()]);
+  expect(readFileSync(await file.path(), "utf8")).toContain('"Ada L\u00f6we","1","1"');
+  await page.getByRole("tab", { name: "Learn" }).click();
+  await expect(page.getByText("Next in First steps")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Lab", exact: true }).click();
+  const link = await page.getByRole("link", { name: "Share" }).getAttribute("href");
+  const shared = RECORD ? await (await request.get(RECORD + new URL(link!).pathname)).text() : "{}";
+  await page.getByRole("tab", { name: "My labs" }).click();
+  await page.locator('input[type="file"][accept=".json"]').setInputFiles({ name: "lab.labforge.json", mimeType: "application/json", buffer: Buffer.from(shared) });
+  await expect(page.getByRole("heading", { name: "CRM VIP refuses connections on day one" })).toBeVisible();
+  await expect(page.getByText(/points$/)).toHaveCount(0);
   done();
   expect(errors).toEqual([]);
 });
