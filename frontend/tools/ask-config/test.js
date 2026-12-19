@@ -15,11 +15,15 @@ t('names, addresses, domains and secrets are replaced in the config, the finding
   for (const s of ['acmebank', '10.40.13.21', '81.2.69', 'Wint3r2026', 'monitor_svc\n    password W', 'pool_paygw', 'paygw-01']) assert(!all.includes(s), s);
   assert(vs === undefined || !all.includes(vs)); const m = /down in (\S+)\?/.exec(P.question)[1]; assert(P.config.includes(m), 'the question uses the same names as the config');
 });
-t('names from the rest of the config are replaced too, in the checks and in the question', () => {
-  const bad = X.LTM.SAMPLES[1].text, P = X.prepare(bad, '/Common/vs_any_forward', 'Is this why vs_shop and pool_api are down?'), all = P.config + P.findings + P.question;
-  const names = X.parseConfig(bad).objects.filter(o => /^ltm (virtual|pool|node)$/.test(o.kind)).map(o => o.name.split('/').pop());
-  names.push('pool_shop_v2', 'shop_0', 'shop.example.com'); assert(names.includes('vs_shop') && /shop_0 \{/.test(bad)); const words = new Set(all.match(/[\w.-]+/g).flatMap(w => [w, w.replace(/\.(crt|key)$/, ''), w.replace(/[.-]+$/, '')]));
-  for (const n of names) assert(!words.has(n), n);
+t('names from the rest of the config, and names it uses but does not define, are replaced in every part', () => {
+  const bad = X.LTM.SAMPLES[1].text, names = X.parseConfig(bad).objects.filter(o => /^ltm (virtual|pool|node)$/.test(o.kind)).map(o => o.name.split('/').pop());
+  names.push('pool_shop_v2', 'shop_0', 'shop.example.com.key');
+  for (const vs of ['/Common/vs_any_forward', '/Common/vs_shop', '']) {
+    const part = X.partOfConfig(bad, vs), P = X.prepare(bad, vs, 'Is this why vs_shop and pool_api are down?'), all = P.config + P.findings + P.question;
+    if (vs !== '/Common/vs_any_forward') assert(part.includes('pool_shop_v2') && part.includes('shop_0 {'), 'the names are there to be replaced');
+    const words = new Set(all.match(/[\w.-]+/g).flatMap(w => [w, w.replace(/\.(crt|key)$/, ''), w.replace(/[.-]+$/, '')]));
+    for (const n of names) assert(!words.has(n), `${vs}: ${n}`);
+  }
 });
 t('the real names come back in the answer', () => {
   const P = X.prepare(own, '', 'Is 10.40.13.21 in pool_paygw?'), ip = /Is (\S+) in (\S+)\?/.exec(P.question);
