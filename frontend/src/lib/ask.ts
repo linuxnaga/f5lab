@@ -1,0 +1,16 @@
+import { api } from "./api";
+
+// What the AI tab asks for. The tab cleans the config and shows it; this only passes on what the person sent.
+export async function askAboutConfig(p: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (p.status) {
+    try {
+      const h = await api.health();
+      return { enabled: Boolean(h.ask_config), provider: h.llm_default ?? null, reachable: true };
+    } catch {
+      return { enabled: false, provider: null, reachable: false };
+    }
+  }
+  const text = (k: string) => (typeof p[k] === "string" ? (p[k] as string) : "");
+  const history = Array.isArray(p.history) ? (p.history as { question: string; answer: string }[]).map((h) => ({ question: String(h.question), answer: String(h.answer) })) : [];
+  return { ...(await api.askConfig({ question: text("question"), config: text("config"), findings: text("findings"), history })) };
+}

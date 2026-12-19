@@ -1,11 +1,12 @@
 "use client";
 
-import { BrickWall, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, Network, ScrollText, ServerCog, Route, Search, ShieldCheck, Waypoints, Workflow, Wrench, X } from "lucide-react";
+import { BrickWall, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, ServerCog, Route, Search, ShieldCheck, Waypoints, Workflow, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { createHub, type BusMessage, type Shared } from "@/lib/hub";
+import { askAboutConfig } from "@/lib/ask";
 import { forget, recall, remember, rememberOn, setRemember } from "@/lib/memory";
 
 import { LabForge } from "./LabForge";
@@ -32,12 +33,14 @@ const TOOLS = [
   { href: "/ssl", key: "ssl", label: "SSL report", short: "SSL", Icon: FileBadge, src: "/tools/ssl-report.html", group: "understand", about: "Certificates, ciphers, TLS" },
   { href: "/irule", key: "irule", label: "iRule analyzer", short: "iRule", Icon: FileCode, src: "/tools/irule-analyzer.html", group: "understand", about: "iRule pitfalls and needs" },
   { href: "/nginx", key: "nginx", label: "NginxLens", short: "Nginx", Icon: ServerCog, src: "/tools/nginxlens.html", group: "understand", about: "nginx.conf explorer" },
+  { href: "/ask", key: "ask", label: "Ask about a config", short: "Ask", Icon: MessageCircleQuestion, src: "/tools/ask-config.html", group: "troubleshoot", about: "AI answers on a cleaned config (off by default)" },
   { href: "/path", key: "path", label: "Path tracer", short: "Path", Icon: Route, src: "/tools/path-tracer.html", group: "troubleshoot", about: "One connection end to end" },
   { href: "/dns", key: "dns", label: "DNS end to end", short: "DNS", Icon: Radar, src: "/tools/dns-path.html", group: "troubleshoot", about: "A name to the BIG-IP that serves it" },
   { href: "/ha", key: "ha", label: "HA pair check", short: "HA", Icon: Combine, src: "/tools/ha-check.html", group: "troubleshoot", about: "Compare two units" },
   { href: "/logs", key: "logs", label: "Log timeline", short: "Logs", Icon: ScrollText, src: "/tools/log-timeline.html", group: "troubleshoot", about: "Outages, flaps, failovers" },
   { href: "/diff", key: "diff", label: "Config diff", short: "Diff", Icon: GitCompare, src: "/tools/config-diff.html", group: "troubleshoot", about: "What changed between two configs" },
   { href: "/drift", key: "drift", label: "Drift over time", short: "Drift", Icon: History, src: "/tools/drift-timeline.html", group: "troubleshoot", about: "What changed across many snapshots" },
+  { href: "/review", key: "review", label: "Change review", short: "Review", Icon: ClipboardCheck, src: "/tools/change-review.html", group: "change", about: "Risk, impact and undo of a planned change" },
   { href: "/upgrade", key: "upgrade", label: "Upgrade readiness", short: "Upgrade", Icon: CircleArrowUp, src: "/tools/upgrade-check.html", group: "change", about: "Before you upgrade" },
   { href: "/fix", key: "fix", label: "Fix commands", short: "Fix", Icon: Wrench, src: "/tools/fix-script.html", group: "change", about: "tmsh fix and undo scripts" },
   { href: "/as3", key: "as3", label: "AS3 converter", short: "AS3", Icon: Braces, src: "/tools/as3-converter.html", group: "change", about: "tmsh to AS3 declaration" },
@@ -57,7 +60,7 @@ const KEYWORDS: Record<string, string> = {
   gtm: "dns wide ip wideip gslb", apm: "access login vpn sso", net: "vlan self ip route trunk route domain interface", afm: "firewall acl rule address list",
   waf: "asm security policy attack", ssl: "certificate cert expiry tls cipher sni", irule: "tcl script", nginx: "nginx",
   path: "connection flow snat route reply asymmetric", ha: "failover sync device trust pair cluster standby active", logs: "log outage flap events",
-  diff: "compare change before after", upgrade: "version release license", fix: "tmsh script remediate commands", as3: "declaration json automation",
+  ask: "ai question chat explain why llm assistant", review: "change plan approve risk impact rollback undo maintenance window cab", diff: "compare change before after", upgrade: "version release license", fix: "tmsh script remediate commands", as3: "declaration json automation",
   fleet: "fleet many boxes devices inventory estate overview all bigips", as3view: "as3 json declaration tenant application automation toolchain", labs: "lab deploy proxmox aws", dns: "gtm wide ip resolve name answer gslb query", drift: "history timeline snapshots changes over time audit", report: "handover document pdf print customer review summary", sanitize: "anonymize redact scrub privacy share",
 };
 
@@ -119,6 +122,7 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
       onShared: (s) => { setSharedLabel(s); void remember(s); },
       canOpen: (key) => TOOLS.some((t) => t.key === key && t.src),
       onPalette: () => setPalette(true),
+      onAsk: askAboutConfig,
     });
     hubRef.current = hub;
     // A config remembered on this device comes back after a reload.

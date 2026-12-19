@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from api.routes import _lab_payload, _not_in_exam, _record, generate
 from models.lab_spec import Difficulty, GenerationRequest, Module
-from services import exams, incident, learners, llm, tutor
+from services import ask, exams, incident, learners, llm, tutor
 from services.lab_store import LabRecord, store
 from services.llm import LLMError
 from services.own_catalog import catalog
@@ -90,7 +90,7 @@ async def debrief(lab_id: str) -> dict[str, Any]:
 
 # ---------------------------------------------------------------------- your own catalog
 
-@router.post("/labs/{lab_id}/keep")
+@router.post("/labs/{lab_id}/keep", dependencies=[Depends(learners.teacher)])
 async def keep(lab_id: str) -> dict[str, Any]:
     record = _record(lab_id)
     _not_in_exam(record, "labs cannot be kept")
@@ -101,7 +101,7 @@ async def keep(lab_id: str) -> dict[str, Any]:
     return {"key": item["key"], "title": record.spec.metadata.title}
 
 
-@router.delete("/catalog/{key}")
+@router.delete("/catalog/{key}", dependencies=[Depends(learners.teacher)])
 async def forget(key: str) -> dict[str, bool]:
     if not catalog.forget(key):
         raise HTTPException(status_code=404, detail="no such saved lab")
@@ -139,3 +139,34 @@ async def lab_from_incident(body: IncidentLab) -> dict[str, Any]:
     except (ValueError, LLMError) as exc:
         raise HTTPException(status_code=422 if isinstance(exc, ValueError) else 409, detail=str(exc))
     return await generate(GenerationRequest(module=body.module, difficulty=body.difficulty, tmos_version=body.tmos_version, provider=body.provider, custom_scenario_prompt=incident.prompt(text)))  # type: ignore[arg-type]
+
+
+# ---------------------------------------------------------------------- questions about a config
+
+class Turn(BaseModel):
+    question: str = Field(max_length=2000)
+    answer: str = Field(max_length=10_000)
+
+
+class ConfigQuestion(BaseModel):
+    question: str = Field(min_length=3, max_length=2000)
+    config: str = Field(min_length=1, max_length=ask.MAX_CONFIG)
+    findings: str = Field(default="", max_length=40_000)
+    history: list[Turn] = Field(default_factory=list, max_length=6)
+
+
+@router.post("/ask-config")
+async def ask_config(body: ConfigQuestion) -> dict[str, Any]:
+    if not ask.enabled():
+        raise HTTPException(status_code=409, detail="questions about configs are switched off on this server (LABFORGE_ASK_CONFIG)")
+    try:
+        ask.check(body.config + body.question)
+        provider = llm.make()
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except LLMError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    try:
+        return await ask.answer(provider, body.question, body.config, body.findings, [t.model_dump() for t in body.history])
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))

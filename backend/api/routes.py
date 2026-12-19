@@ -18,7 +18,7 @@ from adapters.containerlab import render_clab_yaml
 from adapters.terraform import build_tfvars
 from models.deployment import DeploymentStatus, DeployRequest, PreflightItem, PreflightRequest, PreflightResult, VerificationReport
 from models.lab_spec import Difficulty, GenerationRequest, Module
-from services import exams, learners, llm, orchestrator, snapshots
+from services import accounts, ask, exams, learners, llm, orchestrator, snapshots
 from services.ai_generator import GenerationFailed, generate_lab
 from services.console import bridge, build_terminal
 from services.lab_store import LabRecord, store
@@ -46,7 +46,7 @@ PRESETS = [
 
 def _record(lab_id: str) -> LabRecord:
     record = store.get(lab_id)
-    if record is None:
+    if record is None or learners.hidden(record.learner):
         raise HTTPException(status_code=404, detail=f"lab {lab_id} not found")
     return record
 
@@ -92,6 +92,8 @@ async def health() -> dict[str, Any]:
             **llm.available(),
         },
         "llm_default": llm.default_name(),
+        "ask_config": ask.enabled(),
+        "login": accounts.enabled(),
     }
 
 
@@ -153,7 +155,7 @@ async def list_labs(everyone: bool = False) -> list[dict[str, Any]]:
             "practice_only": r.spec.practice_only,
         }
         for r in store.all()
-        if everyone or learners.mine(r.learner)
+        if (everyone and learners.role.get() != "learner") or learners.mine(r.learner)
     ]
 
 
@@ -191,11 +193,11 @@ async def download_bundle(lab_id: str) -> Response:
     )
 
 
-@router.post("/hypervisors/preflight")
+@router.post("/hypervisors/preflight", dependencies=[Depends(learners.deployer)])
 async def preflight(request: PreflightRequest) -> PreflightResult:
     adapter = get_adapter(request.connection)
     result = await adapter.preflight_check()
-    record = store.get(request.lab_id) if request.lab_id else None
+    record = _record(request.lab_id) if request.lab_id and store.get(request.lab_id) else None
     if record and not any(c.name == "connectivity" and not c.ok for c in result.checks):
         try:
             result = PreflightResult.from_items(result.hypervisor, result.checks + await adapter.lab_checks(record.spec))
@@ -204,7 +206,7 @@ async def preflight(request: PreflightRequest) -> PreflightResult:
     return result
 
 
-@router.post("/labs/{lab_id}/deploy")
+@router.post("/labs/{lab_id}/deploy", dependencies=[Depends(learners.deployer)])
 async def deploy(lab_id: str, request: DeployRequest) -> dict[str, Any]:
     record = _record(lab_id)
     if record.deployment and record.deployment.status in (
@@ -307,7 +309,7 @@ def _export_for(record: LabRecord):
     return lambda: orchestrator.export_config(record)
 
 
-@router.post("/labs/{lab_id}/snapshots")
+@router.post("/labs/{lab_id}/snapshots", dependencies=[Depends(learners.deployer)])
 async def snapshots_start(lab_id: str, body: SnapshotStart) -> dict[str, Any]:
     """Save the lab BIG-IP's config every few minutes, when it changed (read-only on the BIG-IP)."""
     record = _record(lab_id)
@@ -317,7 +319,7 @@ async def snapshots_start(lab_id: str, body: SnapshotStart) -> dict[str, Any]:
     return snapshots.status(Path(data_dir()), lab)
 
 
-@router.post("/labs/{lab_id}/snapshots/now")
+@router.post("/labs/{lab_id}/snapshots/now", dependencies=[Depends(learners.deployer)])
 async def snapshots_now(lab_id: str) -> dict[str, Any]:
     record = _record(lab_id)
     _live(record)
@@ -329,7 +331,7 @@ async def snapshots_now(lab_id: str) -> dict[str, Any]:
     return {**snapshots.status(Path(data_dir()), lab), **result}
 
 
-@router.post("/labs/{lab_id}/snapshots/stop")
+@router.post("/labs/{lab_id}/snapshots/stop", dependencies=[Depends(learners.deployer)])
 async def snapshots_stop(lab_id: str) -> dict[str, Any]:
     lab = _record(lab_id).spec.metadata.lab_id
     snapshots.stop(lab)
@@ -351,7 +353,7 @@ async def snapshots_read(lab_id: str, name: str) -> Response:
         raise HTTPException(status_code=404, detail="no such snapshot")
 
 
-@router.post("/labs/{lab_id}/teardown")
+@router.post("/labs/{lab_id}/teardown", dependencies=[Depends(learners.deployer)])
 async def teardown(lab_id: str) -> dict[str, Any]:
     record = _record(lab_id)
     snapshots.stop(record.spec.metadata.lab_id)
@@ -364,8 +366,18 @@ async def teardown(lab_id: str) -> dict[str, Any]:
 
 @ws_router.websocket("/ws/labs/{lab_id}/console")
 async def console(websocket: WebSocket, lab_id: str, node: str = Query(...)) -> None:
+    if not learners.origin_ok(websocket.headers.get("origin")):
+        await websocket.close(code=1008)  # a page from somewhere else must not reach a lab's console
+        return
     await websocket.accept()
     record = store.get(lab_id)
+    if accounts.enabled():
+        user = accounts.accounts.who(websocket.cookies.get(accounts.COOKIE))
+        allowed = user and not user.must_change and (user.role == "teacher" or (accounts.learners_may_deploy() and record is not None and record.learner == user.name))
+        if not allowed:
+            await websocket.send_text("\r\nLog in as a teacher to use this console.\r\n")
+            await websocket.close(code=1008)
+            return
     if record is None:
         await websocket.send_text("\r\nUnknown lab.\r\n")
         await websocket.close()

@@ -39,7 +39,7 @@ async def delete_lab(lab_id: str) -> dict[str, bool]:
     return {"deleted": store.delete(lab_id)}
 
 
-@router.post("/labs/{lab_id}/reconnect")
+@router.post("/labs/{lab_id}/reconnect", dependencies=[Depends(learners.deployer)])
 async def reconnect(lab_id: str, request: DeployRequest) -> dict[str, Any]:
     """Give a lab its hypervisor login back after a server restart: logins are kept in memory only."""
     record = _record(lab_id)
@@ -180,7 +180,7 @@ class ExamRequest(BaseModel):
 
 def _exam(exam_id: str) -> exams.Exam:
     exam = exams.exams.get(exam_id)
-    if exam is None:
+    if exam is None or learners.hidden(exam.learner):
         raise HTTPException(status_code=404, detail="no such exam")
     return exam
 
@@ -260,12 +260,12 @@ async def learning_paths() -> dict[str, Any]:
     return paths.view([r for r in store.all() if learners.mine(r.learner) and not exams.running(r)])
 
 
-@router.get("/learners")
+@router.get("/learners", dependencies=[Depends(learners.teacher)])
 async def learner_names() -> list[str]:
     return sorted({r.learner for r in store.all() if r.learner} | {e.learner for e in exams.exams.all() if e.learner}, key=str.casefold)
 
 
-@router.get("/class")
+@router.get("/class", dependencies=[Depends(learners.teacher)])
 async def class_report() -> list[dict[str, Any]]:
     """One row per learner, for whoever teaches."""
     names = {r.learner for r in store.all()} | {e.learner for e in exams.exams.all()}

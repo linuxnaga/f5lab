@@ -12,8 +12,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.assist import router as assist_router
+from api.auth import router as auth_router
 from api.learn import router as learn_router
 from api.routes import router, ws_router
+from services.learners import DEFAULT_ORIGIN_REGEX
+from services.learners import origins as allowed_origins
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -23,11 +26,7 @@ app = FastAPI(title="F5 LabForge AI", version="1.0.0", description="Generate and
 # "400 Disallowed CORS origin", so by default every localhost / 127.0.0.1 / private-LAN port is
 # accepted (covers `next dev` falling back to 3001, or opening the UI by LAN IP).
 # CORS_ORIGINS adds exact origins; CORS_ORIGINS=* allows any origin.
-DEFAULT_ORIGIN_REGEX = (
-    r"^https?://(localhost|127\.0\.0\.1|\[::1\]|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}"
-    r"|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2}|[A-Za-z0-9-]+\.local)(:\d+)?$"
-)
-origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+origins = allowed_origins()
 allow_all = "*" in origins
 app.add_middleware(
     CORSMiddleware,
@@ -41,6 +40,7 @@ app.add_middleware(
 app.include_router(router)
 app.include_router(learn_router)
 app.include_router(assist_router)
+app.include_router(auth_router)
 app.include_router(ws_router)
 
 

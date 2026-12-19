@@ -27,6 +27,7 @@ export type HubOptions = {
   canOpen: (key: string) => boolean; // a tool that has a frame
   later?: (fn: () => void) => void; // give a frame that just became visible a moment
   onPalette?: () => void; // Cmd/Ctrl-K pressed inside a tool
+  onAsk?: (payload: Record<string, unknown>) => Promise<Record<string, unknown>>; // the AI tab asks the backend
 };
 
 export function createHub(o: HubOptions) {
@@ -62,6 +63,12 @@ export function createHub(o: HubOptions) {
         share({ kind: d.kind, text: d.text, name: d.name || "", from }, from);
       } else if (d.type === "palette") {
         o.onPalette?.();
+      } else if (d.type === "ask" && from === "ask" && o.onAsk && typeof d.name === "string") {
+        const id = d.name; // only the AI tab may use this, and only when the person pressed Send there
+        o.onAsk(d.focus ?? {}).then(
+          (answer) => send(from, { type: "answer", name: id, focus: answer }),
+          (e) => send(from, { type: "answer", name: id, focus: { error: e instanceof Error ? e.message : String(e) } }),
+        );
       } else if (d.type === "deliver" && d.target && d.target !== from && o.canOpen(d.target) && (typeof d.text === "string" || Array.isArray(d.pair))) {
         // A tool asks to load content into another tab (the fleet view's "Open"): like the Start page.
         deliver(d.target, { text: d.text, name: d.name, share: typeof d.text === "string", pair: d.pair }, from);
