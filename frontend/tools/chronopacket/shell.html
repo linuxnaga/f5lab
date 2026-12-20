@@ -1,0 +1,88 @@
+<div id="cp-root" class="cp-grid h-screen bg-slate-950 text-slate-200 text-sm overflow-hidden">
+  <header class="flex items-center gap-2 px-3 py-2 bg-slate-900 border-b border-slate-800 overflow-x-auto">
+    <div class="flex items-center gap-2 pr-2 shrink-0"><span class="grid place-items-center w-8 h-8 rounded-md bg-cyan-950 border border-cyan-800 text-cyan-300"><i data-lucide="history"></i></span><div class="leading-tight"><h1 class="font-semibold text-white">ChronoPacket</h1><p class="text-xs text-slate-400 hidden xl:block">Packet and config replay debugger</p></div></div>
+    <select id="preset" aria-label="Incident" class="cp-field shrink-0 w-56 2xl:w-80"></select>
+    <button id="openImport" class="cp-btn shrink-0"><i data-lucide="upload"></i>Load your incident</button>
+    <p id="incMeta" class="text-xs text-slate-400 whitespace-nowrap px-2 hidden lg:block"></p>
+    <span class="flex-1"></span>
+    <span id="anonBadge" class="hidden shrink-0 items-center gap-1 rounded-full border border-emerald-800 bg-emerald-950 px-2 py-1 text-xs text-emerald-300"><i data-lucide="shield-check"></i>Anonymized</span>
+    <button id="openAnon" class="cp-btn shrink-0"><i data-lucide="eye-off"></i>Anonymize incident</button>
+    <button id="saveMd" class="cp-btn shrink-0" title="Export incident summary (.md)"><i data-lucide="file-text"></i>Summary<span class="sr-only"> as Markdown</span></button>
+    <button id="saveHtml" class="cp-btn cp-primary shrink-0"><i data-lucide="file-down"></i>Export playable HTML</button>
+  </header>
+
+  <nav class="lg:hidden flex gap-1 px-2 py-1 bg-slate-900 border-b border-slate-800" aria-label="Panes"><button class="cp-tab" data-pane="pk" aria-pressed="true">Packets</button><button class="cp-tab" data-pane="lg" aria-pressed="false">Logs</button><button class="cp-tab" data-pane="cf" aria-pressed="false">Config</button></nav>
+
+  <main id="panes" class="cp-panes min-h-0" data-show="pk">
+    <section class="cp-pane" data-p="pk" aria-labelledby="hPk">
+      <header class="cp-head"><i data-lucide="activity" class="text-cyan-400"></i><h2 id="hPk" class="font-medium text-slate-100">Packets</h2><span id="pkCount" class="text-xs text-slate-400"></span></header>
+      <div id="seq" class="border-b border-slate-800 bg-slate-950 shrink-0" role="img" aria-label="Sequence diagram"></div>
+      <div id="pkList" class="flex-1 min-h-0 overflow-auto" tabindex="0" role="region" aria-label="Packet list"><table class="w-full text-xs"><thead class="sticky top-0 bg-slate-900 text-slate-400 text-left"><tr><th class="px-2 py-1.5 font-medium">#</th><th class="px-2 font-medium">Time</th><th class="px-2 font-medium">Direction</th><th class="px-2 font-medium">Protocol</th><th class="px-2 font-medium">Flags and summary</th></tr></thead><tbody id="pkRows"></tbody></table></div>
+      <div class="border-t border-slate-800 shrink-0 flex flex-col min-h-0"><button id="inspToggle" class="flex items-center gap-2 w-full px-3 py-2 text-left hover:bg-slate-800" aria-expanded="true" aria-controls="insp"><span id="inspIcon"><i data-lucide="chevron-down"></i></span><span class="font-medium text-slate-100">Decoded frame details</span><span id="inspFor" class="text-xs text-slate-400 truncate"></span></button><div id="insp" class="h-44 overflow-auto px-3 pb-3" tabindex="0" role="region" aria-label="Decoded frame details"></div></div>
+    </section>
+    <div class="cp-split" data-split="1" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the packets pane" aria-valuemin="20" aria-valuemax="60" aria-valuenow="36"></div>
+    <section class="cp-pane" data-p="lg" aria-labelledby="hLg">
+      <header class="cp-head"><i data-lucide="scroll-text" class="text-amber-400"></i><h2 id="hLg" class="font-medium text-slate-100">Decision log</h2><span id="lgCount" class="text-xs text-slate-400"></span><span class="flex-1"></span><button id="nearToggle" class="cp-btn cp-small" aria-pressed="false">Near playhead (±50 ms)</button></header>
+      <div id="chain" class="border-b border-slate-800 bg-slate-950 px-3 py-2 shrink-0" aria-live="polite"></div>
+      <div id="lgList" class="flex-1 min-h-0 overflow-auto p-2" tabindex="0" role="region" aria-label="Log lines"></div>
+      <div class="border-t border-slate-800 px-3 py-2 flex items-center gap-3 shrink-0"><label for="skew" class="text-xs text-slate-400 whitespace-nowrap">Log clock skew</label><input id="skew" type="range" min="-500" max="500" step="1" value="0" class="cp-range flex-1 min-w-0"><output id="skewOut" for="skew" class="font-mono text-xs w-16 text-right">0 ms</output><button id="skewReset" class="cp-btn cp-small">Reset</button></div>
+    </section>
+    <div class="cp-split" data-split="2" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the config pane" aria-valuemin="20" aria-valuemax="60" aria-valuenow="34"></div>
+    <section class="cp-pane" data-p="cf" aria-labelledby="hCf">
+      <header class="cp-head"><i data-lucide="file-code" class="text-violet-400"></i><h2 id="hCf" class="font-medium text-slate-100">Config</h2><span id="cfBadge" class="rounded-full border border-violet-700 bg-violet-950 px-2 py-0.5 text-xs font-mono text-violet-200"></span><span id="cfLabel" class="text-xs text-slate-400 truncate"></span><span class="flex-1"></span><button id="diffToggle" class="cp-btn cp-small" aria-pressed="false"><i data-lucide="git-compare"></i>Inline diff</button></header>
+      <div id="cfNote" class="hidden border-b border-slate-800 px-3 py-2 text-xs shrink-0"></div>
+      <div id="cfCode" class="flex-1 min-h-0 overflow-auto font-mono text-xs leading-5 py-2" tabindex="0" role="region" aria-label="Config at the playhead"></div>
+    </section>
+  </main>
+
+  <footer class="bg-slate-900 border-t border-slate-800 px-3 pt-2 pb-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="stepBack" class="cp-btn" aria-label="Step backward" title="Step backward (←)"><i data-lucide="step-back"></i></button>
+      <button id="play" class="cp-btn cp-primary w-24 justify-center" title="Play or pause (Space)"></button>
+      <button id="stepFwd" class="cp-btn" aria-label="Step forward" title="Step forward (→)"><i data-lucide="step-forward"></i></button>
+      <label class="flex items-center gap-1 text-xs text-slate-400"><span>Speed</span><select id="speed" class="cp-field"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select></label>
+      <p class="font-mono text-base text-white tabular-nums px-2" id="clock"></p><p class="text-xs text-slate-400 tabular-nums" id="frameNo"></p><p class="text-xs text-slate-400 tabular-nums hidden xl:block" id="wall"></p>
+      <span class="flex-1"></span>
+      <label class="flex items-center gap-2 text-xs text-slate-400"><input id="linear" type="checkbox" class="accent-cyan-500 w-4 h-4">True-to-scale time</label>
+      <button id="nextErr" class="cp-btn cp-danger"><i data-lucide="octagon-alert"></i>Jump to next error</button>
+    </div>
+    <div id="track" class="cp-track mt-2" role="slider" tabindex="0" aria-label="Timeline playhead" aria-valuemin="1"><canvas id="ticks" aria-hidden="true"></canvas><div id="head" class="cp-playhead" aria-hidden="true"></div></div>
+    <div class="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-slate-400" aria-hidden="true"><span class="flex items-center gap-1"><b class="cp-key bg-cyan-400"></b>Packets</span><span class="flex items-center gap-1"><b class="cp-key bg-amber-400"></b>Log lines</span><span class="flex items-center gap-1"><b class="w-2 h-2 rotate-45 bg-violet-400"></b>Config changes</span><span class="flex items-center gap-1"><b class="cp-key bg-rose-500"></b>Errors, drops, resets</span></div>
+  </footer>
+</div>
+
+<dialog id="dlgImport" class="cp-dialog w-[min(1100px,calc(100vw-24px))]" aria-labelledby="hImp"><form method="dialog" class="contents"><header class="cp-dhead"><h2 id="hImp" class="font-semibold text-white flex-1">Load your incident</h2><button class="cp-btn cp-small" value="cancel" aria-label="Close"><i data-lucide="x"></i></button></header></form>
+  <div class="p-4 overflow-auto grid gap-4">
+    <p class="text-slate-300">Paste text or drop files on a box. Everything is read in this browser; nothing is uploaded. <button id="fillExample" class="cp-link">Fill in an example</button></p>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="cp-drop" data-drop="packets"><div class="flex items-center gap-2"><label for="inPackets" class="font-medium text-cyan-300 flex-1">Packets</label><button class="cp-btn cp-small" data-pick="packets">Open file</button></div><p class="text-xs text-slate-400">tshark -T json, Wireshark CSV, tcpdump or tshark text, pcap or pcapng files, or lines like <code>+12.4 ms client -&gt; proxy TCP SYN</code></p><textarea id="inPackets" class="cp-area" spellcheck="false"></textarea><p class="text-xs" data-say="packets" aria-live="polite"></p></div>
+      <div class="cp-drop" data-drop="logs"><div class="flex items-center gap-2"><label for="inLogs" class="font-medium text-amber-300 flex-1">Decision logs</label><button class="cp-btn cp-small" data-pick="logs">Open file</button></div><p class="text-xs text-slate-400">Lines that start with a time (ISO, syslog, epoch, time of day, or ms from the start), or JSON lines</p><textarea id="inLogs" class="cp-area" spellcheck="false"></textarea><p class="text-xs" data-say="logs" aria-live="polite"></p></div>
+      <div class="cp-drop" data-drop="before"><div class="flex items-center gap-2"><label for="inBefore" class="font-medium text-violet-300 flex-1">Config before</label><button class="cp-btn cp-small" data-pick="before">Open file</button></div><p class="text-xs text-slate-400">bigip.conf, nginx.conf or Envoy YAML. Several versions in one text: start each with <code># @ 2026-03-12T14:03:07Z label</code> or <code># @ +85 ms label</code></p><textarea id="inBefore" class="cp-area" spellcheck="false"></textarea><p class="text-xs" data-say="before" aria-live="polite"></p></div>
+      <div class="cp-drop" data-drop="after"><div class="flex items-center gap-2"><label for="inAfter" class="font-medium text-violet-300 flex-1">Config after (optional)</label><button class="cp-btn cp-small" data-pick="after">Open file</button></div><label class="text-xs text-slate-400 flex items-center gap-2">Took effect at <input id="afterTime" class="cp-field flex-1 font-mono" placeholder="+85 ms, or 14:03:07.120. Empty: from the log" autocomplete="off" spellcheck="false"></label><textarea id="inAfter" class="cp-area" spellcheck="false"></textarea><p class="text-xs" data-say="after" aria-live="polite"></p></div>
+    </div>
+    <div class="grid md:grid-cols-4 gap-4 items-end">
+      <label class="grid gap-1 text-xs text-slate-400">Title<input id="inTitle" class="cp-field" autocomplete="off"></label>
+      <label class="grid gap-1 text-xs text-slate-400">Proxy addresses (optional)<input id="inProxy" class="cp-field font-mono" placeholder="203.0.113.40 10.14.22.5" autocomplete="off" spellcheck="false"></label>
+      <label class="grid gap-1 text-xs text-slate-400">Bare numbers are<select id="inUnit" class="cp-field"><option value="auto">worked out</option><option value="ms">milliseconds</option><option value="s">seconds</option></select></label>
+      <label class="grid gap-1 text-xs text-slate-400"><span>Clock skew of the log: <output id="inSkewOut" class="font-mono text-slate-200">0 ms</output></span><input id="inSkew" type="range" min="-500" max="500" step="1" value="0" class="cp-range"></label>
+    </div>
+  </div>
+  <footer class="cp-dfoot"><p id="impSay" class="flex-1 text-xs text-slate-400" aria-live="polite"></p><button class="cp-btn" data-close>Cancel</button><button id="impGo" class="cp-btn cp-primary" disabled>Load incident</button></footer>
+  <input id="filePick" type="file" class="hidden" tabindex="-1" aria-hidden="true">
+</dialog>
+
+<dialog id="dlgAnon" class="cp-dialog w-[min(720px,calc(100vw-24px))]" aria-labelledby="hAn"><form method="dialog" class="contents"><header class="cp-dhead"><h2 id="hAn" class="font-semibold text-white flex-1">Anonymize incident</h2><button class="cp-btn cp-small" value="cancel" aria-label="Close"><i data-lucide="x"></i></button></header></form>
+  <div class="p-4 overflow-auto grid gap-3">
+    <label class="cp-check"><input type="checkbox" id="anIps" checked><span><b>Mask IP addresses</b><small>Private and public. The same address gets the same stand-in, and addresses that shared a /24 still do.</small></span><output id="nIps"></output></label>
+    <label class="cp-check"><input type="checkbox" id="anHosts" checked><span><b>Scrub host names, SNIs and domains</b><small>pay.acme-corp.com becomes service-01.example.local</small></span><output id="nHosts"></output></label>
+    <label class="cp-check"><input type="checkbox" id="anHeaders" checked><span><b>Redact sensitive HTTP headers</b><small>Authorization, Cookie, Set-Cookie, X-Api-Key</small></span><output id="nHeaders"></output></label>
+    <fieldset class="cp-check"><span class="w-4"></span><div class="grid gap-2 flex-1"><legend class="font-semibold">Custom pattern</legend><label class="grid gap-1 text-xs text-slate-400">Find (regular expression, capitals do not matter)<input id="anFind" class="cp-field font-mono" placeholder="acme[-\w]*" autocomplete="off" spellcheck="false"></label><label class="grid gap-1 text-xs text-slate-400">Replace with<input id="anRepl" class="cp-field font-mono" placeholder="customer" autocomplete="off" spellcheck="false"></label></div><output id="nCustom"></output></fieldset>
+    <div id="anWarn"></div>
+    <details class="rounded-md border border-slate-800"><summary class="px-3 py-2 cursor-pointer">Preview the replacements</summary><div id="anMap" class="max-h-48 overflow-auto px-3 pb-3 font-mono text-xs" tabindex="0" role="region" aria-label="Replacements"></div></details>
+    <p class="text-xs text-slate-400">This changes the incident in this page. Your files stay as they are. Free text can hold things no pattern finds, so read the result before you share it.</p>
+  </div>
+  <footer class="cp-dfoot"><p id="anSay" class="flex-1 text-slate-300" aria-live="polite"></p><button class="cp-btn" data-close>Cancel</button><button id="anGo" class="cp-btn cp-primary">Apply</button></footer>
+</dialog>
+
+<dialog id="dlgExport" class="cp-dialog w-[min(520px,calc(100vw-24px))]" aria-labelledby="hEx"><header class="cp-dhead"><h2 id="hEx" class="font-semibold text-white">This incident is not anonymized</h2></header><div class="p-4"><p>The file would hold real addresses, host names, headers and config lines.</p></div><footer class="cp-dfoot"><button class="cp-btn" data-close>Cancel</button><span class="flex-1"></span><button id="exRaw" class="cp-btn">Export as it is</button><button id="exAnon" class="cp-btn cp-primary">Anonymize first</button></footer></dialog>
+<div id="toast" role="status" class="cp-toast" hidden></div>

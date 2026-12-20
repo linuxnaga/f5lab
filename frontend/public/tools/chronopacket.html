@@ -1,0 +1,2344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChronoPacket</title>
+<style id="cp-css">@layer properties;
+@layer theme, base, components, utilities;
+@layer theme {
+:root, :host {
+--font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+"Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+"Segoe UI Symbol", "Noto Color Emoji";
+--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+"Courier New", monospace;
+--color-amber-200: oklch(92.4% 0.12 95.746);
+--color-amber-300: oklch(87.9% 0.169 91.605);
+--color-amber-400: oklch(82.8% 0.189 84.429);
+--color-amber-800: oklch(47.3% 0.137 46.201);
+--color-amber-950: oklch(27.9% 0.077 45.635);
+--color-emerald-300: oklch(84.5% 0.143 164.978);
+--color-emerald-800: oklch(43.2% 0.095 166.913);
+--color-emerald-950: oklch(26.2% 0.051 172.552);
+--color-cyan-300: oklch(86.5% 0.127 207.078);
+--color-cyan-400: oklch(78.9% 0.154 211.53);
+--color-cyan-500: oklch(71.5% 0.143 215.221);
+--color-cyan-800: oklch(45% 0.085 224.283);
+--color-cyan-950: oklch(30.2% 0.056 229.695);
+--color-violet-200: oklch(89.4% 0.057 293.283);
+--color-violet-300: oklch(81.1% 0.111 293.571);
+--color-violet-400: oklch(70.2% 0.183 293.541);
+--color-violet-700: oklch(49.1% 0.27 292.581);
+--color-violet-950: oklch(28.3% 0.141 291.089);
+--color-rose-200: oklch(89.2% 0.058 10.001);
+--color-rose-300: oklch(81% 0.117 11.638);
+--color-rose-500: oklch(64.5% 0.246 16.439);
+--color-rose-950: oklch(27.1% 0.105 12.094);
+--color-slate-100: oklch(96.8% 0.007 247.896);
+--color-slate-200: oklch(92.9% 0.013 255.508);
+--color-slate-300: oklch(86.9% 0.022 252.894);
+--color-slate-400: oklch(70.4% 0.04 256.788);
+--color-slate-800: oklch(27.9% 0.041 260.031);
+--color-slate-900: oklch(20.8% 0.042 265.755);
+--color-slate-950: oklch(12.9% 0.042 264.695);
+--color-white: #fff;
+--spacing: 0.25rem;
+--text-xs: 0.75rem;
+--text-xs--line-height: calc(1 / 0.75);
+--text-sm: 0.875rem;
+--text-sm--line-height: calc(1.25 / 0.875);
+--text-base: 1rem;
+--text-base--line-height: calc(1.5 / 1);
+--font-weight-medium: 500;
+--font-weight-semibold: 600;
+--leading-tight: 1.25;
+--radius-md: 0.375rem;
+--default-font-family: var(--font-sans);
+--default-mono-font-family: var(--font-mono);
+}
+}
+@layer base {
+*, ::after, ::before, ::backdrop, ::file-selector-button {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+border: 0 solid;
+}
+html, :host {
+line-height: 1.5;
+-webkit-text-size-adjust: 100%;
+tab-size: 4;
+font-family: var(--default-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");
+font-feature-settings: var(--default-font-feature-settings, normal);
+font-variation-settings: var(--default-font-variation-settings, normal);
+-webkit-tap-highlight-color: transparent;
+}
+hr {
+height: 0;
+color: inherit;
+border-top-width: 1px;
+}
+abbr:where([title]) {
+-webkit-text-decoration: underline dotted;
+text-decoration: underline dotted;
+}
+h1, h2, h3, h4, h5, h6 {
+font-size: inherit;
+font-weight: inherit;
+}
+a {
+color: inherit;
+-webkit-text-decoration: inherit;
+text-decoration: inherit;
+}
+b, strong {
+font-weight: bolder;
+}
+code, kbd, samp, pre {
+font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
+font-feature-settings: var(--default-mono-font-feature-settings, normal);
+font-variation-settings: var(--default-mono-font-variation-settings, normal);
+font-size: 1em;
+}
+small {
+font-size: 80%;
+}
+sub, sup {
+font-size: 75%;
+line-height: 0;
+position: relative;
+vertical-align: baseline;
+}
+sub {
+bottom: -0.25em;
+}
+sup {
+top: -0.5em;
+}
+table {
+text-indent: 0;
+border-color: inherit;
+border-collapse: collapse;
+}
+:-moz-focusring:where(:not(iframe)) {
+outline: auto;
+}
+progress {
+vertical-align: baseline;
+}
+summary {
+display: list-item;
+}
+ol, ul, menu {
+list-style: none;
+}
+img, svg, video, canvas, audio, iframe, embed, object {
+display: block;
+vertical-align: middle;
+}
+img, video {
+max-width: 100%;
+height: auto;
+}
+button, input, select, optgroup, textarea, ::file-selector-button {
+font: inherit;
+font-feature-settings: inherit;
+font-variation-settings: inherit;
+letter-spacing: inherit;
+color: inherit;
+border-radius: 0;
+background-color: transparent;
+opacity: 1;
+}
+:where(select:is([multiple], [size])) optgroup {
+font-weight: bolder;
+}
+:where(select:is([multiple], [size])) optgroup option {
+padding-inline-start: 20px;
+}
+::file-selector-button {
+margin-inline-end: 4px;
+}
+::placeholder {
+opacity: 1;
+}
+@supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {
+::placeholder {
+color: currentcolor;
+@supports (color: color-mix(in lab, red, red)) {
+color: color-mix(in oklab, currentcolor 50%, transparent);
+}
+}
+}
+textarea {
+resize: vertical;
+}
+::-webkit-search-decoration {
+-webkit-appearance: none;
+}
+::-webkit-date-and-time-value {
+min-height: 1lh;
+text-align: inherit;
+}
+::-webkit-datetime-edit {
+display: inline-flex;
+}
+::-webkit-datetime-edit-fields-wrapper {
+padding: 0;
+}
+::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field {
+padding-block: 0;
+}
+::-webkit-calendar-picker-indicator {
+line-height: 1;
+}
+:-moz-ui-invalid {
+box-shadow: none;
+}
+button, input:where([type="button"], [type="reset"], [type="submit"]), ::file-selector-button {
+appearance: button;
+}
+::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
+height: auto;
+}
+[hidden]:where(:not([hidden="until-found"])) {
+display: none !important;
+}
+}
+@layer utilities {
+.sr-only {
+position: absolute;
+width: 1px;
+height: 1px;
+padding: 0;
+margin: -1px;
+overflow: hidden;
+clip-path: inset(50%);
+white-space: nowrap;
+border-width: 0;
+}
+.sticky {
+position: sticky;
+}
+.top-0 {
+top: 0px;
+}
+.mt-1 {
+margin-top: var(--spacing);
+}
+.mt-2 {
+margin-top: calc(var(--spacing) * 2);
+}
+.mb-1 {
+margin-bottom: var(--spacing);
+}
+.block {
+display: block;
+}
+.contents {
+display: contents;
+}
+.flex {
+display: flex;
+}
+.grid {
+display: grid;
+}
+.hidden {
+display: none;
+}
+.h-2 {
+height: calc(var(--spacing) * 2);
+}
+.h-4 {
+height: calc(var(--spacing) * 4);
+}
+.h-8 {
+height: calc(var(--spacing) * 8);
+}
+.h-44 {
+height: calc(var(--spacing) * 44);
+}
+.h-screen {
+height: 100vh;
+}
+.max-h-48 {
+max-height: calc(var(--spacing) * 48);
+}
+.min-h-0 {
+min-height: 0px;
+}
+.w-2 {
+width: calc(var(--spacing) * 2);
+}
+.w-4 {
+width: calc(var(--spacing) * 4);
+}
+.w-8 {
+width: calc(var(--spacing) * 8);
+}
+.w-16 {
+width: calc(var(--spacing) * 16);
+}
+.w-24 {
+width: calc(var(--spacing) * 24);
+}
+.w-56 {
+width: calc(var(--spacing) * 56);
+}
+.w-\[min\(520px\,calc\(100vw-24px\)\)\] {
+width: min(520px, calc(100vw - 24px));
+}
+.w-\[min\(720px\,calc\(100vw-24px\)\)\] {
+width: min(720px, calc(100vw - 24px));
+}
+.w-\[min\(1100px\,calc\(100vw-24px\)\)\] {
+width: min(1100px, calc(100vw - 24px));
+}
+.w-full {
+width: 100%;
+}
+.min-w-0 {
+min-width: 0px;
+}
+.flex-1 {
+flex: 1;
+}
+.shrink-0 {
+flex-shrink: 0;
+}
+.rotate-45 {
+rotate: 45deg;
+}
+.cursor-pointer {
+cursor: pointer;
+}
+.grid-cols-2 {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grid-cols-\[minmax\(110px\,auto\)_minmax\(0\,1fr\)\] {
+grid-template-columns: minmax(110px,auto) minmax(0,1fr);
+}
+.flex-col {
+flex-direction: column;
+}
+.flex-wrap {
+flex-wrap: wrap;
+}
+.place-items-center {
+place-items: center;
+}
+.items-center {
+align-items: center;
+}
+.items-end {
+align-items: flex-end;
+}
+.justify-center {
+justify-content: center;
+}
+.gap-1 {
+gap: var(--spacing);
+}
+.gap-2 {
+gap: calc(var(--spacing) * 2);
+}
+.gap-3 {
+gap: calc(var(--spacing) * 3);
+}
+.gap-4 {
+gap: calc(var(--spacing) * 4);
+}
+.gap-x-3 {
+column-gap: calc(var(--spacing) * 3);
+}
+.gap-x-4 {
+column-gap: calc(var(--spacing) * 4);
+}
+.gap-y-0\.5 {
+row-gap: calc(var(--spacing) * 0.5);
+}
+.gap-y-1 {
+row-gap: var(--spacing);
+}
+.truncate {
+overflow: hidden;
+text-overflow: ellipsis;
+white-space: nowrap;
+}
+.overflow-auto {
+overflow: auto;
+}
+.overflow-hidden {
+overflow: hidden;
+}
+.overflow-x-auto {
+overflow-x: auto;
+}
+.rounded-full {
+border-radius: calc(infinity * 1px);
+}
+.rounded-md {
+border-radius: var(--radius-md);
+}
+.border {
+border-style: var(--tw-border-style);
+border-width: 1px;
+}
+.border-t {
+border-top-style: var(--tw-border-style);
+border-top-width: 1px;
+}
+.border-b {
+border-bottom-style: var(--tw-border-style);
+border-bottom-width: 1px;
+}
+.border-amber-800 {
+border-color: var(--color-amber-800);
+}
+.border-cyan-800 {
+border-color: var(--color-cyan-800);
+}
+.border-emerald-800 {
+border-color: var(--color-emerald-800);
+}
+.border-slate-800 {
+border-color: var(--color-slate-800);
+}
+.border-violet-700 {
+border-color: var(--color-violet-700);
+}
+.bg-amber-400 {
+background-color: var(--color-amber-400);
+}
+.bg-amber-950 {
+background-color: var(--color-amber-950);
+}
+.bg-cyan-400 {
+background-color: var(--color-cyan-400);
+}
+.bg-cyan-950 {
+background-color: var(--color-cyan-950);
+}
+.bg-emerald-950 {
+background-color: var(--color-emerald-950);
+}
+.bg-rose-500 {
+background-color: var(--color-rose-500);
+}
+.bg-rose-950 {
+background-color: var(--color-rose-950);
+}
+.bg-slate-900 {
+background-color: var(--color-slate-900);
+}
+.bg-slate-950 {
+background-color: var(--color-slate-950);
+}
+.bg-violet-400 {
+background-color: var(--color-violet-400);
+}
+.bg-violet-950 {
+background-color: var(--color-violet-950);
+}
+.p-2 {
+padding: calc(var(--spacing) * 2);
+}
+.p-3 {
+padding: calc(var(--spacing) * 3);
+}
+.p-4 {
+padding: calc(var(--spacing) * 4);
+}
+.px-2 {
+padding-inline: calc(var(--spacing) * 2);
+}
+.px-3 {
+padding-inline: calc(var(--spacing) * 3);
+}
+.py-0\.5 {
+padding-block: calc(var(--spacing) * 0.5);
+}
+.py-1 {
+padding-block: var(--spacing);
+}
+.py-1\.5 {
+padding-block: calc(var(--spacing) * 1.5);
+}
+.py-2 {
+padding-block: calc(var(--spacing) * 2);
+}
+.pt-2 {
+padding-top: calc(var(--spacing) * 2);
+}
+.pr-2 {
+padding-right: calc(var(--spacing) * 2);
+}
+.pb-3 {
+padding-bottom: calc(var(--spacing) * 3);
+}
+.text-left {
+text-align: left;
+}
+.text-right {
+text-align: right;
+}
+.font-mono {
+font-family: var(--font-mono);
+}
+.font-sans {
+font-family: var(--font-sans);
+}
+.text-base {
+font-size: var(--text-base);
+line-height: var(--tw-leading, var(--text-base--line-height));
+}
+.text-sm {
+font-size: var(--text-sm);
+line-height: var(--tw-leading, var(--text-sm--line-height));
+}
+.text-xs {
+font-size: var(--text-xs);
+line-height: var(--tw-leading, var(--text-xs--line-height));
+}
+.leading-5 {
+--tw-leading: calc(var(--spacing) * 5);
+line-height: calc(var(--spacing) * 5);
+}
+.leading-tight {
+--tw-leading: var(--leading-tight);
+line-height: var(--leading-tight);
+}
+.font-medium {
+--tw-font-weight: var(--font-weight-medium);
+font-weight: var(--font-weight-medium);
+}
+.font-semibold {
+--tw-font-weight: var(--font-weight-semibold);
+font-weight: var(--font-weight-semibold);
+}
+.break-words {
+overflow-wrap: break-word;
+}
+.break-all {
+word-break: break-all;
+}
+.whitespace-nowrap {
+white-space: nowrap;
+}
+.text-amber-200 {
+color: var(--color-amber-200);
+}
+.text-amber-300 {
+color: var(--color-amber-300);
+}
+.text-amber-400 {
+color: var(--color-amber-400);
+}
+.text-cyan-300 {
+color: var(--color-cyan-300);
+}
+.text-cyan-400 {
+color: var(--color-cyan-400);
+}
+.text-emerald-300 {
+color: var(--color-emerald-300);
+}
+.text-rose-200 {
+color: var(--color-rose-200);
+}
+.text-rose-300 {
+color: var(--color-rose-300);
+}
+.text-slate-100 {
+color: var(--color-slate-100);
+}
+.text-slate-200 {
+color: var(--color-slate-200);
+}
+.text-slate-300 {
+color: var(--color-slate-300);
+}
+.text-slate-400 {
+color: var(--color-slate-400);
+}
+.text-violet-200 {
+color: var(--color-violet-200);
+}
+.text-violet-300 {
+color: var(--color-violet-300);
+}
+.text-violet-400 {
+color: var(--color-violet-400);
+}
+.text-white {
+color: var(--color-white);
+}
+.tabular-nums {
+--tw-numeric-spacing: tabular-nums;
+font-variant-numeric: var(--tw-ordinal, ) var(--tw-slashed-zero, ) var(--tw-numeric-figure, ) var(--tw-numeric-spacing, ) var(--tw-numeric-fraction, );
+}
+.accent-cyan-500 {
+accent-color: var(--color-cyan-500);
+}
+@media (hover: hover) {
+.hover\:bg-slate-800:hover {
+background-color: var(--color-slate-800);
+}
+}
+@media (width >= 48rem) {
+.md\:grid-cols-2 {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.md\:grid-cols-4 {
+grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+}
+@media (width >= 64rem) {
+.lg\:block {
+display: block;
+}
+.lg\:hidden {
+display: none;
+}
+}
+@media (width >= 80rem) {
+.xl\:block {
+display: block;
+}
+}
+@media (width >= 96rem) {
+.\32 xl\:w-80 {
+width: calc(var(--spacing) * 80);
+}
+}
+}
+@layer base {
+:root {
+color-scheme: dark;
+}
+body {
+margin: 0;
+background: #020617;
+font-family: ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+code {
+font-family: ui-monospace,Menlo,Consolas,monospace;
+color: #cbd5e1;
+}
+}
+[hidden] {
+display: none !important;
+}
+.lucide,svg.lucide {
+width: 16px;
+height: 16px;
+flex: none;
+}
+:focus-visible {
+outline: 2px solid #22d3ee;
+outline-offset: 1px;
+}
+.cp-grid {
+position: relative;
+display: grid;
+grid-template-rows: auto auto minmax(0,1fr) auto;
+grid-template-columns: minmax(0,1fr);
+}
+.cp-grid>header {
+grid-row: 1;
+}
+.cp-grid>nav {
+grid-row: 2;
+}
+.cp-grid>main {
+grid-row: 3;
+}
+.cp-grid>footer {
+grid-row: 4;
+}
+.cp-panes {
+display: grid;
+grid-template-columns: minmax(0,var(--w1,36fr)) 6px minmax(0,var(--w2,30fr)) 6px minmax(0,var(--w3,34fr));
+}
+.cp-grid>header,.cp-pane,#pkList,#lgList {
+position: relative;
+}
+.cp-pane {
+display: flex;
+flex-direction: column;
+min-width: 0;
+min-height: 0;
+background: #0f172a;
+}
+.cp-split {
+background: #1e293b;
+cursor: col-resize;
+touch-action: none;
+}
+.cp-split:hover,.cp-split:focus-visible {
+background: #0e7490;
+outline: 0;
+}
+.cp-head {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 8px 12px;
+border-bottom: 1px solid #1e293b;
+flex: none;
+min-height: 45px;
+}
+.cp-btn {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+height: 34px;
+padding: 0 12px;
+border: 1px solid #334155;
+border-radius: 6px;
+background: #1e293b;
+color: #e2e8f0;
+white-space: nowrap;
+cursor: pointer;
+transition: background .12s,border-color .12s;
+}
+.cp-btn:hover {
+background: #28364c;
+border-color: #475569;
+}
+.cp-btn:disabled {
+color: #94a3b8;
+background: #0f172a;
+cursor: not-allowed;
+}
+.cp-btn[aria-pressed=true] {
+border-color: #22d3ee;
+background: #083344;
+color: #a5f3fc;
+}
+.cp-small {
+height: 28px;
+padding: 0 9px;
+font-size: 12px;
+}
+.cp-primary {
+background: #155e75;
+border-color: #0891b2;
+color: #fff;
+}
+.cp-primary:hover {
+background: #0e7490;
+border-color: #22d3ee;
+}
+.cp-danger {
+background: #4c0519;
+border-color: #9f1239;
+color: #fecdd3;
+}
+.cp-danger:hover {
+background: #881337;
+border-color: #fb7185;
+}
+.cp-tab {
+flex: 1;
+height: 34px;
+border-radius: 6px;
+color: #cbd5e1;
+cursor: pointer;
+}
+.cp-tab[aria-pressed=true] {
+background: #1e293b;
+color: #fff;
+}
+.cp-field {
+height: 34px;
+padding: 0 10px;
+border: 1px solid #334155;
+border-radius: 6px;
+background: #020617;
+color: #e2e8f0;
+min-width: 0;
+}
+.cp-field::placeholder,.cp-area::placeholder {
+color: #8593a8;
+}
+.cp-area {
+width: 100%;
+height: 130px;
+resize: vertical;
+padding: 8px 10px;
+border: 1px solid #334155;
+border-radius: 6px;
+background: #020617;
+color: #e2e8f0;
+font: 12px/1.5 ui-monospace,Menlo,Consolas,monospace;
+white-space: pre;
+overflow: auto;
+}
+.cp-link {
+color: #67e8f9;
+text-decoration: underline;
+text-underline-offset: 2px;
+cursor: pointer;
+}
+.cp-range {
+accent-color: #f59e0b;
+height: 24px;
+}
+.cp-key {
+width: 3px;
+height: 10px;
+border-radius: 1px;
+display: inline-block;
+}
+.cp-row {
+cursor: pointer;
+border-bottom: 1px solid #172033;
+}
+.cp-row td {
+padding: 4px 8px;
+vertical-align: top;
+}
+.cp-row:hover {
+background: #17233a;
+}
+.cp-row td {
+vertical-align: middle;
+}
+.cp-row button {
+display: block;
+width: 100%;
+min-height: 24px;
+font: inherit;
+color: inherit;
+cursor: pointer;
+text-align: left;
+}
+.cp-row.is-future td {
+color: #8795ab !important;
+}
+.cp-row.is-future .cp-chip {
+color: #8795ab;
+border-color: #334155;
+background: none;
+}
+.cp-row.is-now {
+background: #083344;
+box-shadow: inset 3px 0 #22d3ee,0 0 14px #0891b266;
+}
+.cp-row.is-now.is-bad {
+background: #4c0519;
+box-shadow: inset 3px 0 #fb7185,0 0 14px #e11d4866;
+}
+.cp-chip {
+display: inline-block;
+border: 1px solid #155e75;
+background: #083344;
+color: #a5f3fc;
+border-radius: 4px;
+padding: 0 5px;
+font-family: ui-monospace,Menlo,monospace;
+font-size: 11px;
+margin-right: 4px;
+}
+.cp-chip.bad {
+border-color: #9f1239;
+background: #4c0519;
+color: #fecdd3;
+}
+.cp-chip.amber {
+border-color: #92400e;
+background: #451a03;
+color: #fde68a;
+}
+.cp-chip.green {
+border-color: #065f46;
+background: #022c22;
+color: #a7f3d0;
+}
+#pkList table {
+table-layout: fixed;
+min-width: 500px;
+}
+#pkList th:nth-child(1) {
+width: 48px;
+}
+#pkList th:nth-child(2) {
+width: 108px;
+}
+#pkList th:nth-child(3) {
+width: 124px;
+}
+#pkList th:nth-child(4) {
+width: 76px;
+}
+.cp-log {
+content-visibility: auto;
+contain-intrinsic-size: auto 62px;
+display: grid;
+grid-template-columns: auto minmax(0,1fr) auto;
+gap: 2px 8px;
+width: 100%;
+padding: 7px 10px;
+border: 1px solid transparent;
+border-left: 3px solid #92400e;
+border-radius: 5px;
+margin-bottom: 5px;
+background: #131d31;
+cursor: pointer;
+}
+.cp-log:hover {
+border-color: #334155;
+border-left-color: #f59e0b;
+}
+.cp-log .msg {
+grid-column: 1/-1;
+font-family: ui-monospace,Menlo,monospace;
+font-size: 12px;
+line-height: 1.5;
+overflow-wrap: anywhere;
+color: #e2e8f0;
+text-align: left;
+cursor: pointer;
+}
+.cp-log.is-bad {
+border-left-color: #e11d48;
+}
+.cp-log.is-future {
+background: none;
+}
+.cp-log.is-future * {
+color: #8795ab;
+}
+.cp-log.is-future .cp-chip {
+background: none;
+border-color: #334155;
+}
+.cp-log.is-now {
+border-color: #f59e0b;
+background: #2a1a06;
+box-shadow: 0 0 14px #f59e0b40;
+}
+.cp-log.is-now.is-bad {
+border-color: #fb7185;
+background: #3a0a1a;
+box-shadow: 0 0 14px #e11d4866;
+}
+.cp-code {
+display: grid;
+grid-template-columns: auto auto minmax(max-content,1fr);
+min-width: max-content;
+}
+.cp-ln {
+display: contents;
+}
+.cp-ln>* {
+padding: 0 8px;
+}
+.cp-ln .no {
+color: #8593a8;
+text-align: right;
+user-select: none;
+cursor: copy;
+border: 0;
+background: #0f172a;
+font: inherit;
+position: sticky;
+left: 0;
+}
+.cp-ln .no:hover {
+color: #67e8f9;
+}
+.cp-ln .op {
+color: #94a3b8;
+padding: 0 2px;
+}
+.cp-ln .tx {
+white-space: pre;
+}
+.cp-ln.allow>* {
+background: #064e3b;
+}
+.cp-ln.block>* {
+background: #881337;
+}
+.cp-ln.warn>* {
+background: #78350f;
+}
+.cp-ln.allow .no,.cp-ln.block .no,.cp-ln.warn .no {
+color: #fff;
+}
+.cp-ln.allow .tx,.cp-ln.block .tx,.cp-ln.warn .tx {
+color: #fff;
+}
+.cp-ln.allow .tx *,.cp-ln.block .tx *,.cp-ln.warn .tx * {
+color: #fff;
+}
+.cp-ln.add>* {
+background: #052e1f;
+}
+.cp-ln.add .op {
+color: #6ee7b7;
+}
+.cp-ln.del>* {
+background: #3b0a18;
+}
+.cp-ln.del .op {
+color: #fda4af;
+}
+.cp-ln.add.allow>* {
+background: #065f46;
+}
+.cp-ln.add.block>* {
+background: #881337;
+}
+.k-c {
+color: #8593a8;
+}
+.k-k {
+color: #7dd3fc;
+}
+.k-s {
+color: #86efac;
+}
+.k-n {
+color: #fcd34d;
+}
+.k-p {
+color: #c4b5fd;
+}
+.k-b {
+color: #94a3b8;
+}
+.cp-track {
+position: relative;
+height: 64px;
+border-radius: 6px;
+background: #020617;
+border: 1px solid #1e293b;
+cursor: ew-resize;
+touch-action: none;
+}
+.cp-track canvas {
+position: absolute;
+inset: 0;
+width: 100%;
+height: 100%;
+border-radius: 6px;
+}
+.cp-playhead {
+position: absolute;
+top: -3px;
+bottom: -3px;
+width: 2px;
+background: #fff;
+box-shadow: 0 0 10px #22d3ee;
+transform: translateX(-1px);
+pointer-events: none;
+}
+.cp-playhead::before {
+content: "";
+position: absolute;
+top: -4px;
+left: -5px;
+border: 6px solid transparent;
+border-top-color: #fff;
+border-bottom: 0;
+}
+.cp-dialog {
+margin: auto;
+padding: 0;
+max-height: calc(100vh - 24px);
+border: 1px solid #334155;
+border-radius: 10px;
+background: #0f172a;
+color: #e2e8f0;
+font-size: 14px;
+}
+.cp-dialog[open] {
+display: flex;
+flex-direction: column;
+}
+.cp-dialog::backdrop {
+background: #020617cc;
+}
+.cp-dhead {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 12px 16px;
+border-bottom: 1px solid #1e293b;
+}
+.cp-dfoot {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 12px 16px;
+border-top: 1px solid #1e293b;
+flex-wrap: wrap;
+}
+.cp-drop {
+display: grid;
+gap: 6px;
+align-content: start;
+padding: 12px;
+border: 1px solid #1e293b;
+border-radius: 8px;
+background: #0b1222;
+}
+.cp-drop.over {
+border-color: #22d3ee;
+background: #083344;
+}
+.cp-check {
+display: flex;
+gap: 10px;
+align-items: flex-start;
+padding: 10px 12px;
+border: 1px solid #1e293b;
+border-radius: 8px;
+}
+label.cp-check {
+cursor: pointer;
+}
+.cp-check input[type=checkbox] {
+width: 16px;
+height: 16px;
+margin-top: 2px;
+accent-color: #0891b2;
+}
+label.cp-check>span {
+flex: 1;
+}
+.cp-check small {
+display: block;
+color: #94a3b8;
+font-size: 12px;
+}
+.cp-check output {
+font-family: ui-monospace,Menlo,monospace;
+color: #67e8f9;
+min-width: 3ch;
+text-align: right;
+}
+.cp-toast {
+position: fixed;
+left: 50%;
+bottom: 150px;
+transform: translateX(-50%);
+z-index: 60;
+padding: 9px 14px;
+border-radius: 8px;
+background: #e2e8f0;
+color: #0f172a;
+font-size: 14px;
+box-shadow: 0 10px 30px #000b;
+max-width: 90vw;
+}
+@keyframes cpflash {
+0% {
+box-shadow: 0 0 0 0 #a78bfa;
+}
+60% {
+box-shadow: 0 0 0 8px #a78bfa00;
+}
+100% {
+box-shadow: none;
+}
+}
+.cp-flash {
+animation: cpflash .7s ease-out;
+}
+@keyframes cpfade {
+from {
+opacity: .35;
+}
+to {
+opacity: 1;
+}
+}
+.cp-fade {
+animation: cpfade .25s ease-out;
+}
+@media (max-width:1023px) {
+.cp-panes {
+grid-template-columns: minmax(0,1fr);
+}
+.cp-split {
+display: none;
+}
+.cp-panes[data-show=pk] [data-p]:not([data-p=pk]),.cp-panes[data-show=lg] [data-p]:not([data-p=lg]),.cp-panes[data-show=cf] [data-p]:not([data-p=cf]) {
+display: none;
+}
+}
+@media (max-height:780px) {
+#insp {
+height: 96px !important;
+}
+}
+@media (prefers-reduced-motion:reduce) {
+* {
+animation: none !important;
+transition: none !important;
+}
+}
+@property --tw-border-style {
+syntax: "*";
+inherits: false;
+initial-value: solid;
+}
+@property --tw-leading {
+syntax: "*";
+inherits: false;
+}
+@property --tw-font-weight {
+syntax: "*";
+inherits: false;
+}
+@property --tw-ordinal {
+syntax: "*";
+inherits: false;
+}
+@property --tw-slashed-zero {
+syntax: "*";
+inherits: false;
+}
+@property --tw-numeric-figure {
+syntax: "*";
+inherits: false;
+}
+@property --tw-numeric-spacing {
+syntax: "*";
+inherits: false;
+}
+@property --tw-numeric-fraction {
+syntax: "*";
+inherits: false;
+}
+@layer properties {
+@supports ((-webkit-hyphens: none) and (not (margin-trim: block))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+*, ::before, ::after, ::backdrop {
+--tw-border-style: solid;
+--tw-leading: initial;
+--tw-font-weight: initial;
+--tw-ordinal: initial;
+--tw-slashed-zero: initial;
+--tw-numeric-figure: initial;
+--tw-numeric-spacing: initial;
+--tw-numeric-fraction: initial;
+}
+}
+}</style>
+</head>
+<body>
+<div id="cp-shell"><div id="cp-root" class="cp-grid h-screen bg-slate-950 text-slate-200 text-sm overflow-hidden">
+  <header class="flex items-center gap-2 px-3 py-2 bg-slate-900 border-b border-slate-800 overflow-x-auto">
+    <div class="flex items-center gap-2 pr-2 shrink-0"><span class="grid place-items-center w-8 h-8 rounded-md bg-cyan-950 border border-cyan-800 text-cyan-300"><i data-lucide="history"></i></span><div class="leading-tight"><h1 class="font-semibold text-white">ChronoPacket</h1><p class="text-xs text-slate-400 hidden xl:block">Packet and config replay debugger</p></div></div>
+    <select id="preset" aria-label="Incident" class="cp-field shrink-0 w-56 2xl:w-80"></select>
+    <button id="openImport" class="cp-btn shrink-0"><i data-lucide="upload"></i>Load your incident</button>
+    <p id="incMeta" class="text-xs text-slate-400 whitespace-nowrap px-2 hidden lg:block"></p>
+    <span class="flex-1"></span>
+    <span id="anonBadge" class="hidden shrink-0 items-center gap-1 rounded-full border border-emerald-800 bg-emerald-950 px-2 py-1 text-xs text-emerald-300"><i data-lucide="shield-check"></i>Anonymized</span>
+    <button id="openAnon" class="cp-btn shrink-0"><i data-lucide="eye-off"></i>Anonymize incident</button>
+    <button id="saveMd" class="cp-btn shrink-0" title="Export incident summary (.md)"><i data-lucide="file-text"></i>Summary<span class="sr-only"> as Markdown</span></button>
+    <button id="saveHtml" class="cp-btn cp-primary shrink-0"><i data-lucide="file-down"></i>Export playable HTML</button>
+  </header>
+
+  <nav class="lg:hidden flex gap-1 px-2 py-1 bg-slate-900 border-b border-slate-800" aria-label="Panes"><button class="cp-tab" data-pane="pk" aria-pressed="true">Packets</button><button class="cp-tab" data-pane="lg" aria-pressed="false">Logs</button><button class="cp-tab" data-pane="cf" aria-pressed="false">Config</button></nav>
+
+  <main id="panes" class="cp-panes min-h-0" data-show="pk">
+    <section class="cp-pane" data-p="pk" aria-labelledby="hPk">
+      <header class="cp-head"><i data-lucide="activity" class="text-cyan-400"></i><h2 id="hPk" class="font-medium text-slate-100">Packets</h2><span id="pkCount" class="text-xs text-slate-400"></span></header>
+      <div id="seq" class="border-b border-slate-800 bg-slate-950 shrink-0" role="img" aria-label="Sequence diagram"></div>
+      <div id="pkList" class="flex-1 min-h-0 overflow-auto" tabindex="0" role="region" aria-label="Packet list"><table class="w-full text-xs"><thead class="sticky top-0 bg-slate-900 text-slate-400 text-left"><tr><th class="px-2 py-1.5 font-medium">#</th><th class="px-2 font-medium">Time</th><th class="px-2 font-medium">Direction</th><th class="px-2 font-medium">Protocol</th><th class="px-2 font-medium">Flags and summary</th></tr></thead><tbody id="pkRows"></tbody></table></div>
+      <div class="border-t border-slate-800 shrink-0 flex flex-col min-h-0"><button id="inspToggle" class="flex items-center gap-2 w-full px-3 py-2 text-left hover:bg-slate-800" aria-expanded="true" aria-controls="insp"><span id="inspIcon"><i data-lucide="chevron-down"></i></span><span class="font-medium text-slate-100">Decoded frame details</span><span id="inspFor" class="text-xs text-slate-400 truncate"></span></button><div id="insp" class="h-44 overflow-auto px-3 pb-3" tabindex="0" role="region" aria-label="Decoded frame details"></div></div>
+    </section>
+    <div class="cp-split" data-split="1" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the packets pane" aria-valuemin="20" aria-valuemax="60" aria-valuenow="36"></div>
+    <section class="cp-pane" data-p="lg" aria-labelledby="hLg">
+      <header class="cp-head"><i data-lucide="scroll-text" class="text-amber-400"></i><h2 id="hLg" class="font-medium text-slate-100">Decision log</h2><span id="lgCount" class="text-xs text-slate-400"></span><span class="flex-1"></span><button id="nearToggle" class="cp-btn cp-small" aria-pressed="false">Near playhead (±50 ms)</button></header>
+      <div id="chain" class="border-b border-slate-800 bg-slate-950 px-3 py-2 shrink-0" aria-live="polite"></div>
+      <div id="lgList" class="flex-1 min-h-0 overflow-auto p-2" tabindex="0" role="region" aria-label="Log lines"></div>
+      <div class="border-t border-slate-800 px-3 py-2 flex items-center gap-3 shrink-0"><label for="skew" class="text-xs text-slate-400 whitespace-nowrap">Log clock skew</label><input id="skew" type="range" min="-500" max="500" step="1" value="0" class="cp-range flex-1 min-w-0"><output id="skewOut" for="skew" class="font-mono text-xs w-16 text-right">0 ms</output><button id="skewReset" class="cp-btn cp-small">Reset</button></div>
+    </section>
+    <div class="cp-split" data-split="2" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the config pane" aria-valuemin="20" aria-valuemax="60" aria-valuenow="34"></div>
+    <section class="cp-pane" data-p="cf" aria-labelledby="hCf">
+      <header class="cp-head"><i data-lucide="file-code" class="text-violet-400"></i><h2 id="hCf" class="font-medium text-slate-100">Config</h2><span id="cfBadge" class="rounded-full border border-violet-700 bg-violet-950 px-2 py-0.5 text-xs font-mono text-violet-200"></span><span id="cfLabel" class="text-xs text-slate-400 truncate"></span><span class="flex-1"></span><button id="diffToggle" class="cp-btn cp-small" aria-pressed="false"><i data-lucide="git-compare"></i>Inline diff</button></header>
+      <div id="cfNote" class="hidden border-b border-slate-800 px-3 py-2 text-xs shrink-0"></div>
+      <div id="cfCode" class="flex-1 min-h-0 overflow-auto font-mono text-xs leading-5 py-2" tabindex="0" role="region" aria-label="Config at the playhead"></div>
+    </section>
+  </main>
+
+  <footer class="bg-slate-900 border-t border-slate-800 px-3 pt-2 pb-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="stepBack" class="cp-btn" aria-label="Step backward" title="Step backward (←)"><i data-lucide="step-back"></i></button>
+      <button id="play" class="cp-btn cp-primary w-24 justify-center" title="Play or pause (Space)"></button>
+      <button id="stepFwd" class="cp-btn" aria-label="Step forward" title="Step forward (→)"><i data-lucide="step-forward"></i></button>
+      <label class="flex items-center gap-1 text-xs text-slate-400"><span>Speed</span><select id="speed" class="cp-field"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select></label>
+      <p class="font-mono text-base text-white tabular-nums px-2" id="clock"></p><p class="text-xs text-slate-400 tabular-nums" id="frameNo"></p><p class="text-xs text-slate-400 tabular-nums hidden xl:block" id="wall"></p>
+      <span class="flex-1"></span>
+      <label class="flex items-center gap-2 text-xs text-slate-400"><input id="linear" type="checkbox" class="accent-cyan-500 w-4 h-4">True-to-scale time</label>
+      <button id="nextErr" class="cp-btn cp-danger"><i data-lucide="octagon-alert"></i>Jump to next error</button>
+    </div>
+    <div id="track" class="cp-track mt-2" role="slider" tabindex="0" aria-label="Timeline playhead" aria-valuemin="1"><canvas id="ticks" aria-hidden="true"></canvas><div id="head" class="cp-playhead" aria-hidden="true"></div></div>
+    <div class="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-slate-400" aria-hidden="true"><span class="flex items-center gap-1"><b class="cp-key bg-cyan-400"></b>Packets</span><span class="flex items-center gap-1"><b class="cp-key bg-amber-400"></b>Log lines</span><span class="flex items-center gap-1"><b class="w-2 h-2 rotate-45 bg-violet-400"></b>Config changes</span><span class="flex items-center gap-1"><b class="cp-key bg-rose-500"></b>Errors, drops, resets</span></div>
+  </footer>
+</div>
+
+<dialog id="dlgImport" class="cp-dialog w-[min(1100px,calc(100vw-24px))]" aria-labelledby="hImp"><form method="dialog" class="contents"><header class="cp-dhead"><h2 id="hImp" class="font-semibold text-white flex-1">Load your incident</h2><button class="cp-btn cp-small" value="cancel" aria-label="Close"><i data-lucide="x"></i></button></header></form>
+  <div class="p-4 overflow-auto grid gap-4">
+    <p class="text-slate-300">Paste text or drop files on a box. Everything is read in this browser; nothing is uploaded. <button id="fillExample" class="cp-link">Fill in an example</button></p>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="cp-drop" data-drop="packets"><div class="flex items-center gap-2"><label for="inPackets" class="font-medium text-cyan-300 flex-1">Packets</label><button class="cp-btn cp-small" data-pick="packets">Open file</button></div><p class="text-xs text-slate-400">tshark -T json, Wireshark CSV, tcpdump or tshark text, pcap or pcapng files, or lines like <code>+12.4 ms client -&gt; proxy TCP SYN</code></p><textarea id="inPackets" class="cp-area" spellcheck="false"></textarea><p class="text-xs" data-say="packets" aria-live="polite"></p></div>
+      <div class="cp-drop" data-drop="logs"><div class="flex items-center gap-2"><label for="inLogs" class="font-medium text-amber-300 flex-1">Decision logs</label><button class="cp-btn cp-small" data-pick="logs">Open file</button></div><p class="text-xs text-slate-400">Lines that start with a time (ISO, syslog, epoch, time of day, or ms from the start), or JSON lines</p><textarea id="inLogs" class="cp-area" spellcheck="false"></textarea><p class="text-xs" data-say="logs" aria-live="polite"></p></div>
+      <div class="cp-drop" data-drop="before"><div class="flex items-center gap-2"><label for="inBefore" class="font-medium text-violet-300 flex-1">Config before</label><button class="cp-btn cp-small" data-pick="before">Open file</button></div><p class="text-xs text-slate-400">bigip.conf, nginx.conf or Envoy YAML. Several versions in one text: start each with <code># @ 2026-03-12T14:03:07Z label</code> or <code># @ +85 ms label</code></p><textarea id="inBefore" class="cp-area" spellcheck="false"></textarea><p class="text-xs" data-say="before" aria-live="polite"></p></div>
+      <div class="cp-drop" data-drop="after"><div class="flex items-center gap-2"><label for="inAfter" class="font-medium text-violet-300 flex-1">Config after (optional)</label><button class="cp-btn cp-small" data-pick="after">Open file</button></div><label class="text-xs text-slate-400 flex items-center gap-2">Took effect at <input id="afterTime" class="cp-field flex-1 font-mono" placeholder="+85 ms, or 14:03:07.120. Empty: from the log" autocomplete="off" spellcheck="false"></label><textarea id="inAfter" class="cp-area" spellcheck="false"></textarea><p class="text-xs" data-say="after" aria-live="polite"></p></div>
+    </div>
+    <div class="grid md:grid-cols-4 gap-4 items-end">
+      <label class="grid gap-1 text-xs text-slate-400">Title<input id="inTitle" class="cp-field" autocomplete="off"></label>
+      <label class="grid gap-1 text-xs text-slate-400">Proxy addresses (optional)<input id="inProxy" class="cp-field font-mono" placeholder="203.0.113.40 10.14.22.5" autocomplete="off" spellcheck="false"></label>
+      <label class="grid gap-1 text-xs text-slate-400">Bare numbers are<select id="inUnit" class="cp-field"><option value="auto">worked out</option><option value="ms">milliseconds</option><option value="s">seconds</option></select></label>
+      <label class="grid gap-1 text-xs text-slate-400"><span>Clock skew of the log: <output id="inSkewOut" class="font-mono text-slate-200">0 ms</output></span><input id="inSkew" type="range" min="-500" max="500" step="1" value="0" class="cp-range"></label>
+    </div>
+  </div>
+  <footer class="cp-dfoot"><p id="impSay" class="flex-1 text-xs text-slate-400" aria-live="polite"></p><button class="cp-btn" data-close>Cancel</button><button id="impGo" class="cp-btn cp-primary" disabled>Load incident</button></footer>
+  <input id="filePick" type="file" class="hidden" tabindex="-1" aria-hidden="true">
+</dialog>
+
+<dialog id="dlgAnon" class="cp-dialog w-[min(720px,calc(100vw-24px))]" aria-labelledby="hAn"><form method="dialog" class="contents"><header class="cp-dhead"><h2 id="hAn" class="font-semibold text-white flex-1">Anonymize incident</h2><button class="cp-btn cp-small" value="cancel" aria-label="Close"><i data-lucide="x"></i></button></header></form>
+  <div class="p-4 overflow-auto grid gap-3">
+    <label class="cp-check"><input type="checkbox" id="anIps" checked><span><b>Mask IP addresses</b><small>Private and public. The same address gets the same stand-in, and addresses that shared a /24 still do.</small></span><output id="nIps"></output></label>
+    <label class="cp-check"><input type="checkbox" id="anHosts" checked><span><b>Scrub host names, SNIs and domains</b><small>pay.acme-corp.com becomes service-01.example.local</small></span><output id="nHosts"></output></label>
+    <label class="cp-check"><input type="checkbox" id="anHeaders" checked><span><b>Redact sensitive HTTP headers</b><small>Authorization, Cookie, Set-Cookie, X-Api-Key</small></span><output id="nHeaders"></output></label>
+    <fieldset class="cp-check"><span class="w-4"></span><div class="grid gap-2 flex-1"><legend class="font-semibold">Custom pattern</legend><label class="grid gap-1 text-xs text-slate-400">Find (regular expression, capitals do not matter)<input id="anFind" class="cp-field font-mono" placeholder="acme[-\w]*" autocomplete="off" spellcheck="false"></label><label class="grid gap-1 text-xs text-slate-400">Replace with<input id="anRepl" class="cp-field font-mono" placeholder="customer" autocomplete="off" spellcheck="false"></label></div><output id="nCustom"></output></fieldset>
+    <div id="anWarn"></div>
+    <details class="rounded-md border border-slate-800"><summary class="px-3 py-2 cursor-pointer">Preview the replacements</summary><div id="anMap" class="max-h-48 overflow-auto px-3 pb-3 font-mono text-xs" tabindex="0" role="region" aria-label="Replacements"></div></details>
+    <p class="text-xs text-slate-400">This changes the incident in this page. Your files stay as they are. Free text can hold things no pattern finds, so read the result before you share it.</p>
+  </div>
+  <footer class="cp-dfoot"><p id="anSay" class="flex-1 text-slate-300" aria-live="polite"></p><button class="cp-btn" data-close>Cancel</button><button id="anGo" class="cp-btn cp-primary">Apply</button></footer>
+</dialog>
+
+<dialog id="dlgExport" class="cp-dialog w-[min(520px,calc(100vw-24px))]" aria-labelledby="hEx"><header class="cp-dhead"><h2 id="hEx" class="font-semibold text-white">This incident is not anonymized</h2></header><div class="p-4"><p>The file would hold real addresses, host names, headers and config lines.</p></div><footer class="cp-dfoot"><button class="cp-btn" data-close>Cancel</button><span class="flex-1"></span><button id="exRaw" class="cp-btn">Export as it is</button><button id="exAnon" class="cp-btn cp-primary">Anonymize first</button></footer></dialog>
+<div id="toast" role="status" class="cp-toast" hidden></div></div>
+<script id="cp-app">
+(() => {
+'use strict';
+const SHELL = document.getElementById('cp-shell').outerHTML, APP_SOURCE = document.currentScript.textContent;
+const ICONS = {"activity":[["path",{"d":"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"eye-off":[["path",{"d":"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"}],["path",{"d":"M14.084 14.158a3 3 0 0 1-4.242-4.242"}],["path",{"d":"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"}],["path",{"d":"m2 2 20 20"}]],"file-code":[["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 12.5 8 15l2 2.5"}],["path",{"d":"m14 12.5 2 2.5-2 2.5"}]],"file-down":[["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M12 18v-6"}],["path",{"d":"m9 15 3 3 3-3"}]],"file-text":[["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 9H8"}],["path",{"d":"M16 13H8"}],["path",{"d":"M16 17H8"}]],"git-compare":[["circle",{"cx":"18","cy":"18","r":"3"}],["circle",{"cx":"6","cy":"6","r":"3"}],["path",{"d":"M13 6h3a2 2 0 0 1 2 2v7"}],["path",{"d":"M11 18H8a2 2 0 0 1-2-2V9"}]],"history":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}],["path",{"d":"M12 7v5l4 2"}]],"octagon-alert":[["path",{"d":"M12 16h.01"}],["path",{"d":"M12 8v4"}],["path",{"d":"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"}]],"pause":[["rect",{"x":"14","y":"3","width":"5","height":"18","rx":"1"}],["rect",{"x":"5","y":"3","width":"5","height":"18","rx":"1"}]],"play":[["path",{"d":"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"}]],"scroll-text":[["path",{"d":"M15 12h-5"}],["path",{"d":"M15 8h-5"}],["path",{"d":"M19 17V5a2 2 0 0 0-2-2H4"}],["path",{"d":"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"}]],"shield-check":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{"d":"m9 12 2 2 4-4"}]],"step-back":[["path",{"d":"M13.971 4.285A2 2 0 0 1 17 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z"}],["path",{"d":"M21 20V4"}]],"step-forward":[["path",{"d":"M10.029 4.285A2 2 0 0 0 7 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"}],["path",{"d":"M3 4v16"}]],"upload":[["path",{"d":"M12 3v12"}],["path",{"d":"m17 8-5-5-5 5"}],["path",{"d":"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]]};
+const PCAP = (() => {
+/* ---------- 2. Packet capture ----------
+ * Reads pcap and pcapng files, puts the TCP packets into connections, and finds what usually goes
+ * wrong: servers that do not answer, resets and who sent them, lost packets, failed TLS
+ * handshakes, slow answers. BIG-IP captures taken with :n, :nn or :nnn carry a trailer on every
+ * frame with the virtual server, the flow, its peer on the other side, and the cause of a reset;
+ * it is read in both its forms (before and since version 14) and used to pair the two sides.
+ * Without it the sides are matched by what they have in common, and marked as likely.
+ */
+const pbare = n => String(n || '').replace(/^\/[^/]+\//, '');
+const pplural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
+const FIN = 1, SYN = 2, RST = 4, PSH = 8, ACK = 16, URG = 32;
+const flagText = f => [[SYN, 'SYN'], [FIN, 'FIN'], [RST, 'RST'], [PSH, 'PSH'], [ACK, 'ACK'], [URG, 'URG']].filter(([b]) => f & b).map(([, n]) => n).join(' ') || 'none';
+const MAX_PACKETS = 1500000;
+
+/* ---- The file ---- */
+function readCapture(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = { packets: [], frames: 0, notes: [], t0: 0, skipped: 0, cut: 0, trailers: 0, icmp: [] };
+  if (u8.length < 24) throw new Error('This file is too short to be a packet capture.');
+  const m = dv.getUint32(0), add = (sec, frac, a, inc, orig, link) => {
+    if (out.packets.length >= MAX_PACKETS) { out.over = true; return; }
+    if (!out.frames) out.t0 = sec + frac, out.s0 = sec; out.frames++;
+    if (inc < orig) out.cut++;
+    const p = frame(u8, dv, a, inc, orig, link, out); if (!p) { out.skipped++; return; }
+    p.i = out.frames; p.t = (sec - out.s0) + frac; p.len = orig; if (p.icmp) out.icmp.push(p); else out.packets.push(p);
+  };
+  if ([0xa1b2c3d4, 0xd4c3b2a1, 0xa1b23c4d, 0x4d3cb2a1].includes(m)) {
+    const le = m === 0xd4c3b2a1 || m === 0x4d3cb2a1, ns = m === 0xa1b23c4d || m === 0x4d3cb2a1, link = dv.getUint32(20, le) & 0xffff;
+    let p = 24; for (; p + 16 <= u8.length;) { const inc = dv.getUint32(p + 8, le), orig = dv.getUint32(p + 12, le); if (inc > 1 << 24) { out.notes.push(`The file is damaged after packet ${out.frames}.`); break; } if (p + 16 + inc > u8.length) { out.notes.push('The last packet is cut off: the capture was copied while it was still running, or the copy stopped early.'); break; } add(dv.getUint32(p, le), dv.getUint32(p + 4, le) / (ns ? 1e9 : 1e6), p + 16, inc, orig, link); p += 16 + inc; }
+  } else if (m === 0x0a0d0d0a) {
+    let p = 0, le = true, ifs = [];
+    while (p + 12 <= u8.length) {
+      const raw = dv.getUint32(p); if (raw === 0x0a0d0d0a) { const b = dv.getUint32(p + 8); if (b !== 0x1a2b3c4d && b !== 0x4d3c2b1a) { out.notes.push(`The file is damaged after packet ${out.frames}.`); break; } le = b === 0x4d3c2b1a; ifs = []; }
+      const type = dv.getUint32(p, le), len = dv.getUint32(p + 4, le); if (len < 12 || len % 4 || p + len > u8.length) { out.notes.push(`The file ends in the middle of a block, after packet ${out.frames}.`); break; }
+      if (type === 1 && len >= 20) {
+        const f = { link: dv.getUint16(p + 8, le), snap: dv.getUint32(p + 12, le), res: 1e6 };
+        for (let q = p + 16; q + 4 <= p + len - 4;) { const c = dv.getUint16(q, le), l = dv.getUint16(q + 2, le); if (!c) break; if (c === 9 && l === 1) { const v = u8[q + 4]; f.res = v & 0x80 ? 2 ** (v & 0x7f) : 10 ** v; } q += 4 + ((l + 3) & ~3); }
+        ifs.push(f);
+      } else if (type === 6 && len >= 32) {
+        const f = ifs[dv.getUint32(p + 8, le)], inc = dv.getUint32(p + 20, le);
+        if (f && inc <= len - 32) { const ts = (BigInt(dv.getUint32(p + 12, le)) << 32n) | BigInt(dv.getUint32(p + 16, le)), R = BigInt(Math.round(f.res)); add(Number(ts / R), Number(ts % R) / f.res, p + 28, inc, dv.getUint32(p + 24, le), f.link); }
+      } else if (type === 3 && ifs[0] && len >= 16) { const orig = dv.getUint32(p + 8, le); add(out.s0 || 0, 0, p + 12, Math.min(orig, len - 16, ifs[0].snap || Infinity), orig, ifs[0].link); out.noTime = true; }
+      p += len;
+    }
+  } else throw new Error('This is not a pcap or pcapng file.');
+  if (out.over) out.notes.push(`Only the first ${MAX_PACKETS.toLocaleString('en')} packets are read.`);
+  if (out.noTime) out.notes.push('Some packets have no time, so delays cannot be trusted.');
+  if (out.cut) out.notes.push(`${pplural(out.cut, 'packet is', 'packets are')} cut short by the capture's snap length. Use -s0 to keep whole packets.`);
+  return out;
+}
+const ip4 = (u, o) => `${u[o]}.${u[o + 1]}.${u[o + 2]}.${u[o + 3]}`;
+function ip6(u, o) {
+  const g = []; for (let i = 0; i < 16; i += 2) g.push((u[o + i] << 8 | u[o + i + 1]).toString(16));
+  let best = [-1, 1]; for (let i = 0; i < 8; i++) { let j = i; while (j < 8 && g[j] === '0') j++; if (j - i > best[1]) best = [i, j - i]; }
+  return best[0] < 0 ? g.join(':') : `${g.slice(0, best[0]).join(':')}::${g.slice(best[0] + best[1]).join(':')}`;
+}
+function frame(u, dv, a, inc, orig, link, out) {
+  const end = a + inc; let p = a, et = 0, vlan = 0;
+  if (link === 1) { if (inc < 14) return null; et = dv.getUint16(a + 12); p = a + 14; }
+  else if (link === 113) { if (inc < 16) return null; et = dv.getUint16(a + 14); p = a + 16; }
+  else if (link === 276) { if (inc < 20) return null; et = dv.getUint16(a); p = a + 20; }
+  else if (link === 101 || link === 12 || link === 14 || link === 228 || link === 229) et = inc && u[a] >> 4 === 6 ? 0x86dd : 0x0800;
+  else if (link === 0 || link === 108) { if (inc < 4) return null; p = a + 4; et = inc > 4 && u[p] >> 4 === 6 ? 0x86dd : 0x0800; }
+  else { out.badLink = link; return null; }
+  while ((et === 0x8100 || et === 0x88a8 || et === 0x9100) && p + 4 <= end) { vlan = dv.getUint16(p) & 0xfff; et = dv.getUint16(p + 2); p += 4; }
+  let src, dst, proto, l4, ipEnd, id = 0, ttl;
+  if (et === 0x0800) {
+    if (p + 20 > end || u[p] >> 4 !== 4) return null; const ihl = (u[p] & 15) * 4, tot = dv.getUint16(p + 2); if (ihl < 20) return null;
+    src = ip4(u, p + 12); dst = ip4(u, p + 16); proto = u[p + 9]; id = dv.getUint16(p + 4); ttl = u[p + 8]; l4 = p + ihl; ipEnd = tot ? p + tot : a + orig;   // 0: segmentation offload
+    if (dv.getUint16(p + 6) & 0x1fff) return null;                                                // a later fragment has no ports
+  } else if (et === 0x86dd) {
+    if (p + 40 > end) return null; src = ip6(u, p + 8); dst = ip6(u, p + 24); proto = u[p + 6]; ttl = u[p + 7]; l4 = p + 40; ipEnd = l4 + dv.getUint16(p + 4);
+    for (let n = 0; n < 6 && (proto === 0 || proto === 43 || proto === 60) && l4 + 8 <= end; n++) { proto = u[l4]; l4 += (u[l4 + 1] + 1) * 8; }
+  } else return null;
+  const capEnd = Math.min(end, ipEnd);
+  if (proto === 1 && l4 + 8 <= end) { const q = l4 + 8; return { icmp: true, type: u[l4], code: u[l4 + 1], src, dst, mtu: dv.getUint16(l4 + 6), about: q + 24 <= end ? `${ip4(u, q + 16)}:${dv.getUint16(q + (u[q] & 15) * 4 + 2)}` : '' }; }
+  if (proto === 6) {
+    if (l4 + 20 > end) return null; const off = (u[l4 + 12] >> 4) * 4; if (off < 20) return null;
+    const k = { proto: 'tcp', src, dst, sp: dv.getUint16(l4), dp: dv.getUint16(l4 + 2), seq: dv.getUint32(l4 + 4), ack: dv.getUint32(l4 + 8), flags: u[l4 + 13] & 63, win: dv.getUint16(l4 + 14), plen: Math.max(0, ipEnd - l4 - off), id, ttl, vlan, ws: -1 };
+    k.data = k.plen && l4 + off < capEnd ? u.subarray(l4 + off, capEnd) : null;
+    if (k.flags & SYN) for (let q = l4 + 20; q < Math.min(l4 + off, end);) { const o = u[q]; if (o === 0) break; if (o === 1) { q++; continue; } const l = u[q + 1]; if (!l) break; if (o === 2) k.mss = dv.getUint16(q + 2); if (o === 3) k.ws = u[q + 2]; q += l; }
+    if (ipEnd < end && inc === orig) { k.f5 = trailer(u, dv, ipEnd, end); if (k.f5) out.trailers++; }
+    return k;
+  }
+  if (proto === 17 && l4 + 8 <= end) return { proto: 'udp', src, dst, sp: dv.getUint16(l4), dp: dv.getUint16(l4 + 2), plen: Math.max(0, ipEnd - l4 - 8), flags: 0, vlan, id, ttl, f5: ipEnd < end && inc === orig ? trailer(u, dv, ipEnd, end) : null };
+  return null;
+}
+
+/* ---- The BIG-IP trailer ---- */
+const ascii = (u, a, n) => { let s = ''; for (let i = 0; i < n && u[a + i]; i++) { const c = u[a + i]; s += c >= 32 && c < 127 ? String.fromCharCode(c) : '?'; } return s; };
+const hex8 = (u, a) => { let s = ''; for (let i = 0; i < 8; i++) s += u[a + i].toString(16).padStart(2, '0'); return s; };
+const peerIp = (u, a) => { const z = n => { for (let i = 0; i < n; i++) if (u[a + i]) return false; return true; }; return z(10) && u[a + 10] === 255 && u[a + 11] === 255 || u[a] === 0x26 && u[a + 1] === 0x20 && !u[a + 2] && !u[a + 3] && u[a + 4] === 0x0c && u[a + 5] === 0x10 && u[a + 6] === 0xf5 && u[a + 7] === 1 ? ip4(u, a + 12) : ip6(u, a); };
+const rstCause = (u, a, n) => n > 9 && !(u[a] >> 1) ? ascii(u, a + 9, n - 9).trim() : '';
+const NOFLOW = '0000000000000000';
+function peerOf(u, dv, a, r) { r.pa = { proto: u[a], vlan: dv.getUint16(a + 1), remote: peerIp(u, a + 3), local: peerIp(u, a + 19), rport: dv.getUint16(a + 35), lport: dv.getUint16(a + 37) }; }
+function trailer(u, dv, p, end) {
+  const r = {}; while (p < end && !u[p]) p++;                                                      // padding of short frames
+  if (p + 8 <= end && dv.getUint32(p) === 0xf5deb0f5) {
+    const last = Math.min(end, p + Math.max(8, dv.getUint16(p + 4))); let q = p + 8;
+    while (q + 8 <= last) {
+      const prov = dv.getUint16(q), type = dv.getUint16(q + 2), len = dv.getUint16(q + 4), ver = dv.getUint16(q + 6); if (len < 8 || q + len > last) break;
+      if (prov === 1 && type === 1 && len >= 12) {
+        r.in = !!(u[q + 8] & 1); r.tmm = `${u[q + 9] + 1}/${u[q + 10]}`;
+        if (ver < 4) { const n = u[q + 11]; if (12 + n <= len) r.vip = ascii(u, q + 12, n); }
+        else for (let x = q + 12; x + 2 <= q + len;) { const n = u[x + 1]; if (u[x] === 0 && n) r.vip = ascii(u, x + 2, n); x += 2 + n; }
+      } else if (prov === 1 && type === 2 && len >= 40) { r.flow = hex8(u, q + 8); r.peer = hex8(u, q + 16); const n = u[q + 39]; if (n && 40 + n <= len) r.rst = rstCause(u, q + 40, n); }
+      else if (prov === 1 && type === 3 && len >= 47) peerOf(u, dv, q + 8, r);
+      q += len;
+    }
+  } else for (let n = 0; p + 3 <= end && n < 3; n++) {
+    const type = u[p], len = u[p + 1], ver = u[p + 2]; if (type < 1 || type > 3 || len < 7 || p + len > end) break;
+    if (type === 1) { if (ver === 1 && len === 7 + u[p + 6]) r.vip = ascii(u, p + 7, u[p + 6]); else if (ver === 0 && len === 22) r.vip = ascii(u, p + 6, 16); else if (ver === 0 && len === 35) r.vip = ascii(u, p + 19, 16); else break; r.in = !!u[p + 3]; r.tmm = `${u[p + 4] + 1}/${u[p + 5]}`; }
+    else if (type === 2) {
+      if (ver === 0 && len === 21) { const h = a => dv.getUint32(a).toString(16).padStart(16, '0'); r.flow = h(p + 3); r.peer = h(p + 7); }
+      else if (ver <= 3 && len >= 29) { r.flow = hex8(u, p + 3); r.peer = hex8(u, p + 11); const at = [0, 29, 30, 34][ver]; if (at && u[p + at] && at + 1 + u[p + at] <= len) r.rst = rstCause(u, p + at + 1, u[p + at]); }
+    } else if (len === 42) peerOf(u, dv, p + 3, r);
+    p += len;
+  }
+  if (r.flow === NOFLOW) delete r.flow; if (!r.peer || r.peer === NOFLOW) { delete r.peer; delete r.pa; }
+  return Object.keys(r).length ? r : null;
+}
+
+/* ---- Connections ---- */
+const d32 = (a, b) => (a - b) | 0;
+function connections(C) {
+  const open = new Map(), list = [];
+  for (const p of C.packets) {
+    const ab = `${p.src}|${p.sp}`, ba = `${p.dst}|${p.dp}`, key = p.proto + (ab < ba ? `${ab}|${ba}` : `${ba}|${ab}`);
+    let c = open.get(key); const first = p.proto === 'tcp' && (p.flags & (SYN | ACK)) === SYN;
+    if (c && first && (c.closed || c.isn !== undefined && c.isn !== p.seq && `${c.cip}|${c.cport}` === ab && (c.up || c.rst))) c = null;   // the same ports used again
+    if (!c) {
+      const server = first ? false : p.proto === 'tcp' && (p.flags & (SYN | ACK)) === (SYN | ACK) ? true : p.sp < p.dp && (p.sp < 1024 || p.dp >= 32768);
+      c = { id: list.length + 1, proto: p.proto, cip: server ? p.dst : p.src, cport: server ? p.dp : p.sp, sip: server ? p.src : p.dst, sport: server ? p.sp : p.dp, pk: [], start: p.t, flows: new Set(), peers: new Set(), pa: null, vip: '', sawSyn: first };
+      open.set(key, c); list.push(c);
+    }
+    if (first) c.isn = p.seq; if (p.proto === 'tcp' && p.plen) c.up = true; if (p.flags & (FIN | RST)) c.closed = p.flags & RST ? true : c.fin1 && c.fin1 !== ab ? true : c.closed; if (p.flags & FIN) c.fin1 = c.fin1 || ab;
+    p.up = ab === `${c.cip}|${c.cport}`; c.pk.push(p); c.end = p.t;
+    if (p.f5) { if (p.f5.flow) c.flows.add(p.f5.flow); if (p.f5.peer) c.peers.add(p.f5.peer); if (p.f5.pa && !c.pa) c.pa = p.f5.pa; if (p.f5.vip && !c.vip) c.vip = p.f5.vip; }
+  }
+  for (const c of list) (c.proto === 'tcp' ? analyse : udp)(c);
+  return list;
+}
+function udp(c) { c.bytes = [0, 0]; for (const p of c.pk) c.bytes[p.up ? 0 : 1] += p.plen; c.state = c.bytes[1] || c.pk.some(p => !p.up) ? 'udp' : 'udp-one-way'; c.http = []; c.retx = [0, 0]; }
+function analyse(c) {
+  const D = [0, 1].map(() => ({ nxt: null, ack: null, holes: [], retx: 0, ooo: 0, bytes: 0, data: 0, n: 0, zero: 0, dupAck: 0, ws: -1, last: new Map() }));
+  c.http = []; c.syns = 0; let rst = null, fin = null;
+  for (const p of c.pk) {
+    const d = D[p.up ? 0 : 1], o = D[p.up ? 1 : 0]; d.n++; p.note = '';
+    const span = p.plen + (p.flags & SYN ? 1 : 0) + (p.flags & FIN ? 1 : 0), k = `${p.seq}|${p.ack}|${p.plen}|${p.flags}`, was = d.last.get(k);
+    // The same packet seen twice by the capture (on two interfaces) is not a retransmission.
+    const same = was && was.id === p.id && p.id && p.t - was.t < 0.005; d.last.set(k, p);
+    if (same) { p.note = 'same packet, captured twice'; p.dup = true; continue; }
+    if (p.flags & SYN) { d.ws = p.ws; d.mss = p.mss; if (!(p.flags & ACK)) c.syns++; }
+    if (span) {
+      const e = (p.seq + span) >>> 0;
+      if (d.nxt === null) d.nxt = e;
+      else if (d32(p.seq, d.nxt) > 0) { d.holes.push({ a: d.nxt, b: p.seq, t: p.t }); p.note = 'packets before this one are missing'; d.nxt = e; }
+      else if (d32(e, d.nxt) <= 0) {
+        const h = d.holes.findIndex(x => d32(p.seq, x.a) >= 0 && d32(p.seq, x.b) < 0);
+        if (h >= 0) { const H = d.holes[h]; if (p.t - H.t < 0.003) { d.ooo++; p.note = 'out of order'; } else { d.retx++; p.note = 'sent again after a loss'; } d.holes.splice(h, 1); }
+        else if (p.plen <= 1 && d32(p.seq, d.nxt) === -1 && !(p.flags & (SYN | FIN))) { p.note = 'keep-alive'; p.ka = true; }
+        else { d.retx++; p.note = p.flags & SYN ? 'SYN sent again' : 'sent again'; }
+      } else d.nxt = e;
+      if (p.plen && !p.ka && p.note !== 'sent again') { d.bytes += p.plen; d.data++; if (d.first === undefined) d.first = p.t; }
+    }
+    if (p.flags & ACK) { if (d.ack !== null && p.ack === d.ack && !span && p.win === d.win && !(p.flags & RST)) d.dupAck++; d.ack = p.ack; }
+    if (!(p.flags & (SYN | RST)) && p.win === 0) { if (!d.zero++) d.zeroAt = p.t; if (!p.note) p.note = 'window is full'; d.wasZero = true; }
+    d.win = p.win;
+    if ((p.flags & SYN) && !(p.flags & ACK) && c.tSyn === undefined) c.tSyn = p.t;
+    if ((p.flags & (SYN | ACK)) === (SYN | ACK) && c.tSynAck === undefined) c.tSynAck = p.t;
+    if (p.up && (p.flags & ACK) && !(p.flags & (SYN | RST)) && c.tSynAck !== undefined && c.tAck === undefined) c.tAck = p.t;
+    if ((p.flags & FIN) && !fin) fin = p;
+    if ((p.flags & RST) && !rst) { rst = p; c.idleBefore = c.lastT === undefined ? 0 : p.t - c.lastT; }
+    if (!(p.flags & RST)) c.lastT = p.t;
+    if (p.data) http(c, p);
+  }
+  c.D = D; c.bytes = [D[0].bytes, D[1].bytes]; c.retx = [D[0].retx, D[1].retx]; c.rst = rst; c.fin = fin;
+  c.oneWay = !D[0].n || !D[1].n; c.up = c.tAck !== undefined || !c.sawSyn && D[0].n > 0 && D[1].n > 0;
+  if (c.tSyn !== undefined && c.tSynAck !== undefined) c.rttServer = c.tSynAck - c.tSyn; if (c.tAck !== undefined) c.rttClient = c.tAck - c.tSynAck;
+  tls(c, stream(c, true), stream(c, false));
+  if (c.tls && c.tls.hello && c.tls.alert === undefined && !c.tls.server && (rst || fin) && !c.oneWay) c.tls.failed = 'closed';
+  c.state = c.sawSyn && c.tSynAck === undefined ? rst && !rst.up ? 'refused' : c.D[1].n ? 'open' : 'no-answer' : c.tls && c.tls.failed ? 'tls-failed' : rst ? 'reset' : fin ? 'closed' : 'open';
+  c.rstCause = (c.pk.find(p => (p.flags & RST) && p.f5 && p.f5.rst) || { f5: {} }).f5.rst || '';
+  for (const d of D) d.last = null;
+}
+// The first bytes one side sent, in order, up to the first gap.
+function stream(c, up) {
+  const l = c.pk.filter(p => p.up === up && p.data && !p.dup && !p.ka), syn = c.pk.find(p => p.up === up && (p.flags & SYN)); if (!l.length) return new Uint8Array(0);
+  const base = syn ? (syn.seq + 1) >>> 0 : l[0].seq, parts = []; let at = 0;
+  for (const p of l.slice(0, 60).sort((a, b) => d32(a.seq, b.seq))) { const o = d32(p.seq, base); if (o > at) break; if (o + p.data.length <= at) continue; parts.push(p.data.subarray(at - o)); at = o + p.data.length; if (at > 40000 || p.data.length < p.plen) break; }
+  const out = new Uint8Array(at); let w = 0; for (const x of parts) { out.set(x, w); w += x.length; } return out;
+}
+const text = (u, n = 2048) => { let s = ''; for (let i = 0; i < Math.min(n, u.length); i++) s += String.fromCharCode(u[i]); return s; };
+// Only the method, the path without its query, the host and the status are kept.
+function http(c, p) {
+  const b = p.data[0]; if (p.note && /again/.test(p.note)) return;
+  if (p.up && b >= 65 && b <= 90) { const s = text(p.data), m = /^(GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|CONNECT) (\S+) HTTP\/1\.[01]\r\n/.exec(s); if (m && c.http.length < 200) c.http.push({ t: p.t, method: m[1], path: m[2].replace(/\?.*$/, '?…').slice(0, 200), host: (/\r\nHost:\s*([^\r\n]+)/i.exec(s) || [])[1] || '', xff: /\r\nX-Forwarded-For:/i.test(s) }); }
+  else if (!p.up && b === 72) { const m = /^HTTP\/1\.[01] (\d{3})/.exec(text(p.data, 16)), r = m && m[1] !== '100' && c.http.find(x => !x.status); if (r) { r.status = +m[1]; r.took = p.t - r.t; } }
+}
+const TLSV = { 0x0300: 'SSL 3.0', 0x0301: 'TLS 1.0', 0x0302: 'TLS 1.1', 0x0303: 'TLS 1.2', 0x0304: 'TLS 1.3' };
+const CIPHER = { 0x1301: 'TLS_AES_128_GCM_SHA256', 0x1302: 'TLS_AES_256_GCM_SHA384', 0x1303: 'TLS_CHACHA20_POLY1305_SHA256', 0xc02f: 'ECDHE-RSA-AES128-GCM-SHA256', 0xc030: 'ECDHE-RSA-AES256-GCM-SHA384', 0xc02b: 'ECDHE-ECDSA-AES128-GCM-SHA256', 0xc02c: 'ECDHE-ECDSA-AES256-GCM-SHA384', 0xcca8: 'ECDHE-RSA-CHACHA20-POLY1305', 0xcca9: 'ECDHE-ECDSA-CHACHA20-POLY1305', 0xc013: 'ECDHE-RSA-AES128-CBC-SHA', 0xc014: 'ECDHE-RSA-AES256-CBC-SHA', 0xc027: 'ECDHE-RSA-AES128-SHA256', 0xc028: 'ECDHE-RSA-AES256-SHA384', 0x009c: 'AES128-GCM-SHA256', 0x009d: 'AES256-GCM-SHA384', 0x002f: 'AES128-SHA', 0x0035: 'AES256-SHA', 0x003c: 'AES128-SHA256', 0x003d: 'AES256-SHA256', 0x000a: 'DES-CBC3-SHA', 0x0005: 'RC4-SHA', 0x0004: 'RC4-MD5' };
+const ALERT = {
+  10: ['unexpected message', 'The other side sent something that does not belong at this point of the handshake. Often one side speaks TLS and the other plain text.'], 20: ['bad record MAC', 'Data was damaged or the two sides have different keys.'], 40: ['handshake failure', 'The two sides have no cipher in common, or a client certificate was needed. Compare the cipher strings.'],
+  42: ['bad certificate', 'The certificate was refused as damaged or wrong.'], 43: ['unsupported certificate', 'The certificate type is not accepted.'], 44: ['certificate revoked', 'The certificate was withdrawn by its CA.'], 45: ['certificate expired', 'The certificate has expired. Renew it.'], 46: ['certificate unknown', 'The certificate was refused, without saying why. Usually the client does not trust the CA, or the name does not match.'],
+  47: ['illegal parameter', 'A value in the handshake was not valid.'], 48: ['unknown CA', 'The CA that signed the certificate is not trusted there, or the intermediate (chain) certificate is missing from the profile.'], 49: ['access denied', 'The certificate is valid, but access was refused.'], 70: ['protocol version', 'The two sides have no TLS version in common. Compare the versions each side allows.'], 71: ['insufficient security', 'The server wants stronger ciphers than the client offers.'],
+  80: ['internal error', 'The side that sent this had a problem of its own. Look in its log.'], 86: ['inappropriate fallback', 'The client came back with an older TLS version than it could use.'], 109: ['missing extension', 'Something the handshake needs was not sent.'], 112: ['unrecognized name', 'The server has no certificate for the name the client asked for (SNI).'], 116: ['certificate required', 'A client certificate is needed and none was sent.'], 120: ['no application protocol', 'The two sides have no protocol in common (ALPN, such as HTTP/2).'],
+};
+function tls(c, up, down) {
+  const read = u => { const l = []; for (let p = 0; p + 5 <= u.length && l.length < 40;) { const type = u[p], maj = u[p + 1], len = u[p + 3] << 8 | u[p + 4]; if (type < 20 || type > 24 || maj !== 3) break; l.push({ type, len, b: u.subarray(p + 5, Math.min(u.length, p + 5 + len)) }); p += 5 + len; } return l; };
+  const A = read(up), B = read(down); if (!A.length && !B.length) return;
+  const T = c.tls = {}, hs = l => { const x = l.filter(r => r.type === 22), n = x.reduce((s, r) => s + r.b.length, 0), o = new Uint8Array(n); let w = 0; for (const r of x) { o.set(r.b, w); w += r.b.length; } return o; };
+  const h = hs(A), s = hs(B), u16 = (u, p) => u[p] << 8 | u[p + 1];
+  const exts = (u, p, end, f) => { while (p + 4 <= Math.min(end, u.length)) { const n = u16(u, p + 2); f(u16(u, p), p + 4, n); p += 4 + n; } };
+  if (h[0] === 1 && h.length > 39) {
+    T.hello = true; T.offered = u16(h, 4); let p = 38; p += 1 + h[p]; const cs = u16(h, p); T.ciphers = cs / 2; p += 2 + cs; p += 1 + h[p];
+    if (p + 2 <= h.length) exts(h, p + 2, p + 2 + u16(h, p), (t, a, n) => {
+      if (t === 0 && n > 5) T.sni = text(h.subarray(a + 5, a + 5 + u16(h, a + 3)), 255);
+      else if (t === 43) { const v = []; for (let i = a + 1; i + 1 < a + n; i += 2) { const x = u16(h, i); if (TLSV[x]) v.push(x); } if (v.length) T.offered = Math.max(...v), T.lowest = Math.min(...v); }
+      else if (t === 16) { const v = []; for (let i = a + 2; i < a + n; i += 1 + h[i]) v.push(text(h.subarray(i + 1, i + 1 + h[i]), 20)); T.alpn = v; }
+    });
+  }
+  if (s[0] === 2 && s.length > 38) { T.server = true; T.version = u16(s, 4); let p = 38; p += 1 + s[p]; T.cipher = u16(s, p); p += 3; if (p + 2 <= s.length) exts(s, p + 2, p + 2 + u16(s, p), (t, a) => { if (t === 43) T.version = u16(s, a); }); }
+  for (const [l, who] of [[B, 'server'], [A, 'client']]) { const a = l.find(r => r.type === 21 && r.len === 2 && r.b.length === 2 && r.b[1] !== 0 && r.b[1] !== 90); if (a && T.alert === undefined) { T.alert = a.b[1]; T.alertBy = who; if (a.b[0] === 2 || a.b[1] !== 100) T.failed = 'alert'; } }
+}
+const tlsVer = v => TLSV[v] || (v ? `0x${v.toString(16)}` : '');
+const cipherName = v => CIPHER[v] || (v === undefined ? '' : `cipher 0x${v.toString(16).padStart(4, '0')}`);
+
+/* ---- Client side and server side ---- */
+function pair(list, M) {
+  const link = (c, s, how, why) => { c.peer = s; s.peer = c; c.side = 'client'; s.side = 'server'; c.how = s.how = how; c.pairWhy = s.pairWhy = why; };
+  const byFlow = new Map(); for (const c of list) for (const f of c.flows) byFlow.set(f, [...(byFlow.get(f) || []), c]);
+  const near = (c, l) => l.filter(x => x !== c && x.proto === c.proto && !x.peer && x.start < c.end + 1 && x.end > c.start - 1);
+  const order = (a, b) => a.start <= b.start ? [a, b] : [b, a];
+  for (const c of list) if (!c.peer && c.peers.size) { const x = near(c, [...c.peers].flatMap(f => byFlow.get(f) || []))[0]; if (x) link(...order(c, x), 'sure', 'the BIG-IP trailer names the other side'); }
+  const tuple = (a, b, c, d) => [`${a}|${b}`, `${c}|${d}`].sort().join('|'), byTuple = new Map(); for (const c of list) { const k = tuple(c.cip, c.cport, c.sip, c.sport); byTuple.set(k, [...(byTuple.get(k) || []), c]); }
+  for (const c of list) if (!c.peer && c.pa) { const x = near(c, byTuple.get(tuple(c.pa.remote, c.pa.rport, c.pa.local, c.pa.lport)) || [])[0]; if (x) link(...order(c, x), 'sure', 'the BIG-IP trailer has the other side\'s addresses'); }
+  // Without the trailer: what the two sides share.
+  const vips = M ? [...M.vss.values()].filter(v => !v.ghost) : [], rest = list.filter(c => !c.peer && c.proto === 'tcp' && !c.flows.size).sort((a, b) => a.start - b.start), cand = [];
+  for (let i = 0; i < rest.length; i++) {
+    const c = rest[i], until = (c.D[0].first ?? c.start) + 3, v = vips.find(x => x.ip === c.sip && (x.port === c.sport || x.port === 0)), P = v && v.pool && M.pools.get('pool:' + v.pool);
+    for (let j = i + 1; j < rest.length && j < i + 400 && rest[j].start <= until; j++) {
+      const s = rest[j]; if (s.sip === c.sip && s.sport === c.sport || s.cip === c.sip && s.cport === c.sport) continue;
+      const why = []; let n = 0; const a = c.http[0], b = s.http[0];
+      if (a && b) { if (a.method === b.method && a.path === b.path && a.host === b.host) { n += 3; why.push('the same first request'); } else if (a.path !== b.path) n -= 3; }
+      if (c.tls && s.tls && c.tls.sni && c.tls.sni === s.tls.sni) { n += 3; why.push('the same server name'); }
+      if (c.cip === s.cip) { n += 3; why.push('the same client address'); }
+      if (c.cport === s.cport) { n += 4; why.push('the same client port'); }
+      if (P && P.members && P.members.some(m => m.ip === s.sip && (m.port === s.sport || m.port === 0))) { n += 3; why.push('a member of its pool'); }
+      if (n >= 5) cand.push({ c, s, n: n - (s.start - c.start) / 10, why });
+    }
+  }
+  for (const x of cand.sort((a, b) => b.n - a.n)) if (!x.c.peer && !x.s.peer) link(x.c, x.s, 'likely', x.why.join(', '));
+}
+
+const CAUSES = [
+  [/no (available )?pool member|no server selected/i, 'Every member of the pool is down or disabled. Check the monitor and the servers.'], [/no local listener/i, 'No virtual server listens on this address and port.'], [/port denied/i, 'Port lockdown on the self IP refuses this port.'],
+  [/rst from remote system/i, 'BIG-IP passes on a reset it got from the other side. Look at the paired connection.'], [/flow expired|sweeper|idle/i, 'The connection was idle longer than the idle timeout of its profile.'], [/handshake timeout/i, 'The other side did not finish the handshake in time.'],
+  [/retransmit timeout/i, 'BIG-IP sent the same data several times and got no answer. Packets are lost on the way, or the host is gone.'], [/zero window timeout/i, 'The other side stopped reading for too long.'], [/irule/i, 'An iRule rejected the connection.'], [/policy/i, 'A policy rejected the connection.'],
+  [/vip disabled/i, 'The virtual server is disabled.'], [/no route to host/i, 'BIG-IP has no route to the server.'], [/obtain local port|port exhaustion/i, 'No source port was free for SNAT. Add addresses to the SNAT pool.'], [/license/i, 'A license limit was reached.'], [/no flow found/i, 'A packet came for a connection BIG-IP does not know (any more): it timed out, failed over, or came by another path.'],
+];
+function readPcap(u8, opts = {}) {
+  const C = readCapture(u8), list = connections(C), M = opts.model || null; pair(list, M);
+  const out = { C, list, findings: [], M, span: list.length ? Math.max(...[list.reduce((m, c) => Math.max(m, c.end), 0)]) : 0 }, F = out.findings;
+  out.name = nameOf(M);
+  const at = c => `${c.sip}:${c.sport}`, label = (ip, port) => { const n = out.name(ip, port); return n ? `${ip}:${port} (${n})` : `${ip}:${port}`; };
+  const group = (l, key) => { const g = new Map(); for (const c of l) { const k = key(c); if (k) g.set(k, [...(g.get(k) || []), c]); } return [...g].sort((a, b) => b[1].length - a[1].length); };
+  const add = (sev, title, detail, fix, l) => F.push({ sev, title, detail, fix: fix || '', ids: l.map(c => c.id) }), T = list.filter(c => c.proto === 'tcp'), secs = x => x < 1 ? `${Math.round(x * 1000)} ms` : `${x.toFixed(1)} s`;
+  for (const [, l] of group(T.filter(c => c.state === 'no-answer'), at)) { const c = l[0], ok = T.some(x => at(x) === at(c) && x.tSynAck !== undefined); add('error', `${label(c.sip, c.sport)} did not answer ${pplural(l.length, 'connection')}`, `${pplural(l.reduce((n, x) => n + x.syns, 0), 'SYN was', 'SYNs were')} sent and nothing came back${ok ? ', although it answered others' : ''}.`, l.some(x => x.side === 'server' || x.pk.some(p => p.f5 && !p.f5.in)) ? 'Check that the server is up and listens on this port, that a firewall between it and the BIG-IP allows it, and that its way back leads to the BIG-IP.' : 'Check that the address is up, and that no firewall drops the packets. If the answer takes another path, this capture cannot see it.', l); }
+  for (const [, l] of group(T.filter(c => c.state === 'refused'), c => at(c) + c.rstCause)) { const c = l[0], w = c.rstCause && CAUSES.find(([re]) => re.test(c.rstCause)); add('error', `${label(c.sip, c.sport)} refused ${pplural(l.length, 'connection')}`, `The SYN was answered with a reset.${c.rstCause ? ` BIG-IP gives the cause: ${c.rstCause}.` : ''}`, w ? w[1] : 'Nothing listens on this port there, or a firewall rejects it.', l); }
+  for (const [k, l] of group(T.filter(c => c.state === 'reset' || c.state === 'tls-failed' && c.rstCause), c => c.rstCause && c.state !== 'refused' ? c.rstCause : '')) { const w = CAUSES.find(([re]) => re.test(k)); add(/remote system|expired|sweeper/i.test(k) ? 'warn' : 'error', `BIG-IP reset ${pplural(l.length, 'connection')}: ${k}`, `To ${[...new Set(l.map(at))].slice(0, 5).join(', ')}.`, w ? w[1] : '', l); }
+  for (const [, l] of group(T.filter(c => c.state === 'reset' && !c.rstCause), c => `${at(c)}|${c.rst.up}|${c.bytes[1] > 0}`)) { const c = l[0], idle = l.filter(x => x.idleBefore > 55), done = c.bytes[1] > 0; add(done && !idle.length ? 'info' : 'warn', `The ${c.rst.up ? 'client' : 'server'} side reset ${pplural(l.length, 'connection')} to ${label(c.sip, c.sport)}`, `${done ? 'Data had already come back, so this can be the normal way this program ends a connection.' : c.bytes[0] ? 'The request was sent and no answer came before the reset.' : 'No data was sent.'}${idle.length ? ` ${idle.length} had been idle for up to ${secs(Math.max(...idle.map(x => x.idleBefore)))} before it.` : ''}`, idle.length ? 'A pause before a reset points to an idle timeout. Compare the timeouts of the client, the BIG-IP profile, firewalls on the way and the server.' : '', l); }
+  for (const [, l] of group(T.filter(c => c.tls && c.tls.failed), c => `${at(c)}|${c.tls.failed}|${c.tls.alert}|${c.tls.alertBy}`)) {
+    const c = l[0], x = c.tls, A = ALERT[x.alert], names = [...new Set(l.map(y => y.tls.sni).filter(Boolean))];
+    if (x.failed === 'alert') add('error', `TLS with ${label(c.sip, c.sport)} failed: the ${x.alertBy} says "${A ? A[0] : `alert ${x.alert}`}"`, `${pplural(l.length, 'connection')}. The client offered up to ${tlsVer(x.offered) || 'an unknown version'}${x.ciphers ? ` and ${pplural(x.ciphers, 'cipher')}` : ''}${names.length ? `, for ${names.slice(0, 3).join(', ')}` : ', without a server name (SNI)'}.${x.server ? ` The server chose ${tlsVer(x.version)} with ${cipherName(x.cipher)}.` : ''}`, A ? A[1] : '', l);
+    else add('error', `TLS with ${label(c.sip, c.sport)} ended before it began`, `${pplural(l.length, 'connection')}. The client sent its hello${names.length ? ` for ${names.slice(0, 3).join(', ')}` : ''}, offering up to ${tlsVer(x.offered)}, and the connection was closed without an answer.`, 'The other side may not speak TLS on this port, may need a server name (SNI), or may refuse the versions and ciphers offered.', l);
+  }
+  for (const [, l] of group(T.filter(c => c.state !== 'no-answer' && c.retx[0] + c.retx[1] > 1), at)) { const r = l.reduce((n, c) => n + c.retx[0] + c.retx[1], 0), n = l.reduce((m, c) => m + c.D[0].data + c.D[1].data, 0), pc = 100 * r / Math.max(1, n + r); if (pc < 1) continue; const up = l.reduce((m, c) => m + c.retx[0], 0); add(pc > 5 ? 'error' : 'warn', `${pc < 10 ? pc.toFixed(1) : Math.round(pc)}% of the data to and from ${label(l[0].sip, l[0].sport)} was sent again`, `${pplural(r, 'retransmission')} on ${pplural(l.length, 'connection')}: ${up} by the client side, ${r - up} by the server side.`, 'Packets are lost on the way. Check errors and duplex on the interfaces, full links, and MTU when only large packets are lost.', l); }
+  for (const [, l] of group(T.filter(c => c.D[0].zero || c.D[1].zero), at)) { const up = l.filter(c => c.D[0].zero).length; add('warn', `The ${up >= l.length / 2 ? 'client' : 'server'} side of ${label(l[0].sip, l[0].sport)} could not keep up`, `It said its window was full on ${pplural(l.length, 'connection')}, so the other side had to wait.`, 'That machine reads too slowly: look at its load, and at the program itself. The network is not the cause.', l); }
+  for (const [, l] of group(T.filter(c => c.http.some(h => h.took > 1)), at)) { const s = l.flatMap(c => c.http.filter(h => h.took > 1)), w = s.sort((a, b) => b.took - a.took)[0]; if (l.every(c => c.side === 'client')) continue; add('warn', `${label(l[0].sip, l[0].sport)} took more than a second to answer ${pplural(s.length, 'request')}`, `The slowest took ${secs(w.took)}: ${w.method} ${w.path}${w.host ? ` on ${w.host}` : ''}.`, 'The connection itself was quick, so the time is spent in the application.', l); }
+  for (const [, l] of group(T.filter(c => c.http.some(h => h.status >= 500)), at)) { const s = l.flatMap(c => c.http.filter(h => h.status >= 500)); if (l.every(c => c.side === 'client')) continue; add('error', `${label(l[0].sip, l[0].sport)} answered ${pplural(s.length, 'request')} with an error (${[...new Set(s.map(h => h.status))].join(', ')})`, `For example ${s[0].method} ${s[0].path}.`, 'The network is fine: look in the application\'s own log.', l); }
+  // A slow or failed answer seen only on the client side still counts.
+  const broke = T.filter(c => c.side === 'client' && c.peer && /no-answer|refused|tls-failed/.test(c.peer.state)); if (broke.length) add('info', `${pplural(broke.length, 'client connection')} failed because of the server side`, 'The connection from the client was accepted, and the one BIG-IP opened to the server did not work. Fix the server side.', '', broke);
+  const one = T.filter(c => c.oneWay && c.state !== 'no-answer'); if (one.length) add('info', `Only one direction of ${pplural(one.length, 'connection')} was captured`, 'The answers take another path, or the capture filter left them out.', 'On a BIG-IP capture on 0.0, so both directions and both sides are seen.', one);
+  const frag = C.icmp.filter(p => p.type === 3 && p.code === 4), un = C.icmp.filter(p => p.type === 3 && p.code !== 4);
+  if (frag.length) add('warn', `${frag[0].src} says packets are too big${frag[0].mtu ? ` (MTU ${frag[0].mtu})` : ''}`, `${pplural(frag.length, 'ICMP message')}. If these are blocked on the way, large transfers hang while small ones work.`, 'Lower the MSS, or let ICMP type 3 code 4 through.', []);
+  if (un.length) add('warn', `${un[0].src} says ${un[0].about || 'a destination'} cannot be reached`, pplural(un.length, 'ICMP message') + '.', 'A router or firewall refuses the traffic, or has no route.', []);
+  const R = { error: 0, warn: 1, info: 2 }; F.sort((a, b) => R[a.sev] - R[b.sev] || b.ids.length - a.ids.length);
+  return out;
+}
+// Names from the config, when there is one.
+function nameOf(M) {
+  if (!M) return () => '';
+  const by = new Map(), put = (k, v) => { if (!by.has(k)) by.set(k, v); }, key = ip => { const a = LTM.parseIp(ip); return a ? `${a.bits}:${a.v}` : ip; };
+  for (const v of M.vss.values()) if (!v.ghost && v.ipv) put(`${v.ipv.bits}:${v.ipv.v}|${v.port}`, pbare(v.name));
+  for (const p of M.pools.values()) for (const m of p.members || []) if (m.ip) put(`${key(m.ip)}|${m.port}`, `${pbare(m.node)} in ${pbare(p.name)}`);
+  for (const s of M.selfs.values()) put(key(s.ip), `self IP ${pbare(s.name)}`);
+  return (ip, port) => by.get(`${key(ip)}|${port}`) || by.get(key(ip)) || '';
+}
+const STATE = { 'no-answer': 'No answer', refused: 'Refused', 'tls-failed': 'TLS failed', reset: 'Reset', closed: 'Closed normally', open: 'Still open', udp: 'UDP', 'udp-one-way': 'UDP, no answer' };
+const what = c => c.http.length ? `${c.http[0].method} ${c.http[0].host}${c.http[0].path}${c.http.length > 1 ? ` and ${c.http.length - 1} more` : ''}` : c.tls ? `TLS${c.tls.version ? ` ${tlsVer(c.tls.version).replace('TLS ', '')}` : ''}${c.tls.sni ? ` for ${c.tls.sni}` : ''}` : '';
+const xcell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+function pcapCsv(P) {
+  const rows = [['id', 'side', 'paired with', 'pairing', 'client', 'server', 'name', 'virtual server', 'state', 'reset cause', 'start (s)', 'seconds', 'bytes from client', 'bytes from server', 'sent again', 'handshake ms', 'what']];
+  for (const c of P.list) rows.push([c.id, c.side || '', c.peer ? c.peer.id : '', c.how || '', `${c.cip}:${c.cport}`, `${c.sip}:${c.sport}`, P.name(c.sip, c.sport), c.vip, STATE[c.state], c.rstCause || '', c.start.toFixed(6), (c.end - c.start).toFixed(3), c.bytes[0], c.bytes[1], c.retx[0] + c.retx[1], c.rttServer === undefined ? '' : (c.rttServer * 1000).toFixed(1), what(c)]);
+  return rows.map(r => r.map(xcell).join(',')).join('\r\n') + '\r\n';
+}
+function pcapMarkdown(P, name = '') {
+  const sev = { error: 'Error', warn: 'Warning', info: 'Note' }, c = s => String(s).replace(/[<>]/g, x => x === '<' ? '&lt;' : '&gt;').replace(/[\r\n]+/g, ' ');
+  return `# Packet capture${name ? `: ${c(name)}` : ''}\n\n${pplural(P.C.frames, 'packet')}, ${pplural(P.list.length, 'connection')}, ${P.span.toFixed(1)} seconds, from ${new Date(P.C.t0 * 1000).toISOString()}.\n${P.C.notes.map(n => `\n- ${c(n)}`).join('')}\n\n## What was found\n\n${P.findings.map(f => `- **${sev[f.sev]}**: ${c(f.title)}\n  ${c(f.detail)}${f.fix ? `\n  ${c(f.fix)}` : ''}${f.ids.length ? `\n  Connections: ${f.ids.slice(0, 20).join(', ')}${f.ids.length > 20 ? '…' : ''}` : ''}`).join('\n') || 'Nothing that looks wrong.'}\n`;
+}
+
+return { readPcap, flagText, tlsVer, cipherName, ALERT };
+})();
+/* ================= 1. SAMPLE_INCIDENTS =================
+ * Three made-up incidents. Times are milliseconds from the first packet. `cfg` on a packet or log
+ * names the config line behind it by its text (resolved to line numbers by correlateTimeline);
+ * `near` narrows it to the block that starts with that text.
+ */
+const SAMPLE_INCIDENTS = (() => {
+  const C = 0, P = 1, B = 2, T0 = Date.UTC(2026, 2, 12, 14, 3, 7);
+  // One conversation: addresses and ports per leg, with sequence numbers kept for the decoded view.
+  const wire = legs => {
+    const out = [], seq = {};
+    const add = (t, from, to, proto, flags, summary, extra = {}) => {
+      const leg = legs[extra.leg || (Math.max(from, to) === B ? 'back' : 'front')], up = from < to, [a, b] = up ? [leg[0], leg[1]] : [leg[1], leg[0]], [src, sp] = a, [dst, dp] = b, k = `${extra.leg || ''}${from}${to}`, len = extra.len || 0;
+      const s = seq[k] || 1, r = seq[`${extra.leg || ''}${to}${from}`] || 1; seq[k] = s + len + (flags.includes('SYN') || flags.includes('FIN') ? 1 : 0);
+      const icmp = proto === 'ICMP', L4 = icmp ? { Type: extra.icmp || '3 (Destination unreachable)' } : { 'Source port': sp, 'Destination port': dp, Flags: flags.filter(f => /^(SYN|ACK|PSH|RST|FIN)$/.test(f)).join(', ') || 'ACK', 'Sequence (relative)': s - 1, 'Acknowledgment (relative)': r - 1, 'Payload length': `${len} bytes`, Window: flags.includes('RST') ? 0 : 64240 };
+      const details = { 'Layer 3: IPv4': { Source: src, Destination: dst, TTL: from === C ? 57 : 64, Protocol: icmp ? 'ICMP (1)' : 'TCP (6)' }, [icmp ? 'ICMP' : 'Layer 4: TCP']: L4, ...(extra.tls ? { 'TLS': extra.tls } : {}), ...(extra.http ? { 'HTTP': extra.http } : {}) };
+      const { tls, http, leg: _, len: __, icmp: ___, ...rest } = extra;
+      out.push({ t, from, to, src: icmp ? src : `${src}:${sp}`, dst: icmp ? dst : `${dst}:${dp}`, proto, flags, summary, len, details, ...rest });
+    };
+    add.out = out; return add;
+  };
+
+  /* --- 1. A client without its certificate on a mutual-TLS virtual server --- */
+  const tlsIncident = () => {
+    const VIP = ['203.0.113.40', 443], a = wire({ front: [['198.51.100.23', 51514], VIP], back: [['10.14.22.5', 51514], ['10.14.30.11', 8443]], two: [['198.51.100.77', 60218], VIP] });
+    const hello = (ja, rnd) => ({ Record: 'TLS 1.0 (compatibility)', Handshake: 'ClientHello (1)', 'Server name (SNI)': 'pay.acme-corp.com', 'Supported versions': 'TLS 1.3, TLS 1.2', 'Cipher suites': 'TLS_AES_256_GCM_SHA384, TLS_AES_128_GCM_SHA256, TLS_CHACHA20_POLY1305_SHA256', 'Key share': 'x25519', ALPN: 'h2, http/1.1', Random: rnd, Fingerprint: ja });
+    const conn = (t, leg, good) => {
+      const x = (dt, f, to, pr, fl, s, e = {}) => a(t + dt, f, to, pr, fl, s, { ...e, leg });
+      x(0, C, P, 'TCP', ['SYN'], 'Client opens the connection'); x(0.18, P, C, 'TCP', ['SYN', 'ACK'], 'Proxy accepts'); x(11.42, C, P, 'TCP', ['ACK'], 'Handshake complete');
+      x(11.9, C, P, 'TLS 1.3', ['ClientHello'], 'ClientHello, SNI pay.acme-corp.com', { len: 517, tls: hello('t13d1516h2', good ? '7f3a91c2…' : 'c05e7716…'), cfg: { match: 'server-name pay.acme-corp.com', verdict: 'allow' } });
+      x(12.71, P, C, 'TLS 1.3', ['ServerHello'], 'ServerHello, TLS_AES_256_GCM_SHA384', { len: 127, tls: { Handshake: 'ServerHello (2)', Version: 'TLS 1.3', 'Cipher suite': 'TLS_AES_256_GCM_SHA384 (0x1302)', 'Key share': 'x25519' } });
+      x(12.74, P, C, 'TLS 1.3', ['CertificateRequest'], 'EncryptedExtensions, CertificateRequest, Certificate, CertificateVerify, Finished', { len: 3184, tls: { Handshake: 'CertificateRequest (13)', 'Certificate authorities': 'CN=Acme Partner Issuing CA 2', 'Signature algorithms': 'ecdsa_secp256r1_sha256, rsa_pss_rsae_sha256', Note: 'Encrypted on the wire; shown decrypted here' }, cfg: { match: 'peer-cert-mode require', verdict: 'allow' } });
+      if (good) {
+        x(24.3, C, P, 'TLS 1.3', ['Certificate'], 'Certificate (CN=partner-07), CertificateVerify, Finished', { len: 2051, tls: { Handshake: 'Certificate (11)', Subject: 'CN=partner-07.acme-corp.com', Issuer: 'CN=Acme Partner Issuing CA 2', 'Certificates in message': 1 } });
+        x(24.95, C, P, 'HTTP/2', ['HEADERS'], 'GET /v2/settlements', { len: 186, http: { ':method': 'GET', ':path': '/v2/settlements', ':authority': 'pay.acme-corp.com', authorization: 'Bearer eyJhbGciOiJFUzI1NiJ9.c2V0dGxl.k3Jx', 'user-agent': 'partner-sync/4.2' } });
+        a(t + 25.6, P, B, 'TCP', ['SYN'], 'Proxy opens the server side', { cfg: { match: 'pool /Common/pool_settlements', near: 'ltm virtual /Common/vs_pay_mtls', verdict: 'allow' } }); a(t + 25.9, B, P, 'TCP', ['SYN', 'ACK'], 'Backend accepts');
+        a(t + 26.4, P, B, 'HTTP/2', ['HEADERS'], 'GET /v2/settlements, with the client certificate subject', { len: 244, http: { ':method': 'GET', ':path': '/v2/settlements', 'x-client-cert-cn': 'partner-07.acme-corp.com' } }); a(t + 35.2, B, P, 'HTTP/2', ['HEADERS', 'DATA'], '200 OK', { len: 1422, http: { ':status': '200', 'content-type': 'application/json' } });
+        x(35.8, P, C, 'HTTP/2', ['HEADERS', 'DATA'], '200 OK', { len: 1422, http: { ':status': '200', 'content-type': 'application/json' } }); x(47.1, C, P, 'TCP', ['FIN', 'ACK'], 'Client closes');
+      } else {
+        x(25.12, C, P, 'TLS 1.3', ['Certificate'], 'Certificate (empty), Finished', { len: 66, tls: { Handshake: 'Certificate (11)', 'Certificates in message': 0, Note: 'The client was asked for a certificate and sent an empty list' } });
+        x(25.49, P, C, 'TLS 1.3', ['Alert'], 'Alert: certificate required (116)', { len: 24, error: true, tls: { Content: 'Alert (21)', Level: 'Fatal (2)', Description: 'Certificate required (116)' }, cfg: { match: 'peer-cert-mode require', verdict: 'block' } });
+        x(25.53, P, C, 'TCP', ['RST', 'ACK'], 'Proxy resets the connection', { error: true, cfg: { match: 'peer-cert-mode require', verdict: 'block' } });
+      }
+    };
+    conn(0, 'front', true); conn(88.4, 'two', false);
+    const line = (t, level, tag, source, msg, extra = {}) => ({ t, level, tag, source, msg, ...extra });
+    return {
+      id: 'tls-mtls-reset', title: 'Intermittent TLS 1.3 reset on a mutual-auth VIP', lang: 'bigip', t0: T0, summary: 'Most partners connect. One client answers the certificate request with an empty list, and the client SSL profile requires a certificate, so the proxy sends alert 116 and resets.', packets: a.out,
+      logs: [
+        line(12.2, 'info', 'VIP_MATCH', 'tmm1[18873]', 'Connection 198.51.100.23:51514 -> 203.0.113.40:443 accepted by /Common/vs_pay_mtls', { cfg: { match: 'destination /Common/203.0.113.40:443', verdict: 'allow' } }),
+        line(24.42, 'info', 'RULE_MATCH', 'tmm1[18873]', 'Rule /Common/irule_mtls_audit <CLIENTSSL_CLIENTCERT>: client=198.51.100.23 certs=1 verify=0', { cfg: { match: 'log local0.info "client=', verdict: 'allow' } }),
+        line(25.55, 'info', 'LB_SELECTED', 'tmm1[18873]', 'Pool /Common/pool_settlements member /Common/10.14.30.11:8443 selected, SNAT 10.14.22.5', { cfg: { match: '/Common/10.14.30.11:8443', verdict: 'allow' } }),
+        line(100.6, 'info', 'VIP_MATCH', 'tmm3[18873]', 'Connection 198.51.100.77:60218 -> 203.0.113.40:443 accepted by /Common/vs_pay_mtls', { cfg: { match: 'destination /Common/203.0.113.40:443', verdict: 'allow' } }),
+        line(113.55, 'warning', 'RULE_MATCH', 'tmm3[18873]', 'Rule /Common/irule_mtls_audit <CLIENTSSL_CLIENTCERT>: client=198.51.100.77 certs=0 verify=0', { cfg: { match: 'if { [SSL::cert count] < 1 }', verdict: 'warn' } }),
+        line(113.86, 'error', 'TLS_ALERT', 'tmm3[18873]', '01260009:4: 198.51.100.77:60218 -> 203.0.113.40:443: Connection error: peer did not return a certificate (116)', { error: true, cfg: { match: 'peer-cert-mode require', verdict: 'block' } }),
+        line(113.95, 'warning', 'HANDSHAKE_FAIL', 'tmm3[18873]', '01260013:4: SSL Handshake failed for TCP 198.51.100.77:60218 -> 203.0.113.40:443', { error: true, cfg: { match: '/Common/clientssl_pay_mtls {', near: 'ltm virtual /Common/vs_pay_mtls', verdict: 'block' } }),
+      ],
+      configs: [{ t: 0, label: 'running config', text: String.raw`# bigip.conf, partner payments
+ltm rule /Common/irule_mtls_audit {
+when CLIENTSSL_CLIENTCERT {
+    set n [SSL::cert count]
+    log local0.info "client=[IP::client_addr] certs=$n verify=[SSL::verify_result]"
+    if { [SSL::cert count] < 1 } {
+        # The profile decides. This only counts the clients without a certificate.
+        ISTATS::incr "ltm.virtual [virtual name] c no_client_cert" 1
+    }
+}
+}
+ltm monitor https /Common/mon_settlements {
+    defaults-from /Common/https
+    interval 5
+    recv "200 OK"
+    send "GET /health HTTP/1.1\r\nHost: pay.acme-corp.com\r\nConnection: close\r\n\r\n"
+    timeout 16
+}
+ltm pool /Common/pool_settlements {
+    load-balancing-mode least-connections-member
+    members {
+        /Common/10.14.30.11:8443 {
+            address 10.14.30.11
+        }
+        /Common/10.14.30.12:8443 {
+            address 10.14.30.12
+        }
+    }
+    monitor /Common/mon_settlements
+}
+ltm profile client-ssl /Common/clientssl_pay_mtls {
+    ca-file /Common/acme-partner-ca.crt
+    cert-key-chain {
+        pay {
+            cert /Common/pay.acme-corp.com.crt
+            chain /Common/acme-public-chain.crt
+            key /Common/pay.acme-corp.com.key
+        }
+    }
+    cipher-group /Common/f5-secure
+    client-cert-ca /Common/acme-partner-ca.crt
+    defaults-from /Common/clientssl
+    options { dont-insert-empty-fragments no-tlsv1 no-tlsv1.1 }
+    peer-cert-mode require
+    server-name pay.acme-corp.com
+    sni-default true
+}
+ltm virtual /Common/vs_pay_mtls {
+    destination /Common/203.0.113.40:443
+    ip-protocol tcp
+    mask 255.255.255.255
+    pool /Common/pool_settlements
+    profiles {
+        /Common/clientssl_pay_mtls {
+            context clientside
+        }
+        /Common/http { }
+        /Common/http2 { }
+        /Common/serverssl {
+            context serverside
+        }
+        /Common/tcp { }
+    }
+    rules {
+        /Common/irule_mtls_audit
+    }
+    source-address-translation {
+        type automap
+    }
+}
+` }],
+    };
+  };
+
+  /* --- 2. A WAF rule that became too wide in a reload --- */
+  const wafIncident = () => {
+    const a = wire({ front: [['198.51.100.140', 49822], ['192.0.2.80', 443]], back: [['10.20.0.4', 38110], ['10.20.8.21', 9000]] }), body = '{"cart":"c-7719","note":"Please select gift wrap"}';
+    const post = (t, n) => { a(t, C, P, 'HTTP/2', ['HEADERS', 'DATA'], 'POST /api/v1/checkout', { len: 412, http: { ':method': 'POST', ':path': '/api/v1/checkout', ':authority': 'shop.acme-corp.com', 'content-type': 'application/json', cookie: 'sid=9b1f0c77e2; cart=c-7719', 'x-request-id': `req-${n}`, body } }); };
+    a(0, C, P, 'TCP', ['SYN'], 'Client opens the connection'); a(0.11, P, C, 'TCP', ['SYN', 'ACK'], 'Proxy accepts'); a(8.02, C, P, 'TCP', ['ACK'], 'Handshake complete'); a(8.4, C, P, 'TLS 1.3', ['ClientHello'], 'ClientHello, SNI shop.acme-corp.com', { len: 517, tls: { Handshake: 'ClientHello (1)', 'Server name (SNI)': 'shop.acme-corp.com', 'Supported versions': 'TLS 1.3', ALPN: 'h2' }, cfg: { match: 'server_name shop.acme-corp.com', verdict: 'allow' } }); a(9.1, P, C, 'TLS 1.3', ['ServerHello'], 'ServerHello to Finished', { len: 2890, tls: { Handshake: 'ServerHello (2)', 'Cipher suite': 'TLS_AES_128_GCM_SHA256 (0x1301)' } }); a(17.3, C, P, 'TLS 1.3', ['Finished'], 'Finished', { len: 74, tls: { Handshake: 'Finished (20)' } });
+    post(18, 1001); a(19.2, P, B, 'HTTP/1.1', ['PSH', 'ACK'], 'POST /api/v1/checkout', { len: 530, http: { 'Request line': 'POST /api/v1/checkout HTTP/1.1', Host: 'shop.acme-corp.com', 'X-Request-Id': 'req-1001', Cookie: 'sid=9b1f0c77e2; cart=c-7719' }, cfg: { match: 'proxy_pass http://checkout', verdict: 'allow' } }); a(61.7, B, P, 'HTTP/1.1', ['PSH', 'ACK'], '201 Created', { len: 318, http: { 'Status line': 'HTTP/1.1 201 Created', 'Set-Cookie': 'order=o-55120; HttpOnly' } }); a(62.1, P, C, 'HTTP/2', ['HEADERS', 'DATA'], '201 Created', { len: 318, http: { ':status': '201' } });
+    post(143.2, 1002); a(144.05, P, C, 'HTTP/2', ['HEADERS', 'DATA'], '403 Forbidden, blocked by the WAF', { len: 164, error: true, http: { ':status': '403', 'content-type': 'text/html', 'x-request-id': 'req-1002' }, cfg: { match: 'id:100213', verdict: 'block' } });
+    post(212.6, 1003); a(213.3, P, C, 'HTTP/2', ['HEADERS', 'DATA'], '403 Forbidden, blocked by the WAF', { len: 164, error: true, http: { ':status': '403', 'x-request-id': 'req-1003' }, cfg: { match: 'id:100213', verdict: 'block' } }); a(240.9, C, P, 'TCP', ['FIN', 'ACK'], 'Client gives up');
+    const conf = v2 => String.raw`# nginx.conf, shop edge${v2 ? ', change CHG-4471' : ''}
+worker_processes auto;
+load_module modules/ngx_http_modsecurity_module.so;
+
+events { worker_connections 4096; }
+
+http {
+    upstream checkout {
+        zone checkout 64k;
+        server 10.20.8.21:9000 max_fails=3 fail_timeout=10s;
+        server 10.20.8.22:9000 max_fails=3 fail_timeout=10s;
+        keepalive 32;
+    }
+
+    server {
+        listen 192.0.2.80:443 ssl;
+        http2 on;
+        server_name shop.acme-corp.com;
+        ssl_certificate     /etc/nginx/tls/shop.crt;
+        ssl_certificate_key /etc/nginx/tls/shop.key;
+        ssl_protocols       TLSv1.3;
+
+        location /api/v1/ {
+            modsecurity on;
+            modsecurity_rules '
+                SecRuleEngine On
+                SecRequestBodyAccess On
+                SecAction "id:100200,phase:1,pass,nolog,setvar:tx.anomaly=0"
+${v2 ? String.raw`                SecRule ARGS "@rx (?i)\b(select|union|insert)\b" \
+                    "id:100213,phase:2,deny,status:403,log,msg:\'SQL keyword in argument\'"` : String.raw`                SecRule ARGS "@rx (?i)\bselect\b.+\bfrom\b" \
+                    "id:100212,phase:2,deny,status:403,log,msg:\'SQL statement in argument\'"`}
+                SecRule REQUEST_HEADERS:Content-Type "!@rx ^application/json" \
+                    "id:100220,phase:1,deny,status:415,log,msg:\'Content type not allowed\'"
+            ';
+            proxy_pass http://checkout;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host $host;
+            proxy_set_header X-Request-Id $request_id;
+            proxy_read_timeout ${v2 ? '15s' : '30s'};
+        }
+    }
+}
+`;
+    return {
+      id: 'waf-false-positive', title: 'WAF false positive after a policy reload', lang: 'nginx', t0: T0 + 3.6e6, summary: 'A checkout succeeds. The WAF policy is reloaded with a wider SQL rule. The same checkout is now refused, because its note says "Please select gift wrap".', packets: a.out,
+      logs: [
+        { t: 18.6, level: 'info', tag: 'WAF_PASS', source: 'modsec', msg: 'req-1001 POST /api/v1/checkout inspected, anomaly score 0, no rule matched', cfg: { match: 'id:100212', verdict: 'allow' } }, { t: 62.2, level: 'info', tag: 'ACCESS', source: 'nginx', msg: '198.51.100.140 "POST /api/v1/checkout HTTP/2.0" 201 318 rt=0.043 upstream=10.20.8.21:9000 req-1001', cfg: { match: 'server 10.20.8.21:9000', verdict: 'allow' } },
+        { t: 96.1, level: 'notice', tag: 'CONFIG_RELOAD', source: 'nginx', msg: 'signal 1 (SIGHUP) received, reconfiguring' }, { t: 104.8, level: 'notice', tag: 'CONFIG_RELOAD', source: 'nginx', msg: 'new worker processes started, rules loaded: 3 (CHG-4471)', cfg: { match: 'id:100213', verdict: 'warn' } },
+        { t: 143.72, level: 'error', tag: 'RULE_MATCH', source: 'modsec', error: true, msg: 'Access denied with code 403 (phase 2). Matched "select" at ARGS:json.note [id "100213"] [msg "SQL keyword in argument"] [uri "/api/v1/checkout"] req-1002', cfg: { match: 'id:100213', verdict: 'block' } }, { t: 144.1, level: 'warning', tag: 'ACCESS', source: 'nginx', error: true, msg: '198.51.100.140 "POST /api/v1/checkout HTTP/2.0" 403 164 rt=0.001 upstream=- req-1002', cfg: { match: 'modsecurity on;', verdict: 'block' } },
+        { t: 213.05, level: 'error', tag: 'RULE_MATCH', source: 'modsec', error: true, msg: 'Access denied with code 403 (phase 2). Matched "select" at ARGS:json.note [id "100213"] [msg "SQL keyword in argument"] [uri "/api/v1/checkout"] req-1003', cfg: { match: 'id:100213', verdict: 'block' } },
+      ],
+      configs: [{ t: 0, label: 'before CHG-4471', text: conf(false) }, { t: 104.8, label: 'after CHG-4471', text: conf(true) }],
+    };
+  };
+
+  /* --- 3. Replies that go around the proxy, until SNAT is turned on --- */
+  const snatIncident = () => {
+    const VIP = ['203.0.113.60', 80], a = wire({ front: [['10.50.9.30', 40112], VIP], back: [['10.50.9.30', 40112], ['10.50.1.15', 8080]], around: [['10.50.9.30', 40112], ['10.50.1.15', 8080]], two: [['10.50.9.30', 40190], VIP], fixed: [['10.50.1.4', 40190], ['10.50.1.15', 8080]] }), vs = { near: 'ltm virtual /Common/vs_reports' };
+    a(0, C, P, 'TCP', ['SYN'], 'Client opens the connection', { cfg: { match: 'destination /Common/203.0.113.60:80', verdict: 'allow' } }); a(0.1, P, C, 'TCP', ['SYN', 'ACK'], 'Proxy accepts'); a(0.9, C, P, 'TCP', ['ACK'], 'Handshake complete'); a(1.2, C, P, 'HTTP/1.1', ['PSH', 'ACK'], 'GET /reports/q1', { len: 210, http: { 'Request line': 'GET /reports/q1 HTTP/1.1', Host: 'reports.acme-corp.com', 'X-Api-Key': 'rk_live_51Hk2pQ', Accept: 'text/html' } });
+    const syn = (t, s) => a(t, P, B, 'TCP', ['SYN'], s, { cfg: { match: 'pool /Common/pool_reports', ...vs, verdict: 'block', missing: 'No source-address-translation in this virtual server, so the backend sees the client address 10.50.9.30 and answers it directly.' }, error: t > 100 }), back = t => { a(t, B, C, 'TCP', ['SYN', 'ACK'], 'Backend answers the client directly, around the proxy', { leg: 'around', error: true, cfg: { match: 'pool /Common/pool_reports', ...vs, verdict: 'block', missing: 'The reply follows the backend\'s own route to 10.50.9.30. With SNAT it would come back to the proxy.' } }); a(t + 0.4, C, B, 'TCP', ['RST'], 'Client resets: it never asked this server', { leg: 'around', error: true }); };
+    syn(1.5, 'Proxy opens the server side with the client address as source'); back(1.9); syn(1001.6, 'SYN sent again (1)'); back(1002); syn(3001.9, 'SYN sent again (2)'); back(3002.3);
+    a(5004.2, P, C, 'HTTP/1.1', ['PSH', 'ACK'], '504 Gateway Timeout', { len: 190, error: true, http: { 'Status line': 'HTTP/1.1 504 Gateway Timeout', Connection: 'close' }, cfg: { match: 'when LB_FAILED', verdict: 'block' } }); a(5004.4, P, C, 'TCP', ['FIN', 'ACK'], 'Proxy closes');
+    a(9120, C, P, 'TCP', ['SYN'], 'Client tries again', { leg: 'two' }); a(9120.1, P, C, 'TCP', ['SYN', 'ACK'], 'Proxy accepts', { leg: 'two' }); a(9120.8, C, P, 'HTTP/1.1', ['PSH', 'ACK'], 'GET /reports/q1', { leg: 'two', len: 210, http: { 'Request line': 'GET /reports/q1 HTTP/1.1', Host: 'reports.acme-corp.com', 'X-Api-Key': 'rk_live_51Hk2pQ' } });
+    a(9121.1, P, B, 'TCP', ['SYN'], 'Proxy opens the server side from its own address', { leg: 'fixed', cfg: { match: 'type automap', ...vs, verdict: 'allow' } }); a(9121.5, B, P, 'TCP', ['SYN', 'ACK'], 'Backend answers the proxy', { leg: 'fixed', cfg: { match: 'type automap', ...vs, verdict: 'allow' } }); a(9122, P, B, 'HTTP/1.1', ['PSH', 'ACK'], 'GET /reports/q1', { leg: 'fixed', len: 210 }); a(9164.3, B, P, 'HTTP/1.1', ['PSH', 'ACK'], '200 OK', { leg: 'fixed', len: 8120, http: { 'Status line': 'HTTP/1.1 200 OK', 'Content-Type': 'text/html' } }); a(9164.8, P, C, 'HTTP/1.1', ['PSH', 'ACK'], '200 OK', { leg: 'two', len: 8120, http: { 'Status line': 'HTTP/1.1 200 OK' } });
+    const conf = v2 => String.raw`# bigip.conf, internal reports
+net self /Common/self_servers {
+    address 10.50.1.4/24
+    allow-service none
+    vlan /Common/servers
+}
+ltm pool /Common/pool_reports {
+    members {
+        /Common/10.50.1.15:8080 {
+            address 10.50.1.15
+        }
+    }
+    monitor /Common/tcp
+}
+ltm rule /Common/irule_gateway_errors {
+when LB_FAILED {
+    log local0.warning "no answer from [LB::server addr] for [HTTP::uri]"
+    HTTP::respond 504 content "The report server did not answer." Connection close
+}
+}
+ltm virtual /Common/vs_reports {
+    destination /Common/203.0.113.60:80
+    ip-protocol tcp
+    mask 255.255.255.255
+    pool /Common/pool_reports
+    profiles {
+        /Common/http { }
+        /Common/tcp { }
+    }
+    rules {
+        /Common/irule_gateway_errors
+    }
+${v2 ? '    source-address-translation {\n        type automap\n    }\n' : ''}}
+`;
+    return {
+      id: 'snat-asymmetric', title: 'Pool timeout from asymmetric routing without SNAT', lang: 'bigip', t0: T0 + 7.2e6, summary: 'The client and the backend can reach each other directly. Without SNAT the backend answers the client instead of the proxy, the client resets, and the proxy gives up with a 504. A live change adds SNAT automap and the next request works.', packets: a.out,
+      logs: [
+        { t: 1.45, level: 'info', tag: 'LB_SELECTED', source: 'tmm[9921]', msg: 'Pool /Common/pool_reports member /Common/10.50.1.15:8080 selected, SNAT none, source 10.50.9.30', cfg: { match: '/Common/10.50.1.15:8080', verdict: 'warn' } }, { t: 1001.55, level: 'warning', tag: 'RETRANSMIT', source: 'tmm[9921]', error: true, msg: 'Server side 10.50.9.30:40112 -> 10.50.1.15:8080: no SYN-ACK, retransmit 1', cfg: { match: 'pool /Common/pool_reports', ...vs, verdict: 'block', missing: 'SNAT is not set in this virtual server.' } }, { t: 3001.85, level: 'warning', tag: 'RETRANSMIT', source: 'tmm[9921]', error: true, msg: 'Server side 10.50.9.30:40112 -> 10.50.1.15:8080: no SYN-ACK, retransmit 2', cfg: { match: 'pool /Common/pool_reports', ...vs, verdict: 'block', missing: 'SNAT is not set in this virtual server.' } },
+        { t: 5004, level: 'error', tag: 'LB_FAILED', source: 'tmm[9921]', error: true, msg: 'Rule /Common/irule_gateway_errors <LB_FAILED>: no answer from 10.50.1.15 for /reports/q1', cfg: { match: 'no answer from', verdict: 'block' } }, { t: 7841, level: 'notice', tag: 'CONFIG_CHANGE', source: 'tmsh[20118]', msg: 'AUDIT - user=mona.ops cmd_data=modify ltm virtual vs_reports source-address-translation { type automap }', cfg: { match: 'type automap', ...vs, verdict: 'allow' } },
+        { t: 9121.05, level: 'info', tag: 'SNAT_SELECTED', source: 'tmm[9921]', msg: 'Pool /Common/pool_reports member /Common/10.50.1.15:8080 selected, SNAT automap 10.50.1.4', cfg: { match: 'address 10.50.1.4/24', verdict: 'allow' } },
+      ],
+      configs: [{ t: 0, label: 'without SNAT', text: conf(false) }, { t: 7841, label: 'with SNAT automap', text: conf(true) }],
+    };
+  };
+  return [tlsIncident(), wafIncident(), snatIncident()];
+})();
+/* ================= 2. Reading what people bring =================
+ * Every time becomes { ms, kind }: abs (a real date), clock (a time of day) or rel (from the start).
+ */
+const ROLES = ['Client', 'Proxy', 'Backend'], MAX_PACKETS = 20000, MAX_LOGS = 20000;
+const MONTH = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const TIME_RX = /^[\s[<("]*(?:(\d{4})[-/](\d{2})[-/](\d{2})[T ](\d{2}):(\d{2}):(\d{2})([.,]\d+)?\s?(Z|UTC|[+-]\d{2}:?\d{2})?|([A-Z][a-z]{2})\s+(\d{1,2})(?:,? (\d{4}))?\s+(\d{2}):(\d{2}):(\d{2})([.,]\d+)?|(\d{1,2}):(\d{2}):(\d{2})([.,]\d+)?|([+-]?\d+(?:\.\d+)?)\s*(ms|us|µs|s|sec)?)(?![\w:]|\.\d)[\])>",]*/;
+const toTime = (m, unit) => {
+  const f = x => x ? +('0' + x.replace(',', '.')) * 1000 : 0;
+  if (m[1]) { let ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) + f(m[7]); const z = /([+-])(\d{2}):?(\d{2})/.exec(m[8] || ''); if (z) ms -= (z[1] === '-' ? -1 : 1) * (+z[2] * 60 + +z[3]) * 60000; return { ms, kind: 'abs' }; }
+  if (m[9]) { const mo = MONTH[m[9].toLowerCase()]; if (mo === undefined) return null; return { ms: Date.UTC(+(m[11] || 2000), mo, +m[10], +m[12], +m[13], +m[14]) + f(m[15]), kind: m[11] ? 'abs' : 'noyear' }; }
+  if (m[16]) return { ms: (+m[16] * 3600 + +m[17] * 60 + +m[18]) * 1000 + f(m[19]), kind: 'clock' };
+  const v = +m[20], u = m[21]; if (!u && /^\d/.test(m[20])) { if (v >= 1e17) return { ms: v / 1e6, kind: 'abs' }; if (v >= 1e14) return { ms: v / 1e3, kind: 'abs' }; if (v >= 1e11) return { ms: v, kind: 'abs' }; if (v >= 1e8) return { ms: v * 1000, kind: 'abs' }; }
+  const k = u || unit; return { ms: v * (/^s/.test(k) ? 1000 : /^(us|µs)$/.test(k) ? 0.001 : 1), kind: 'rel' };
+};
+// Access logs have their time inside the line: [12/Mar/2026:14:03:07 +0000]
+const innerTime = s => { const m = /\[(\d{2})\/([A-Z][a-z]{2})\/(\d{4}):(\d{2}:\d{2}:\d{2}(?:\.\d+)?)\s?([+-]\d{4})?\]/.exec(s), mo = m && MONTH[m[2].toLowerCase()]; return mo === undefined || !m ? null : { ...parseTime(`${m[3]}-${String(mo + 1).padStart(2, '0')}-${m[1]}T${m[4]}${m[5] || 'Z'}`), used: 0 }; };
+function parseTime(s, unit = 'ms') { const m = TIME_RX.exec(String(s ?? '')); if (!m || !m[0].trim()) return null; const t = toTime(m, unit); return t && Number.isFinite(t.ms) ? { ...t, used: m[0].length } : null; }
+
+const ERR_WORDS = /\b(RST|reset|rejected?|dropp?(?:ed|ing)?|denied|deny|block(?:ed|ing)?|forbidden|time[d -]?out|fail(?:ed|ure|s)?|violation|unreachable|refused|certificate required|(?:status[=: ]*|" |\b)(?:403|429|50[0-4]))\b/i;
+const levelOf = s => { const m = /\b(emerg|alert|crit(?:ical)?|err(?:or)?|warn(?:ing)?|notice|info|debug)\b/i.exec(s); if (!m) return ''; const x = m[1].toLowerCase(); return /^(emerg|alert|crit|err)/.test(x) ? 'error' : /^warn/.test(x) ? 'warning' : x; };
+const tagOf = s => [[/reload|sighup|AUDIT|cmd_data|config(?:uration)? (?:loaded|applied|changed|saved)/i, 'CONFIG_CHANGE'], [/violation|modsec|\bASM\b|\bWAF\b|support_id/i, 'WAF'], [/rule[\s/:=["]|\[id "/i, 'RULE_MATCH'], [/handshake|\bTLS\b|\bSSL\b|certificate/i, 'TLS'], [/\bSNAT\b/i, 'SNAT'], [/\bpool\b|upstream|member/i, 'LOAD_BALANCER'], [/"(?:GET|POST|PUT|DELETE|HEAD|PATCH|OPTIONS) /, 'ACCESS'], [/\b(allow|accept|permit|deny|drop|reject)/i, 'DECISION']].find(([re]) => re.test(s))?.[1] || 'LOG';
+
+/* ---- Packets: tshark JSON, JSON lines, CSV or TSV, tcpdump and tshark text, or plain lines ---- */
+const deepFind = (o, key, depth = 0) => { if (!o || typeof o !== 'object' || depth > 9) return undefined; if (key in o) { const v = o[key]; return Array.isArray(v) ? v[0] : v; } for (const v of Object.values(o)) { const r = deepFind(v, key, depth + 1); if (r !== undefined) return r; } return undefined; };
+const TLS_HS = { 1: 'ClientHello', 2: 'ServerHello', 4: 'NewSessionTicket', 8: 'EncryptedExtensions', 11: 'Certificate', 13: 'CertificateRequest', 14: 'ServerHelloDone', 15: 'CertificateVerify', 16: 'ClientKeyExchange', 20: 'Finished' };
+const flagsIn = s => ['SYN', 'ClientHello', 'ServerHello', 'CertificateRequest', 'Certificate', 'Finished', 'Alert', 'PSH', 'RST', 'FIN', 'ACK'].filter(f => new RegExp(`(?<![A-Za-z])${f.replace(/Hello/, ' ?Hello').replace('CertificateRequest', 'Certificate ?Request')}(?![A-Za-z])`, f.length > 3 && f !== 'Alert' ? 'i' : '').test(s));
+const badPacket = p => p.flags.includes('RST') || p.flags.includes('Alert') || /^ICMP/i.test(p.proto) && /unreachable|exceeded/i.test(p.summary) || /(?:^|HTTP\/\d(?:\.\d)? |status:? )[45]\d{2}\b/i.test(p.summary) || /retransmission|\btimeout\b/i.test(p.summary);
+function fromTshark(x) {
+  const L = x._source?.layers || x.layers || x, g = k => deepFind(L, k), yes = k => /^(1|true)$/i.test(String(g(k) ?? ''));
+  const time = g('frame.time_epoch') ?? g('frame.time_relative') ?? g('frame.time'); let T = parseTime(time, 's'); if (!T) return null; if (g('frame.time_epoch') === undefined && T.kind === 'rel') T = { ms: +time * 1000, kind: 'rel' };
+  const src = g('ip.src') ?? g('ipv6.src') ?? g('eth.src') ?? '?', dst = g('ip.dst') ?? g('ipv6.dst') ?? g('eth.dst') ?? '?', sp = g('tcp.srcport') ?? g('udp.srcport'), dp = g('tcp.dstport') ?? g('udp.dstport'), flags = [['tcp.flags.syn', 'SYN'], ['tcp.flags.fin', 'FIN'], ['tcp.flags.reset', 'RST'], ['tcp.flags.push', 'PSH'], ['tcp.flags.ack', 'ACK']].filter(([k]) => yes(k)).map(([, f]) => f);
+  const hs = TLS_HS[g('tls.handshake.type')], alert = g('tls.alert_message.desc'), method = g('http.request.method') ?? g('http2.headers.method'), status = g('http.response.code') ?? g('http2.headers.status'), uri = g('http.request.uri') ?? g('http2.headers.path'), dns = g('dns.qry.name'), sni = g('tls.handshake.extensions_server_name'), prot = String(g('frame.protocols') || ''), icmp = /icmp/.test(prot);
+  const ver = { '0x0304': 'TLS 1.3', '0x0303': 'TLS 1.2' }[g('tls.handshake.extensions.supported_version')] || 'TLS', proto = method || status ? /http2/.test(prot) ? 'HTTP/2' : 'HTTP/1.1' : dns ? 'DNS' : /tls|ssl/.test(prot) ? ver : icmp ? 'ICMP' : /quic/.test(prot) ? 'QUIC' : /udp/.test(prot) ? 'UDP' : 'TCP'; if (hs) flags.unshift(hs); if (alert !== undefined) flags.unshift('Alert');
+  const info = g('_ws.col.Info') ?? g('_ws.col.info'), summary = info || (method ? `${method} ${uri || ''}` : status ? `${status} ${g('http.response.phrase') || ''}`.trim() : hs ? `${hs}${sni ? `, SNI ${sni}` : ''}` : alert !== undefined ? `Alert: ${alert}` : dns ? `Query ${dns}` : icmp ? `ICMP type ${g('icmp.type')} code ${g('icmp.code')}` : flags.join(', ') || 'Data');
+  const pick = l => Object.fromEntries(l.map(([n, k]) => [n, g(k)]).filter(([, v]) => v !== undefined && typeof v !== 'object')), details = { 'Layer 3': pick([['Source', 'ip.src'], ['Destination', 'ip.dst'], ['Source (v6)', 'ipv6.src'], ['Destination (v6)', 'ipv6.dst'], ['TTL', 'ip.ttl']]), 'Layer 4': pick([['Source port', 'tcp.srcport'], ['Destination port', 'tcp.dstport'], ['UDP source port', 'udp.srcport'], ['UDP destination port', 'udp.dstport'], ['Flags', 'tcp.flags.str'], ['Sequence', 'tcp.seq'], ['Acknowledgment', 'tcp.ack'], ['Window', 'tcp.window_size'], ['Payload length', 'tcp.len']]), TLS: pick([['Server name (SNI)', 'tls.handshake.extensions_server_name'], ['Cipher suite', 'tls.handshake.ciphersuite'], ['Alert', 'tls.alert_message.desc']]), HTTP: pick([['Method', 'http.request.method'], ['URI', 'http.request.uri'], ['Host', 'http.host'], ['Status', 'http.response.code'], ['User-Agent', 'http.user_agent'], ['Authorization', 'http.authorization'], ['Cookie', 'http.cookie']]) };
+  for (const k of Object.keys(details)) if (!Object.keys(details[k]).length) delete details[k]; return { time: T, src: sp ? `${src}:${sp}` : src, dst: dp ? `${dst}:${dp}` : dst, proto, flags: flags.length ? flags : ['DATA'], summary: String(summary), len: +(g('frame.len') || 0), details };
+}
+function fromObject(o, unit) {                                  // { time, src, dst, proto, flags, info }
+  const low = Object.fromEntries(Object.entries(o).map(([k, v]) => [k.toLowerCase().replace(/[^a-z0-9]/g, ''), v])), g = (...k) => { for (const x of k) if (low[x] !== undefined && low[x] !== '') return low[x]; return undefined; };
+  const mk = Object.keys(low).find(k => /^(time|t|ts|rel|relative|delta)ms$/.test(k)), T = parseTime(mk ? `${low[mk]}ms` : g('time', 'timestamp', 'ts', 't', 'relative', 'relativetime', 'epoch', 'date'), unit); if (!T) return null;
+  const port = (a, p) => a === undefined ? '?' : p !== undefined && !/:\d+$/.test(String(a)) ? `${a}:${p}` : String(a), summary = String(g('summary', 'info', 'message', 'msg', 'description') ?? ''), fl = g('flags', 'flag'), proto = String(g('protocol', 'proto') ?? 'TCP').replace(/^TLSv1\.(\d)$/i, 'TLS 1.$1').replace(/^HTTP2$/i, 'HTTP/2');
+  const flags = Array.isArray(fl) ? fl.map(String) : fl ? String(fl).split(/[\s,|+]+/).filter(Boolean) : flagsIn(summary), src = port(g('src', 'source', 'ipsrc', 'from', 'srcip'), g('srcport', 'sport')), dst = port(g('dst', 'destination', 'dest', 'ipdst', 'to', 'dstip'), g('dstport', 'dport', 'destport')); const details = typeof o.details === 'object' && o.details ? o.details : { Packet: Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && typeof v !== 'object').map(([k, v]) => [k, String(v)])) };
+  return { time: T, src, dst, proto, flags: flags.length ? flags : ['DATA'], summary: summary || flags.join(', '), len: +(g('length', 'len', 'size') || 0) || 0, details, role: /^(client|proxy|backend)$/i.test(src) ? [src, dst] : undefined };
+}
+function splitCsv(text, sep) { const rows = []; let row = [], cell = '', q = false; for (let i = 0; i < text.length; i++) { const c = text[i]; if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; } else if (c === '"' && !cell.trim()) { q = true; cell = ''; } else if (c === sep) { row.push(cell.trim()); cell = ''; } else if (c === '\n') { row.push(cell.trim()); if (row.some(Boolean)) rows.push(row); row = []; cell = ''; } else if (c !== '\r') cell += c; } row.push(cell.trim()); if (row.some(Boolean)) rows.push(row); return rows; }
+const ADDR = String.raw`(?:(?:\d{1,3}\.){3}\d{1,3}(?:[.:]\d{1,5})?|\[?[0-9a-fA-F]*:[0-9a-fA-F:]+\]?(?:[.:]\d{1,5})?|[A-Za-z][\w.-]*(?::\d{1,5})?)`, ARROW = String.raw`\s*(?:→|->|=>|>|–>)\s*`;
+const PAIR = new RegExp(`(${ADDR})${ARROW}(${ADDR})`), fixAddr = a => a.replace(/^((?:\d{1,3}\.){3}\d{1,3})\.(\d{1,5})$/, '$1:$2');
+function fromLine(line, unit, shark) {
+  let s = line.trim(); const num = /^(\d+)\s+(?=[\d+])/.exec(s); if (num && parseTime(s.slice(num[0].length)) && /^\d+\s+[+-]?\d+[.:]\d/.test(s)) s = s.slice(num[0].length);
+  const T = parseTime(s, unit); if (!T) return null; s = s.slice(T.used).replace(/^\s*(?:IP6?\s+)?/, ''); const m = PAIR.exec(s); if (!m) return null; let rest = s.slice(m.index + m[0].length).replace(/^[:,\s]+/, '');
+  const tcpd = /Flags \[([^\]]*)\]/.exec(rest); let flags, proto; if (tcpd) { flags = [...tcpd[1]].map(c => ({ S: 'SYN', F: 'FIN', R: 'RST', P: 'PSH', '.': 'ACK' }[c])).filter(Boolean); proto = 'TCP'; rest = `${flags.join(', ')} ${rest.replace(/Flags \[[^\]]*\],?\s*/, '')}`.trim(); } else { const p = /^(TCP|UDP|TLS ?v?\s?1\.\d|TLSv1(?:\.\d)?|TLS|SSL|HTTP\/[\d.]+|HTTP2?|DNS|ICMPv?6?|QUIC)\b/i.exec(rest); proto = p ? p[1].replace(/^TLS ?v?\s?1\.(\d)/i, 'TLS 1.$1').replace(/^HTTP2$/i, 'HTTP/2') : 'TCP'; if (p) rest = rest.slice(p[0].length).replace(shark ? /^\s*\d+\s+(?=\S)/ : /^\s+/, ' ').trim();   flags = flagsIn(rest); }
+  const ports = !/:\d+$/.test(fixAddr(m[1])) && /^(\d{1,5})\s*(?:→|->|>)\s*(\d{1,5})\b/.exec(rest); const a = fixAddr(m[1]), b = fixAddr(m[2]); return { time: T, src: ports ? `${a}:${ports[1]}` : a, dst: ports ? `${b}:${ports[2]}` : b, proto, flags: flags.length ? flags : ['DATA'], summary: rest || flags.join(', '), len: +(/\blength (\d+)|\bLen=(\d+)/.exec(rest)?.slice(1).find(Boolean) || 0), details: { Packet: { Source: a, Destination: b, Protocol: proto, Info: rest } } };
+}
+const jsonAny = text => { const s = text.trim(); if (!/^[[{]/.test(s)) return null; try { const j = JSON.parse(s); return Array.isArray(j) ? j : [j]; } catch { const l = s.split('\n').filter(x => x.trim()), o = []; for (const x of l) try { o.push(JSON.parse(x.replace(/,\s*$/, ''))); } catch { if (!o.length) return null; } return o.length ? o : null; } };
+function parsePackets(text, unitSet = 'auto') {
+  const src = String(text || '').replace(/^\uFEFF/, ''); if (!src.trim()) return { packets: [], format: '', bad: 0 }; let list, format, n = 0; const unit = d => unitSet === 'auto' ? d : unitSet, J = jsonAny(src);
+  if (J) { const t = J.some(x => x && (x._source || x.layers)); format = t ? 'tshark JSON' : 'JSON'; n = J.length; list = J.map(x => x && typeof x === 'object' ? t ? fromTshark(x) : fromObject(x, unit('ms')) : null); }
+  else { const first = src.trim().split('\n')[0], sep = first.includes('\t') ? '\t' : first.split(',').length >= 4 ? ',' : '', head = sep && /\b(time|timestamp|t|ts)\b|time_ms/i.test(first) && /\b(src|source|from)\b|ip\.src/i.test(first) ? splitCsv(src, sep) : null;
+    if (head) { format = sep === ',' ? 'CSV' : 'TSV'; const h = head[0], shark = h.some(x => /^no\.?$/i.test(x)) && h.some(x => /^info$/i.test(x)); n = head.length - 1; list = head.slice(1).map(r => fromObject(Object.fromEntries(h.map((k, i) => [k || `c${i}`, r[i] ?? ''])), unit(shark ? 's' : 'ms'))); if (shark) format = 'Wireshark CSV'; }
+    else { const l = src.split('\n').filter(x => x.trim() && !/^\s*#/.test(x)), shark = l.some(x => /^\s*\d+\s+\d+\.\d{3,}\s+\S+\s*(?:→|->)/.test(x)); format = shark ? 'tshark text' : l.some(x => /Flags \[/.test(x)) ? 'tcpdump text' : 'text lines'; n = l.length; list = l.map(x => fromLine(x, unit(shark ? 's' : 'ms'), shark)); } }
+  const packets = list.filter(Boolean); for (const p of packets) p.error = badPacket(p); return { packets: packets.slice(0, MAX_PACKETS), format, bad: n - packets.length, cut: Math.max(0, packets.length - MAX_PACKETS) };
+}
+
+/* ---- Logs: JSON lines, or text that starts with a time ---- */
+function parseLogs(text, unitSet = 'auto') {
+  const src = String(text || '').replace(/^\uFEFF/, ''); if (!src.trim()) return { logs: [], format: '', bad: 0 }; const unit = unitSet === 'auto' ? 'ms' : unitSet, J = jsonAny(src), logs = []; let bad = 0;
+  const push = (T, level, source, msg, tag) => logs.push({ time: T, level: level || levelOf(msg) || 'info', source: source || '', msg, tag: tag || tagOf(msg), error: /^(error|crit|alert|emerg)/i.test(level) || ERR_WORDS.test(msg) });
+  if (J) for (const o of J) { const g = (...k) => { for (const x of k) if (o && o[x] !== undefined && o[x] !== null && o[x] !== '') return o[x]; }, t = g('time', 'timestamp', '@timestamp', 'ts', 't', 'time_ms', 'date'), T = t === undefined ? null : parseTime(t, unit); if (!T) { bad++; continue; } const known = new Set(['time', 'timestamp', '@timestamp', 'ts', 't', 'time_ms', 'date', 'level', 'severity', 'source', 'service', 'host', 'program', 'logger', 'msg', 'message', 'tag', 'event']), extra = Object.entries(o).filter(([k, v]) => !known.has(k) && v !== null && typeof v !== 'object').map(([k, v]) => `${k}=${v}`).join(' '), lv = levelOf(String(g('level', 'severity') ?? '')); push(T, lv, String(g('source', 'service', 'program', 'logger', 'host') ?? ''), `${g('msg', 'message') ?? ''}${extra ? `${g('msg', 'message') ? ' ' : ''}${extra}` : ''}`.trim(), g('tag', 'event') ? String(g('tag', 'event')) : ''); }
+  else for (const line of src.split(/\r?\n/)) {
+    if (!line.trim()) continue; const pri = /^<\d+>/.exec(line), s = pri ? line.slice(pri[0].length) : line, T = /^\s/.test(line) && logs.length ? null : parseTime(s, unit) || innerTime(s); if (!T) { if (logs.length && /^\s/.test(line)) logs[logs.length - 1].msg += ` ${line.trim()}`; else bad++; continue; }
+    let rest = s.slice(T.used).trim(), source = ''; const lv = /^(?:(\S+)\s+)?\[?(emerg|alert|crit|critical|err|error|warn|warning|notice|info|debug)\]?:?\s+/i.exec(rest), sys = /^(?:([\w.-]+)\s+)?([\w./-]+(?:\[\d+\])?):\s+/.exec(lv ? rest.slice(lv[0].length) : rest); if (lv && (!lv[1] || !/[="{]/.test(lv[1]))) rest = rest.slice(lv[0].length); if (sys && !SECRET_HEADER.test(sys[2]) && !/=|"/.test(sys[0]) && rest.startsWith(sys[0])) { source = sys[2]; rest = rest.slice(sys[0].length); } push(T, lv ? levelOf(lv[2]) : '', source, rest || s.trim());
+  }
+  return { logs: logs.slice(0, MAX_LOGS), format: J ? 'JSON lines' : 'text', bad, cut: Math.max(0, logs.length - MAX_LOGS) };
+}
+
+/* ---- Configs: one text, or blocks that each start with "# @ <time> <label>" ---- */
+function parseConfigBlocks(text) {
+  const src = String(text || '').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, ''), out = []; let cur = null, lead = [];
+  for (const l of src.split('\n')) { const m = /^\s*(?:#|\/\/)\s*@\s*(.+)$/.exec(l), T = m && parseTime(m[1]); if (T) { cur = { time: T, label: m[1].slice(T.used).trim(), lines: [] }; out.push(cur); } else (cur ? cur.lines : lead).push(l); }
+  const list = out.map(c => ({ time: c.time, label: c.label, text: c.lines.join('\n').replace(/\n+$/, '\n') })); if (lead.join('').trim()) list.unshift({ time: null, label: '', text: lead.join('\n') }); return list;
+}
+const langOf = t => /^\s*(ltm|net|sys|gtm|security|apm|auth|cm)\s+[\w-]+/m.test(t) ? 'bigip' : /^\s*(static_resources|listeners|clusters|filter_chains|virtual_hosts|admin|node):/m.test(t) ? 'envoy' : 'nginx';
+
+/* ---- One clock ---- */
+function assemble({ packets, logs, configs, afterTime, skew = 0, title = '', proxyIps = '', notes = [] }) {
+  const say = [...notes], of = l => l.find(x => x.time.kind === 'abs') ? 'abs' : l[0]?.time.kind, pk = of(packets), lk = of(logs), day = 864e5, base = packets.length ? Math.min(...packets.map(p => p.time.ms)) : logs.length ? Math.min(...logs.map(l => l.time.ms)) : 0, lb = logs.length ? Math.min(...logs.map(l => l.time.ms)) : 0;
+  const abs = pk === 'abs' ? base : !packets.length && lk === 'abs' ? base : null, rel = (T, kind) => {
+    if (kind === 'rel' && T.kind === 'rel') return T.ms - (packets.length ? base : 0); if (T.kind === 'rel') return T.ms; if (T.kind === kind) return T.ms - base;
+    if (T.kind === 'noyear' && kind === 'abs') { const d = new Date(T.ms); let best = Infinity; for (const y of [-1, 0, 1]) { const v = Date.UTC(new Date(base).getUTCFullYear() + y, d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), 0) + T.ms % 1000 - base; if (Math.abs(v) < Math.abs(best)) best = v; } return best; }
+    if (T.kind === 'clock' || kind === 'clock') { let v = ((T.ms % day) - (base % day)) % day; if (v > day / 2) v -= day; if (v < -day / 2) v += day; return v; } return null;
+  };
+  const kind = packets.length ? pk : lk, P = packets.map(p => ({ ...p, t: p.time.kind === 'rel' && kind === 'rel' ? p.time.ms - base : rel(p.time, kind) ?? 0 })), end = P.length ? Math.max(...P.map(p => p.t)) : 0;
+  let L = logs.map(l => ({ ...l, t: rel(l.time, kind) })); if (L.some(l => l.t === null)) { say.push('The log and the packets have no common clock, so the first log line is put at the first packet. Use the clock skew to move it.'); L = logs.map(l => ({ ...l, t: l.time.ms - lb })); }
+  // A log in another time zone is off by whole quarters of an hour.
+  if (P.length && L.length) { const a = Math.min(...L.map(l => l.t)), b = Math.max(...L.map(l => l.t)), off = a > end ? a : b < 0 ? b - end : 0; if (Math.abs(off) > 6e5) { const z = Math.round(((a + b) / 2 - end / 2) / 9e5) * 9e5; if (z) { const na = a - z, nb = b - z; if (na <= end + 6e4 && nb >= -6e4) { L = L.map(l => ({ ...l, t: l.t - z })); say.push(`The log clock looked ${Math.abs(z / 36e5)} hours ${z > 0 ? 'ahead' : 'behind'}, as with another time zone, and was moved by that.`); } else say.push('The log and the packets do not overlap in time.'); } } }
+  const all = [...P.map(p => p.t), ...L.map(l => l.t)], first = all.length ? Math.min(...all) : 0, C = configs.filter(c => c.text.trim()).map((c, i) => ({ t: i === 0 && !c.time ? first : c.time ? rel(c.time, kind) ?? c.time.ms : null, label: c.label, text: c.text }));
+  for (let i = 1; i < C.length; i++) if (C[i].t === null) { const T = afterTime && parseTime(afterTime), r = L.find(l => /CONFIG/.test(l.tag)); if (T) C[i].t = rel(T, kind) ?? T.ms; else if (r) { C[i].t = r.t; say.push(`The second config takes effect at the log line "${r.msg.slice(0, 60)}".`); } else { C[i].t = first + ((all.length ? Math.max(...all) : 0) - first) / 2; say.push('Nothing says when the second config took effect, so it is put in the middle. Set its time in the import window.'); } }
+  const inc = { id: 'custom', title: title || 'Imported incident', summary: '', lang: langOf(C[0]?.text || ''), t0: abs, skew, packets: P.map(({ time, ...p }) => p), logs: L.map(({ time, ...l }) => l), configs: C, notes: say, imported: true }; assignRoles(inc, proxyIps); return inc;
+}
+// Who is the client, the proxy and the backend: what the person says, then the config, then who opens connections.
+function assignRoles(inc, proxyIps) {
+  const ip = a => String(a).replace(/^\[|\](:\d+)?$/g, '').replace(/^((?:\d{1,3}\.){3}\d{1,3}):\d+$/, '$1').replace(/^([A-Za-z][\w.-]*):\d+$/, '$1'), role = new Map(), text = inc.configs.map(c => c.text).join('\n'), set = (a, r) => { if (a && !role.has(a)) role.set(a, r); }; for (const x of proxyIps.split(/[\s,;]+/)) set(x, 1); for (const p of inc.packets) for (const a of [ip(p.src), ip(p.dst)]) { const n = ROLES.findIndex(r => r.toLowerCase() === a.toLowerCase()); if (n >= 0) set(a, n); }
+  for (const m of text.matchAll(/^\s*(destination|listen|address|server|socket_address|snat\S*)\s+(?:\/\w+\/)?((?:\d{1,3}\.){3}\d{1,3})/gm)) { const before = text.slice(0, m.index), block = (before.match(/^(\S[^\n]*)\{\s*$/gm) || []).pop() || ''; set(m[2], m[1] === 'destination' || m[1] === 'listen' || /^net self|snatpool|virtual-address/.test(block) ? 1 : 2); } for (const m of text.matchAll(/^\s*(?:\/\w+\/)?((?:\d{1,3}\.){3}\d{1,3}):\w+ \{/gm)) set(m[1], 2);
+  for (const p of inc.packets) if (p.flags.includes('SYN') && !p.flags.includes('ACK')) { const a = ip(p.src), b = ip(p.dst); if (!role.has(a) && !role.has(b)) { const none = ![...role.values()].includes(1); set(a, none ? 0 : 0); set(b, none ? 1 : 1); } else if (!role.has(b)) set(b, role.get(a) === 1 ? 2 : 1); else if (!role.has(a)) set(a, role.get(b) === 2 ? 1 : 0); }
+  for (const p of inc.packets) { const a = ip(p.src), b = ip(p.dst); if (!role.has(a) && !role.has(b)) { set(a, 0); set(b, 1); } else if (!role.has(a)) set(a, role.get(b) === 1 ? 0 : 1); else if (!role.has(b)) set(b, role.get(a) === 1 ? 2 : 1); p.from = role.get(a); p.to = role.get(b); if (p.from === p.to) p.to = p.from === 2 ? 1 : p.from + 1; delete p.role; }
+}
+
+/* ================= 3. correlateTimeline() =================
+ * Puts packets, logs and config versions in one order and links them. A link is "stated" when the
+ * incident says it, "matched" when the same identifiers stand on both sides, and "near" when the
+ * only thing they share is the moment.
+ */
+const COMMON = new Set('from with this that http https tcp udp client server pool rule config error info warning notice connection request response status failed common local0 true false none host port'.split(' '));
+const marks = s => [...new Set(String(s).match(/[A-Za-z0-9_][\w.:/-]{2,}\w/g) || [])].map(x => x.replace(/^\/+|[:.]$/g, '')).filter(x => !COMMON.has(x.toLowerCase()) && (/\d{3,}|[._/:-]/.test(x) || x.length > 7));
+const ipsIn = s => new Set(String(s).match(/(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?/g) || []);
+function findLines(cfg, want) {
+  const L = cfg.lines; let from = 0, to = L.length; if (want.near) { const a = L.findIndex(l => l.trim().startsWith(want.near)); if (a < 0) return []; from = a; const ind = /^\s*/.exec(L[a])[0].length; to = L.findIndex((l, i) => i > a && l.trim() && /^\s*/.exec(l)[0].length <= ind && /^\s*\}/.test(l)); if (to < 0) to = L.length; } const i = L.slice(from, to).findIndex(l => l.includes(want.match)); return i < 0 ? [] : [from + i + 1];
+}
+function guessLines(cfg, text) {
+  const hits = new Map(); for (const m of marks(text)) { const at = []; const re = new RegExp(`(?<![\\w.-])${m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-]|\\.\\d)`, 'i'); cfg.lines.forEach((l, i) => { if (at.length < 9 && re.test(l) && !/^\s*(#|\/\/)/.test(l)) at.push(i); }); if (!at.length || at.length > 8) continue; for (const i of at) hits.set(i, (hits.get(i) || 0) + Math.min(m.length, 24) / at.length * (/\d{4,}|_/.test(m) && !/^(\d{1,3}\.){3}/.test(m) ? 2 : 1)); }
+  if (!hits.size) return []; const top = Math.max(...hits.values()); return top < 4 ? [] : [...hits].filter(([, v]) => v >= top * 0.9).map(([i]) => i + 1).sort((a, b) => a - b).slice(0, 3);
+}
+function correlateTimeline(inc) {
+  const skew = inc.skew || 0, configs = inc.configs.map((c, i) => ({ ...c, v: i + 1, lines: c.text.replace(/\n$/, '').split('\n') })).sort((a, b) => a.t - b.t), at = t => { let k = 0; for (let i = 0; i < configs.length; i++) if (configs[i].t <= t + 1e-9) k = i; return configs[k] || null; };
+  const ev = [...inc.packets.map((p, i) => ({ type: 'packet', t: p.t, i, p, error: !!p.error })), ...inc.logs.map((l, i) => ({ type: 'log', t: l.t + skew, i, l, error: !!l.error })), ...configs.slice(1).map((c, i) => ({ type: 'config', t: c.t, i: i + 1, c, error: false }))], R = { config: 0, packet: 1, log: 2 }; ev.sort((a, b) => a.t - b.t || R[a.type] - R[b.type] || a.i - b.i); ev.forEach((e, k) => { e.k = k; });
+  const packets = ev.filter(e => e.type === 'packet'), logs = ev.filter(e => e.type === 'log'); packets.forEach((e, n) => { e.n = n + 1; }); logs.forEach((e, n) => { e.n = n + 1; });
+  const cfgFor = (want, t, text, bad) => { const c = at(t); if (!c) return null; if (want?.lines) return { ...want, how: want.how || 'stated', verdict: want.verdict || (bad ? 'block' : 'allow') }; if (want?.match) { let lines = findLines(c, want), v = c.v; if (!lines.length) for (const x of configs) { lines = findLines(x, want); if (lines.length) { v = x.v; break; } } return lines.length ? { v, lines, verdict: want.verdict || (bad ? 'block' : 'allow'), missing: want.missing || '', how: 'stated' } : null; } const lines = inc.frozen ? [] : guessLines(c, text); return lines.length ? { v: c.v, lines, verdict: bad ? 'block' : 'allow', missing: '', how: 'matched' } : null; };
+  // Each log line: the packet it is about. Shared addresses and identifiers count, and then how close it is.
+  for (const e of logs) {
+    let best = null, score = 0; const ips = ipsIn(e.l.msg), words = new Set(marks(e.l.msg).filter(x => !/^[\d.:]+$/.test(x))); let lo = 0, hi = packets.length; while (lo < hi) { const m = lo + hi >> 1; if (packets[m].t < e.t - 50) lo = m + 1; else hi = m; }
+    for (let i = lo; i < packets.length && packets[i].t <= e.t + 50; i++) { const q = packets[i], d = Math.abs(q.t - e.t); let s = 1 - d / 51; for (const x of ips) if (q.p.src === x || q.p.dst === x) s += 3; else if (!x.includes(':') && (q.p.src.startsWith(x + ':') || q.p.dst.startsWith(x + ':') || q.p.src === x || q.p.dst === x)) s += 1.5; for (const w of words) if (q.p.summary.includes(w)) s += 2; if (e.error && q.error) s += 2; if (s > score) { score = s; best = q; } }
+    if (e.l.packet) { const q = packets.find(x => x.i === e.l.packet - 1); if (q) { best = q; score = 99; } } if (best && (score >= 2 || Math.abs(best.t - e.t) <= 5)) { e.packet = best; e.packetHow = score >= 99 ? 'stated' : score >= 2 ? 'matched' : 'near'; }
+    e.cfg = cfgFor(e.l.cfg, e.t, e.l.msg, e.error);
+  }
+  for (const e of packets) { const mine = logs.filter(x => x.packet === e); const own = cfgFor(e.p.cfg, e.t, '', e.error), on = x => own && x.cfg && x.cfg.v === own.v && x.cfg.lines.some(n => own.lines.includes(n)) ? 1 : 0; e.log = mine.sort((a, b) => (b.error - a.error) || on(b) - on(a) || Math.abs(a.t - e.t) - Math.abs(b.t - e.t))[0] || null; e.logHow = e.log ? e.log.packetHow : ''; const text = `${e.p.summary} ${Object.values(e.p.details || {}).flatMap(x => Object.values(x)).join(' ')}`; e.cfg = cfgFor(e.p.cfg, e.t, text, e.error); if (!e.p.cfg && e.log && e.log.cfg && (!e.cfg || e.error)) e.cfg = e.log.cfg; }
+  const first = ev.length ? Math.min(0, ev[0].t) : 0, last = ev.length ? ev[ev.length - 1].t : 0; return { events: ev, packets, logs, configs, at, first, last, errors: ev.filter(e => e.error), axis: makeAxis(ev) };
+}
+// The chain behind one event: packet, log line and config lines, each with how sure the link is.
+function chainOf(e) { if (!e) return {}; if (e.type === 'packet') return { packet: e, log: e.log, logHow: e.logHow, cfg: e.cfg }; if (e.type === 'log') return { packet: e.packet || null, log: e, logHow: e.packetHow || '', cfg: e.cfg || (e.packet && e.packet.cfg) || null }; return { config: e }; }
+// Time to position and back. Long waits are squeezed so that bursts of a few milliseconds stay readable.
+function makeAxis(ev) {
+  const T = [...new Set(ev.map(e => e.t))], X = [0]; for (let i = 1; i < T.length; i++) X[i] = X[i - 1] + 1 + Math.min(9, Math.log2(1 + (T[i] - T[i - 1])) * 1.3); const total = X[X.length - 1] || 1, a = T[0] || 0, z = T[T.length - 1] || 1; const seek = (arr, v) => { let lo = 0, hi = arr.length - 1; while (lo < hi) { const m = lo + hi + 1 >> 1; if (arr[m] <= v) lo = m; else hi = m - 1; } return lo; };
+  return { pos: (t, lin) => { if (T.length < 2) return 0; if (lin) return Math.max(0, Math.min(1, (t - a) / (z - a))); if (t <= a) return 0; if (t >= z) return 1; const i = seek(T, t); return (X[i] + (X[i + 1] - X[i]) * (t - T[i]) / (T[i + 1] - T[i])) / total; }, time: (x, lin) => { if (T.length < 2) return a; if (lin) return a + x * (z - a); const v = Math.max(0, Math.min(1, x)) * total, i = seek(X, v); return i >= T.length - 1 ? z : T[i] + (T[i + 1] - T[i]) * (v - X[i]) / (X[i + 1] - X[i]); } };
+}
+function diffLines(a, b) {
+  let s = 0; while (s < a.length && s < b.length && a[s] === b[s]) s++; let e = 0; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++; const A = a.slice(s, a.length - e), B = b.slice(s, b.length - e), out = []; for (let i = 0; i < s; i++) out.push({ op: ' ', a: i + 1, b: i + 1, text: a[i] });
+  if (A.length * B.length > 4e6) { A.forEach((x, i) => out.push({ op: '-', a: s + i + 1, text: x })); B.forEach((x, i) => out.push({ op: '+', b: s + i + 1, text: x })); } else { const n = A.length, m = B.length, D = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1)); for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) D[i][j] = A[i] === B[j] ? D[i + 1][j + 1] + 1 : Math.max(D[i + 1][j], D[i][j + 1]); let i = 0, j = 0; while (i < n || j < m) if (i < n && j < m && A[i] === B[j]) { out.push({ op: ' ', a: s + i + 1, b: s + j + 1, text: A[i] }); i++; j++; } else if (i < n && (j === m || D[i + 1][j] >= D[i][j + 1])) { out.push({ op: '-', a: s + i + 1, text: A[i] }); i++; } else { out.push({ op: '+', b: s + j + 1, text: B[j] }); j++; } }
+  for (let i = 0; i < e; i++) out.push({ op: ' ', a: a.length - e + i + 1, b: b.length - e + i + 1, text: a[a.length - e + i] }); return out;
+}
+
+/* ================= 4. anonymizeIncident() =================
+ * Works on a copy. Links are resolved to line numbers first, so they survive the new names.
+ */
+const DOMAIN = /(?<![\w.-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|edu|gov|mil|int|io|co|uk|us|de|fr|nl|be|ch|at|es|it|se|no|dk|fi|pl|eu|in|au|ca|br|jp|cn|kr|sg|ae|info|biz|app|dev|cloud|online|tech|bank|local|lan|corp|internal|intranet|home|example)(?![\w-])/gi;
+const SECRET_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key)$/i, SECRET_TEXT = /\b((?:proxy-)?authorization|set-cookie|cookie|x-api-key)(["']?\s*[:=]\s*["']?)((?:(?:bearer|basic|digest)\s+)?[^\s"',;][^"'\r\n]*)/gi;
+function anonymizeIncident(inc, o = {}) {
+  const tl = correlateTimeline(inc), out = structuredClone(inc), count = { ips: 0, hosts: 0, headers: 0, custom: 0 }, warn = []; let re = null;
+  if (o.pattern) { try { re = new RegExp(o.pattern, 'gi'); if (re.test('')) { warn.push('The custom pattern also matches nothing at all, so it is not used.'); re = null; } } catch (e) { warn.push(`The custom pattern is not valid: ${e.message}`); } }
+  tl.packets.forEach(e => { out.packets[e.i].cfg = e.cfg ? { v: e.cfg.v, lines: e.cfg.lines, verdict: e.cfg.verdict, missing: e.cfg.missing, how: e.cfg.how } : undefined; }); tl.logs.forEach(e => { const l = out.logs[e.i]; l.cfg = e.cfg ? { v: e.cfg.v, lines: e.cfg.lines, verdict: e.cfg.verdict, missing: e.cfg.missing, how: e.cfg.how } : undefined; if (e.packet) l.packet = e.packet.i + 1; }); out.frozen = true;
+  // Addresses: each /24 gets its own 10.0.N.0/24, so what shared a subnet still does. Masks and special addresses stay.
+  const nets = new Map(), ips = new Map(), v6 = new Map(), hosts = new Map(), roots = new Set(), ip = (m, d, text) => { const q = m.split('.').map(Number); if (q.some(x => x > 255) || q[0] === 0 || q[0] === 127 || q[0] >= 224) return m; const tail = text.slice(d + m.length), pre = text.slice(Math.max(0, d - 10), d); if (/version[ :=]*$|\bv$/i.test(pre)) return m; count.ips++; if (ips.has(m)) return ips.get(m); const net = q.slice(0, 3).join('.'); if (!nets.has(net)) nets.set(net, { k: nets.size, n: 0 }); const N = nets.get(net), isNet = q[3] === 0 && /^\/\d/.test(tail), x = `10.${N.k >> 8}.${N.k & 255}.${isNet ? 0 : N.n < 254 ? ++N.n : 254}`; ips.set(m, x); return x; };
+  const host = m => { const low = m.toLowerCase(); if (/(^|\.)example\.local$/.test(low)) return m; count.hosts++; if (!hosts.has(low)) { hosts.set(low, `service-${String(hosts.size + 1).padStart(2, '0')}.example.local`); const p = low.split('.'); roots.add(p[Math.max(0, p.length - (/^(co|com|org|net|gov|ac)$/.test(p[p.length - 2]) && p[p.length - 1].length === 2 ? 3 : 2))]); } return hosts.get(low); };
+  const clean = (s, key) => { let t = String(s); if (o.headers) { if (key && SECRET_HEADER.test(key)) { count.headers++; return '[REDACTED]'; } t = t.replace(SECRET_TEXT, (m, k, sep) => { count.headers++; return `${k}${sep}[REDACTED]`; }); } if (re) t = t.replace(re, (...a) => { count.custom++; const g = a.slice(1, a.findIndex((x, i) => i > 0 && typeof x === 'number')); return String(o.replacement ?? '').replace(/\$(\d)/g, (_, n) => g[n - 1] ?? ''); }); if (o.hosts) t = t.replace(DOMAIN, (m, ...a) => /\.(conf|crt|key|pem|so|js|html|log)$/i.test(m) ? m : host(m)); if (o.ips) { t = t.replace(/(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w]|\.\d)/g, ip); t = t.replace(/(?<![\w:.])(?:[0-9a-f]{1,4}:){2,7}(?::|[0-9a-f]{1,4})(?:[0-9a-f:]*)(?![\w:])/gi, m => { if (/^\d{1,2}:\d{2}:\d{2}$/.test(m) || !/[a-f]|::/i.test(m) && m.split(':').length < 8) return m; count.ips++; if (!v6.has(m)) v6.set(m, `fd00::${(v6.size + 1).toString(16)}`); return v6.get(m); }); } return t; };
+  const walk = (v, key) => typeof v === 'string' ? clean(v, key) : Array.isArray(v) ? v.map(x => walk(x, key)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)])) : v;
+  for (const p of out.packets) { for (const k of ['src', 'dst', 'summary']) p[k] = clean(p[k]); p.details = walk(p.details || {}); if (p.cfg) p.cfg.missing = clean(p.cfg.missing || ''); } for (const l of out.logs) { l.msg = clean(l.msg); l.source = clean(l.source || ''); if (l.cfg) l.cfg.missing = clean(l.cfg.missing || ''); } for (const c of out.configs) { c.text = c.text.split('\n').map(x => clean(x)).join('\n'); c.label = clean(c.label || ''); } out.title = clean(out.title); out.summary = clean(out.summary || ''); out.notes = (out.notes || []).map(x => clean(x)); out.anonymized = !!(o.ips || o.hosts || o.headers || re || inc.anonymized);
+  // Names that say the same as a replaced domain can still stand in object names.
+  if (o.hosts && roots.size) { const all = JSON.stringify(out), left = [...roots].map(r => r.split('.')[0]).filter(r => r.length > 3 && !/^(service-\d+|example|internal|local)$/.test(r) && all.toLowerCase().includes(r)); if (left.length) warn.push(`Still in object names or text: ${[...new Set(left)].slice(0, 5).join(', ')}. Use the custom pattern to replace ${left.length === 1 ? 'it' : 'them'}.`); }
+  return { incident: out, count, total: count.ips + count.hosts + count.headers + count.custom, map: { ips: [...ips, ...v6], hosts: [...hosts] }, warn };
+}
+
+/* ================= 5. Incident summary as Markdown ================= */
+const fmtMs = (t, d = 2) => `${t < 0 ? '-' : '+'}${Math.abs(t).toFixed(d)} ms`;
+function incidentMarkdown(inc) {
+  const tl = correlateTimeline(inc), c = s => String(s).replace(/[\\|]/g, '\\$&').replace(/[<>]/g, x => x === '<' ? '&lt;' : '&gt;').replace(/\s*\n\s*/g, ' '), line = f => f ? `v${f.v} line ${f.lines.join(', ')}` : '', first = tl.errors[0], ch = chainOf(first);
+  const rows = tl.events.map(e => { const k = e.type === 'packet' ? `${ROLES[e.p.from]} → ${ROLES[e.p.to]}: **${e.p.proto}** ${c(e.p.flags.join(', '))}. ${c(e.p.summary)}` : e.type === 'log' ? `\`${c(e.l.tag)}\` ${c(e.l.msg)}` : `Config v${e.c.v}${e.c.label ? ` (${c(e.c.label)})` : ''} takes effect`; return `| ${fmtMs(e.t)} | ${e.type === 'packet' ? `Packet #${e.n}` : e.type === 'log' ? 'Log' : 'Config'} | ${e.error ? '❌ ' : ''}${k} | ${line(e.cfg)} |`; });
+  const diffs = tl.configs.slice(1).map((x, i) => { const d = diffLines(tl.configs[i].lines, x.lines).filter(l => l.op !== ' '); return `\n## Config change: v${tl.configs[i].v} to v${x.v} at ${fmtMs(x.t)}\n\n\`\`\`diff\n${d.map(l => l.op + l.text).join('\n')}\n\`\`\`\n`; }).join(''); let cause = '';
+  if (first) { const cfg = ch.cfg, L = cfg && tl.configs.find(x => x.v === cfg.v); cause = `\n## First failure\n\n- **When:** ${fmtMs(first.t)}\n${ch.packet ? `- **Packet #${ch.packet.n}:** ${c(ch.packet.p.summary)}\n` : ''}${ch.log ? `- **Log:** \`${c(ch.log.l.tag)}\` ${c(ch.log.l.msg)}\n` : ''}${L ? `- **Config v${cfg.v}, line ${cfg.lines.join(', ')}:** \`${L.lines[cfg.lines[0] - 1].trim().replace(/`/g, "'")}\`\n` : ''}${cfg && cfg.missing ? `- **What is missing:** ${c(cfg.missing)}\n` : ''}`; }
+  return `# ${c(inc.title)}\n\n${inc.summary ? `${c(inc.summary)}\n\n` : ''}${inc.t0 ? `Start: ${new Date(inc.t0).toISOString()}. ` : ''}${tl.packets.length} packets, ${tl.logs.length} log lines, ${tl.configs.length} config version${tl.configs.length === 1 ? '' : 's'}, ${tl.errors.length} errors.${inc.skew ? ` The log clock is moved by ${inc.skew} ms.` : ''}${inc.anonymized ? ' Names and addresses are replaced.' : ''}\n${cause}${diffs}\n## Timeline\n\n| Time | Source | What happened | Config |\n|---|---|---|---|\n${rows.join('\n')}\n`;
+}
+/* ================= 6. State and small helpers ================= */
+const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const state = { inc: null, tl: null, k: 0, t: 0, playing: false, speed: 1, near: false, diff: false, linear: false, cfgV: 0, shown: -1, raf: 0, last: 0, u: 0 };
+const EMBEDDED = $('cp-incident') ? JSON.parse($('cp-incident').textContent) : null;
+// The icons the page uses are built in; when the Lucide library has loaded, it draws them.
+function icons(root = document) {
+  if (window.lucide && window.lucide.createIcons) { try { window.lucide.createIcons({ root }); } catch { /* the built-in icons below take over */ } }
+  for (const i of root.querySelectorAll('i[data-lucide]')) { const n = ICONS[i.dataset.lucide]; if (!n) continue; const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: `lucide ${i.className}` })) s.setAttribute(k, v); for (const [tag, at] of n) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); s.append(e); } i.replaceWith(s); }
+}
+let toastT = 0; function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; const open = document.querySelector('dialog[open]'); (open || document.body).append(t); clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
+async function copy(text, what) { try { await navigator.clipboard.writeText(text); toast(`${what} copied.`); } catch { const a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand && document.execCommand('copy'); a.remove(); toast(ok ? `${what} copied.` : 'Copying is not allowed here.'); } }
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'incident';
+const HOWTEXT = { stated: 'stated in the incident', matched: 'matched by shared names or addresses', near: 'only close in time' };
+
+/* ================= 7. Drawing ================= */
+const TOK = /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|((?<![\w.-])(?:\d{1,3}\.){3}\d{1,3}(?:[/:%]\d+)?|\b\d+(?:ms|s|m|k)?\b)|(\/[A-Za-z][\w.-]*\/[\w.:/-]+|\$[\w]+)|([{}[\]();])/g, KEYW = /^(\s*)(-\s+)?([A-Za-z_][\w-]*)(?=[\s:{;]|$)/;
+function paintLine(l) { if (/^\s*(#|\/\/)/.test(l)) return `<span class="k-c">${esc(l)}</span>`; let out = '', rest = l; const k = KEYW.exec(l); if (k) { out = `${esc(k[1] + (k[2] || ''))}<span class="k-k">${esc(k[3])}</span>`; rest = l.slice(k[0].length); } let i = 0; for (const m of rest.matchAll(TOK)) { out += esc(rest.slice(i, m.index)) + `<span class="${m[1] ? 'k-s' : m[2] ? 'k-n' : m[3] ? 'k-p' : 'k-b'}">${esc(m[0])}</span>`; i = m.index + m[0].length; } return out + esc(rest.slice(i)); }
+const chip = (f, bad) => `<span class="cp-chip${/^(RST|Alert)$/.test(f) || bad && /DROP|BLOCK/i.test(f) ? ' bad' : ''}">${esc(f)}</span>`;
+function renderPackets() {
+  const tl = state.tl; $('pkCount').textContent = tl.packets.length; $('pkRows').innerHTML = tl.packets.map(e => `<tr class="cp-row${e.error ? ' is-bad' : ''}" data-k="${e.k}"><td class="font-mono text-slate-400">${e.n}</td><td class="font-mono text-slate-300 whitespace-nowrap">${fmtMs(e.t, 3)}</td><td class="whitespace-nowrap text-slate-300">${ROLES[e.p.from]} → ${ROLES[e.p.to]}</td><td class="whitespace-nowrap text-cyan-300">${esc(e.p.proto)}</td><td class="text-slate-200"><button data-k="${e.k}"><span class="sr-only">Go to packet ${e.n}: </span>${e.p.flags.map(f => chip(f)).join('')}<span class="${e.error ? 'text-rose-300' : ''}">${esc(e.p.summary)}</span></button></td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-slate-400">This incident has no packets.</td></tr>';
+}
+function renderLogs() {
+  const tl = state.tl, l = tl.logs.filter(e => !state.near || Math.abs(e.t - state.t) <= 50); $('lgCount').textContent = state.near ? `${l.length} of ${tl.logs.length}` : tl.logs.length;
+  $('lgList').innerHTML = l.map(e => `<div class="cp-log${e.error ? ' is-bad' : ''}" data-k="${e.k}"><span class="font-mono text-xs text-slate-300">${fmtMs(e.t)}</span><span class="truncate"><span class="cp-chip ${e.error ? 'bad' : 'amber'}">${esc(e.l.tag)}</span><span class="text-xs text-slate-400">${esc(e.l.source)} ${esc(e.l.level)}</span></span><button class="cp-link text-xs" data-copylog="${e.k}" aria-label="Copy log line ${e.n}">Copy</button><button class="msg" data-k="${e.k}">${esc(e.l.msg)}</button></div>`).join('') || `<p class="p-3 text-slate-400">${tl.logs.length ? 'No log line within 50 ms of the playhead.' : 'This incident has no log lines.'}</p>`; state.lgKey = l.map(e => e.k).join();
+}
+// The last packets up to the playhead and the next two, as arrows between the three places.
+function renderSequence() {
+  const tl = state.tl, n = packetsBy(state.k), from = Math.max(0, n - 6), l = tl.packets.slice(from, from + 8), W = 640, x = [84, 320, 556], H = 44 + l.length * 24, cur = n ? tl.packets[n - 1] : null;
+  if (!l.length) { $('seq').innerHTML = ''; return; }
+  $('seq').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="block w-full" style="max-height:32vh">${ROLES.map((r, i) => `<rect x="${x[i] - 46}" y="6" width="92" height="20" rx="5" fill="#0f172a" stroke="#334155"/><text x="${x[i]}" y="20" text-anchor="middle" font-size="11" fill="#e2e8f0" font-weight="600">${r}</text><line x1="${x[i]}" x2="${x[i]}" y1="28" y2="${H - 4}" stroke="#334155"/>`).join('')}${l.map((e, i) => { const y = 50 + i * 24, a = x[e.p.from], b = x[e.p.to], d = b > a ? 1 : -1, past = e.k <= state.k, now = e === cur, c = !past ? '#475569' : e.error ? '#fb7185' : '#22d3ee', text = `${e.p.proto}  ${e.p.flags.join(', ')}`; return `<g>${now ? `<rect x="0" y="${y - 15}" width="${W}" height="22" fill="${e.error ? '#4c0519' : '#083344'}" opacity=".75"/>` : ''}<text x="6" y="${y + 1}" font-size="10" fill="#94a3b8" font-family="ui-monospace,Menlo,monospace">#${e.n}</text><line x1="${a}" y1="${y + 2}" x2="${b - d * 7}" y2="${y + 2}" stroke="${c}" stroke-width="${now ? 2.5 : 1.4}"${past ? '' : ' stroke-dasharray="4 4"'}/><path d="M${b} ${y + 2}l${-8 * d} -4v8z" fill="${c}"/><text x="${(a + b) / 2}" y="${y - 3}" text-anchor="middle" font-size="10.5" fill="${past ? e.error ? '#fecdd3' : '#cffafe' : '#94a3b8'}" stroke="#020617" stroke-width="3" paint-order="stroke">${esc(text.length > 46 ? text.slice(0, 45) + '…' : text)}</text></g>`; }).join('')}</svg>`; $('seq').setAttribute('aria-label', cur ? `Sequence diagram. Packet ${cur.n}, ${ROLES[cur.p.from]} to ${ROLES[cur.p.to]}: ${cur.p.summary}` : 'Sequence diagram');
+}
+function renderInspector(e) {
+  $('inspFor').textContent = e ? `Packet #${e.n}, ${e.p.summary}` : ''; if (!e) { $('insp').innerHTML = '<p class="text-slate-400">No packet yet at this moment.</p>'; return; }
+  const head = { Frame: { Number: e.n, Time: `${fmtMs(e.t, 3)}${state.inc.t0 ? `, ${new Date(state.inc.t0 + e.t).toISOString()}` : ''}`, From: `${ROLES[e.p.from]} ${e.p.src}`, To: `${ROLES[e.p.to]} ${e.p.dst}`, ...(e.p.len ? { Length: `${e.p.len} bytes` } : {}) }, ...(e.p.details || {}) };
+  $('insp').innerHTML = Object.entries(head).map(([h, rows]) => `<h3 class="mt-2 mb-1 text-xs font-semibold text-cyan-300">${esc(h)}</h3><dl class="grid grid-cols-[minmax(110px,auto)_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">${Object.entries(rows).map(([k, v]) => `<dt class="text-slate-400">${esc(k)}</dt><dd class="font-mono text-slate-200 break-words">${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('')}</dl>`).join('');
+}
+function renderChain(e) {
+  const c = chainOf(e), go = 'cp-btn cp-small', arrow = '<span class="text-slate-400" aria-hidden="true">→</span>'; let h;
+  if (!e) h = '<p class="text-slate-400">Nothing has happened yet.</p>';
+  else if (c.config) h = `<div class="flex flex-wrap items-center gap-2"><span class="cp-chip" style="border-color:#6d28d9;background:#2e1065;color:#ddd6fe">CONFIG v${e.c.v}</span><span>${esc(e.c.label || 'A new configuration')} takes effect.</span></div>`;
+  else { const f = c.cfg, why = [c.packet && c.log && c.logHow ? `Packet and log: ${HOWTEXT[c.logHow]}.` : '', f ? `Config: ${f.how === 'matched' ? HOWTEXT.matched : HOWTEXT.stated}.` : 'No config line could be linked to this.'].filter(Boolean).join(' ');
+    h = `<div class="flex flex-wrap items-center gap-2">${[c.packet && `<button class="${go}" data-k="${c.packet.k}">Packet #${c.packet.n}</button>`, c.log && `<button class="${go}" data-k="${c.log.k}">Log [${esc(c.log.l.tag)}]</button>`, f && `<button class="${go}" data-cfgline="${f.v}:${f.lines[0]}" style="border-color:${f.verdict === 'block' ? '#e11d48' : f.verdict === 'warn' ? '#d97706' : '#059669'}">Config line ${f.lines.join(', ')}${state.tl.configs.length > 1 ? ` (v${f.v})` : ''}</button>`].filter(Boolean).join(arrow)}</div><p class="mt-1 text-xs text-slate-400">${why}</p>`; }
+  $('chain').innerHTML = h;
+}
+function renderConfig(e) {
+  const tl = state.tl, cur = tl.at(state.t), box = $('cfCode'), c = chainOf(e); if (!cur) { $('cfBadge').textContent = 'none'; $('cfLabel').textContent = ''; $('diffToggle').disabled = true; box.innerHTML = '<p class="px-3 text-slate-400 font-sans">This incident has no config.</p>'; $('cfNote').classList.add('hidden'); state.cfgKey = ''; return; }
+  const i = tl.configs.indexOf(cur), prev = i > 0 ? tl.configs[i - 1] : null, diff = state.diff && !!prev, f = c.cfg && c.cfg.v === cur.v ? c.cfg : null, changed = c.config ? c.config.c === cur : false;
+  if (state.cfgV && state.cfgV !== cur.v) { const b = $('cfBadge'); b.classList.remove('cp-flash'); void b.offsetWidth; b.classList.add('cp-flash'); } state.cfgV = cur.v; $('cfBadge').textContent = prev ? `v${prev.v} → v${cur.v}` : `v${cur.v}`; $('cfLabel').textContent = [cur.label, prev && `since ${fmtMs(cur.t)}`].filter(Boolean).join(', '); $('diffToggle').disabled = !prev; $('diffToggle').setAttribute('aria-pressed', diff); $('diffToggle').title = prev ? '' : tl.configs.length > 1 ? 'The config has not changed yet at this moment' : 'This incident has one config version';
+  const key = `${cur.v}|${diff}|${state.inc.id}`; if (state.cfgKey !== key) { state.cfgKey = key; const rows = diff ? diffLines(prev.lines, cur.lines) : cur.lines.map((text, j) => ({ op: ' ', b: j + 1, text })); box.innerHTML = `<div class="cp-code">${rows.map(r => `<div class="cp-ln${r.op === '+' ? ' add' : r.op === '-' ? ' del' : ''}"${r.b ? ` data-ln="${r.b}"` : ''}><button class="no" data-copyline tabindex="-1" aria-label="Copy line ${r.b || r.a}">${r.b || r.a}</button><span class="op">${r.op === ' ' ? '' : r.op}</span><span class="tx">${paintLine(r.text) || ' '}</span></div>`).join('')}</div>`; }
+  for (const x of box.querySelectorAll('.allow,.block,.warn')) x.classList.remove('allow', 'block', 'warn'); let target = null; if (f) for (const n of f.lines) { const x = box.querySelector(`[data-ln="${n}"]`); if (x) { x.classList.add(f.verdict); target = target || x; } } if (!target && (changed || diff && !f)) target = box.querySelector('.add,.del');
+  const note = $('cfNote'), other = c.cfg && !f ? `The line behind this is in v${c.cfg.v}, which is not in force at this moment.` : '', text = f && f.missing ? f.missing : other; note.textContent = text; note.className = `border-b border-slate-800 px-3 py-2 text-xs shrink-0 ${text ? '' : 'hidden'} ${f && f.verdict === 'block' ? 'bg-rose-950 text-rose-200' : 'bg-amber-950 text-amber-200'}`;
+  if (target) center(box, target.firstElementChild);
+}
+// Scrolls inside one pane only, and only when the line is not comfortably in view.
+function center(box, el) { if (!el) return; const a = box.getBoundingClientRect(), b = el.getBoundingClientRect(); if (b.top < a.top + 40 || b.bottom > a.bottom - 40) box.scrollTop += b.top - a.top - a.height / 2 + b.height / 2; }
+function drawTicks() {
+  const cv = $('ticks'), r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1, w = cv.width = Math.max(1, Math.round(r.width * d)), h = cv.height = Math.max(1, Math.round(r.height * d)), g = cv.getContext('2d'), X = t => 10 * d + state.tl.axis.pos(t, state.linear) * (w - 20 * d); g.clearRect(0, 0, w, h); g.fillStyle = '#1e293b'; g.fillRect(0, Math.round(h * .62), w, d);
+  for (const e of state.tl.events) { const x = Math.round(X(e.t)); if (e.type === 'config') { const s = 6 * d, y = h * .82; g.fillStyle = '#a78bfa'; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.fill(); g.fillStyle = '#a78bfa55'; g.fillRect(x, 0, d, h); } else if (e.error) { g.fillStyle = '#f43f5e'; g.fillRect(x - d, 4 * d, 2 * d, h * .62 - 4 * d); } else { g.fillStyle = e.type === 'packet' ? '#22d3ee' : '#fbbf24'; const a = e.type === 'packet' ? .34 : .7; g.fillRect(x, h * a, Math.max(1, 1.5 * d), e.type === 'packet' ? h * .28 : h * .2); } }
+}
+function placeHead() { const w = $('track').clientWidth; $('head').style.left = `${10 + state.tl.axis.pos(state.t, state.linear) * (w - 20)}px`; $('clock').textContent = fmtMs(state.t); $('wall').textContent = state.inc.t0 ? new Date(state.inc.t0 + state.t).toISOString().replace('T', ' ').replace('Z', ' UTC') : ''; }
+// Rows stand in time order, so only those between the old and the new playhead change.
+const upTo = (l, k) => { let lo = 0, hi = l.length; while (lo < hi) { const m = lo + hi >> 1; if (l[m] <= k) lo = m + 1; else hi = m; } return lo; };
+function marksOf(box, sel, now) {
+  let M = box.marks; if (!M || M.first !== box.querySelector(sel) || !M.first) { const rows = [...box.querySelectorAll(sel)]; M = box.marks = { first: rows[0] || null, rows, ks: rows.map(r => +r.dataset.k), cut: 0, now: -1 }; for (const r of rows) r.classList.add('is-future'); }
+  const cut = upTo(M.ks, state.k); for (let i = Math.min(cut, M.cut); i < Math.max(cut, M.cut); i++) M.rows[i].classList.toggle('is-future', i >= cut); M.cut = cut; if (M.now >= 0) M.rows[M.now].classList.remove('is-now'); const n = now < 0 ? -1 : upTo(M.ks, now) - 1; M.now = n >= 0 && M.ks[n] === now ? n : -1; if (M.now >= 0) { M.rows[M.now].classList.add('is-now'); center(box, M.rows[M.now]); }
+}
+const packetsBy = k => { const l = state.tl.packets; let lo = 0, hi = l.length; while (lo < hi) { const m = lo + hi >> 1; if (l[m].k <= k) lo = m + 1; else hi = m; } return lo; };
+// Everything that depends on the playhead. Panes are redrawn only when another event becomes the current one.
+function sync(force) {
+  const tl = state.tl, e = tl.events[state.k] || null; placeHead(); if (!force && state.shown === state.k) { if (state.near) { const key = tl.logs.filter(x => Math.abs(x.t - state.t) <= 50).map(x => x.k).join(); if (key !== state.lgKey) { renderLogs(); marksOf($('lgList'), '.cp-log', nowLog(e)); } } return; } state.shown = state.k;
+  const pk = e && e.type === 'packet' ? e : e && e.packet && e.packet.k <= state.k ? e.packet : tl.packets[packetsBy(state.k) - 1] || null; $('frameNo').textContent = e ? `frame ${state.k + 1} of ${tl.events.length}` : 'no frames'; const T = $('track'); T.setAttribute('aria-valuemax', Math.max(1, tl.events.length)); T.setAttribute('aria-valuenow', state.k + 1); T.setAttribute('aria-valuetext', e ? `${fmtMs(e.t)}, ${e.type === 'packet' ? `packet ${e.n}: ${e.p.summary}` : e.type === 'log' ? `log ${e.l.tag}: ${e.l.msg.slice(0, 120)}` : `config version ${e.c.v}`}${e.error ? ', error' : ''}` : 'empty');
+  if (state.near) renderLogs(); marksOf($('pkList'), '.cp-row', pk ? pk.k : -1); marksOf($('lgList'), '.cp-log', nowLog(e)); renderSequence(); renderInspector(pk); renderChain(e); renderConfig(e);
+}
+const nowLog = e => e ? e.type === 'log' ? e.k : e.type === 'packet' && e.log ? e.log.k : -1 : -1;
+const at = t => { let k = 0; const ev = state.tl.events; let lo = 0, hi = ev.length - 1; while (lo <= hi) { const m = lo + hi >> 1; if (ev[m].t <= t + 1e-9) { k = m; lo = m + 1; } else hi = m - 1; } return k; };
+
+/* ================= 8. Time travel ================= */
+function goTo(k) { const ev = state.tl.events; if (!ev.length) return; state.k = Math.max(0, Math.min(ev.length - 1, k)); state.t = ev[state.k].t; state.u = state.tl.axis.pos(state.t, state.linear); sync(); }
+function seek(t) { state.t = t; state.k = at(t); state.u = state.tl.axis.pos(t, state.linear); sync(); }
+function pause() { state.playing = false; cancelAnimationFrame(state.raf); drawPlay(); }
+function drawPlay() { $('play').innerHTML = `<i data-lucide="${state.playing ? 'pause' : 'play'}"></i>${state.playing ? 'Pause' : 'Play'}`; icons($('play')); }
+function play() { const ev = state.tl.events; if (ev.length < 2) return; if (state.k >= ev.length - 1) goTo(0); state.playing = true; state.last = performance.now(); state.u = state.tl.axis.pos(state.t, state.linear); drawPlay(); state.raf = requestAnimationFrame(tick); }
+// 1x runs through the whole timeline at about half a second per frame; the clock shows the real time.
+function tick(now) { if (!state.playing) return; const dt = Math.min(100, now - state.last); state.last = now; const total = Math.max(5, Math.min(90, state.tl.events.length * 0.55)) * 1000; state.u = Math.min(1, state.u + dt / total * state.speed); state.t = state.tl.axis.time(state.u, state.linear); state.k = Math.max(state.k, at(state.t)); sync(); if (state.u >= 1) { goTo(state.tl.events.length - 1); pause(); return; } state.raf = requestAnimationFrame(tick); }
+const toggle = () => state.playing ? pause() : play(), step = d => { pause(); goTo(state.k + d); };
+function nextError() { const E = state.tl.errors; pause(); if (!E.length) { toast('There is no error in this incident.'); return; } goTo((E.find(e => e.k > state.k) || E[0]).k); }
+
+/* ================= 9. Loading an incident ================= */
+function load(inc, keep) {
+  pause(); const t = keep ? state.t : null; state.inc = inc; state.tl = correlateTimeline(inc); state.k = 0; state.t = 0; state.shown = -1; state.cfgV = 0; state.cfgKey = ''; $('skew').value = inc.skew || 0; $('skewOut').textContent = `${inc.skew || 0} ms`; $('incMeta').textContent = [['packet', state.tl.packets], ['log line', state.tl.logs], ['error', state.tl.errors]].map(([w, l]) => `${l.length} ${w}${l.length === 1 ? '' : 's'}`).join(', '); const b = $('anonBadge'); b.classList.toggle('hidden', !inc.anonymized); b.classList.toggle('flex', !!inc.anonymized); document.title = `${inc.title} | ChronoPacket`;
+  renderPackets(); renderLogs(); drawTicks(); if (t !== null) seek(Math.max(state.tl.events[0]?.t || 0, t)); else { goTo(0); sync(true); } if (!keep) for (const id of ['pkList', 'lgList', 'cfCode']) { const x = $(id); x.classList.remove('cp-fade'); void x.offsetWidth; x.classList.add('cp-fade'); }
+}
+function fillPresets() { const s = $('preset'); s.innerHTML = `${state.custom ? `<option value="custom">${esc(state.custom.title)}</option>` : ''}<optgroup label="Demo incidents">${SAMPLE_INCIDENTS.map(x => `<option value="${x.id}">${esc(x.title)}</option>`).join('')}</optgroup>`; s.value = state.inc && state.inc.id === 'custom' ? 'custom' : state.inc ? state.inc.id : SAMPLE_INCIDENTS[0].id; }
+
+/* ---- pcap and pcapng files: the packet reader of the F5 Toolkit, turned into this app's packets ---- */
+function packetsFromPcap(u8) {
+  const P = PCAP.readPcap(u8), out = []; for (const c of P.list) for (const p of c.pk) { if (p.dup) continue; const a = `${p.src}:${p.sp}`, b = `${p.dst}:${p.dp}`, h = p.up && c.http.find(x => x.t === p.t), r = !p.up && c.http.find(x => x.status && Math.abs(x.t + x.took - p.t) < 1e-9), rec = p.data && c.tls ? p.data[0] : 0, hs = rec === 22 ? TLS_HS[p.data[5]] : '', al = rec === 21 && p.data.length === 7 ? PCAP.ALERT[p.data[6]] : null; const flags = c.proto === 'udp' ? ['DATA'] : [...(hs ? [hs] : []), ...(rec === 21 ? ['Alert'] : []), ...PCAP.flagText(p.flags).split(' ')], cause = p.f5 && p.f5.rst; let s = h ? `${h.method} ${h.host}${h.path}` : r ? `${r.status}` : hs ? `${hs}${hs === 'ClientHello' && c.tls.sni ? `, SNI ${c.tls.sni}` : ''}` : rec === 21 ? `Alert${al ? `: ${al[0]}` : ''}` : p.flags & 4 ? 'Reset' : p.plen ? `${p.plen} bytes` : PCAP.flagText(p.flags); if (p.note) s += `, ${p.note}`; if (cause) s += `, cause: ${cause}`;
+    const e = { time: { ms: (P.C.s0 + p.t) * 1000, kind: 'abs' }, src: a, dst: b, proto: c.proto === 'udp' ? 'UDP' : rec ? PCAP.tlsVer(c.tls.version || c.tls.offered) || 'TLS' : h || r ? 'HTTP/1.1' : 'TCP', flags, summary: s, len: p.plen, details: { 'Layer 3': { Source: p.src, Destination: p.dst, TTL: p.ttl, ...(p.vlan ? { VLAN: p.vlan } : {}) }, 'Layer 4': { 'Source port': p.sp, 'Destination port': p.dp, ...(c.proto === 'tcp' ? { Flags: PCAP.flagText(p.flags), Sequence: p.seq, Acknowledgment: p.ack, Window: p.win } : {}), 'Payload length': p.plen }, ...(rec ? { TLS: { ...(c.tls.sni ? { 'Server name (SNI)': c.tls.sni } : {}), ...(c.tls.offered ? { Offered: PCAP.tlsVer(c.tls.offered) } : {}), ...(c.tls.version ? { Chosen: `${PCAP.tlsVer(c.tls.version)}, ${PCAP.cipherName(c.tls.cipher)}` } : {}) } } : {}), ...(p.f5 ? { 'BIG-IP trailer': Object.fromEntries(Object.entries({ 'Virtual server': p.f5.vip, TMM: p.f5.tmm, 'Reset cause': p.f5.rst, Direction: p.f5.in ? 'into the BIG-IP' : 'out of the BIG-IP' }).filter(([, v]) => v)) } : {}) } }; e.error = !!(p.flags & 4) || rec === 21 && !!al || /again|missing|full/.test(p.note || '') || !!r && r.status >= 400; out.push(e); }
+  out.sort((a, b) => a.time.ms - b.time.ms); return { packets: out.slice(0, MAX_PACKETS), format: 'packet capture', bad: 0, cut: Math.max(0, out.length - MAX_PACKETS), notes: P.C.notes };
+}
+
+/* ---- The import window ---- */
+const imp = { pcap: null, pcapName: '' }, IN = { packets: 'inPackets', logs: 'inLogs', before: 'inBefore', after: 'inAfter' };
+const tell = (k, t, bad) => { const p = document.querySelector(`[data-say="${k}"]`); p.textContent = t; p.className = `text-xs ${bad ? 'text-rose-300' : 'text-emerald-300'}`; };
+function readImport() {
+  const unit = $('inUnit').value, pk = imp.pcap || parsePackets($('inPackets').value, unit), lg = parseLogs($('inLogs').value, unit), A = parseConfigBlocks($('inBefore').value), B = parseConfigBlocks($('inAfter').value), pt = !!$('inPackets').value.trim(), num = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  tell('packets', imp.pcap ? `${imp.pcapName}: ${num(pk.packets.length, 'packet')}${pk.cut ? `, ${pk.cut} more are left out` : ''}` : !pt ? '' : pk.packets.length ? `${num(pk.packets.length, 'packet')} (${pk.format})${pk.bad ? `, ${num(pk.bad, 'line')} not understood` : ''}${pk.cut ? `, ${pk.cut} more are left out` : ''}` : 'No packet was understood. Each line needs a time, then source -> destination.', !pk.packets.length);
+  tell('logs', !$('inLogs').value.trim() ? '' : lg.logs.length ? `${num(lg.logs.length, 'log line')} (${lg.format})${lg.bad ? `, ${num(lg.bad, 'line')} without a time` : ''}` : 'No line starts with a time.', !lg.logs.length); tell('before', A.length ? `${langOf(A[0].text)}, ${num(A.reduce((n, c) => n + c.text.split('\n').length, 0), 'line')}${A.length > 1 ? `, ${A.length} versions` : ''}` : ''); const wrong = $('afterTime').value.trim() && !parseTime($('afterTime').value); tell('after', wrong ? 'That time is not understood.' : B.length ? num(B.reduce((n, c) => n + c.text.split('\n').length, 0), 'line') : '', wrong);
+  const any = pk.packets.length + lg.logs.length > 0; $('impGo').disabled = !any; $('impSay').textContent = any ? '' : 'Add packets or logs to begin.'; return { pk, lg, configs: [...A, ...B], any };
+}
+function doImport() { const r = readImport(); if (!r.any) return; const inc = assemble({ packets: r.pk.packets, logs: r.lg.logs, configs: r.configs, afterTime: $('afterTime').value, skew: +$('inSkew').value, title: $('inTitle').value.trim(), proxyIps: $('inProxy').value, notes: r.pk.notes || [] }); state.custom = inc; load(inc); fillPresets(); $('dlgImport').close(); toast(inc.notes.length ? inc.notes[0] : 'Incident loaded.'); }
+const isPcap = u => u.length > 4 && [0xa1b2c3d4, 0xd4c3b2a1, 0xa1b23c4d, 0x4d3cb2a1, 0x0a0d0d0a].includes((u[0] << 24 | u[1] << 16 | u[2] << 8 | u[3]) >>> 0);
+async function takeFile(f, where) {
+  if (f.size > 300e6) { toast(`${f.name} is larger than 300 MB, too big to read here.`); return; } let u = new Uint8Array(await f.arrayBuffer()); if (u[0] === 0x1f && u[1] === 0x8b && typeof DecompressionStream !== 'undefined') try { u = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); } catch { toast(`${f.name} could not be unpacked.`); return; } put(f.name, u, where);
+}
+function put(name, u, where) {
+  if (isPcap(u)) { try { imp.pcap = packetsFromPcap(u); imp.pcapName = name; $('inPackets').value = ''; } catch (e) { toast(`${name}: ${e.message}`); } readImport(); return; } if (u.subarray(0, 4000).includes(0)) { toast(`${name} is not text or a packet capture.`); return; }
+  const t = new TextDecoder().decode(u); const k = where || (/^\s*(ltm|net|sys|gtm|http|server|upstream|static_resources|listeners)\b[^\n]*[{:]\s*$/m.test(t) ? $('inBefore').value.trim() ? 'after' : 'before' : /"_source"|Flags \[|\bIP6? \S+ > |^"?No\."?,|(?:->|→)/m.test(t.slice(0, 5000)) ? 'packets' : 'logs'); if (k === 'packets') imp.pcap = null; $(IN[k]).value = t; readImport();
+}
+const EXAMPLE = { packets: '2026-03-12T10:15:00.000Z 198.51.100.7:50110 -> 203.0.113.9:443 TCP SYN\n2026-03-12T10:15:00.001Z 203.0.113.9:443 -> 198.51.100.7:50110 TCP SYN, ACK\n2026-03-12T10:15:00.014Z 198.51.100.7:50110 -> 203.0.113.9:443 TLS 1.3 ClientHello, SNI api.example.com\n2026-03-12T10:15:00.032Z 198.51.100.7:50110 -> 203.0.113.9:443 HTTP/2 GET /v1/orders\n2026-03-12T10:15:00.033Z 203.0.113.9:443 -> 10.0.5.20:8080 HTTP/1.1 GET /v1/orders\n2026-03-12T10:15:00.041Z 10.0.5.20:8080 -> 203.0.113.9:443 HTTP/1.1 200 OK\n2026-03-12T10:15:00.152Z 198.51.100.7:50110 -> 203.0.113.9:443 HTTP/2 GET /v1/orders?limit=500\n2026-03-12T10:15:00.153Z 203.0.113.9:443 -> 198.51.100.7:50110 HTTP/2 429 Too Many Requests', logs: '{"time":"2026-03-12T10:15:00.034Z","level":"info","service":"nginx","msg":"GET /v1/orders upstream 10.0.5.20:8080 selected"}\n{"time":"2026-03-12T10:15:00.100Z","level":"notice","service":"nginx","msg":"reconfiguring, config reload applied"}\n{"time":"2026-03-12T10:15:00.153Z","level":"error","service":"nginx","msg":"limiting requests, excess: 1.000 by zone \\"orders_limit\\", client: 198.51.100.7 429"}', before: 'http {\n    upstream orders {\n        server 10.0.5.20:8080;\n    }\n    server {\n        listen 203.0.113.9:443 ssl;\n        server_name api.example.com;\n        location /v1/orders {\n            proxy_pass http://orders;\n        }\n    }\n}\n', after: 'http {\n    limit_req_zone $binary_remote_addr zone=orders_limit:10m rate=1r/s;\n    upstream orders {\n        server 10.0.5.20:8080;\n    }\n    server {\n        listen 203.0.113.9:443 ssl;\n        server_name api.example.com;\n        location /v1/orders {\n            limit_req zone=orders_limit;\n            limit_req_status 429;\n            proxy_pass http://orders;\n        }\n    }\n}\n' };
+
+/* ================= 10. Anonymizer window ================= */
+let anon = null; const anonOptions = () => ({ ips: $('anIps').checked, hosts: $('anHosts').checked, headers: $('anHeaders').checked, pattern: $('anFind').value, replacement: $('anRepl').value });
+function previewAnon() {
+  const r = anon = anonymizeIncident(state.inc, anonOptions()); $('nIps').textContent = r.count.ips; $('nHosts').textContent = r.count.hosts; $('nHeaders').textContent = r.count.headers; $('nCustom').textContent = r.count.custom; $('anSay').textContent = `${r.total} ${r.total === 1 ? 'token' : 'tokens'} will be replaced.`; $('anGo').disabled = !r.total; $('anWarn').innerHTML = r.warn.map(w => `<p class="rounded-md border border-amber-800 bg-amber-950 px-3 py-2 text-amber-200">${esc(w)}</p>`).join(''); const m = [...r.map.ips, ...r.map.hosts]; $('anMap').innerHTML = m.slice(0, 300).map(([a, b]) => `<div class="grid grid-cols-2 gap-3 py-0.5"><span class="text-rose-300 break-all">${esc(a)}</span><span class="text-emerald-300 break-all">${esc(b)}</span></div>`).join('') + (m.length > 300 ? `<p class="text-slate-400">and ${m.length - 300} more</p>` : '') || '<p class="text-slate-400">No address or host name to replace.</p>';
+}
+let afterAnon = null; function openAnon(then) { afterAnon = then || null; previewAnon(); $('dlgAnon').showModal(); }
+function applyAnon() { clearTimeout(anonT); previewAnon(); if (!anon.total) return; const inc = anon.incident; inc.id = 'custom'; state.custom = inc; $('dlgAnon').close(); load(inc, true); fillPresets(); toast(`${anon.total} tokens replaced.`); const f = afterAnon; afterAnon = null; if (f) f(); }
+
+/* ================= 11. exportPlayableHTML() ================= */
+// The file is this page without the CDN scripts: built-in styles, the same code, and the incident as data.
+function exportPlayableHTML(inc = state.inc) {
+  const data = JSON.stringify({ ...inc, id: 'custom' }).replace(/[<>&\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`), end = '</' + 'script>';
+  return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="robots" content="noindex">\n<title>${esc(inc.title)} | ChronoPacket</title>\n<style id="cp-css">${$('cp-css').textContent}</style>\n</head>\n<body>\n${SHELL}\n<script type="application/json" id="cp-incident">${data}${end}\n<script id="cp-app">${APP_SOURCE}${end}\n</body>\n</html>\n`;
+}
+function saveHtml() { download(`${slug(state.inc.title)}-replay.html`, exportPlayableHTML(), 'text/html'); toast(state.inc.anonymized ? 'Playable file saved, with the anonymized incident.' : 'Playable file saved, with the real names and addresses.'); }
+
+/* ================= 12. Wiring ================= */
+function wire() {
+  $('preset').onchange = e => load(e.target.value === 'custom' ? state.custom : SAMPLE_INCIDENTS.find(x => x.id === e.target.value)); $('play').onclick = toggle; $('stepBack').onclick = () => step(-1); $('stepFwd').onclick = () => step(1); $('nextErr').onclick = nextError; $('speed').onchange = e => { state.speed = +e.target.value; }; $('linear').onchange = e => { state.linear = e.target.checked; state.u = state.tl.axis.pos(state.t, state.linear); drawTicks(); placeHead(); };
+  $('nearToggle').onclick = () => { state.near = !state.near; const b = $('nearToggle'); b.setAttribute('aria-pressed', state.near); renderLogs(); marksOf($('lgList'), '.cp-log', nowLog(state.tl.events[state.k])); }; $('diffToggle').onclick = () => { state.diff = !state.diff; renderConfig(state.tl.events[state.k]); };
+  $('inspToggle').onclick = () => { const on = $('insp').hidden; $('insp').hidden = !on; $('inspToggle').setAttribute('aria-expanded', on); $('inspIcon').innerHTML = `<i data-lucide="chevron-${on ? 'down' : 'up'}"></i>`; icons($('inspIcon')); };
+  let sk = 0; const skew = v => { $('skew').value = v; $('skewOut').textContent = `${v} ms`; clearTimeout(sk); sk = setTimeout(() => { state.inc = { ...state.inc, skew: +v }; if (state.inc.id === 'custom') state.custom = state.inc; load(state.inc, true); }, 60); }; $('skew').oninput = e => skew(+e.target.value); $('skewReset').onclick = () => skew(0);
+  document.addEventListener('click', e => {
+    if (e.detail && e.target.closest('button') && !e.target.closest('dialog')) e.target.closest('button').blur();                  // so Space plays after a mouse click
+    const c = e.target.closest('[data-close]'); if (c) { c.closest('dialog').close(); return; } const l = e.target.closest('[data-copylog]'); if (l) { const x = state.tl.events[+l.dataset.copylog]; copy(`${fmtMs(x.t)} ${x.l.source ? x.l.source + ' ' : ''}[${x.l.tag}] ${x.l.msg}`, 'Log line'); return; } const n = e.target.closest('[data-copyline]'); if (n) { copy(n.parentElement.querySelector('.tx').textContent, 'Config line'); return; }
+    const g = e.target.closest('[data-cfgline]'); if (g) { const [v, ln] = g.dataset.cfgline.split(':').map(Number), box = $('cfCode'), x = state.cfgV === v && box.querySelector(`[data-ln="${ln}"]`); showPane('cf'); if (x) { box.scrollTop += x.firstElementChild.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2; x.lastElementChild.classList.remove('cp-flash'); void x.offsetWidth; x.lastElementChild.classList.add('cp-flash'); } return; }
+    const k = e.target.closest('#panes [data-k]'); if (k) { pause(); goTo(+k.dataset.k); return; } const p = e.target.closest('[data-pane]'); if (p) showPane(p.dataset.pane);
+  });
+  const T = $('track'), drag = e => { const r = T.getBoundingClientRect(); pause(); seek(state.tl.axis.time(Math.max(0, Math.min(1, (e.clientX - r.left - 10) / (r.width - 20))), state.linear)); }; T.onpointerdown = e => { T.setPointerCapture(e.pointerId); drag(e); T.focus(); }; T.onpointermove = e => { if (T.hasPointerCapture(e.pointerId)) drag(e); }; T.onkeydown = e => { const k = { Home: 0, End: state.tl.events.length - 1, PageUp: state.k + 5, PageDown: state.k - 5, ArrowUp: state.k + 1, ArrowDown: state.k - 1 }[e.key]; if (k !== undefined) { e.preventDefault(); pause(); goTo(k); } };
+  document.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return; const x = e.target, typing = x.closest('input,select,textarea'); if (typing && !(x.type === 'checkbox' && e.key !== ' ')) return; if (x.closest('[role=separator]') && e.key.startsWith('Arrow')) return; if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } else if (e.key === ' ' && !x.closest('button')) { e.preventDefault(); toggle(); } });
+  // Pane widths
+  const w = [36, 30, 34], setW = () => { w.forEach((v, i) => $('panes').style.setProperty(`--w${i + 1}`, `${v}fr`)); document.querySelector('[data-split="1"]').setAttribute('aria-valuenow', Math.round(w[0])); document.querySelector('[data-split="2"]').setAttribute('aria-valuenow', Math.round(w[2])); }, move = (i, d) => { const a = i - 1, b = i; d = Math.max(18 - w[a], Math.min(w[b] - 18, d)); w[a] += d; w[b] -= d; setW(); }; for (const s of document.querySelectorAll('.cp-split')) { const i = +s.dataset.split; let x0 = 0; s.onpointerdown = e => { s.setPointerCapture(e.pointerId); x0 = e.clientX; }; s.onpointermove = e => { if (!s.hasPointerCapture(e.pointerId)) return; move(i, (e.clientX - x0) / $('panes').clientWidth * 100); x0 = e.clientX; }; s.onkeydown = e => { const d = { ArrowLeft: -2, ArrowRight: 2 }[e.key]; if (d) { e.preventDefault(); move(i, d); } }; }
+  new ResizeObserver(() => { if (state.tl) { drawTicks(); placeHead(); } }).observe(T);
+  // Import
+  $('openImport').onclick = () => { pause(); readImport(); $('dlgImport').showModal(); }; $('impGo').onclick = doImport; let t = 0; for (const id of [...Object.values(IN), 'afterTime']) $(id).oninput = () => { if (id === 'inPackets') imp.pcap = null; clearTimeout(t); t = setTimeout(readImport, 250); }; $('inUnit').onchange = readImport; $('inSkew').oninput = e => { $('inSkewOut').textContent = `${e.target.value} ms`; }; let pick = ''; for (const b of document.querySelectorAll('[data-pick]')) b.onclick = () => { pick = b.dataset.pick; $('filePick').click(); }; $('filePick').onchange = async e => { for (const f of e.target.files) await takeFile(f, pick); e.target.value = ''; }; $('fillExample').onclick = () => { imp.pcap = null; for (const [k, id] of Object.entries(IN)) $(id).value = EXAMPLE[k]; $('afterTime').value = ''; $('inTitle').value = 'Orders API starts answering 429'; readImport(); };
+  const stop = e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); }; addEventListener('dragover', e => { stop(e); for (const d of document.querySelectorAll('.cp-drop')) d.classList.toggle('over', d.contains(e.target)); }); addEventListener('drop', async e => { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); const d = e.target.closest && e.target.closest('.cp-drop'); for (const x of document.querySelectorAll('.cp-drop')) x.classList.remove('over'); const fs = [...e.dataTransfer.files]; if (document.querySelector('dialog[open]:not(#dlgImport)')) return; if (!$('dlgImport').open) { pause(); $('dlgImport').showModal(); } for (const f of fs) await takeFile(f, d && fs.length === 1 ? d.dataset.drop : ''); });
+  // Anonymize and export
+  $('openAnon').onclick = () => { pause(); openAnon(); }; $('anGo').onclick = applyAnon; $('dlgAnon').addEventListener('close', () => { if ($('dlgAnon').returnValue === 'cancel') afterAnon = null; $('dlgAnon').returnValue = ''; }); for (const id of ['anIps', 'anHosts', 'anHeaders']) $(id).onchange = previewAnon; for (const id of ['anFind', 'anRepl']) $(id).oninput = () => { clearTimeout(anonT); anonT = setTimeout(previewAnon, 300); };
+  $('saveMd').onclick = () => { download(`${slug(state.inc.title)}.md`, incidentMarkdown(state.inc), 'text/markdown'); toast('Summary saved.'); }; $('saveHtml').onclick = () => { pause(); if (state.inc.anonymized) saveHtml(); else $('dlgExport').showModal(); }; $('exRaw').onclick = () => { $('dlgExport').close(); saveHtml(); }; $('exAnon').onclick = () => { $('dlgExport').close(); openAnon(saveHtml); };
+}
+let anonT = 0; function showPane(p) { $('panes').dataset.show = p; for (const b of document.querySelectorAll('[data-pane]')) b.setAttribute('aria-pressed', b.dataset.pane === p); if (state.tl) sync(true); }
+function start() {
+  icons(); wire(); drawPlay(); if (innerWidth < 1024) $('inspToggle').click(); if (EMBEDDED) { state.custom = EMBEDDED; load(EMBEDDED); fillPresets(); $('openImport').hidden = true; $('preset').querySelector('optgroup').remove(); } else { load(SAMPLE_INCIDENTS[0]); fillPresets(); }
+}
+start();
+/* ---------- Toolkit bus ----------
+ * Lets the tools in the F5 Toolkit shell hand configs to each other and jump between tabs.
+ * Messages go only between this frame and the shell page (same origin, postMessage). Nothing is
+ * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
+ */
+const BUS = (() => {
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', fleet: 'Fleet view', search: 'Fleet search', harden: 'Hardening check', pcap: 'Packet capture', replay: 'ChronoPacket', policy: 'iRule to policy', tonginx: 'LTM to NGINX', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', review: 'Change review', ask: 'Ask about a config', as3: 'AS3 converter', logs: 'Log timeline' };
+  const embedded = window.parent !== window;
+  let me = '', o = null, lastShared = '', box = null, hideT = 0;
+  const asked = new Map();
+  const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
+  // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
+  if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
+  // A file of megabytes in a textarea makes the page slow to lay out and impossible to edit, so
+  // above 1 MB the box shows the start of it, read-only, and value still gives the whole text.
+  const BIG = 1 << 20, SHOWN = 200000;
+  function bigText(el) {
+    if (!el || el.tagName !== 'TEXTAREA' || el.bigText) return;
+    const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    let full = null;
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() { return full !== null ? full : d.get.call(el); },
+      set(v) {
+        v = String(v ?? '');
+        if (v.length > BIG) { full = v; d.set.call(el, `${v.slice(0, SHOWN)}\n\n# ... ${(v.length / 2 ** 20).toFixed(1)} MB in all. Only the start is shown here, but the whole file is read. Clear the box to paste again.`); el.readOnly = true; }
+        else { full = null; d.set.call(el, v); el.readOnly = false; }
+      },
+    });
+    el.bigText = true;
+    if (d.get.call(el).length > BIG) el.value = d.get.call(el);
+  }
+  const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
+  const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A small bar at the top of the tool: a message and some buttons.
+  function bar(msg, actions = [], ms = 0) {
+    if (!box) {
+      box = document.createElement('div'); box.setAttribute('role', 'status');
+      box.setAttribute('style', 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;max-width:min(680px,calc(100vw - 20px));background:#1d222b;border:1px solid #8fa2ff;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px #000b;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8ebf0');
+      document.body.append(box);
+    }
+    clearTimeout(hideT);
+    box.innerHTML = `<span style="flex:1 1 240px">${escB(msg)}</span>` + [...actions, ['Dismiss', null]].map(([t], i) => `<button data-bus="${i}" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid ${i === 0 && actions.length ? '#8fa2ff' : '#3d4653'};background:${i === 0 && actions.length ? '#2a3350' : '#191d24'};color:#e8ebf0;cursor:pointer;font:inherit">${escB(t)}</button>`).join('');
+    box.hidden = false;
+    box.onclick = e => { const b = e.target.closest('[data-bus]'); if (!b) return; box.hidden = true; const a = [...actions, ['Dismiss', null]][+b.dataset.bus][1]; if (a) a(); };
+    if (ms) hideT = setTimeout(() => { if (box) box.hidden = true; }, ms);
+  }
+  function receive(m) {
+    if (!o.accepts || !o.accepts(m.text) || m.text === o.getText()) return;
+    const label = `${m.name || 'The config'} from the ${NAMES[m.from] || 'other tab'}`;
+    if (o.custom) { o.custom(m, label, bar); return; }
+    if (!own()) { o.load(m.text, m.name || ''); bar(`Showing ${label}.`, [], 4000); return; }
+    bar(`${label} can be shown here.`, [['Show it', () => o.load(m.text, m.name || '')]]);
+  }
+  function focus(f, from) {
+    if (!o.focus) return;
+    const go = () => setTimeout(() => o.focus(f), 30);
+    if (!f.text || f.text === o.getText()) { go(); return; }
+    const load = () => { o.load(f.text, f.name || ''); go(); };
+    if (!own()) { load(); return; }
+    bar(`The ${NAMES[from] || 'other tab'} wants to show ${f.label || 'an object'} from its own config, which is not the one loaded here.`, [['Load that config and show it', load]]);
+  }
+  addEventListener('message', e => {
+    if (!embedded || e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.f5tk !== 1 || !o) return;
+    const m = e.data;
+    if (m.type === 'ping') post({ type: 'hello', tool: me });
+    else if (m.type === 'shared') receive(m);
+    else if (m.type === 'answer' && asked.has(m.name)) { const [yes, no] = asked.get(m.name); asked.delete(m.name); if (m.focus && m.focus.error) no(new Error(String(m.focus.error))); else yes(m.focus || {}); }
+    else if (m.type === 'load') {
+      if (m.pair && o.loadPair) { o.loadPair(m.pair); bar(o.pairNote ? o.pairNote(m.pair) : m.pair.length > 1 ? `Comparing ${m.pair[0].name} with ${m.pair[1].name}.` : `Showing ${m.pair[0] ? m.pair[0].name : 'it'}.`, [], 4000); }
+      else if (typeof m.text === 'string' && o.load) { o.load(m.text, m.name || ''); bar(`Opened ${m.name || 'the file'}.`, [], 3500); }
+    }
+    else if (m.type === 'focus') focus(m.focus || {}, m.from);
+  });
+  return {
+    embedded, names: NAMES, bar,
+    // tool, kind, getText(), load(text, name), samples, accepts(text), focus(f), custom(m, label, bar), input (textarea to watch)
+    attach(opts) {
+      me = opts.tool; o = opts;
+      if (!embedded) return;
+      bigText(o.input);
+      if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
+      post({ type: 'hello', tool: me });
+    },
+    // Share something other than this tool's own input (the AS3 viewer shares the tmsh it writes).
+    share(kind, text, name) { if (!embedded || !me || !text) return; post({ type: 'share', tool: me, kind, text, name: name || '' }); },
+    // Call when the person loads their own content (a file, or pasted text).
+    loaded(text, name) { if (!embedded || !o || !o.kind || !text || !text.trim() || text === lastShared) return; lastShared = text; post({ type: 'share', tool: me, kind: o.kind, text, name: name || '' }); },
+    open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },
+    // Load content into another tab and switch to it, as the Start page does: the person asked for
+    // exactly this, so it replaces what that tab shows. The config is also shared with every tab.
+    // The AI tab has no network of its own: the shell asks the LabForge backend for it, and answers here.
+    ask(payload) { return new Promise((yes, no) => { if (!embedded || !me) { no(new Error('Open this page inside the toolkit to ask.')); return; } const id = `${Date.now()}-${Math.random()}`; asked.set(id, [yes, no]); post({ type: 'ask', tool: me, name: id, focus: payload }); }); },
+    deliver(tool, p) { if (embedded && p && (p.text || p.pair)) post({ type: 'deliver', tool: me, target: tool, text: p.text, name: p.name || '', pair: p.pair }); },
+  };
+})();
+/* ================= 13. Inside the F5 Toolkit ================= */
+// The Start page hands files over as text; a capture comes as base64 (src/components/StartPage.tsx).
+if (window.parent !== window) {
+  const PRE = 'data:application/vnd.tcpdump.pcap;base64,', bytes = t => t.startsWith(PRE) ? Uint8Array.from(atob(t.slice(PRE.length)), c => c.charCodeAt(0)) : new TextEncoder().encode(t);
+  const give = fs => { imp.pcap = null; for (const id of Object.values(IN)) $(id).value = ''; for (const f of fs) put(f.name || 'file', bytes(f.text)); if (!$('dlgImport').open) $('dlgImport').showModal(); };
+  BUS.attach({ tool: 'replay', kind: 'incident', input: null, getText: () => '', samples: [], accepts: () => false, load: (t, n) => give([{ text: t, name: n }]), loadPair: give, pairNote: fs => `${fs.length} files are ready. Check them, then load the incident.` });
+}
+})();
+</script>
+</body>
+</html>

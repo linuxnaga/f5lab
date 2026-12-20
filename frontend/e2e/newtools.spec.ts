@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { LTM, dropOnStart, frame, watchErrors } from "./helpers";
@@ -99,73 +98,8 @@ test("the Start page offers the new checks for a config, and fleet search for se
   await expect(f.getByText(/objects? on 1 of 2 BIG-IPs/)).toBeVisible();
 });
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const replay = require(path.resolve(__dirname, "../tools/incident-replay/build.js")).script as () => string;
-const bank = (0, eval)(`(() => { ${replay()}\n; const s = REPLAY_SAMPLES[0]; return { pcap: s.pcap.make(), log: s.logs[0].text, conf: s.snaps[0].text }; })()`) as { pcap: Uint8Array; log: string; conf: string };
-
-test("incident replay: step to the reset, see the line and whose change it was, and scrub with the keyboard", async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.goto("/replay");
-  const f = frame(page, "Incident replay");
-  await expect(f.getByText("Lined up by 2 log lines that name a connection in the capture.")).toBeVisible();
-  const head = f.getByRole("slider", { name: "Playhead" });
-  await head.focus();
-  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
-  await expect(head).toHaveAttribute("aria-valuetext", /10:00:06\.021, BIG-IP resets the connection/);
-  await expect(f.locator(".rp-l.hit")).toHaveText(/session user-disabled/);
-  await expect(f.getByText(/came with jane\.doe's change, 3\.0 seconds earlier/).last()).toBeVisible();
-  await page.keyboard.press("Home");
-  await f.getByRole("button", { name: "Play", exact: true }).click();
-  await expect(head).toHaveAttribute("aria-valuenow", "4", { timeout: 8000 });
-  await f.getByRole("button", { name: "Pause" }).click();
-  const box = (await head.boundingBox())!;
-  await page.mouse.click(box.x + box.width - 3, box.y + 20);
-  await expect(head).toHaveAttribute("aria-valuenow", "9");
-  await f.getByRole("button", { name: /protocol version/ }).click();
-  await expect(f.getByRole("heading", { name: /^TLS failed/ })).toBeVisible();
-  expect(errors).toEqual([]);
-});
-
-test("incident replay: the saved file plays on its own, reaches nothing, and names nobody", async ({ page, context }) => {
-  await page.goto("/replay");
-  const f = frame(page, "Incident replay");
-  await f.getByRole("tab", { name: "Share" }).click();
-  await f.getByLabel("Title").fill("Payments down");
-  await f.getByLabel(/Also replace these words/).fill("Acme");
-  await expect(f.getByText(/1 word of yours/)).toBeVisible();
-  const [file] = await Promise.all([page.waitForEvent("download"), f.getByRole("button", { name: "Save the replay file" }).click()]);
-  const other = await context.newPage(), asked: string[] = [], errors = watchErrors(other);
-  other.on("request", (r) => asked.push(r.url()));
-  const at = "file://" + (await file.path());
-  const html = readFileSync(await file.path(), "utf8");
-  expect(html.match(/acme|jane|lb01|185\.12\.44|91\.198\.7|payments\//gi)).toBeNull();
-  // The download has no .html ending, so it is served under one.
-  await other.route("http://replay.test/**", (r) => r.fulfill({ contentType: "text/html", body: html }));
-  await other.goto("http://replay.test/incident.html");
-  await expect(other.getByRole("heading", { name: "Payments down" })).toBeVisible();
-  await other.getByRole("button", { name: "Last frame" }).click();
-  await expect(other.getByText("frame 9 of 9")).toBeVisible();
-  expect(asked, at).toEqual(["http://replay.test/incident.html"]);
-  expect(errors).toEqual([]);
-});
-
-test("a capture dropped with a log and a config is offered as a replay", async ({ page }) => {
-  await page.goto("/");
-  await page.locator('section[aria-label="Open a file"] input[type="file"]').setInputFiles([
-    { name: "a.pcap", mimeType: "application/octet-stream", buffer: Buffer.from(bank.pcap) },
-    { name: "ltm", mimeType: "text/plain", buffer: Buffer.from(bank.log) },
-    { name: "bigip-20251220-0930.conf", mimeType: "text/plain", buffer: Buffer.from(bank.conf) },
-  ]);
-  await page.getByRole("button", { name: "Incident replay" }).click();
-  await expect(page).toHaveURL(/\/replay$/);
-  const f = frame(page, "Incident replay");
-  await expect(f.locator("#files li")).toHaveCount(3);
-  await expect(f.getByLabel("Saved at (UTC)")).toHaveValue(/^2025-12-20T09:30/);
-  await expect(f.getByText(/jane\.doe's change, 3\.0 seconds earlier/).first()).toBeVisible();
-});
-
 test("phone: the new tabs fit the screen @phone", async ({ page }) => {
-  for (const [href, title] of [["/harden", "Hardening check"], ["/search", "Fleet search"], ["/pcap", "Packet capture"], ["/replay", "Incident replay"], ["/policy", "iRule to policy"], ["/to-nginx", "LTM to NGINX"]]) {
+  for (const [href, title] of [["/harden", "Hardening check"], ["/search", "Fleet search"], ["/pcap", "Packet capture"], ["/policy", "iRule to policy"], ["/to-nginx", "LTM to NGINX"]]) {
     await page.goto(href);
     const f = frame(page, title);
     await expect(f.locator("#map")).toBeVisible();
