@@ -3,7 +3,7 @@
 Each release on GitHub has `f5-toolkit-offline.zip` attached: the whole toolkit as static files,
 for networks with no internet access (see "Offline copy" in the README).
 
-## Unreleased
+## 1.3.0
 
 - Packet capture: opens pcap and pcapng files, pairs the client and server side of each connection
   (for certain when the capture has the BIG-IP trailer), and finds silent servers, resets with their
