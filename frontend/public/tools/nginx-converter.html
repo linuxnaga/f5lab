@@ -2223,7 +2223,8 @@ return { POLICY_SAMPLES };
 const gbare = n => String(n || '').replace(/^\/[^/]+\//, ''), gplural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
 const ident = s => gbare(s).replace(/[^A-Za-z0-9_]/g, '_').replace(/^(\d)/, '_$1').toLowerCase() || 'x';
 const nq = s => `"${String(s).replace(/[\\"]/g, '\\$&').replace(/\r/g, '\\r').replace(/\n/g, '\\n')}"`;
-const rx = s => String(s).replace(/[.*+?()[\]{}|$]/g, '[$&]').replace(/\[\]\]/g, '\\]').replace(/\[\[\]/g, '\\[').replace(/\\(?![\][])/g, '\\\\').replace(/\^/g, '\\^');
+// Text as a regular expression that matches exactly it. It still has to go through nq into the file.
+const rx = s => String(s).replace(/[\\^[\].*+?(){}|$]/g, c => '\\^[]'.includes(c) ? '\\' + c : `[${c}]`);
 const HVAR = n => '$http_' + n.toLowerCase().replace(/-/g, '_');
 
 // An LTM policy as the same kind of list the iRule reader gives.
@@ -2301,7 +2302,7 @@ function toNginx(text, opts = {}) {
       if (t.fn === 'addr') { geo.push(`geo ${n} {\n    default ${no};\n${t.vals.map(x => `    ${x.replace(/%\d+/, '')} ${yes};`).join('\n')}\n}`); return n; }
       const s = t.fn === 'header' ? HVAR(t.name) : SRC[t.fn]; if (s === '$f5_path') needPath = true;
       if (t.op === 'exists') { maps.push(`map ${s} ${n} {\n    "" ${no};\n    default ${yes};\n}`); return n; }
-      const k = [...new Set(t.vals.map(x => (t.ci ? '~*' : '~') + (t.op === 'equals' || t.op === 'starts-with' ? '^' : '') + rx(x) + (t.op === 'equals' || t.op === 'ends-with' ? '$' : '')))]; maps.push(`map ${s} ${n} {\n    default ${no};\n${k.map(x => `    "${x.replace(/"/g, '\\"')}" ${yes};`).join('\n')}\n}`); return n;
+      const k = [...new Set(t.vals.map(x => (t.ci ? '~*' : '~') + (t.op === 'equals' || t.op === 'starts-with' ? '^' : '') + rx(x) + (t.op === 'equals' || t.op === 'ends-with' ? '$' : '')))]; maps.push(`map ${s} ${n} {\n    default ${no};\n${k.map(x => `    ${nq(x)} ${yes};`).join('\n')}\n}`); return n;
     };
     const last = rules.length && !rules[rules.length - 1].when.length, R = `$${id}_rule`, tested = last ? rules.slice(0, -1) : rules;
     if (tested.length) {

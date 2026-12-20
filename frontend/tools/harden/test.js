@@ -43,7 +43,7 @@ t('names in a hostile config cannot carry shell text either', () => {
 t('networks become the address and netmask that httpd and sshd take', () => { assert.equal(X.allowForm('10.20.1.9/24'), '10.20.1.0/255.255.255.0'); assert.equal(X.allowForm('10.0.0.0/8'), '10.0.0.0/255.0.0.0'); assert.equal(X.allowForm('10.1.1.1/32'), '10.1.1.1'); assert.equal(X.allowForm('2001:db8::/32'), '2001:db8::/32'); });
 t('reports: accepted controls, escaped cells, no formulas', () => {
   const acc = new Map([['shell-users', '=cmd|x']]), md = X.hardenMarkdown(bad, 'a|b.conf', acc), csv = X.hardenCsv(bad, acc);
-  assert(/\| Few accounts have a shell \| Accepted \|/.test(md) && md.includes('=cmd\\|x') && /not an official benchmark/.test(md)); assert(csv.includes('"\'=cmd|x"')); assert(csv.split('\r\n')[0].startsWith('"id"'));
+  assert(/\| Few accounts have a shell \| Accepted \|/.test(md) && md.includes('=cmd\\|x') && /not an official benchmark/.test(md)); assert(X.hardenMarkdown(bad, 'a\\|b').includes('File: a\\\\\\|b')); assert(csv.includes('"\'=cmd|x"')); assert(csv.split('\r\n')[0].startsWith('"id"'));
 });
 t('other samples and an empty file are read without trouble', () => { for (const s of [...X.LTM.SAMPLES, ...X.NET.NET_SAMPLES]) X.hardenReport(s.text, opts); assert(X.hardenReport('', opts).empty); });
 console.log(n + ' passed');

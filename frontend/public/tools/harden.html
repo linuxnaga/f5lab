@@ -3035,7 +3035,7 @@ function hardenScripts(R, off = new Set()) {
     undo: head('Undo script') + [...l].reverse().map(c => `\n# Undo: ${c.title}\n${c.undo.join('\n')}`).join('\n') + `\n\ntmsh save sys config\n# If anything is still wrong: tmsh load sys ucs pre-harden-${date}.ucs\n` };
 }
 function hardenMarkdown(R, name = '', accepted = new Map()) {
-  const c = s => String(s).replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ').replace(/[<>]/g, x => x === '<' ? '&lt;' : '&gt;');
+  const c = s => String(s).replace(/[\\|]/g, '\\$&').replace(/[\r\n]+/g, ' ').replace(/[<>]/g, x => x === '<' ? '&lt;' : '&gt;');
   return `# BIG-IP hardening check\n\n${[R.host && `Host: ${R.host}`, R.version && `Version: ${R.version}`, name && `File: ${c(name)}`, `Date: ${new Date(R.now).toISOString().slice(0, 10)}`].filter(Boolean).join('  \n')}\n\n${R.count.fail} failed, ${R.count.review} to review, ${R.count.unknown} not in the file, ${R.count.pass} passed.\n\nThese are common hardening practices, not an official benchmark.\n`
     + HAREAS.map(a => { const l = R.controls.filter(x => x.area === a); return l.length ? `\n## ${a}\n\n| Control | Result | Found |\n|---|---|---|\n${l.map(x => `| ${c(x.title)} | ${accepted.has(x.id) ? 'Accepted' : RESULT[x.result]} | ${c(x.found)}${accepted.get(x.id) ? ` Accepted: ${c(accepted.get(x.id))}` : ''} |`).join('\n')}\n` : ''; }).join('');
 }
