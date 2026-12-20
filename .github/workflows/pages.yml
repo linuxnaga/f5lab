@@ -1,0 +1,56 @@
+# Publishes the hosted demo (the browser tools, without LabForge) to GitHub Pages.
+# It runs only when somebody starts it by hand: Actions > Hosted demo > Run workflow. Before the
+# first run, choose "GitHub Actions" as the source under Settings > Pages.
+name: Hosted demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install and test
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+      - name: Build the demo
+        working-directory: frontend
+        env:
+          F5_BASE_PATH: /${{ github.event.repository.name }}
+        run: npm run pages:build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/out/pages
+          include-hidden-files: true
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

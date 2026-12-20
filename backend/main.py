@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from api.assist import router as assist_router
 from api.auth import router as auth_router
+from api.classroom import router as class_router
 from api.learn import router as learn_router
 from api.routes import router, ws_router
 from services.accounts import enabled as logins
@@ -40,6 +41,7 @@ app.add_middleware(
 
 app.include_router(router)
 app.include_router(learn_router)
+app.include_router(class_router)
 app.include_router(assist_router)
 app.include_router(auth_router)
 app.include_router(ws_router)

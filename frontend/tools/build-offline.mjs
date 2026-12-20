@@ -6,14 +6,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..'), out = path.join(root, 'out'), dir = path.join(out, 'f5-toolkit-offline');
+// npm run pages:build -> out/pages: the same copy for GitHub Pages, under F5_BASE_PATH, with no zip.
+const pages = process.argv.includes('--pages'), base = process.env.F5_BASE_PATH || '/f5lab';
 const run = (cmd, args, env = {}) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } });
 
 run('node', ['tools/run-all.mjs', 'build']);                                    // fresh tool pages
 fs.rmSync(path.join(root, '.next-offline'), { recursive: true, force: true });
-run('npx', ['next', 'build'], { F5_OFFLINE: '1' });
+run('npx', ['next', 'build'], { F5_OFFLINE: '1', ...(pages ? { F5_DEMO: '1', F5_BASE_PATH: base } : { F5_DEMO: '', F5_BASE_PATH: '' }) });
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-fs.cpSync(path.join(root, '.next-offline'), dir, { recursive: true, filter: s => !/[/\\](cache|server|types|trace|diagnostics)([/\\]|$)/.test(s.slice(root.length + 14)) });
+const to = pages ? path.join(out, 'pages') : dir;
+fs.cpSync(path.join(root, '.next-offline'), to, { recursive: true, filter: s => !/[/\\](cache|server|types|trace|diagnostics)([/\\]|$)/.test(s.slice(root.length + 14)) });
+if (pages) {
+  fs.writeFileSync(path.join(to, '.nojekyll'), '');   // GitHub Pages would otherwise leave out _next
+  console.log(`The hosted demo is in out/pages, for ${base}/. Nothing was published.`);
+  process.exit(0);
+}
 fs.writeFileSync(path.join(dir, 'README.txt'), `F5 Toolkit, offline copy
 ========================
 

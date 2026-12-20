@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowRight, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
+import { Activity, ArrowRight, LockKeyhole, SearchCode, Shuffle, Split, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
 import { unpack } from "@/lib/archive";
+import { DEMO, REPO } from "@/lib/site";
 import { ARCHIVE, OTHER_ARCHIVE, groupFiles, toolLabel, type Group, type InFile } from "@/lib/detect";
 
 export type Deliver = (tool: string, payload: { text?: string; name?: string; share?: boolean; pair?: InFile[] }) => void;
@@ -12,12 +13,14 @@ export type Deliver = (tool: string, payload: { text?: string; name?: string; sh
 const CARDS = [
   { href: "/health", Icon: HeartPulse, title: "Health report", reads: "a whole config, or a UCS / qkview", text: "Every check (LTM, network, firewall, DNS, SSL, iRules, WAF) in one report, worst problems first, ready to print." },
   { href: "/fleet", Icon: Boxes, title: "Fleet view", reads: "the UCS or qkview files of many BIG-IPs", text: "One row per box: version, health, next certificate, HA. Across them: HA pairs checked, VIP clashes, certificates renewed on one box only." },
+  { href: "/search", Icon: SearchCode, title: "Fleet search", reads: "the UCS or qkview files of many BIG-IPs", text: "Find an address, name or certificate on every box, the virtual servers and DNS names behind it, and what stops if it goes away." },
   { href: "/ltm", Icon: Network, title: "LTM viewer", reads: "bigip.conf, bigip_base.conf", text: "Map virtual servers, pools and nodes, about 100 checks, and a connection tracer." },
   { href: "/gtm", Icon: Globe, title: "GTM viewer", reads: "bigip_gtm.conf", text: "Map wide IPs to data centers, find what can never answer, and resolve names step by step." },
   { href: "/net", Icon: Waypoints, title: "Network view", reads: "bigip_base.conf", text: "VLANs, trunks, self IPs and routes as a map, a route lookup, and checks for overlaps, unreachable gateways and missing floating addresses." },
   { href: "/afm", Icon: BrickWall, title: "Firewall (AFM)", reads: "bigip.conf with security firewall", text: "Policies and lists in order, rules that can never match, admin ports open to anyone, and a flow test through every context." },
   { href: "/path", Icon: Route, title: "Path tracer", reads: "bigip.conf with bigip_base.conf", text: "One connection end to end: way in, firewall, virtual server, member, SNAT and the reply, with the return-path problems that break it." },
   { href: "/ha", Icon: Combine, title: "HA pair check", reads: "both units' configs, or two UCS", text: "Device trust, sync and failover addresses, port lockdown, floating and local self IPs, VLANs and whether the pair is in sync." },
+  { href: "/pcap", Icon: Activity, title: "Packet capture", reads: "pcap or pcapng from tcpdump", text: "Pairs the client and server side of each connection and finds resets with their cause, losses, silent servers and failed TLS handshakes." },
   { href: "/report", Icon: ClipboardList, title: "Handover report", reads: "bigip.conf, a UCS or qkview", text: "One document with applications, network, certificates, findings and upgrade notes, to print as PDF or send." },
   { href: "/dns", Icon: Radar, title: "DNS end to end", reads: "bigip_gtm.conf and the BIG-IPs behind it", text: "Resolve a name the way BIG-IP DNS would, then follow each answer to the LTM virtual server and pool behind it, with live state." },
   { href: "/drift", Icon: History, title: "Drift over time", reads: "several configs or UCS files", text: "Put snapshots in date order and see what changed at each step, which issues it brought, and each object's history." },
@@ -30,9 +33,12 @@ const CARDS = [
   { href: "/as3view", Icon: FileJson, title: "AS3 declaration", reads: "AS3 JSON", text: "What a declaration would create, with AS3 checks and the LTM checks on the result; open it as tmsh in any tab." },
   { href: "/waf", Icon: ShieldCheck, title: "WAF policy", reads: "WAF policy JSON or XML", text: "Hardening checklist, violations, staging and a hardened copy of the policy." },
   { href: "/ssl", Icon: FileBadge, title: "SSL report", reads: "bigip.conf, tmsh list sys file ssl-cert", text: "Certificate expiry calendar, weak keys and ciphers, TLS versions, SNI and which virtual servers each certificate protects." },
+  { href: "/harden", Icon: LockKeyhole, title: "Hardening check", reads: "bigip_base.conf with bigip.conf", text: "Management access, accounts, SNMP, logging, port lockdown and TLS as a checklist for an audit, with fix and undo scripts." },
   { href: "/irule", Icon: FileCode, title: "iRule analyzer", reads: "iRules, or bigip.conf", text: "Tcl and event pitfalls, CMP and performance hints, and the profiles each virtual server needs." },
   { href: "/diff", Icon: GitCompare, title: "Config diff", reads: "two configs", text: "What changed between two configs, what it reaches, and which issues it adds or fixes." },
   { href: "/as3", Icon: Braces, title: "AS3 converter", reads: "bigip.conf", text: "Turn LTM objects into an AS3 declaration with a report of what needs checking." },
+  { href: "/policy", Icon: Split, title: "iRule to policy", reads: "bigip.conf, or one iRule", text: "Turns simple iRules into local traffic policies, with a script to swap them, and says why the others stay." },
+  { href: "/to-nginx", Icon: Shuffle, title: "LTM to NGINX", reads: "bigip.conf", text: "Virtual servers, pools, policies and simple iRules as an nginx.conf, with a list of what cannot be converted." },
   { href: "/logs", Icon: ScrollText, title: "Log timeline", reads: "/var/log/ltm, gtm, .gz", text: "Up and down lanes, outages, flapping members, failovers and the config changes before them." },
   { href: "/nginx", Icon: ServerCog, title: "NginxLens", reads: "nginx.conf", text: "Explore nginx configs: structure, routing tests and lint." },
   { href: "/labs", Icon: FlaskConical, title: "LabForge AI", reads: "needs the backend", text: "Generate BIG-IP troubleshooting labs and deploy them to Proxmox or AWS." },
@@ -72,6 +78,16 @@ function haPair(files: InFile[]): InFile[] | null {
 type Read = { files: InFile[]; notes: string[] } | { name: string; error: string };
 const GB = 1024 ** 3;
 
+// Packet captures are binary; the capture tab takes them as base64 text (tools/pcap-viewer/ui.js).
+const CAPTURE = /\.(pcap|pcapng|cap|dmp)(\.gz)?$/i;
+const CAPTURE_MAX = 200 * 1024 ** 2;
+const dataUrl = (b: Blob) => new Promise<string>((yes, no) => { const r = new FileReader(); r.onload = () => yes(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+async function captureText(f: File): Promise<string> {
+  let b: Blob = f;
+  if (/\.gz$/i.test(f.name)) b = await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
+  return (await dataUrl(b)).replace(/^data:[^,]*,/, "data:application/vnd.tcpdump.pcap;base64,");
+}
+
 // A plain file gives one text; a UCS, qkview or tar gives every part the tools read.
 async function readFile(f: File): Promise<Read> {
   if (OTHER_ARCHIVE.test(f.name)) return { name: f.name, error: "This kind of archive is not opened here. UCS, qkview, .tgz and .tar files are." };
@@ -106,12 +122,31 @@ export function StartPage({ deliver, onTour }: { deliver: Deliver; onTour: () =>
 
   async function take(files: File[]) {
     if (!files.length) return;
+    // A capture on its own opens straight away. With configs, the configs are sorted as usual and the capture is named.
+    const caps = files.filter((f) => CAPTURE.test(f.name));
+    const cap = caps[0];
+    if (cap && files.length === caps.length) {
+      if (cap.size > CAPTURE_MAX) {
+        setResult({ groups: [], skipped: [{ name: cap.name, label: "Too big to hand over", why: "Open captures over 200 MB in the Packet capture tab itself." }] });
+        return;
+      }
+      setBusy(true);
+      try {
+        deliver("pcap", { text: await captureText(cap), name: cap.name });
+        setResult(caps.length > 1 ? { groups: [], skipped: caps.slice(1).map((c) => ({ name: c.name, label: "Not opened", why: "The Packet capture tab shows one capture at a time." })) } : null);
+      } catch {
+        setResult({ groups: [], skipped: [{ name: cap.name, label: "Not read", why: "The capture could not be read." }] });
+      }
+      setBusy(false);
+      return;
+    }
+    files = files.filter((f) => !CAPTURE.test(f.name));
     setBusy(true);
     const read = await Promise.all(files.map(readFile));
     const ok = read.flatMap((x) => ("files" in x ? x.files : [])), bad = read.filter((x): x is { name: string; error: string } => "error" in x);
     const notes = read.flatMap((x) => ("notes" in x ? x.notes : []));
     const r = groupFiles(ok);
-    const skipped = [...r.skipped, ...bad.map((b) => ({ name: b.name, label: "Not read", why: b.error }))];
+    const skipped = [...r.skipped, ...bad.map((b) => ({ name: b.name, label: "Not read", why: b.error })), ...caps.map((c) => ({ name: c.name, label: "Packet capture", why: "Open it in the Packet capture tab; the config opened here gives its addresses their names." }))];
     setBusy(false);
     // One clear match opens straight away; anything else (an archive always) is shown so the person can choose.
     if (r.groups.length === 1 && !r.groups[0].pair && !skipped.length && !notes.length && !manyBoxes(ok, r.groups)) {
@@ -144,6 +179,12 @@ export function StartPage({ deliver, onTour }: { deliver: Deliver; onTour: () =>
           <p className="mt-3 text-sm text-slate-300"><button type="button" onClick={onTour} className="mr-3 min-h-9 rounded-md border border-cyan-700 px-3 font-medium text-cyan-100 hover:bg-cyan-950/60 focus-visible:outline-2 focus-visible:outline-cyan-500">Take the tour</button>New here? Six short steps, with a demo config.</p>
         </div>
 
+        {DEMO && (
+          <p className="rounded-lg border border-cyan-800 bg-cyan-950/30 p-3 text-sm text-slate-200">
+            This is the hosted demo. The tools run in your browser, and files you open are not uploaded. Check your company&apos;s rules before you open a real config on any website, or <a href={REPO} className="text-cyan-300 underline underline-offset-2 hover:text-cyan-100">run your own copy</a>.
+          </p>
+        )}
+
         <section aria-label="Open a file" className="grid gap-3 lg:grid-cols-[3fr_2fr]">
           <button
             type="button"
@@ -152,7 +193,7 @@ export function StartPage({ deliver, onTour }: { deliver: Deliver; onTour: () =>
           >
             <FileUp className="h-8 w-8 text-cyan-400" aria-hidden />
             <span className="text-lg font-semibold text-white">{busy ? "Reading…" : "Drop files here, or choose them"}</span>
-            <span className="max-w-md text-sm text-slate-400">A UCS or qkview archive, or bigip.conf, bigip_base.conf, bigip_gtm.conf, ltm logs (rotated .gz too), WAF policy JSON or XML, iRules, nginx.conf. Drop two configs to compare them.</span>
+            <span className="max-w-md text-sm text-slate-400">A UCS or qkview archive, or bigip.conf, bigip_base.conf, bigip_gtm.conf, ltm logs (rotated .gz too), WAF policy JSON or XML, iRules, nginx.conf, packet captures. Drop two configs to compare them.</span>
           </button>
           <input ref={input} type="file" multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { take([...(e.target.files ?? [])]); e.target.value = ""; }} />
           <div className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
@@ -183,6 +224,16 @@ export function StartPage({ deliver, onTour }: { deliver: Deliver; onTour: () =>
                 {manyBoxes(result.files, result.groups) && (
                   <button type="button" onClick={() => deliver("fleet", { pair: result.files! })} className="flex min-h-9 items-center gap-2 rounded-md bg-cyan-700 px-3 text-sm font-semibold text-white hover:bg-cyan-600 focus-visible:outline-2 focus-visible:outline-cyan-300">
                     <Boxes className="h-4 w-4" aria-hidden />Fleet view
+                  </button>
+                )}
+                {manyBoxes(result.files, result.groups) && (
+                  <button type="button" onClick={() => deliver("search", { pair: result.files! })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
+                    <SearchCode className="h-4 w-4" aria-hidden />Fleet search
+                  </button>
+                )}
+                {result.groups.some((g) => g.tool === "ltm") && (
+                  <button type="button" onClick={() => deliver("harden", { pair: result.groups.filter((g) => g.tool === "ltm").map((g) => ({ name: g.name, text: g.text })) })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
+                    <LockKeyhole className="h-4 w-4" aria-hidden />Hardening check
                   </button>
                 )}
                 {haPair(result.files) && (

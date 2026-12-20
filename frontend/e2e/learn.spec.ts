@@ -278,3 +278,35 @@ test("a lab from an incident: names are replaced before anything is sent", async
   done();
   expect(errors).toEqual([]);
 });
+
+test("class mode: a teacher assigns labs, a learner finds and starts one, and the teacher sees it", async ({ page }) => {
+  const errors = watchErrors(page), done = await backend(page, "assign");
+  await page.goto("/labs");
+  await page.getByRole("tab", { name: "Class" }).click();
+  await expect(page.getByText(/Nothing is assigned/)).toBeVisible();
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByLabel("Title").fill("Week 1");
+  await page.getByLabel("Note for the learners, if you like").fill("Read the monitor first.");
+  await page.getByLabel("Choose from the learning paths").check();
+  const choose = page.getByRole("group", { name: "Labs to choose from" });
+  await choose.getByLabel(/New shop VIP never comes up/).check();
+  await choose.getByLabel(/CRM VIP refuses connections/).check();
+  await accessible(page);
+  await page.getByRole("button", { name: "Assign", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Week 1" })).toBeVisible();
+  await page.getByRole("button", { name: "Who is learning?" }).click();
+  await page.getByLabel("Your name").fill("Ann");
+  await page.getByRole("button", { name: "Use" }).click();
+  await page.getByRole("tab", { name: "Learn" }).click();
+  await expect(page.getByText("Read the monitor first.")).toBeVisible();
+  await accessible(page);
+  await page.getByRole("button", { name: "Start lab 1 of Week 1" }).click();
+  await page.getByRole("button", { name: "Practice without deploying" }).click();
+  await expect(page.getByRole("region", { name: "Practice" })).toBeVisible();
+  await page.getByRole("tab", { name: "Class" }).click();
+  const row = page.getByRole("region", { name: "Progress on Week 1" }).getByRole("row", { name: /Ann/ });
+  await expect(row).toContainText("Working");
+  await accessible(page);
+  expect(errors).toEqual([]);
+  done();
+});

@@ -192,7 +192,9 @@ export async function unpack(bytes: Uint8Array, archiveName: string): Promise<Un
   const lic = pick(/(?:^|\/)config\/bigip\.license$/).map(text).join("\n"), svc = /Service check date\s*:\s*(\d{8})/i.exec(lic);
   const licText = svc ? `\n# Service check date : ${svc[1]} (from bigip.license)\n` : "";
   if (mainText || certText) files.push({ name: "bigip.conf" + from, text: mainText + (certText ? "\n" + certText : "") + licText });
-  const baseText = [...base, ...parts.filter((p) => /_base\.conf$/.test(p.path))].map(text).join("\n");
+  // Accounts live in a file of their own. The hardening check reads their roles and shells; the password hashes stay behind.
+  const users = pick(/(?:^|\/)config\/bigip_user\.conf$/).map(text).join("\n").replace(/^\s*(encrypted-)?password\s.*\n?/gm, "");
+  const baseText = [...[...base, ...parts.filter((p) => /_base\.conf$/.test(p.path))].map(text), ...(base.length && users.trim() ? [users] : [])].join("\n");
   if (baseText) files.push({ name: "bigip_base.conf" + from, text: baseText });
   if (gtm.length) files.push({ name: "bigip_gtm.conf" + from, text: gtm.map(text).join("\n") });
   // Logs, the rotated ones unpacked again; names keep their rotation number so they are read oldest first.

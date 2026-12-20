@@ -1,12 +1,13 @@
 "use client";
 
-import { BrickWall, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, ServerCog, Route, Search, ShieldCheck, Waypoints, Workflow, Wrench, X } from "lucide-react";
+import { Activity, BrickWall, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, SearchCode, ServerCog, Route, Search, ShieldCheck, Shuffle, Split, LockKeyhole, Waypoints, Workflow, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { createHub, type BusMessage, type Shared } from "@/lib/hub";
 import { askAboutConfig } from "@/lib/ask";
+import { BASE_PATH, DEMO, REPO } from "@/lib/site";
 import { forget, recall, remember, rememberOn, setRemember } from "@/lib/memory";
 
 import { LabForge } from "./LabForge";
@@ -24,6 +25,7 @@ const TOOLS = [
   { href: "/", key: "start", label: "Start", short: "Start", Icon: House, src: null, group: "", about: "Drop any file or archive" },
   { href: "/health", key: "health", label: "Health report", short: "Health", Icon: HeartPulse, src: "/tools/health-report.html", group: "", about: "Every check in one report" },
   { href: "/fleet", key: "fleet", label: "Fleet view", short: "Fleet", Icon: Boxes, src: "/tools/fleet-view.html", group: "understand", about: "Many BIG-IPs on one page" },
+  { href: "/search", key: "search", label: "Fleet search", short: "Search", Icon: SearchCode, src: "/tools/fleet-search.html", group: "understand", about: "Where something is used, and what stops without it" },
   { href: "/ltm", key: "ltm", label: "LTM viewer", short: "LTM", Icon: Network, src: "/tools/ltm-viewer.html", group: "understand", about: "Virtual servers, pools, nodes, tracer" },
   { href: "/gtm", key: "gtm", label: "GTM viewer", short: "GTM", Icon: Globe, src: "/tools/gtm-viewer.html", group: "understand", about: "Wide IPs, pools, data centers" },
   { href: "/apm", key: "apm", label: "APM visualizer", short: "APM", Icon: Workflow, src: "/tools/apm-visualizer.html", group: "understand", about: "Access policies as flowcharts" },
@@ -32,6 +34,7 @@ const TOOLS = [
   { href: "/as3view", key: "as3view", label: "AS3 declaration", short: "AS3 in", Icon: FileJson, src: "/tools/as3-viewer.html", group: "understand", about: "What a declaration creates, checked" },
   { href: "/waf", key: "waf", label: "WAF policy", short: "WAF", Icon: ShieldCheck, src: "/tools/waf-viewer.html", group: "understand", about: "ASM / Advanced WAF policies" },
   { href: "/ssl", key: "ssl", label: "SSL report", short: "SSL", Icon: FileBadge, src: "/tools/ssl-report.html", group: "understand", about: "Certificates, ciphers, TLS" },
+  { href: "/harden", key: "harden", label: "Hardening check", short: "Harden", Icon: LockKeyhole, src: "/tools/harden.html", group: "understand", about: "Who can manage the box, and how" },
   { href: "/irule", key: "irule", label: "iRule analyzer", short: "iRule", Icon: FileCode, src: "/tools/irule-analyzer.html", group: "understand", about: "iRule pitfalls and needs" },
   { href: "/nginx", key: "nginx", label: "NginxLens", short: "Nginx", Icon: ServerCog, src: "/tools/nginxlens.html", group: "understand", about: "nginx.conf explorer" },
   { href: "/ask", key: "ask", label: "Ask about a config", short: "Ask", Icon: MessageCircleQuestion, src: "/tools/ask-config.html", group: "troubleshoot", about: "AI answers on a cleaned config (off by default)" },
@@ -39,12 +42,15 @@ const TOOLS = [
   { href: "/dns", key: "dns", label: "DNS end to end", short: "DNS", Icon: Radar, src: "/tools/dns-path.html", group: "troubleshoot", about: "A name to the BIG-IP that serves it" },
   { href: "/ha", key: "ha", label: "HA pair check", short: "HA", Icon: Combine, src: "/tools/ha-check.html", group: "troubleshoot", about: "Compare two units" },
   { href: "/logs", key: "logs", label: "Log timeline", short: "Logs", Icon: ScrollText, src: "/tools/log-timeline.html", group: "troubleshoot", about: "Outages, flaps, failovers" },
+  { href: "/pcap", key: "pcap", label: "Packet capture", short: "Capture", Icon: Activity, src: "/tools/pcap-viewer.html", group: "troubleshoot", about: "Both sides of a connection, resets, losses, TLS" },
   { href: "/diff", key: "diff", label: "Config diff", short: "Diff", Icon: GitCompare, src: "/tools/config-diff.html", group: "troubleshoot", about: "What changed between two configs" },
   { href: "/drift", key: "drift", label: "Drift over time", short: "Drift", Icon: History, src: "/tools/drift-timeline.html", group: "troubleshoot", about: "What changed across many snapshots" },
   { href: "/review", key: "review", label: "Change review", short: "Review", Icon: ClipboardCheck, src: "/tools/change-review.html", group: "change", about: "Risk, impact and undo of a planned change" },
   { href: "/upgrade", key: "upgrade", label: "Upgrade readiness", short: "Upgrade", Icon: CircleArrowUp, src: "/tools/upgrade-check.html", group: "change", about: "Before you upgrade" },
   { href: "/fix", key: "fix", label: "Fix commands", short: "Fix", Icon: Wrench, src: "/tools/fix-script.html", group: "change", about: "tmsh fix and undo scripts" },
   { href: "/as3", key: "as3", label: "AS3 converter", short: "AS3", Icon: Braces, src: "/tools/as3-converter.html", group: "change", about: "tmsh to AS3 declaration" },
+  { href: "/policy", key: "policy", label: "iRule to policy", short: "Policy", Icon: Split, src: "/tools/irule-policy.html", group: "change", about: "Simple iRules as traffic policies" },
+  { href: "/to-nginx", key: "tonginx", label: "LTM to NGINX", short: "To NGINX", Icon: Shuffle, src: "/tools/nginx-converter.html", group: "change", about: "Virtual servers as an nginx.conf" },
   { href: "/labs", key: "labs", label: "LabForge AI", short: "Labs", Icon: FlaskConical, src: null, group: "change", about: "Build and deploy labs (backend)" },
   { href: "/report", key: "report", label: "Handover report", short: "Report", Icon: ClipboardList, src: "/tools/handover-report.html", group: "share", about: "One document to print or send" },
   { href: "/sanitize", key: "sanitize", label: "Sanitizer", short: "Sanitize", Icon: Eraser, src: "/tools/sanitizer.html", group: "share", about: "Remove what identifies you" },
@@ -62,6 +68,8 @@ const KEYWORDS: Record<string, string> = {
   waf: "asm security policy attack", ssl: "certificate cert expiry tls cipher sni", irule: "tcl script", nginx: "nginx",
   path: "connection flow snat route reply asymmetric", ha: "failover sync device trust pair cluster standby active", logs: "log outage flap events",
   ask: "ai question chat explain why llm assistant", review: "change plan approve risk impact rollback undo maintenance window cab", diff: "compare change before after", upgrade: "version release license", fix: "tmsh script remediate commands", as3: "declaration json automation",
+  search: "find address ip name where used retire decommission server impact", harden: "security audit compliance hardening lockdown password snmp ntp syslog management", pcap: "tcpdump wireshark pcap packets reset rst retransmission handshake trace sniff",
+  policy: "irule local traffic policy convert replace", tonginx: "nginx migrate convert migration",
   fleet: "fleet many boxes devices inventory estate overview all bigips", as3view: "as3 json declaration tenant application automation toolchain", labs: "lab deploy proxmox aws", dns: "gtm wide ip resolve name answer gslb query", drift: "history timeline snapshots changes over time audit", report: "handover document pdf print customer review summary", sanitize: "anonymize redact scrub privacy share",
 };
 
@@ -147,7 +155,7 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
     const { key } = TOUR[i];
     setTour(i);
     if (key === "start") { routerRef.current.push("/"); return; }
-    const res = await fetch("/tools/demo.conf").catch(() => null);
+    const res = await fetch(`${BASE_PATH}/tools/demo.conf`).catch(() => null);
     if (res?.ok) deliver(key, { text: await res.text(), name: "demo config" });
   }, [deliver]);
   const clearShared = () => hubRef.current?.clear();
@@ -208,13 +216,15 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
                   if (el) frames.current.set(key, el);
                 }}
                 onLoad={(e) => e.currentTarget.contentWindow?.postMessage({ f5tk: 1, type: "ping" }, window.location.origin)}
-                src={src}
+                src={BASE_PATH + src}
                 title={label}
                 allow="clipboard-write"
                 className="block h-full w-full border-0"
               />
             ) : key === "start" ? (
               <StartPage deliver={deliver} onTour={() => void tourStep(0)} />
+            ) : DEMO ? (
+              <DemoOnly />
             ) : (
               <LabForge deliver={deliver} />
             )}
@@ -223,6 +233,18 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
         {children}
       </div>
       {tour !== null && <Tour step={tour} onStep={(i) => void tourStep(i)} onEnd={() => setTour(null)} />}
+    </div>
+  );
+}
+
+// The hosted demo has no server behind it, so LabForge says where to get a copy that has.
+function DemoOnly() {
+  return (
+    <div className="mx-auto flex max-w-xl flex-col gap-3 px-6 py-16 text-slate-300">
+      <h1 className="text-2xl font-bold text-white">LabForge AI needs your own copy</h1>
+      <p>It builds BIG-IP troubleshooting labs and talks to your hypervisor, so it runs on a computer of yours. This page only has the tools that work in the browser.</p>
+      <p>Download the project and run <code className="rounded bg-slate-800 px-1.5 py-0.5">./start.sh</code>. The labs can be solved without a hypervisor.</p>
+      <p><a href={REPO} className="text-cyan-300 underline underline-offset-2 hover:text-cyan-100">F5 Toolkit on GitHub</a></p>
     </div>
   );
 }

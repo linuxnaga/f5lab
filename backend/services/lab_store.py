@@ -19,7 +19,7 @@ DATA_DIR = Path(os.getenv("LABFORGE_DATA_DIR", Path(__file__).resolve().parent.p
 
 
 # What a learner did with a lab, kept beside its spec.
-HISTORY = ("created_at", "started_at", "solved_at", "solved_by", "wrong_attempts", "diagnoses", "found", "edits", "exam_id", "learner", "scenario_key", "verified", "verify_note", "source_key", "commands", "tutor", "tutor_used", "explanations", "debrief")
+HISTORY = ("created_at", "started_at", "solved_at", "solved_by", "wrong_attempts", "diagnoses", "found", "edits", "exam_id", "assignment_id", "learner", "scenario_key", "verified", "verify_note", "source_key", "commands", "tutor", "tutor_used", "explanations", "debrief")
 IN_FLIGHT = {DeploymentStatus.PENDING, DeploymentStatus.PROVISIONING, DeploymentStatus.CONFIGURING, DeploymentStatus.DESTROYING}
 
 
@@ -43,6 +43,7 @@ class LabRecord:
     found: list[int] = field(default_factory=list)  # findings of the answer already named
     edits: list[dict[str, Any]] = field(default_factory=list)  # the learner's own changes, for the review
     exam_id: str | None = None
+    assignment_id: str | None = None  # set by a teacher (class mode)
     learner: str = ""
     scenario_key: str | None = None  # the catalog entry it was built from
     source_key: str | None = None  # the AI catalog entry it was generated from

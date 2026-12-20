@@ -19,7 +19,7 @@ from models.lab_spec import Difficulty, Module
 from services.diagnosis import MISSING, objects
 from services.lab_state import lab_state
 from services.lab_store import DATA_DIR, LabRecord, LabStore, now
-from services.scenario_library import SCENARIOS
+from services.scenario_library import SCENARIO_INDEX, SCENARIOS
 from services.validators import validate_candidate
 
 ANSWERS, PASS_PERCENT = 3, 70
@@ -84,12 +84,18 @@ def available(module: Module | None, difficulty: Difficulty | None) -> list[Any]
     return [s for s in SCENARIOS if s.key not in NOT_FOR_EXAMS and (module is None or s.module == module) and (difficulty is None or s.difficulty == difficulty)]
 
 
-def start(labs: LabStore, store: ExamStore, module: Module | None, difficulty: Difficulty | None, count: int, minutes: int, tmos: str, learner: str = "") -> Exam:
+def pick(module: Module | None, difficulty: Difficulty | None, count: int) -> list[str]:
     pool = available(module, difficulty)
     if len(pool) < count:
-        raise ValueError(f"only {len(pool)} built-in labs match, so an exam of {count} is not possible")
+        raise ValueError(f"only {len(pool)} built-in labs match, so {count} is not possible")
+    return [s.key for s in random.SystemRandom().sample(pool, count)]
+
+
+def start(labs: LabStore, store: ExamStore, module: Module | None, difficulty: Difficulty | None, count: int, minutes: int, tmos: str, learner: str = "", keys: list[str] | None = None) -> Exam:
+    """keys: the labs to use, in this order; otherwise they are picked at random."""
+    keys = keys or pick(module, difficulty, count)
     exam = Exam(id=f"exam-{secrets.token_hex(4)}", module=module.value if module else "Mixed", minutes=minutes, started_at=now(), lab_ids=[], learner=learner)
-    for i, scenario in enumerate(random.SystemRandom().sample(pool, count), 1):
+    for i, scenario in enumerate((SCENARIO_INDEX[k] for k in keys), 1):
         # The lab id must not name the scenario: "pool-port-…" would be the answer.
         spec, errors = validate_candidate(scenario.build(f"{exam.id}-{i}", tmos))
         if spec is None:

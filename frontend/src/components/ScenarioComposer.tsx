@@ -205,7 +205,7 @@ export function ScenarioComposer({
                       onClick={() => setSelected(s.key)}
                       className={`w-full rounded-lg border p-3 text-left transition ${
                         active ? "border-rose-500 bg-rose-500/10" : "border-slate-800 bg-slate-950/50 hover:border-slate-600"
-                      } ${needsLlm ? "opacity-60" : ""}`}
+                      } ${needsLlm ? "border-dashed" : ""}`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-sm font-semibold text-slate-100">{s.title}</span>

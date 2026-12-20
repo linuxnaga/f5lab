@@ -168,6 +168,39 @@ export interface LearningPaths {
   paths: { id: string; title: string; about: string; done: number; steps: { key: string; title: string; module: Module; difficulty: Difficulty; minutes: number; best: number | null }[] }[];
 }
 
+export interface Standing {
+  learner: string;
+  state: "new" | "working" | "done";
+  late: boolean;
+  last: string | null;
+  points: number | null;
+  labs: { number: number; lab_id: string | null; state: "new" | "working" | "solved" | "shown"; points: number | null; wrong: number; hints: number }[];
+  exam: { id: string; over: boolean; ends_at: string; answered: number; count: number; percent: number | null; passed: boolean | null } | null;
+}
+interface AssignmentHead {
+  id: string;
+  title: string;
+  note: string;
+  kind: "labs" | "exam";
+  due_at: string;
+  overdue: boolean;
+  minutes: number | null;
+  count: number;
+  created_at: string;
+}
+interface AssignedLab { number: number; title: string; module: string; difficulty: string; minutes: number }
+export interface MyAssignment extends AssignmentHead {
+  labs: (AssignedLab & Standing["labs"][number])[];
+  standing: Pick<Standing, "state" | "late" | "points" | "exam">;
+}
+export interface ClassAssignment extends AssignmentHead {
+  everyone: boolean;
+  labs: AssignedLab[];
+  rows: Standing[];
+  done: number;
+  working: number;
+}
+
 export interface ClassRow extends Summary {
   learner: string;
   modules: Record<string, number | null>;

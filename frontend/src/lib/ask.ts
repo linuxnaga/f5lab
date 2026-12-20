@@ -1,7 +1,13 @@
 import { ApiError, api } from "./api";
+import { DEMO } from "./site";
 
 // What the AI tab asks for. The tab cleans the config and shows it; this only passes on what the person sent.
 export async function askAboutConfig(p: Record<string, unknown>): Promise<Record<string, unknown>> {
+  // The hosted demo has no backend, and must not go looking for one.
+  if (DEMO) {
+    if (p.status) return { enabled: false, provider: null, reachable: false };
+    throw new Error("The hosted demo has no AI. Run your own copy to ask about a config.");
+  }
   if (p.status) {
     try {
       const h = await api.health();

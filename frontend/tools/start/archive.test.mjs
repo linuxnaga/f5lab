@@ -53,6 +53,11 @@ const ucsFiles = () => [
   ['config/bigip.license', 'Auth vers :         5b\nRegistration Key :  XXXXX-XXXXX-XXXXX-XXXXX-XXXXXXX\nService check date :               20250301\n'],
 ];
 
+t('accounts come along for the hardening check, their password hashes do not', async () => {
+  const u = await unpack(new Uint8Array(zlib.gzipSync(tarOf([...ucsFiles(), ['config/bigip_user.conf', 'auth user admin {\n    description "Admin User"\n    encrypted-password "$6$abc$HASHHASH"\n    partition-access {\n        all-partitions {\n            role admin\n        }\n    }\n    shell bash\n}\n']]))), 'bigip1.ucs');
+  const base = u.files.find(f => f.name.startsWith('bigip_base.conf')).text; assert(/auth user admin \{[\s\S]*shell bash/.test(base)); assert(!/HASH|encrypted-password/.test(u.files.map(f => f.text).join('')));
+});
+
 t('certificates match Node\'s own X.509 parser', () => {
   for (const f of ['rsa2048-san.crt', 'ec384.crt', 'rsa1024-old.crt']) {
     const pem = fx(f), mine = parseCert(pemCerts(pem)[0]), node = new crypto.X509Certificate(pem), kd = node.publicKey.asymmetricKeyDetails;

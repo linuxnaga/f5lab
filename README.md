@@ -37,6 +37,7 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   │   ├── diagnosis.py             Checks a diagnosis against what the official fix changes
 │   │   ├── own_config.py            A lab from one virtual server of your own config
 │   │   ├── scoring.py, exams.py     Scores, progress and exam mode
+│   │   ├── assignments.py           Class mode: work with a due date, and who is where
 │   │   ├── orchestrator.py          Provision → onboard → backend fault → ready; verify; teardown
 │   │   ├── console.py               SSH / docker-exec PTY bridged to xterm.js
 │   │   ├── lab_store.py             Disk persistence for specs and deployment state
@@ -124,9 +125,13 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 Then open http://127.0.0.1:8080/. Any static web server works; opening `index.html` from the disk does not, because the tabs cannot talk to each other on `file://` pages. Each page in `tools/` also works on its own straight from the disk. LabForge needs its backend and does not work in this copy. The offline build is the normal app with `F5_OFFLINE=1`, which turns on Next.js static export with folder URLs (`next.config.ts`).
 
+## Hosted demo
+
+`npm run pages:build` makes a copy of the browser tools for GitHub Pages in `frontend/out/pages`, under `/f5lab` (`F5_BASE_PATH` changes that). It has no backend, so LabForge and the AI tab only say where to get a copy that has. Nothing is published until you run the **Hosted demo** workflow by hand (Actions, Hosted demo, Run workflow). Before the first run, choose "GitHub Actions" as the source under Settings, Pages.
+
 ## Toolkit tabs
 
-The web app opens on a Start page and holds twenty-six tools. The navigation bar has Start and the Health report, and four menus: **Understand** (fleet view, LTM, GTM, APM, network, firewall, AS3 declaration, WAF, SSL, iRules, NginxLens), **Troubleshoot** (path tracer, DNS end to end, HA pair check, log timeline, config diff, drift, ask about a config), **Change** (change review, upgrade readiness, fix commands, AS3 converter, LabForge) and **Share** (handover report, sanitizer). Cmd/Ctrl-K opens a tool switcher from anywhere, even inside a tool. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app opens on a Start page and holds thirty-one tools. The navigation bar has Start and the Health report, and four menus: **Understand** (fleet view, fleet search, LTM, GTM, APM, network, firewall, AS3 declaration, WAF, SSL, hardening check, iRules, NginxLens), **Troubleshoot** (path tracer, DNS end to end, HA pair check, log timeline, packet capture, config diff, drift, ask about a config), **Change** (change review, upgrade readiness, fix commands, AS3 converter, iRule to policy, LTM to NGINX, LabForge) and **Share** (handover report, sanitizer). Cmd/Ctrl-K opens a tool switcher from anywhere, even inside a tool. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
@@ -135,6 +140,7 @@ The web app opens on a Start page and holds twenty-six tools. The navigation bar
 | `/labs` | LabForge AI | `frontend/src/components/LabForge.tsx` (needs the backend) |
 | `/apm` | APM policy visualizer | `frontend/tools/apm-visualizer/`, built into `frontend/public/tools/apm-visualizer.html` |
 | `/fleet` | Fleet view | `frontend/tools/fleet-view/`, built into `frontend/public/tools/fleet-view.html` |
+| `/search` | Fleet search | `frontend/tools/fleet-search/`, built into `frontend/public/tools/fleet-search.html` |
 | `/ltm` | LTM viewer and troubleshooter | `frontend/tools/ltm-viewer/`, built into `frontend/public/tools/ltm-viewer.html` |
 | `/gtm` | GTM viewer and troubleshooter | `frontend/tools/gtm-viewer/`, built into `frontend/public/tools/gtm-viewer.html` |
 | `/net` | Network view | `frontend/tools/network-view/`, built into `frontend/public/tools/network-view.html` |
@@ -145,6 +151,7 @@ The web app opens on a Start page and holds twenty-six tools. The navigation bar
 | `/as3view` | AS3 declaration | `frontend/tools/as3-viewer/`, built into `frontend/public/tools/as3-viewer.html` |
 | `/waf` | WAF policy viewer | `frontend/tools/waf-viewer/`, built into `frontend/public/tools/waf-viewer.html` |
 | `/ssl` | Certificate and SSL report | `frontend/tools/ssl-report/`, built into `frontend/public/tools/ssl-report.html` |
+| `/harden` | Hardening check | `frontend/tools/harden/`, built into `frontend/public/tools/harden.html` |
 | `/irule` | iRule analyzer | `frontend/tools/irule-analyzer/`, built into `frontend/public/tools/irule-analyzer.html` |
 | `/diff` | Config diff | `frontend/tools/config-diff/`, built into `frontend/public/tools/config-diff.html` |
 | `/review` | Change review | `frontend/tools/change-review/`, built into `frontend/public/tools/change-review.html` |
@@ -153,9 +160,12 @@ The web app opens on a Start page and holds twenty-six tools. The navigation bar
 | `/fix` | Fix commands | `frontend/tools/fix-script/`, built into `frontend/public/tools/fix-script.html` |
 | `/sanitize` | Config sanitizer | `frontend/tools/sanitizer/`, built into `frontend/public/tools/sanitizer.html` |
 | `/as3` | tmsh to AS3 converter | `frontend/tools/as3-converter/`, built into `frontend/public/tools/as3-converter.html` |
+| `/policy` | iRule to policy | `frontend/tools/irule-policy/`, built into `frontend/public/tools/irule-policy.html` |
+| `/to-nginx` | LTM to NGINX | `frontend/tools/nginx-converter/`, built into `frontend/public/tools/nginx-converter.html` |
 | `/drift` | Drift over time | `frontend/tools/drift-timeline/`, built into `frontend/public/tools/drift-timeline.html` |
 | `/report` | Handover report | `frontend/tools/handover-report/`, built into `frontend/public/tools/handover-report.html` |
 | `/logs` | Log timeline | `frontend/tools/log-timeline/`, built into `frontend/public/tools/log-timeline.html` |
+| `/pcap` | Packet capture | `frontend/tools/pcap-viewer/`, built into `frontend/public/tools/pcap-viewer.html` |
 | `/nginx` | NginxLens | `frontend/tools/nginxlens/`, built into `frontend/public/tools/nginxlens.html` |
 
 On the Start page you can drop files, choose them, or paste text. Each one is recognised from its content (and its name when that helps): bigip.conf and bigip_base.conf go to the LTM viewer together, bigip_gtm.conf to the GTM viewer, configs with access policies to the APM visualizer, ltm and gtm logs (rotated `.gz` too, oldest first) to the Log timeline, WAF policy JSON or XML to the WAF viewer, iRules on their own to the iRule analyzer, and nginx.conf to NginxLens. A BIG-IP config also gets buttons for the Network view, Firewall viewer, Path tracer and Fix commands when it has those parts. A dropped set of files can go to the Sanitizer or Upgrade readiness in one go, and two units (two UCS files, or two configs with `cm device` objects) to the HA pair check. One clear match opens straight away. Two full configs can go to Config diff, with names like "old" or "backup" on the Before side. Files the toolkit cannot read are listed with the reason. Detection is tested with `npm run test:start`.
@@ -283,6 +293,14 @@ The iRule analyzer reads an iRule pasted on its own, or every `ltm rule` and `gt
 
 The code view highlights the flagged lines. A reference lists common events and commands. iRules in the LTM viewer have an "Open in iRule analyzer" button.
 
+### Notes on the newer tools
+
+- **Fleet search** finds an address, network, name or text on every box and follows it to the virtual servers and DNS names that use it. "If it goes away" says what stops, what has no spare left, and which lines to clean up. It judges from the configs: members disabled there are not counted as a spare, and it does not know whether a server is healthy now. Lines with passwords are never shown.
+- **Hardening check** reads `bigip_base.conf` with `bigip.conf`. A setting that is not in the file is listed as "Not in this file", never as passed; the page has a command that writes all of them. The controls are common practice, not an official benchmark. The script makes a UCS first, puts what could lock you out last, and leaves saving to you.
+- **Packet capture** reads pcap and pcapng. Captures from a BIG-IP with `tcpdump -nni 0.0:nnnp -s0` carry the virtual server, the paired connection and the cause of a reset on each packet. Without that, the client and server side are matched by what they share and marked as likely. Of requests it keeps the method, host, path and status, not cookies, queries or bodies. The BIG-IP trailer is read by its documented layout and has been tested with captures built for the tests, not yet with one from a real box.
+- **iRule to policy** converts an iRule only when every line is understood: decisions on the host, URI, method, headers and client address that end in a pool, redirect, header change or reset. The tests compare hundreds of random iRules with their policies, request by request. Try the result on a test system first: no policy from it has been loaded on a real BIG-IP yet.
+- **LTM to NGINX** writes pools as upstreams, HTTP virtual servers as servers and rules as maps. Everything left out or changed is in the notes. CI checks the files with `nginx -t`; the NGINX Plus options are not checked that way.
+
 ## Scenario catalog
 
 The composer has a **Scenario catalog** tab with 219 ready-made labs (at least 40 each for LTM, DNS, WAF, AFM and APM), filterable by difficulty and searchable. 77 of them are **offline ready**: fully built and pre-validated, so they work with no LLM key. The rest are **AI generated**: the backend sends the LLM a curated fault brief (kept server-side so the root cause never reaches the browser) and validates the result like any other generation. The catalog lives in `backend/services/scenario_catalog.py`; `GET /api/scenarios` lists it and `POST /api/labs/generate` accepts a `scenario_key`.
@@ -311,6 +329,12 @@ The **Your config** tab takes a `bigip.conf`, lists its virtual servers, and bui
 
 - **Names and class report.** Pick a name at the top of the page and labs, scores and exams are kept under it. "Class" shows one row per learner, with a CSV. A name is not a login: anyone can pick any name, and everyone who can open the server can read the report. With no name picked you see everything.
 - **Share a lab.** "Share" saves a lab as a file that a colleague imports under "My labs". The answer is packed, not encrypted. An imported lab is checked like one from an LLM, and it says so if deploying it would run a command or an iRule.
+
+## Class mode
+
+Under **Class**, a teacher assigns labs or an exam with a due date, to everyone or to some, and sees how far each learner is; the page reads again every five seconds. Learners find their work at the top of **Learn**. Everybody gets the same built-in labs, each their own copy, and a lab's name does not give the fault away.
+
+Labs finished after the due date count as late. An exam can be started once, until the due date, and its results are shown when it is over. A lab that belongs to an assignment cannot be deleted for a fresh start. Removing an assignment keeps the labs people did for it. Without logins anyone can open the Class page and use any name: switch on [accounts](#accounts) when results matter.
 
 ## Checking labs on a real hypervisor
 
@@ -436,6 +460,8 @@ Addressing plan enforced for every lab:
 | GET, POST | `/api/auth/me`, `/login`, `/logout`, `/password`, `/users` | Logins and accounts; 404 without `LABFORGE_LOGIN` |
 | GET | `/api/progress` | Scores by module and difficulty |
 | GET, POST | `/api/exams`, `/api/exams/{id}`, `/api/exams/{id}/finish` | List, start, read and finish exams |
+| GET | `/api/assignments` | Your assignments; `POST .../{id}/labs/{number}` and `POST .../{id}/exam` open your copy |
+| GET, POST | `/api/class/assignments` | For teachers: progress on every assignment, and a new one; `POST .../{id}/due` moves the date, `DELETE .../{id}` removes it |
 | POST | `/api/labs/from-config/inspect`, `/api/labs/from-config` | Virtual servers in a config, and a lab from one of them |
 | GET | `/api/labs/{id}/bundle` | Download the offline ZIP |
 | WS | `/ws/labs/{id}/console?node=bigip1` | Interactive terminal (JSON `input`/`resize` frames in, raw text out) |

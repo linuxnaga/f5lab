@@ -13,7 +13,7 @@ from adapters import get_adapter
 from api.routes import _lab_payload, _not_in_exam, _record
 from models.deployment import DeploymentStatus, DeployRequest
 from models.lab_spec import Difficulty, Module
-from services import diagnosis, exams, learners, own_config, paths, sharing, snapshots
+from services import assignments, diagnosis, exams, learners, own_config, paths, sharing, snapshots
 from services.lab_console import Console
 from services.lab_state import lab_state, render_tmsh
 from services.lab_store import LabRecord, now, store
@@ -32,6 +32,8 @@ TMOS = r"^\d+\.\d+(\.\d+)*$"
 async def delete_lab(lab_id: str) -> dict[str, bool]:
     record = _record(lab_id)
     _not_in_exam(record, "a lab cannot be deleted")
+    if assignments.assignments.get(record.assignment_id):
+        raise HTTPException(status_code=409, detail="this lab belongs to an assignment, so it stays until the teacher removes the assignment")
     up = record.deployment and record.deployment.status not in (DeploymentStatus.DESTROYED, DeploymentStatus.PENDING)
     if up and record.deployment.hypervisor.value != "bundle":
         raise HTTPException(status_code=409, detail="this lab may still be running on the hypervisor: tear it down first")

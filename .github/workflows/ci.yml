@@ -35,6 +35,12 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install
         run: npm ci
+      # The NGINX converter's test asks NGINX itself whether it accepts what is written.
+      - name: NGINX for the converter's test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nginx libnginx-mod-stream
+          nginx -v
       - name: Tool tests
         run: npm test
       - name: Lint

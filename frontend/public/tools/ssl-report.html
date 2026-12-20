@@ -841,7 +841,7 @@ function evalPolicy(p, q) {                          // returns { rule, act } | 
   const test = c => {
     let have;
     if (c.operand === 'http-host') have = host;
-    else if (c.operand === 'http-uri') have = c.sel === 'query-string' ? qs || '' : c.sel === 'path' || !c.sel ? pth : c.sel === 'uri' ? path : c.sel === 'extension' ? ((/\.([^./]+)$/.exec(pth) || [])[1] || '') : undefined;
+    else if (c.operand === 'http-uri') have = c.sel === 'query-string' ? qs || '' : c.sel === 'path' || !c.sel ? pth : c.sel === 'uri' || c.sel === 'all' ? path : c.sel === 'extension' ? ((/\.([^./]+)$/.exec(pth) || [])[1] || '') : undefined;
     else if (c.operand === 'tcp' && c.sel === 'port') have = String(q.port);
     else if (c.operand === 'tcp' && c.sel === 'address') { const ip = parseIp(q.src); if (!ip) return undefined; const r = c.values.some(v => ipIn(ip, parseCidr(v))); return c.neg ? !r : r; }
     if (have === undefined) return undefined;
@@ -2027,7 +2027,7 @@ ${vs('vs_www', '10.1.10.100:https', ['/Common/clientssl_www {\n            conte
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', fleet: 'Fleet view', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', review: 'Change review', ask: 'Ask about a config', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', fleet: 'Fleet view', search: 'Fleet search', harden: 'Hardening check', pcap: 'Packet capture', policy: 'iRule to policy', tonginx: 'LTM to NGINX', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', review: 'Change review', ask: 'Ask about a config', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const asked = new Map();

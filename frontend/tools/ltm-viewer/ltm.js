@@ -538,7 +538,7 @@ function evalPolicy(p, q) {                          // returns { rule, act } | 
   const test = c => {
     let have;
     if (c.operand === 'http-host') have = host;
-    else if (c.operand === 'http-uri') have = c.sel === 'query-string' ? qs || '' : c.sel === 'path' || !c.sel ? pth : c.sel === 'uri' ? path : c.sel === 'extension' ? ((/\.([^./]+)$/.exec(pth) || [])[1] || '') : undefined;
+    else if (c.operand === 'http-uri') have = c.sel === 'query-string' ? qs || '' : c.sel === 'path' || !c.sel ? pth : c.sel === 'uri' || c.sel === 'all' ? path : c.sel === 'extension' ? ((/\.([^./]+)$/.exec(pth) || [])[1] || '') : undefined;
     else if (c.operand === 'tcp' && c.sel === 'port') have = String(q.port);
     else if (c.operand === 'tcp' && c.sel === 'address') { const ip = parseIp(q.src); if (!ip) return undefined; const r = c.values.some(v => ipIn(ip, parseCidr(v))); return c.neg ? !r : r; }
     if (have === undefined) return undefined;

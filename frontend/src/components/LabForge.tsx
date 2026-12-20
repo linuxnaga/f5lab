@@ -4,6 +4,7 @@ import { Activity, AlertTriangle, CheckCircle2, Cpu } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { AccountGate, AccountMenu, PeoplePanel } from "@/components/Account";
+import { AssignmentsPanel, MyAssignments } from "@/components/Assignments";
 import { ClassPanel } from "@/components/ClassPanel";
 import { ConfigViewer } from "@/components/ConfigViewer";
 import { ExamPanel } from "@/components/ExamPanel";
@@ -165,8 +166,8 @@ function Forge({ deliver, me, setMe }: { deliver?: Deliver; me: Me | null; setMe
               <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className={`shrink-0 border-b-2 px-4 py-2 text-sm font-medium ${view === key ? "border-rose-500 text-white" : "border-transparent text-slate-300 hover:text-white"}`}>{label}</button>
             ))}
           </div>
-          {view === "learn" && <LearnPanel key={learner} onStart={startScenario} />}
-          {view === "class" && teaches && <><ClassPanel logins={me !== null} />{me && <PeoplePanel me={me} />}</>}
+          {view === "learn" && <><MyAssignments key={`due-${learner}`} onLab={show} onExam={() => setView("exam")} /><LearnPanel key={learner} onStart={startScenario} /></>}
+          {view === "class" && teaches && <><AssignmentsPanel /><ClassPanel logins={me !== null} />{me && <PeoplePanel me={me} />}</>}
           {view === "mine" && <MyLabs key={learner} onLab={(l) => void show(l).catch((e) => setError(e instanceof Error ? e.message : String(e)))} current={labId} onOpen={openLab} onDeleted={(id) => { if (id === labId) { setLab(null); setFiles({}); lastLab.set(null); } }} />}
           {view === "exam" && <ExamPanel key={learner} onOpen={openLab} />}
           <div hidden={view !== "lab"} className="space-y-6">

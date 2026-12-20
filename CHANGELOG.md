@@ -3,6 +3,25 @@
 Each release on GitHub has `f5-toolkit-offline.zip` attached: the whole toolkit as static files,
 for networks with no internet access (see "Offline copy" in the README).
 
+## Unreleased
+
+- Packet capture: opens pcap and pcapng files, pairs the client and server side of each connection
+  (for certain when the capture has the BIG-IP trailer), and finds silent servers, resets with their
+  cause, losses, slow answers and failed TLS handshakes.
+- Hardening check: management access, accounts, SNMP, logging, port lockdown and TLS as a checklist
+  for an audit, with fix and undo scripts. What is not in the file is never counted as passed.
+- Fleet search: an address, name or certificate on every box, the virtual servers and DNS names
+  behind it, and what stops if it goes away.
+- iRule to policy: simple iRules as local traffic policies, with a script to swap them in and back,
+  and the reason why the others stay.
+- LTM to NGINX: virtual servers, pools, policies and simple iRules as an nginx.conf, with a list of
+  what is not converted.
+- LabForge class mode: assign labs or an exam with a due date and watch progress.
+- A hosted demo of the browser tools can be built and published by hand; nothing is published by itself.
+- Archives: the accounts in a UCS are read for the hardening check, without their password hashes.
+- LTM viewer: the tracer follows policies that look at the whole URI.
+- LabForge: labs that need an AI provider are easier to read in the catalog.
+
 ## 1.2.0
 
 - Change review: what a list of tmsh commands does to a config, how risky it is, a checklist, and a

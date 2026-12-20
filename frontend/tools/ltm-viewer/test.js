@@ -154,4 +154,9 @@ t('large config stays fast', () => {
   assert.equal(M.vss.size, 1500); assert(ms < 4000);
   const b = Date.now(); assert.equal(out(tr(M, { dst: '172.17.4.10', port: '443' })), '10.1.4.1:80,10.1.4.2:80 from a self IP on the server VLAN'); assert(Date.now() - b < 500);
 });
+t('a policy condition on the whole URI is followed', () => {
+  const p = k => `ltm pool /Common/${k} {\n    members {\n        /Common/10.0.0.${k === 'a' ? 1 : 2}:80 {\n            address 10.0.0.${k === 'a' ? 1 : 2}\n        }\n    }\n}\n`;
+  const M = buildModel(p('a') + p('b') + 'ltm policy /Common/pol {\n    controls { forwarding }\n    requires { http }\n    rules {\n        one {\n            actions {\n                0 {\n                    forward\n                    select\n                    pool /Common/b\n                }\n            }\n            conditions {\n                0 {\n                    http-uri\n                    all\n                    ends-with\n                    values { x=1 }\n                }\n            }\n        }\n    }\n    strategy /Common/first-match\n}\nltm virtual /Common/v {\n    destination /Common/10.9.9.9:80\n    ip-protocol tcp\n    mask 255.255.255.255\n    policies {\n        /Common/pol { }\n    }\n    pool /Common/a\n    profiles {\n        /Common/http { }\n        /Common/tcp { }\n    }\n}\n', { now: NOW });
+  assert(/10\.0\.0\.2:80/.test(out(tr(M, { dst: '10.9.9.9', port: '80', host: 'h', path: '/p?x=1' })))); assert(/10\.0\.0\.1:80/.test(out(tr(M, { dst: '10.9.9.9', port: '80', host: 'h', path: '/p' }))));
+});
 console.log(`${n} passed`);
