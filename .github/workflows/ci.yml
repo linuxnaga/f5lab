@@ -42,6 +42,8 @@ jobs:
           sudo apt-get install -y -qq nginx libnginx-mod-stream
           nginx -v
       - name: Tool tests
+        env:
+          F5_NEED_NGINX: "1" # fail, not skip, when NGINX or its stream module is missing
         run: npm test
       - name: Lint
         run: npm run lint
