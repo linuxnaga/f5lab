@@ -84,7 +84,7 @@ const leaf = k => String(k || '').replace(/^\/Common\//, '');
 /* Applies tmsh commands to a config. Returns the new config as text, and what could not be applied. */
 function applyCommands(configText, planText) {
   const base = parseConfig(configText), objs = new Map(), notes = [], done = [];
-  for (const o of base.objects) { const k = objKey(o.kind, o.name); if (!objs.has(k)) objs.set(k, { ...o, name: o.name ? canon(o.name) : '' }); }
+  for (const o of base.objects) { const k = objKey(o.kind, o.name); if (!objs.has(k)) objs.set(k, { ...o }); }   // names stay as written: "security firewall global-rules" and "auth user admin" have no partition
   let folder = '/Common/';
   const note = (c, msg, sev = 'warn') => notes.push({ line: c.line, text: c.text.length > 160 ? c.text.slice(0, 157) + '…' : c.text, msg, sev });
   for (const c of commandsOf(planText)) {

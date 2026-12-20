@@ -25,6 +25,9 @@ t('commands on several lines, with comments, continuations, quotes, cd, tmsh -c 
   const want = X.readConfig('ltm monitor http /Common/m {\n    send "GET / HTTP/1.1\\r\\nHost: x\\r\\n\\r\\n"\n}').objects[0].entries[0].vals[0];
   assert.equal(X.readConfig(r.text).map.get('ltm monitor http /Common/http_web_health').obj.entries.find(e => e.key === 'send').vals[0], want, 'escapes stay as tmsh has them');
 });
+t('objects without a partition keep their names', () => {
+  const r = after('tmsh modify ltm pool p description x', 'ltm pool /Common/p { }\nsecurity firewall global-rules {\n    enforced-policy /Common/edge\n}\nauth user admin {\n    shell bash\n}\nsys db ui.x {\n    value "1"\n}\n'); assert.deepEqual(r.notes, []); for (const h of ['security firewall global-rules {', 'auth user admin {', 'sys db ui.x {']) assert(r.text.includes(h), r.text);
+});
 t('commands that would fail, or are not understood, are named and raise the risk', () => {
   const R = review('tmsh delete ltm pool /Common/nope\ntmsh create ltm pool /Common/pool_web { }\ntmsh modify ltm pool /Common/pool_web members delete { /Common/ghost:80 }\ntmsh load sys config\nrm -rf /tmp/x');
   assert.deepEqual(R.notes.map(x => x.line), [1, 2, 3, 4, 5]); assert.equal(R.level, 'high'); assert(/would fail/.test(R.notes[0].msg) && /missing from this review/.test(R.notes[3].msg));

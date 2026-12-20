@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BrickWall, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, SearchCode, ServerCog, Route, Search, ShieldCheck, Shuffle, Split, LockKeyhole, Waypoints, Workflow, Wrench, X } from "lucide-react";
+import { Activity, BrickWall, Clapperboard, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, SearchCode, ServerCog, Route, Search, ShieldCheck, Shuffle, Split, LockKeyhole, Waypoints, Workflow, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -43,6 +43,7 @@ const TOOLS = [
   { href: "/ha", key: "ha", label: "HA pair check", short: "HA", Icon: Combine, src: "/tools/ha-check.html", group: "troubleshoot", about: "Compare two units" },
   { href: "/logs", key: "logs", label: "Log timeline", short: "Logs", Icon: ScrollText, src: "/tools/log-timeline.html", group: "troubleshoot", about: "Outages, flaps, failovers" },
   { href: "/pcap", key: "pcap", label: "Packet capture", short: "Capture", Icon: Activity, src: "/tools/pcap-viewer.html", group: "troubleshoot", about: "Both sides of a connection, resets, losses, TLS" },
+  { href: "/replay", key: "replay", label: "Incident replay", short: "Replay", Icon: Clapperboard, src: "/tools/incident-replay.html", group: "troubleshoot", about: "Packets, logs and config on one playhead" },
   { href: "/diff", key: "diff", label: "Config diff", short: "Diff", Icon: GitCompare, src: "/tools/config-diff.html", group: "troubleshoot", about: "What changed between two configs" },
   { href: "/drift", key: "drift", label: "Drift over time", short: "Drift", Icon: History, src: "/tools/drift-timeline.html", group: "troubleshoot", about: "What changed across many snapshots" },
   { href: "/review", key: "review", label: "Change review", short: "Review", Icon: ClipboardCheck, src: "/tools/change-review.html", group: "change", about: "Risk, impact and undo of a planned change" },
@@ -68,7 +69,7 @@ const KEYWORDS: Record<string, string> = {
   waf: "asm security policy attack", ssl: "certificate cert expiry tls cipher sni", irule: "tcl script", nginx: "nginx",
   path: "connection flow snat route reply asymmetric", ha: "failover sync device trust pair cluster standby active", logs: "log outage flap events",
   ask: "ai question chat explain why llm assistant", review: "change plan approve risk impact rollback undo maintenance window cab", diff: "compare change before after", upgrade: "version release license", fix: "tmsh script remediate commands", as3: "declaration json automation",
-  search: "find address ip name where used retire decommission server impact", harden: "security audit compliance hardening lockdown password snmp ntp syslog management", pcap: "tcpdump wireshark pcap packets reset rst retransmission handshake trace sniff",
+  search: "find address ip name where used retire decommission server impact", harden: "security audit compliance hardening lockdown password snmp ntp syslog management", replay: "time travel timeline post-mortem postmortem incident outage playback debugger rca root cause", pcap: "tcpdump wireshark pcap packets reset rst retransmission handshake trace sniff",
   policy: "irule local traffic policy convert replace", tonginx: "nginx migrate convert migration",
   fleet: "fleet many boxes devices inventory estate overview all bigips", as3view: "as3 json declaration tenant application automation toolchain", labs: "lab deploy proxmox aws", dns: "gtm wide ip resolve name answer gslb query", drift: "history timeline snapshots changes over time audit", report: "handover document pdf print customer review summary", sanitize: "anonymize redact scrub privacy share",
 };

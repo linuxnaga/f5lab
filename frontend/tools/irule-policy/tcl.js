@@ -185,7 +185,7 @@ function join(a, b, line) {
   if (l.some(x => x.k === 'reset')) return l.filter(x => x.k === 'reset' || x.k === 'log').filter((x, i, m) => x.k !== 'reset' || m.findIndex(y => y.k === 'reset') === i);
   return l.some(x => /^(redirect|respond)$/.test(x.k)) ? l.filter(x => /^(redirect|respond|log)$/.test(x.k)) : l;   // a redirected request reaches no server
 }
-const NOP = [{ when: [], acts: [], end: false }], one = (a, end = false) => [{ when: [], acts: [a], end }];
+const NOP = [{ when: [], acts: [], end: false }], oneAt = line => (a, end = false) => [{ when: [], acts: [{ ...a, line }], end }];
 function branch(alts, body) { return alts.flatMap(x => body.map(r => ({ ...r, when: merge(x, r.when) })).filter(r => r.when)); }
 function block(src, env, ctx, line) {
   let list = NOP;
@@ -196,7 +196,7 @@ function block(src, env, ctx, line) {
 }
 function inner(w, env, ctx) { const e = new Map(env), before = new Map(env), r = block(w.v, e, ctx, w.line); for (const [k, v] of e) if (before.get(k) !== v) env.set(k, null); return r; }
 function statement(c, env, ctx) {
-  const w = c.words, name = w[0].v, line = c.line, T = i => template(w[i], env, line);
+  const w = c.words, name = w[0].v, line = c.line, one = oneAt(line), T = i => template(w[i], env, line);
   if (name === 'if') {
     const out = []; let i = 0, always = false;
     while (i < w.length) {
@@ -232,13 +232,13 @@ function statement(c, env, ctx) {
   if (name === 'HTTP::host' && w.length === 2) return one({ k: 'header', on: 'request', op: 'replace', name: 'Host', value: T(1) });
   if (name === 'HTTP::header' && w[1] && /^(insert|replace|remove)$/.test(w[1].v)) { const op = w[1].v, n = w[2] && litOf(T(2)); if (!n || !/^[\w-]+$/.test(n) || w.length !== (op === 'remove' ? 3 : 4)) throw new Stop(line, 'This header change is not one name and one value.'); return one({ k: 'header', on: ctx.phase, op, name: n, ...(op === 'remove' ? {} : { value: T(3) }) }); }
   if (name === 'reject') return one({ k: 'reset' });
-  if (name === 'log' && w.length >= 3) { const m = w[w.length - 1], f = /^(local\d)\.?(\w*)$/.exec(w[1].v); if (!f || w.length !== 3) throw new Stop(line, 'This log command has no match in a policy.'); return one({ k: 'log', facility: f[1], level: f[2] || 'info', value: template(m, env, line) }); }
+  if (name === 'log' && w.length >= 3) { const m = w[w.length - 1], f = /^(local\d)\.?(\w*)$/.exec(w[1].v); if (ctx.anyLog) return one({ k: 'log', facility: 'local0', level: 'info', value: [{ lit: '…' }] }); if (!f || w.length !== 3) throw new Stop(line, 'This log command has no match in a policy.'); return one({ k: 'log', facility: f[1], level: f[2] || 'info', value: template(m, env, line) }); }
   throw new Stop(line, WHY(name) || `"${name}" has no match in a policy.`);
 }
 
 // One iRule -> { rules, stops, copied, events }. rules is the list when everything was understood.
 function readRule(raw, ctx0 = {}) {
-  const ctx = { groups: ctx0.groups || null, copied: new Set(), stops: [], phase: 'request', respond: !!ctx0.respond }, env = new Map(), ev = []; let list = NOP, resp = [];
+  const ctx = { groups: ctx0.groups || null, copied: new Set(), stops: [], phase: 'request', respond: !!ctx0.respond, anyLog: !!ctx0.anyLog }, env = new Map(), ev = []; let list = NOP, resp = [];
   try {
     for (const c of tclCommands(raw)) {
       if (c.words[0].v === 'priority') continue;
@@ -265,7 +265,7 @@ function readRule(raw, ctx0 = {}) {
   return { rules: ctx.stops.length ? null : tidy(list), stops: ctx.stops.sort((a, b) => a.line - b.line), copied: [...ctx.copied], events: ev.map(e => e.name) };
 }
 // An entry that does the same as everything after it would do adds nothing.
-function tidy(l) { const k = r => JSON.stringify(r.acts); l = [...l]; while (l.length > 1 && !l[l.length - 1].when.length && k(l[l.length - 2]) === k(l[l.length - 1])) l.splice(l.length - 2, 1);
+function tidy(l) { const k = r => JSON.stringify(r.acts, (n, v) => n === 'line' ? undefined : v); l = [...l]; while (l.length > 1 && !l[l.length - 1].when.length && k(l[l.length - 2]) === k(l[l.length - 1])) l.splice(l.length - 2, 1);
   // Neighbours that ask the same thing about different values and do the same become one.
   for (let i = 0; i + 1 < l.length;) { const [a, b] = [l[i], l[i + 1]], [x, y] = [a.when[0], b.when[0]]; if (a.when.length === 1 && b.when.length === 1 && k(a) === k(b) && subj(x) === subj(y) && x.op === y.op && x.op !== 'exists' && x.ci === y.ci && !x.neg && !y.neg) l.splice(i, 2, { ...a, when: [{ ...x, vals: [...new Set([...x.vals, ...y.vals])] }] }); else i++; }
   return l; }

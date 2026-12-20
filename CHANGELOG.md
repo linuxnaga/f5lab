@@ -3,6 +3,17 @@
 Each release on GitHub has `f5-toolkit-offline.zip` attached: the whole toolkit as static files,
 for networks with no internet access (see "Offline copy" in the README).
 
+## Unreleased
+
+- Incident replay: a packet capture, logs and dated configs on one playhead. Each frame shows the
+  packets, the log, the config in force at that moment and the config line behind each decision,
+  including whose change from the audit log brought a bad line in. Saves a playable, anonymized HTML
+  file for a ticket or support case.
+- Start page: a capture dropped together with logs or configs is offered as a replay.
+- Change review: objects without a partition, such as `security firewall global-rules` and
+  `auth user admin`, keep their names in the config after the change. Firewall rules were left out
+  of it before.
+
 ## 1.3.0
 
 - Packet capture: opens pcap and pcapng files, pairs the client and server side of each connection
