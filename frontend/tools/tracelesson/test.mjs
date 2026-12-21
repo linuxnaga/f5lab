@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { build, engine } from './build.mjs';
 import { pcap } from '../chronopacket/build.mjs';
 
-const X = (0, eval)(`(() => { ${pcap()}${engine()}\n;return { SAMPLE_TRACES, parseTrace, detectAnomalies, generateQuizzes, anonymizeTrace, lessonMarkdown, hexdump, bytesOf, TraceError }; })()`);
+const X = (0, eval)(`(() => { ${pcap()}${engine()}\n;return { cleanLesson, SAMPLE_TRACES, parseTrace, detectAnomalies, generateQuizzes, anonymizeTrace, lessonMarkdown, hexdump, bytesOf, TraceError }; })()`);
 let n = 0; const t = (name, f) => { try { f(); n++; console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n', e.stack.split('\n').slice(0, 8).join('\n')); process.exitCode = 1; } };
 const S = id => X.SAMPLE_TRACES.find(s => s.id === id), L = id => { const l = X.parseTrace(S(id).text, S(id).title); l.notes = S(id).notes; l.quizzes = X.generateQuizzes(l); return l; }, names = l => l.participants.map(p => p.name);
 // The bytes are checked as a receiver would: IPv4 header checksum, then the TCP or UDP checksum over the pseudo header.
@@ -91,6 +91,15 @@ t('Markdown: a Mermaid sequence diagram, one row per step, and checkpoints', () 
   const tricky = X.lessonMarkdown({ ...l, title: 'a|b <script>', steps: l.steps.map((s, i) => i ? s : { ...s, summary: 'x; y # z | w' }) }); assert(/# a\\\|b &lt;script&gt;/.test(tricky)); assert(/x, y #35; z/.test(tricky));
 });
 t('hex view: 16 bytes a row, offsets, and dots for what is not text', () => { const r = X.hexdump(Uint8Array.from([0x47, 0x45, 0x54, 0, 255, ...Array(14).fill(65)])); assert.equal(r.length, 2); assert.equal(r[0].off, '0000'); assert.equal(r[1].off, '0010'); assert(r[0].text.startsWith('GET..')); assert.equal(X.bytesOf({ text: 'hi' }).length, 2); });
+
+t('a shared lesson file is checked: markup in numbers or status cannot reach the page', () => {
+  const l = L('proxy-502'), bad = JSON.parse(JSON.stringify(l)), x = '"><img src=x onerror=alert(1)>';
+  bad.steps[0].n = x; bad.steps[0].status = x; bad.steps[0].from = x; bad.steps[1].raw = x; bad.quizzes[0].at = x; bad.quizzes[0].answer = 99; bad.quizzes[0].id = x; bad.notes[x] = 'n'; bad.participants[0] = { name: { x: 1 }, addr: 5 };
+  const c = X.cleanLesson(bad); assert.equal(c.steps[0].n, 1); assert.equal(c.steps[0].status, 'ok'); assert.equal(c.steps[0].from, 0); assert(!('raw' in c.steps[1])); assert.equal(c.participants[0].addr, '5');
+  assert.equal(c.quizzes.length, 1, 'a checkpoint whose start comes after its pause is dropped'); assert(/^[\w-]+$/.test(c.quizzes[0].id)); assert.deepEqual(Object.keys(c.notes).map(Number).sort((a, b) => a - b), Object.keys(l.notes).map(Number));
+  const good = X.cleanLesson(JSON.parse(JSON.stringify(l))); assert.deepEqual(good.steps.map(s => [s.n, s.status, s.from, s.to, s.summary]), l.steps.map(s => [s.n, s.status, s.from, s.to, s.summary])); assert.equal(good.quizzes.length, 2);
+  for (const v of [null, 5, {}, { steps: [] }]) assert.throws(() => X.cleanLesson(v), X.TraceError);
+});
 
 const out = await build(), root = path.join(import.meta.dirname, '../..');
 t('the page: one file, scripts that parse, CDN files pinned, nothing can be sent', () => {

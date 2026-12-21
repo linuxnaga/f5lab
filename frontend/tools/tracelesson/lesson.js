@@ -206,3 +206,18 @@ function lessonMarkdown(L) {
 }
 function hexdump(bytes) { const out = []; for (let o = 0; o < bytes.length; o += 16) { const r = bytes.slice(o, o + 16); out.push({ off: o.toString(16).padStart(4, '0'), hex: [...r].map(b => b.toString(16).padStart(2, '0')), text: [...r].map(b => b >= 32 && b < 127 ? String.fromCharCode(b) : '.').join('') }); } return out; }
 const bytesOf = s => s.raw ? Uint8Array.from(s.raw.match(/../g).map(h => parseInt(h, 16))) : s.text ? new TextEncoder().encode(s.text) : null;
+
+/* ---- A lesson read from a shared file is data from elsewhere: every field gets the type it must have ---- */
+const STATUSES = ['ok', 'warn', 'error'], num = (v, d = 0) => Number.isFinite(+v) ? +v : d, str = v => typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v);
+const plain = o => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [str(k), v && typeof v === 'object' ? Array.isArray(v) ? v.map(str) : plain(v) : str(v)])) : {};
+function cleanLesson(x) {
+  if (!x || typeof x !== 'object' || !Array.isArray(x.steps) || !x.steps.length) throw new TraceError('This lesson file is damaged: it has no steps.');
+  const parts = (Array.isArray(x.participants) ? x.participants : []).map(p => ({ name: str(p && p.name), addr: str(p && p.addr) })), P = Math.max(parts.length, 1);
+  if (!parts.length) parts.push({ name: 'Host', addr: '' });
+  const steps = x.steps.map((s, i) => ({ n: i + 1, t: num(s.t), kind: str(s.kind), src: str(s.src), dst: str(s.dst), from: Math.min(P - 1, Math.max(0, Math.trunc(num(s.from)))), to: Math.min(P - 1, Math.max(0, Math.trunc(num(s.to)))), proto: str(s.proto), flags: Array.isArray(s.flags) ? s.flags.map(str) : [], summary: str(s.summary), len: num(s.len), layers: plain(s.layers), status: STATUSES.includes(s.status) ? s.status : 'ok', ...(typeof s.raw === 'string' && /^(?:[0-9a-f]{2})*$/i.test(s.raw) ? { raw: s.raw } : {}), ...(typeof s.text === 'string' ? { text: s.text } : {}), ...(s.rawRemoved ? { rawRemoved: true } : {}), ...(s.dns && typeof s.dns === 'object' ? { dns: { ...plain(s.dns), resp: !!s.dns.resp, rcode: num(s.dns.rcode) } } : {}), ...(s.tcp && typeof s.tcp === 'object' ? { tcp: { seq: str(s.tcp.seq), ack: str(s.tcp.ack), len: num(s.tcp.len) } } : {}) }));
+  const N = steps.length, at = v => Math.min(N, Math.max(1, Math.trunc(num(v, 1)))), notes = {};
+  for (const [k, v] of Object.entries(plain(x.notes))) if (at(k) === +k) notes[+k] = str(v);
+  const quizzes = (Array.isArray(x.quizzes) ? x.quizzes : []).filter(q => q && typeof q === 'object').map((q, i) => { const options = (Array.isArray(q.options) ? q.options : []).map(str).slice(0, 6); return { id: `${str(q.id).replace(/[^\w-]/g, '').slice(0, 60) || 'q'}-${i}`, kind: str(q.kind), enabled: q.enabled !== false, custom: !!q.custom, at: at(q.at), title: str(q.title), also: Array.isArray(q.also) ? q.also.map(str) : [], prompt: str(q.prompt), answer: at(q.answer), accept: (Array.isArray(q.accept) ? q.accept : []).map(at), question: str(q.question), options, correct: Math.min(Math.max(0, Math.trunc(num(q.correct))), Math.max(0, options.length - 1)), explain: str(q.explain), hint: str(q.hint) }; }).filter(q => q.options.length >= 2 && q.answer <= q.at);
+  return { v: 1, id: 'custom', title: str(x.title) || 'Lesson', intro: str(x.intro), format: str(x.format), timed: !!x.timed, epoch: Number.isFinite(x.epoch) ? x.epoch : null, steps, participants: parts, notes, quizzes, warnings: [], anonymized: !!x.anonymized, classroomOnly: true };
+}
+
