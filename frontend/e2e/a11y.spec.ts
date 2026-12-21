@@ -4,7 +4,7 @@ import fs from "node:fs";
 
 // axe-core on the shell and on each tool's frame (axe goes into same-origin frames), with its sample
 // loaded. Serious and critical problems fail the test; the report lists them all.
-const ROUTES = ["/", "/health", "/fleet", "/search", "/harden", "/pcap", "/replay", "/policy", "/to-nginx", "/review", "/ask", "/ltm", "/gtm", "/apm", "/net", "/afm", "/as3view", "/waf", "/ssl", "/irule", "/nginx", "/path", "/dns", "/ha", "/logs", "/diff", "/drift", "/upgrade", "/fix", "/as3", "/report", "/sanitize"];
+const ROUTES = ["/", "/health", "/fleet", "/search", "/harden", "/pcap", "/replay", "/lesson", "/policy", "/to-nginx", "/review", "/ask", "/ltm", "/gtm", "/apm", "/net", "/afm", "/as3view", "/waf", "/ssl", "/irule", "/nginx", "/path", "/dns", "/ha", "/logs", "/diff", "/drift", "/upgrade", "/fix", "/as3", "/report", "/sanitize"];
 
 for (const r of ROUTES) {
   test(`accessibility: ${r}`, async ({ page }) => {

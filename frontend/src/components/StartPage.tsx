@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowRight, Clapperboard, LockKeyhole, SearchCode, Shuffle, Split, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
+import { Activity, ArrowRight, Clapperboard, GraduationCap, LockKeyhole, SearchCode, Shuffle, Split, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -22,6 +22,7 @@ const CARDS = [
   { href: "/ha", Icon: Combine, title: "HA pair check", reads: "both units' configs, or two UCS", text: "Device trust, sync and failover addresses, port lockdown, floating and local self IPs, VLANs and whether the pair is in sync." },
   { href: "/pcap", Icon: Activity, title: "Packet capture", reads: "pcap or pcapng from tcpdump", text: "Pairs the client and server side of each connection and finds resets with their cause, losses, silent servers and failed TLS handshakes." },
   { href: "/replay", Icon: Clapperboard, title: "ChronoPacket", reads: "packets, logs and configs from one incident", text: "Time travel through an incident: one playhead over packets, decision logs and the config in force, with the line behind each event. Exports a playable HTML file." },
+  { href: "/lesson", Icon: GraduationCap, title: "TraceLesson", reads: "tshark JSON, curl -v or a capture", text: "Turn a trace into an interactive lesson: an animated sequence diagram, notes on any step, and checkpoints where learners find the cause. Exports one HTML file." },
   { href: "/report", Icon: ClipboardList, title: "Handover report", reads: "bigip.conf, a UCS or qkview", text: "One document with applications, network, certificates, findings and upgrade notes, to print as PDF or send." },
   { href: "/dns", Icon: Radar, title: "DNS end to end", reads: "bigip_gtm.conf and the BIG-IPs behind it", text: "Resolve a name the way BIG-IP DNS would, then follow each answer to the LTM virtual server and pool behind it, with live state." },
   { href: "/drift", Icon: History, title: "Drift over time", reads: "several configs or UCS files", text: "Put snapshots in date order and see what changed at each step, which issues it brought, and each object's history." },

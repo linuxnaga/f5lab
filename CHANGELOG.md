@@ -5,6 +5,12 @@ for networks with no internet access (see "Offline copy" in the README).
 
 ## Unreleased
 
+- TraceLesson: turn a network trace (`tshark -T json`, `curl -v` or `--trace-ascii`, packet lines or a
+  pcap) into an interactive lesson, as one HTML file (`tracelesson/index.html`) and as a tab. An
+  animated sequence diagram, an inspector with layers and bytes, instructor notes, and checkpoints
+  made from what went wrong in the trace. Exports a Classroom-only HTML file and a Markdown summary
+  with a Mermaid diagram. Three sample lessons and a privacy scrub.
+- ChronoPacket reads DNS answers, TCP retransmissions and the packet bytes in `tshark -T json`.
 - ChronoPacket: a time-travel debugger for incidents, as one HTML file (`chronopacket/index.html`) and
   as a tab. One playhead over packets, decision logs and the config in force, with the line behind
   each event and inline diffs when the config changes. Three demo incidents, import of common packet

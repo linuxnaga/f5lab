@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BrickWall, Clapperboard, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, SearchCode, ServerCog, Route, Search, ShieldCheck, Shuffle, Split, LockKeyhole, Waypoints, Workflow, Wrench, X } from "lucide-react";
+import { Activity, BrickWall, Clapperboard, GraduationCap, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, SearchCode, ServerCog, Route, Search, ShieldCheck, Shuffle, Split, LockKeyhole, Waypoints, Workflow, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -54,6 +54,7 @@ const TOOLS = [
   { href: "/to-nginx", key: "tonginx", label: "LTM to NGINX", short: "To NGINX", Icon: Shuffle, src: "/tools/nginx-converter.html", group: "change", about: "Virtual servers as an nginx.conf" },
   { href: "/labs", key: "labs", label: "LabForge AI", short: "Labs", Icon: FlaskConical, src: null, group: "change", about: "Build and deploy labs (backend)" },
   { href: "/report", key: "report", label: "Handover report", short: "Report", Icon: ClipboardList, src: "/tools/handover-report.html", group: "share", about: "One document to print or send" },
+  { href: "/lesson", key: "lesson", label: "TraceLesson", short: "Lesson", Icon: GraduationCap, src: "/tools/tracelesson.html", group: "share", about: "Turn a trace into an interactive lesson" },
   { href: "/sanitize", key: "sanitize", label: "Sanitizer", short: "Sanitize", Icon: Eraser, src: "/tools/sanitizer.html", group: "share", about: "Remove what identifies you" },
 ] as const;
 type Tool = (typeof TOOLS)[number];
@@ -69,7 +70,7 @@ const KEYWORDS: Record<string, string> = {
   waf: "asm security policy attack", ssl: "certificate cert expiry tls cipher sni", irule: "tcl script", nginx: "nginx",
   path: "connection flow snat route reply asymmetric", ha: "failover sync device trust pair cluster standby active", logs: "log outage flap events",
   ask: "ai question chat explain why llm assistant", review: "change plan approve risk impact rollback undo maintenance window cab", diff: "compare change before after", upgrade: "version release license", fix: "tmsh script remediate commands", as3: "declaration json automation",
-  search: "find address ip name where used retire decommission server impact", harden: "security audit compliance hardening lockdown password snmp ntp syslog management", replay: "incident replay time travel timeline post-mortem postmortem incident outage playback debugger rca root cause", pcap: "tcpdump wireshark pcap packets reset rst retransmission handshake trace sniff",
+  search: "find address ip name where used retire decommission server impact", harden: "security audit compliance hardening lockdown password snmp ntp syslog management", lesson: "lesson teach training course classroom quiz trace curl tshark sequence diagram mermaid tls handshake dns cname 502 explain", replay: "incident replay time travel timeline post-mortem postmortem incident outage playback debugger rca root cause", pcap: "tcpdump wireshark pcap packets reset rst retransmission handshake trace sniff",
   policy: "irule local traffic policy convert replace", tonginx: "nginx migrate convert migration",
   fleet: "fleet many boxes devices inventory estate overview all bigips", as3view: "as3 json declaration tenant application automation toolchain", labs: "lab deploy proxmox aws", dns: "gtm wide ip resolve name answer gslb query", drift: "history timeline snapshots changes over time audit", report: "handover document pdf print customer review summary", sanitize: "anonymize redact scrub privacy share",
 };

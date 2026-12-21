@@ -1,0 +1,127 @@
+<div class="tl-grid h-dvh text-slate-200 text-sm">
+  <header class="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-slate-800 bg-slate-950">
+    <div class="flex items-center gap-2 mr-1 min-w-0">
+      <span class="grid place-items-center w-8 h-8 rounded-md bg-cyan-950 text-cyan-300 border border-cyan-800"><i data-lucide="graduation-cap"></i></span>
+      <div class="min-w-0"><p class="text-[11px] uppercase tracking-wider text-slate-400 leading-none">TraceLesson</p><h1 id="lessonName" class="font-semibold text-white truncate max-w-[34ch] leading-tight">Loading…</h1></div>
+    </div>
+    <div id="modeSwitch" class="flex rounded-md border border-slate-700 p-0.5 bg-slate-900" role="group" aria-label="Mode">
+      <button type="button" id="modeStudio" class="tl-seg" aria-pressed="true"><i data-lucide="pencil-ruler"></i>Studio</button>
+      <button type="button" id="modeClass" class="tl-seg" aria-pressed="false"><i data-lucide="presentation"></i>Classroom</button>
+    </div>
+    <span id="sharedTag" class="tl-chip" hidden>Shared lesson</span>
+    <div id="cpPills" class="flex items-center gap-1" aria-live="polite"></div>
+    <div class="flex flex-wrap items-center gap-2 ml-auto">
+      <label id="sampleBox" class="flex items-center gap-2"><span class="sr-only">Choose a lesson</span><select id="sample" class="tl-field max-w-[260px]"></select></label>
+      <button type="button" id="btnLoad" class="tl-btn"><i data-lucide="upload"></i>Load trace</button>
+      <button type="button" id="scrub" class="tl-btn" role="switch" aria-checked="false" title="Replace addresses, host names and secret headers"><i data-lucide="shield-check"></i>Privacy scrub<span class="tl-switch" aria-hidden="true"></span></button>
+      <button type="button" id="btnHtml" class="tl-btn tl-primary"><i data-lucide="file-code"></i>Export lesson .html</button>
+      <button type="button" id="btnMd" class="tl-btn"><i data-lucide="file-text"></i>Summary .md</button>
+    </div>
+  </header>
+
+  <main class="tl-main min-h-0">
+    <section class="tl-stage min-w-0 min-h-0" aria-label="Sequence diagram">
+      <div id="diagWrap" class="tl-diagwrap" tabindex="0" aria-label="Sequence diagram. Left and right arrow keys step through it.">
+        <div id="diagHead" class="tl-head"></div>
+        <div id="diag"></div>
+      </div>
+      <div class="tl-controls">
+        <div class="flex items-center gap-1">
+          <button type="button" id="prev" class="tl-icon" aria-label="Previous step" title="Previous step (←)"><i data-lucide="skip-back"></i></button>
+          <button type="button" id="play" class="tl-icon tl-play" aria-label="Play"><i data-lucide="play"></i></button>
+          <button type="button" id="next" class="tl-icon" aria-label="Next step" title="Next step (→)"><i data-lucide="skip-forward"></i></button>
+        </div>
+        <div class="flex rounded-md border border-slate-700 p-0.5" role="group" aria-label="Speed">
+          <button type="button" class="tl-seg tl-speed" data-speed="0.5" aria-pressed="false">0.5x</button>
+          <button type="button" class="tl-seg tl-speed" data-speed="1" aria-pressed="true">1x</button>
+          <button type="button" class="tl-seg tl-speed" data-speed="2" aria-pressed="false">2x</button>
+        </div>
+        <label class="flex items-center gap-2 flex-1 min-w-[140px]"><span class="sr-only">Step</span><input id="range" type="range" min="1" value="1" class="tl-range w-full"></label>
+        <output id="pos" class="font-mono text-xs text-slate-300 whitespace-nowrap" aria-live="polite"></output>
+      </div>
+    </section>
+
+    <aside id="side" class="tl-side min-h-0" aria-label="Details">
+      <div id="sideTabs" class="flex gap-1 p-2 border-b border-slate-800" role="tablist">
+        <button type="button" role="tab" id="tabInsp" class="tl-tab" aria-selected="true" aria-controls="paneInsp">Inspector</button>
+        <button type="button" role="tab" id="tabQuiz" class="tl-tab" aria-selected="false" aria-controls="paneQuiz">Checkpoints <span id="nQuiz" class="tl-count"></span></button>
+        <button type="button" role="tab" id="tabLesson" class="tl-tab" aria-selected="false" aria-controls="paneLesson">Lesson</button>
+      </div>
+      <div class="tl-scroll">
+        <div id="paneInsp" role="tabpanel" aria-labelledby="tabInsp" class="p-3 grid gap-3">
+          <div id="introCard" hidden></div>
+          <div id="quizCard" hidden></div>
+          <div id="noteCall" hidden></div>
+          <div id="stepHead"></div>
+          <div id="stepFind" class="grid gap-1"></div>
+          <div id="noteEdit" class="grid gap-1" hidden>
+            <label for="noteText" class="flex items-center gap-2 text-amber-200 font-medium"><i data-lucide="sticky-note"></i><span id="noteLabel">Instructor note</span></label>
+            <textarea id="noteText" class="tl-area" rows="3" placeholder="Shown to learners as a callout when they reach this step."></textarea>
+          </div>
+          <div>
+            <div class="flex gap-1 mb-2" role="tablist" aria-label="Packet view">
+              <button type="button" role="tab" id="iLayers" class="tl-tab tl-sm" aria-selected="true" aria-controls="layers">Layers</button>
+              <button type="button" role="tab" id="iHex" class="tl-tab tl-sm" aria-selected="false" aria-controls="hex">Hex / ASCII</button>
+            </div>
+            <div id="layers" role="tabpanel" aria-labelledby="iLayers" class="grid gap-2"></div>
+            <div id="hex" role="tabpanel" aria-labelledby="iHex" hidden></div>
+          </div>
+        </div>
+        <div id="paneQuiz" role="tabpanel" aria-labelledby="tabQuiz" class="p-3 grid gap-3" hidden>
+          <p class="text-slate-400">Each finding in the trace becomes a checkpoint. Learners first click the arrow where the problem starts, then choose the right diagnosis.</p>
+          <div class="flex flex-wrap gap-2"><button type="button" id="qAdd" class="tl-btn tl-sm"><i data-lucide="plus"></i><span id="qAddText">Add checkpoint here</span></button><button type="button" id="qRegen" class="tl-btn tl-sm"><i data-lucide="refresh-cw"></i>Rebuild from findings</button></div>
+          <ol id="qList" class="grid gap-2"></ol>
+        </div>
+        <div id="paneLesson" role="tabpanel" aria-labelledby="tabLesson" class="p-3 grid gap-3" hidden>
+          <label class="grid gap-1"><span class="text-slate-300 font-medium">Title</span><input id="fTitle" class="tl-field" maxlength="140"></label>
+          <label class="grid gap-1"><span class="text-slate-300 font-medium">Introduction for learners</span><textarea id="fIntro" class="tl-area" rows="4" maxlength="2000"></textarea></label>
+          <div class="grid gap-1"><p class="text-slate-300 font-medium">Participants</p><div id="fParts" class="grid gap-1"></div></div>
+          <div id="fInfo" class="grid gap-1 text-slate-400"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="badge" class="tl-badge" role="dialog" aria-modal="false" aria-labelledby="badgeTitle" hidden>
+    <span class="tl-medal"><i data-lucide="award"></i></span>
+    <h2 id="badgeTitle" class="text-lg font-semibold text-white">Lesson complete</h2>
+    <p id="badgeText" class="text-slate-300"></p>
+    <div class="flex gap-2 justify-center"><button type="button" id="badgeAgain" class="tl-btn"><i data-lucide="rotate-ccw"></i>Start again</button><button type="button" id="badgeClose" class="tl-btn tl-primary">Close</button></div>
+  </div>
+
+  <dialog id="dlgLoad" class="tl-dialog w-[min(760px,calc(100vw-24px))]" aria-labelledby="loadTitle">
+    <div class="tl-dhead"><i data-lucide="upload"></i><h2 id="loadTitle" class="font-semibold text-white">Load a trace</h2><button type="button" class="tl-icon ml-auto" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+    <div class="p-4 grid gap-3 overflow-auto">
+      <p class="text-slate-300">Everything stays in this page: the trace is read here and nothing is sent anywhere. These work:</p>
+      <ul class="grid gap-1 text-slate-300">
+        <li><code>tshark -r capture.pcap -T json -x &gt; trace.json</code> <span class="text-slate-400">decoded fields and bytes</span></li>
+        <li><code>curl -v --trace-time https://host/path 2&gt; trace.txt</code> <span class="text-slate-400">or <code>--trace-ascii</code></span></li>
+        <li><span class="text-slate-400">packet lines from tshark or tcpdump, CSV with time, source and destination, or a .pcap / .pcapng file</span></li>
+      </ul>
+      <div id="drop" class="tl-drop"><p class="flex items-center gap-2"><i data-lucide="file-up"></i>Drop a file here, or <label class="tl-link">choose one<input id="inFile" type="file" class="sr-only" accept=".json,.txt,.log,.csv,.pcap,.pcapng,.cap"></label>.</p><p id="inName" class="text-slate-400"></p></div>
+      <label class="grid gap-1"><span class="text-slate-300">Or paste it</span><textarea id="inText" class="tl-area h-48" spellcheck="false" placeholder="[{ &quot;_source&quot;: { &quot;layers&quot;: … } }]   or   * Connected to …"></textarea></label>
+      <p id="inErr" class="tl-err" role="alert" hidden></p>
+    </div>
+    <div class="tl-dfoot"><button type="button" class="tl-btn" data-close>Cancel</button><button type="button" id="inGo" class="tl-btn tl-primary ml-auto"><i data-lucide="sparkles"></i>Build lesson</button></div>
+  </dialog>
+
+  <dialog id="dlgQuiz" class="tl-dialog w-[min(720px,calc(100vw-24px))]" aria-labelledby="qeTitle">
+    <div class="tl-dhead"><i data-lucide="flag"></i><h2 id="qeTitle" class="font-semibold text-white">Edit checkpoint</h2><button type="button" class="tl-icon ml-auto" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+    <form id="qeForm" class="p-4 grid gap-3 overflow-auto" method="dialog">
+      <label class="grid gap-1"><span class="text-slate-300">Title</span><input id="qeName" class="tl-field" required maxlength="120"></label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="grid gap-1"><span class="text-slate-300">Pause at step</span><input id="qeAt" class="tl-field" type="number" min="1" required></label>
+        <label class="grid gap-1"><span class="text-slate-300">The problem starts at step</span><input id="qeAns" class="tl-field" type="number" min="1" required></label>
+      </div>
+      <label class="grid gap-1"><span class="text-slate-300">Step 1: ask to click the arrow</span><input id="qePrompt" class="tl-field" maxlength="300"></label>
+      <label class="grid gap-1"><span class="text-slate-300">Step 2: the question</span><input id="qeQ" class="tl-field" required maxlength="300"></label>
+      <fieldset class="grid gap-2"><legend class="text-slate-300 mb-1">Answers: mark the right one</legend><div id="qeOpts" class="grid gap-2"></div></fieldset>
+      <label class="grid gap-1"><span class="text-slate-300">Explanation shown after answering</span><textarea id="qeExp" class="tl-area" rows="3" maxlength="1200"></textarea></label>
+      <label class="grid gap-1"><span class="text-slate-300">Hint</span><input id="qeHint" class="tl-field" maxlength="300"></label>
+      <p id="qeErr" class="tl-err" role="alert" hidden></p>
+    </form>
+    <div class="tl-dfoot"><button type="button" class="tl-btn" data-close>Cancel</button><button type="button" id="qeSave" class="tl-btn tl-primary ml-auto"><i data-lucide="check"></i>Save</button></div>
+  </dialog>
+
+  <div id="toast" class="tl-toast" role="status" hidden></div>
+</div>
