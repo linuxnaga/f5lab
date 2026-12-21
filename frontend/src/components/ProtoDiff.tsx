@@ -163,6 +163,7 @@ function Panel({ me }: { me: Me | null }) {
             <h1 className="flex items-center gap-2 text-lg font-bold"><GitCompareArrows className="h-5 w-5 text-cyan-300" aria-hidden /> ProtoDiff</h1>
             <p className="mt-1 text-sm text-slate-400">Send the same RFC edge-case probes to the version you run now and the upgraded one, and see every change in behaviour before the maintenance window.</p>
           </header>
+          {corpus?.error && <p role="alert" className="rounded-md border border-rose-800 bg-rose-950 px-3 py-2 text-sm text-rose-200">{corpus.error}</p>}
           {corpus?.in_container && <p role="note" className="rounded-md border border-sky-800 bg-sky-950 px-3 py-2 text-sm text-sky-200">The backend runs in a container, so 127.0.0.1 is the container itself. For a system on this computer use host.docker.internal; others by their address.</p>}
           {!mayRun && <p role="note" className="rounded-md border border-amber-800 bg-amber-950 px-3 py-2 text-sm text-amber-200">Only a teacher can start runs on this server. You can look at the runs here.</p>}
           <TargetFields side="A" hint="before: the version you run now" label={form.aLabel} addr={form.aAddr} tls={form.aTls} onLabel={(v) => set("aLabel", v)} onAddr={(v) => set("aAddr", v)} onTls={(v) => set("aTls", v)} />

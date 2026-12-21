@@ -73,6 +73,17 @@ def test_the_corpus_is_offered():
     assert {"id", "category", "title", "rfc_ref", "risk_weight", "transport"} <= set(info["probes"][0])
 
 
+def test_a_broken_corpus_is_logged_not_shown(monkeypatch, caplog):
+    def broken():
+        raise pd.CorpusError("/srv/secret/path/corpus/x.yaml probe a-1: bad")
+
+    monkeypatch.setattr(pd, "corpus", broken)
+    with TestClient(app) as c:
+        info = c.get("/api/protodiff/probes").json()
+    assert info["probes"] == [] and "/srv/secret" not in info["error"] and "backend log" in info["error"]
+    assert "/srv/secret/path" in caplog.text
+
+
 def test_a_run_finds_the_regressions_and_gives_every_download(mocks):
     with TestClient(app) as c:
         r = c.post("/api/protodiff/runs", json=body(mocks, categories=["routing"]))

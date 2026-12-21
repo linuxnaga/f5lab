@@ -8,6 +8,7 @@ downloaded as the same HTML Diff Matrix, JSON or Markdown that the command-line 
 from __future__ import annotations
 
 import asyncio
+import logging
 import secrets
 import sys
 import time
@@ -180,8 +181,10 @@ def _trim() -> None:
 def corpus_info() -> dict[str, Any]:
     try:
         probes = corpus()
-    except CorpusError as e:
-        return {"version": PROTODIFF_VERSION, "error": str(e), "probes": [], "categories": CATEGORY_LABELS}
+    except CorpusError:
+        # The details (file names, line) go to the server log, not to the page.
+        logging.getLogger(__name__).exception("ProtoDiff's probe corpus could not be loaded")
+        return {"version": PROTODIFF_VERSION, "error": "The probe corpus on the server could not be loaded. The backend log has the details.", "probes": [], "categories": CATEGORY_LABELS}
     return {
         "version": PROTODIFF_VERSION,
         "categories": CATEGORY_LABELS,
