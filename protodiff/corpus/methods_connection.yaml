@@ -1,0 +1,192 @@
+# Methods, bodies and what happens to the connection afterwards (RFC 9110 §9, RFC 9112 §9).
+defaults:
+  category: methods
+  transport: raw_http
+  risk_weight: medium
+
+probes:
+  - id: m-head
+    title: HEAD returns the GET headers and no body
+    rfc_ref: RFC 9110 §9.3.2
+    risk_weight: high
+    payload: |
+      HEAD /health HTTP/1.1
+      Host: {{host}}
+
+  - id: m-options-asterisk
+    title: OPTIONS for the whole server
+    rfc_ref: RFC 9110 §9.3.7
+    payload: |
+      OPTIONS * HTTP/1.1
+      Host: {{host}}
+
+  - id: m-options-path
+    title: OPTIONS for one resource
+    rfc_ref: RFC 9110 §9.3.7
+    payload: |
+      OPTIONS /api/orders HTTP/1.1
+      Host: {{host}}
+
+  - id: m-unknown-method
+    title: An unknown method token
+    rfc_ref: RFC 9110 §9.1
+    payload: |
+      FOO /health HTTP/1.1
+      Host: {{host}}
+
+  - id: m-lowercase-method
+    title: Method in lower case
+    rfc_ref: RFC 9110 §9.1
+    payload: |
+      get /health HTTP/1.1
+      Host: {{host}}
+
+  - id: m-trace
+    title: TRACE is answered or refused
+    rfc_ref: RFC 9110 §9.3.8
+    risk_weight: high
+    payload: |
+      TRACE /health HTTP/1.1
+      Host: {{host}}
+
+  - id: m-post-json
+    title: POST with a small JSON body
+    rfc_ref: RFC 9110 §9.3.3
+    risk_weight: high
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Content-Length: {{content_length}}
+
+      {"sku":"PEN-7","qty":1}
+
+  - id: m-post-no-length
+    title: POST with a body and no length
+    rfc_ref: RFC 9112 §6.3
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+
+  - id: m-put-empty
+    title: PUT with Content-Length 0
+    rfc_ref: RFC 9110 §9.3.4
+    payload: |
+      PUT /api/orders/1 HTTP/1.1
+      Host: {{host}}
+      Content-Length: 0
+
+  - id: m-expect-continue
+    title: Expect 100-continue before the body
+    rfc_ref: RFC 9110 §10.1.1
+    risk_weight: high
+    send_after_ms: 400
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Content-Length: 2
+      Expect: 100-continue
+    payload_second: "{}"
+
+  - id: m-expect-unknown
+    title: An Expect value the server cannot meet
+    rfc_ref: RFC 9110 §10.1.1
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Content-Length: 2
+      Expect: 102-dance
+
+      {}
+
+  - id: m-keepalive-get
+    title: Connection stays open after a GET
+    rfc_ref: RFC 9112 §9.3
+    risk_weight: high
+    compare_fields: [status_code, connection_action]
+    payload: |
+      GET /health HTTP/1.1
+      Host: {{host}}
+
+  - id: m-keepalive-post
+    title: Connection stays open after a POST
+    rfc_ref: RFC 9112 §9.3
+    risk_weight: high
+    compare_fields: [status_code, headers, connection_action]
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Content-Length: {{content_length}}
+
+      {"sku":"PEN-7","qty":2}
+
+  - id: m-connection-close
+    title: Connection close is honoured
+    rfc_ref: RFC 9112 §9.6
+    compare_fields: [status_code, headers, connection_action]
+    payload: |
+      GET /health HTTP/1.1
+      Host: {{host}}
+      Connection: close
+
+  - id: m-http10-keepalive
+    title: HTTP/1.0 asking for keep-alive
+    rfc_ref: RFC 9112 §9.3
+    compare_fields: [status_code, http_version, headers, connection_action]
+    payload: |
+      GET /health HTTP/1.0
+      Host: {{host}}
+      Connection: keep-alive
+
+  - id: m-pipelined
+    title: Two requests sent in one write
+    rfc_ref: RFC 9112 §9.3.2
+    risk_weight: high
+    payload: |
+      GET /health HTTP/1.1
+      Host: {{host}}
+
+      GET /api/health HTTP/1.1{{CRLF}}Host: {{host}}{{CRLF}}{{CRLF}}
+
+  - id: m-partial-line
+    title: A request that stops in the middle of a header
+    rfc_ref: RFC 9112 §9.5
+    timeout: 2.5
+    line_endings: raw
+    notes: Bounded at 2.5 s. Shows whether the server waits, answers 408 or closes.
+    compare_fields: [status_code, connection_action]
+    payload: "GET /health HTTP/1.1{{CRLF}}Host: {{host}}{{CRLF}}X-Partial: wai"
+
+  - id: m-short-body
+    title: Content-Length larger than the body sent
+    rfc_ref: RFC 9112 §6.3
+    timeout: 2.5
+    compare_fields: [status_code, connection_action]
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Content-Length: 10
+
+      {}
+
+  - id: m-cookie-session
+    title: Session cookie handed out
+    rfc_ref: RFC 6265 §4.1
+    risk_weight: low
+    payload: |
+      GET /cookie HTTP/1.1
+      Host: {{host}}
+
+  - id: m-conditional-etag
+    title: Conditional GET with If-None-Match
+    rfc_ref: RFC 9110 §13.1.2
+    risk_weight: low
+    payload: |
+      GET /resource HTTP/1.1
+      Host: {{host}}
+      If-None-Match: "v1-static"

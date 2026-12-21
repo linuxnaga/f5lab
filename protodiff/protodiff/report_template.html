@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<title>{{TITLE}}</title>
+<!-- Tailwind adds the finer styling when there is a network. The styles below keep the report readable without one. -->
+<script async src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script>
+<style>
+:root{color-scheme:dark;--bg:#020617;--panel:#0f172a;--line:#1e293b;--text:#e2e8f0;--dim:#94a3b8;--match:#34d399;--info:#22d3ee;--warn:#fbbf24;--break:#fb7185;--skip:#94a3b8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+a{color:var(--info)}button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.wrap{max-width:1500px;margin:0 auto;padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.kpi b{display:block;font-size:30px;line-height:1.1;font-weight:700}.kpi span{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.kpi.match b{color:var(--match)}.kpi.info b{color:var(--info)}.kpi.warn b{color:var(--warn)}.kpi.break b{color:var(--break)}.kpi.skip b{color:var(--skip)}
+.risk{border-width:2px}.risk .bar{height:8px;border-radius:4px;background:#1e293b;margin-top:8px;overflow:hidden}.risk .bar i{display:block;height:100%;border-radius:4px}
+.targets{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch}.targets .vs{align-self:center;color:var(--dim);font-weight:700}
+.tgt h2{margin:0;font-size:16px}.tgt p{margin:2px 0 0;color:var(--dim)}.tgt.a{border-left:4px solid #38bdf8}.tgt.b{border-left:4px solid #a78bfa}
+.bar-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 10px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:5}
+.chip{border:1px solid #334155;background:#0b1222;border-radius:999px;padding:4px 12px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.chip[aria-pressed=true]{background:#1e293b;border-color:#64748b}.chip .dot{width:8px;height:8px;border-radius:50%}
+.field{background:#020617;border:1px solid #334155;border-radius:8px;padding:6px 10px;color:var(--text);min-height:34px}
+.btn{border:1px solid #334155;background:#1e293b;border-radius:8px;padding:6px 12px;min-height:34px}.btn:hover{background:#28364c}.btn.primary{background:#155e75;border-color:#0891b2;color:#fff}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);background:var(--panel);position:sticky;top:var(--fbh,56px);z-index:4}
+th button{border:0;background:none;text-transform:inherit;letter-spacing:inherit;color:inherit;padding:0}
+tr.row{cursor:pointer}tr.row:hover td{background:#0b1426}tr.row.open td{background:#0d1a30}
+.row .id{display:flex;gap:8px;align-items:flex-start;border:0;background:none;padding:0;text-align:left;font-family:ui-monospace,Menlo,monospace;color:#f1f5f9}
+.row .id::before{content:"▸";color:var(--dim);transition:transform .15s}.row.open .id::before{transform:rotate(90deg)}
+.badge{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700;letter-spacing:.04em;border:1px solid}
+.b-MATCH{color:#a7f3d0;border-color:#047857;background:#022c22}.b-INFO{color:#a5f3fc;border-color:#0e7490;background:#083344}.b-WARN{color:#fde68a;border-color:#b45309;background:#451a03}.b-BREAKING{color:#fecdd3;border-color:#be123c;background:#4c0519}.b-SKIP{color:#cbd5e1;border-color:#475569;background:#1e293b}
+.sum{color:var(--dim);font-size:12.5px}.sum.ab{color:var(--text);font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.detail td{background:#060d1d;padding:14px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dgrid .full{grid-column:1/-1}
+.pane{border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}.pane h4{margin:0;padding:7px 12px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);background:var(--panel);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.pane pre{margin:0;padding:10px 12px;font-size:12px;line-height:1.55;overflow:auto;max-height:440px;white-space:pre-wrap;word-break:break-all}
+.ln{display:block;padding:0 4px;border-left:3px solid transparent}.ln.diff.a{background:#4c05193d;border-left-color:var(--break)}.ln.diff.b{background:#06402c66;border-left-color:var(--match)}
+.fd{width:100%;font-size:12.5px}.fd td,.fd th{padding:5px 8px;position:static}.fd td.v{font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+.muted{color:var(--dim)}.small{font-size:12px}.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#1e293b;margin-top:6px}.stack i{display:block;height:100%}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#e2e8f0;color:#0f172a;padding:8px 14px;border-radius:8px;box-shadow:0 10px 30px #000a}
+.empty{padding:30px;text-align:center;color:var(--dim)}
+@media(max-width:900px){.tablecard{overflow-x:auto}.dgrid,.targets{grid-template-columns:1fr}.targets .vs{display:none}th{top:0}.hide-sm{display:none}}
+@media print{.bar-filters,.btn{display:none}th{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="flex flex-wrap items-end gap-4 justify-between">
+    <div>
+      <p class="muted small" style="margin:0;letter-spacing:.08em;text-transform:uppercase">ProtoDiff · Behavioral Diff Matrix</p>
+      <h1 id="title" style="margin:2px 0 0;font-size:24px"></h1>
+      <p id="meta" class="muted small" style="margin:4px 0 0"></p>
+    </div>
+    <div class="flex gap-2"><button type="button" id="copyMd" class="btn primary">Copy CAB summary (Markdown)</button><button type="button" id="printBtn" class="btn">Print / PDF</button></div>
+  </header>
+
+  <section class="targets" style="margin-top:16px" aria-label="Targets">
+    <div class="card tgt a"><p class="small" style="margin:0">Target A · baseline</p><h2 id="aLabel"></h2><p id="aAddr" class="mono small"></p></div>
+    <div class="vs">→</div>
+    <div class="card tgt b"><p class="small" style="margin:0">Target B · upgraded</p><h2 id="bLabel"></h2><p id="bAddr" class="mono small"></p></div>
+  </section>
+
+  <section class="kpis" aria-label="Summary">
+    <div class="card kpi risk" id="riskCard"><span>Upgrade risk score</span><b id="riskScore"></b><p id="riskLabel" style="margin:2px 0 0;font-weight:600"></p><div class="bar"><i id="riskBar"></i></div></div>
+    <div class="card kpi break"><span>Breaking</span><b id="nBREAKING"></b></div>
+    <div class="card kpi warn"><span>Warn</span><b id="nWARN"></b></div>
+    <div class="card kpi info"><span>Info</span><b id="nINFO"></b></div>
+    <div class="card kpi match"><span>Match</span><b id="nMATCH"></b></div>
+    <div class="card kpi skip" id="skipCard"><span>Skipped</span><b id="nSKIP"></b></div>
+  </section>
+
+  <section class="cats" id="cats" aria-label="By category"></section>
+
+  <div class="bar-filters" role="search">
+    <div id="sevChips" class="flex flex-wrap gap-2" role="group" aria-label="Severity"></div>
+    <label class="flex items-center gap-2"><span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Category</span><select id="cat" class="field"><option value="">All categories</option></select></label>
+    <label class="flex items-center gap-2" style="flex:1;min-width:220px"><span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search</span><input id="q" class="field" style="width:100%" type="search" placeholder="Search probe id, title, RFC or difference"></label>
+    <span id="shown" class="muted small" aria-live="polite"></span>
+  </div>
+
+  <div class="card tablecard" style="padding:0">
+    <table aria-describedby="shown">
+      <thead><tr>
+        <th scope="col"><button type="button" data-sort="sev">Severity</button></th>
+        <th scope="col"><button type="button" data-sort="id">Probe</button></th>
+        <th scope="col" class="hide-sm"><button type="button" data-sort="cat">Category</button></th>
+        <th scope="col" class="hide-sm">RFC</th>
+        <th scope="col">Target A</th>
+        <th scope="col">Target B</th>
+        <th scope="col">Difference</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="none" class="empty" hidden>No probe matches these filters.</p>
+  </div>
+  <p class="muted small" id="foot" style="margin-top:14px"></p>
+</div>
+<script type="application/json" id="pd-data">{{DATA}}</script>
+<script>
+(() => {
+  'use strict';
+  const D = JSON.parse(document.getElementById('pd-data').textContent);
+  const $ = id => document.getElementById(id);
+  const SEV = ['BREAKING', 'WARN', 'INFO', 'MATCH', 'SKIP'], RANK = { BREAKING: 0, WARN: 1, INFO: 2, MATCH: 3, SKIP: 4 }, COLOR = { BREAKING: '#fb7185', WARN: '#fbbf24', INFO: '#22d3ee', MATCH: '#34d399', SKIP: '#64748b' };
+  // Every piece of text from the targets goes in with textContent: nothing from the wire is read as HTML.
+  const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for (const c of kids) if (c != null) e.append(c); return e; };
+  const addr = t => `${t.tls ? 'https' : 'http'}://${t.host}:${t.port}${t.tls_host ? `  ·  TLS ${t.tls_host}:${t.tls_port}` : ''}`;
+  const summary = s => { if (s.outcome === 'skipped') return 'skipped'; const p = []; if (s.tls_version || s.tls_alert) { p.push(s.tls_version || `alert ${s.tls_alert}`); if (s.alpn) p.push(s.alpn); } const f = (s.responses || []).find(m => m.status_code >= 200) || (s.responses || []).slice(-1)[0]; if (f) p.push(`${f.status_code} ${f.reason_phrase}`.trim()); else if (s.outcome !== 'response' && !s.tls_alert) p.push(s.outcome); p.push(`${Math.round(s.latency_ms)} ms`); return p.join(' · '); };
+
+  document.title = `ProtoDiff: ${D.target_a.label} vs ${D.target_b.label}`;
+  $('title').textContent = `${D.target_a.label} → ${D.target_b.label}`;
+  $('meta').textContent = `${D.results.length} probes · ${D.started_at.replace('T', ' ')} · ${D.settings.duration_s} s · concurrency ${D.settings.concurrency}${D.settings.rps ? `, ${D.settings.rps} req/s` : ''} · header names ${D.settings.header_case === 'strict' ? 'compared exactly' : 'compared without case'} · ProtoDiff ${D.tool_version}`;
+  $('aLabel').textContent = D.target_a.label; $('aAddr').textContent = addr(D.target_a); $('bLabel').textContent = D.target_b.label; $('bAddr').textContent = addr(D.target_b);
+  for (const s of SEV) $(`n${s}`).textContent = D.counts[s] || 0; $('skipCard').hidden = !D.counts.SKIP;
+  const rc = D.risk_score >= 60 ? COLOR.BREAKING : D.risk_score >= 30 ? '#f97316' : D.risk_score >= 10 ? COLOR.WARN : COLOR.MATCH;
+  $('riskScore').textContent = `${D.risk_score}/100`; $('riskScore').style.color = rc; $('riskLabel').textContent = D.risk_label; $('riskLabel').style.color = rc; $('riskBar').style.cssText = `width:${D.risk_score}%;background:${rc}`; $('riskCard').style.borderColor = rc;
+  $('foot').textContent = `Ignored as dynamic: ${D.settings.ignored_headers.join(', ')}${D.settings.ignore_regex.length ? `; patterns ${D.settings.ignore_regex.join(', ')}` : ''}. The risk score weighs each probe by its risk weight: breaking counts fully, warn about a third, info a twentieth. Every probe is a benign, single request.`;
+
+  // Per category: a stacked bar of severities.
+  for (const [key, label] of Object.entries(D.categories)) {
+    const rs = D.results.filter(r => r.probe.category === key); if (!rs.length) continue;
+    const bar = el('div', { class: 'stack', 'aria-hidden': 'true' });
+    for (const s of SEV) { const n = rs.filter(r => r.severity === s).length; if (n) bar.append(el('i', { style: `width:${100 * n / rs.length}%;background:${COLOR[s]}`, title: `${n} ${s}` })); }
+    const counts = SEV.map(s => [s, rs.filter(r => r.severity === s).length]).filter(([, n]) => n).map(([s, n]) => `${n} ${s.toLowerCase()}`).join(', ');
+    $('cats').append(el('button', { type: 'button', class: 'card', style: 'text-align:left', onclick: () => { $('cat').value = key; draw(); } }, el('b', { text: label }), el('span', { class: 'muted small', text: `  ${rs.length} probes` }), bar, el('p', { class: 'muted small', style: 'margin:6px 0 0', text: counts })));
+    $('cat').append(el('option', { value: key, text: label }));
+  }
+
+  const on = new Set(['BREAKING', 'WARN', 'INFO', 'MATCH', 'SKIP']);
+  for (const s of SEV) { if (s === 'SKIP' && !D.counts.SKIP) continue; const b = el('button', { type: 'button', class: 'chip', 'aria-pressed': 'true' }, el('span', { class: 'dot', style: `background:${COLOR[s]}` }), `${s === 'BREAKING' ? 'Breaking' : s[0] + s.slice(1).toLowerCase()} (${D.counts[s] || 0})`); b.addEventListener('click', () => { if (on.has(s)) on.delete(s); else on.add(s); b.setAttribute('aria-pressed', String(on.has(s))); draw(); }); $('sevChips').append(b); }
+
+  let sortKey = 'sev', sortDir = 1; const open = new Set();
+  const sorters = { sev: (a, b) => RANK[a.severity] - RANK[b.severity] || a.probe.id.localeCompare(b.probe.id), id: (a, b) => a.probe.id.localeCompare(b.probe.id), cat: (a, b) => a.probe.category.localeCompare(b.probe.category) || RANK[a.severity] - RANK[b.severity] };
+  for (const b of document.querySelectorAll('[data-sort]')) b.addEventListener('click', () => { const k = b.dataset.sort; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; draw(); });
+
+  function pane(title, lines, side, extra) {
+    const pre = el('pre'); for (const [t, d] of lines) pre.append(el('span', { class: `ln${d ? ` diff ${side}` : ''}`, text: t || ' ' }));
+    return el('div', { class: 'pane' }, el('h4', {}, el('span', { text: title }), extra ? el('span', { text: extra }) : null), pre);
+  }
+  function detail(r) {
+    const g = el('div', { class: 'dgrid' });
+    const head = el('div', { class: 'full' }, el('p', { style: 'margin:0 0 4px;font-weight:600', text: r.probe.title }), el('p', { class: 'muted small', style: 'margin:0', text: `${r.probe.rfc_ref} · risk weight ${r.probe.risk_weight} · compares ${r.probe.compare_fields.join(', ')}` }), r.probe.notes ? el('p', { class: 'small', style: 'margin:4px 0 0', text: r.probe.notes }) : null);
+    g.append(head);
+    if (r.diffs.length) {
+      const t = el('table', { class: 'fd' }, el('thead', {}, el('tr', {}, ...['Field', 'Target A', 'Target B', 'Severity', 'What changed'].map(h => el('th', { scope: 'col', text: h })))));
+      const tb = el('tbody'); for (const d of r.diffs) tb.append(el('tr', {}, el('td', { class: 'mono', text: d.field }), el('td', { class: 'v', text: d.a }), el('td', { class: 'v', text: d.b }), el('td', {}, el('span', { class: `badge b-${d.severity}`, text: d.severity })), el('td', { text: d.note })));
+      t.append(tb); g.append(el('div', { class: 'full pane' }, el('h4', { text: 'Differences' }), t));
+    }
+    g.append(el('div', { class: 'full' }, pane('Raw probe sent (␍ = CR, ␊ = LF)', (r.sent || '').split('\n').map(l => [l, false]), 'a')));
+    g.append(pane(`Target A · ${D.target_a.label}`, r.lines_a, 'a', summary(r.a)), pane(`Target B · ${D.target_b.label}`, r.lines_b, 'b', summary(r.b)));
+    if (r.a.raw_response || r.b.raw_response) {
+      const raw = el('details', { class: 'full' }, el('summary', { class: 'muted small', style: 'cursor:pointer', text: 'Exact bytes received from each target' }), el('div', { class: 'dgrid', style: 'margin-top:8px' }, pane('Target A, raw', (r.a.raw_response || '(nothing)').split('\n').map(l => [l, false]), 'a', `${r.a.bytes_received} bytes`), pane('Target B, raw', (r.b.raw_response || '(nothing)').split('\n').map(l => [l, false]), 'b', `${r.b.bytes_received} bytes`)));
+      g.append(raw);
+    }
+    return g;
+  }
+  function draw() {
+    const q = $('q').value.trim().toLowerCase(), cat = $('cat').value, body = $('rows');
+    const list = D.results.filter(r => on.has(r.severity) && (!cat || r.probe.category === cat) && (!q || [r.probe.id, r.probe.title, r.probe.rfc_ref, r.summary, ...r.diffs.map(d => d.field)].join(' ').toLowerCase().includes(q))).sort((a, b) => sorters[sortKey](a, b) * sortDir);
+    body.replaceChildren();
+    for (const r of list) {
+      const isOpen = open.has(r.probe.id), btn = el('button', { type: 'button', class: 'id', 'aria-expanded': String(isOpen), text: r.probe.id });
+      const toggle = () => { if (open.has(r.probe.id)) open.delete(r.probe.id); else open.add(r.probe.id); draw(); const again = [...document.querySelectorAll('.row .id')].find(x => x.textContent === r.probe.id); if (again) again.focus(); };
+      const tr = el('tr', { class: `row${isOpen ? ' open' : ''}`, onclick: e => { if (e.target.closest('a')) return; toggle(); } },
+        el('td', {}, el('span', { class: `badge b-${r.severity}`, text: r.severity })),
+        el('td', {}, btn, el('div', { class: 'sum', text: r.probe.title })),
+        el('td', { class: 'hide-sm', text: D.categories[r.probe.category] }),
+        el('td', { class: 'hide-sm sum', text: r.probe.rfc_ref }),
+        el('td', { class: 'sum ab', text: summary(r.a) }), el('td', { class: 'sum ab', text: summary(r.b) }),
+        el('td', { class: 'sum', style: 'color:#e2e8f0', text: r.summary }));
+      btn.addEventListener('click', e => { e.stopPropagation(); toggle(); });
+      body.append(tr);
+      if (isOpen) body.append(el('tr', { class: 'detail' }, el('td', { colspan: '7' }, detail(r))));
+    }
+    $('none').hidden = list.length > 0; $('shown').textContent = `${list.length} of ${D.results.length} probes shown`;
+  }
+  $('q').addEventListener('input', draw); $('cat').addEventListener('change', draw);
+  let tt = 0; const toast = m => { let t = document.querySelector('.toast'); if (!t) { t = el('div', { class: 'toast', role: 'status' }); document.body.append(t); } t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 2800); };
+  $('copyMd').addEventListener('click', async () => { try { await navigator.clipboard.writeText(D.markdown); toast('CAB summary copied as Markdown.'); } catch { const a = el('textarea', { style: 'position:fixed;opacity:0' }); a.value = D.markdown; document.body.append(a); a.select(); const ok = document.execCommand && document.execCommand('copy'); a.remove(); toast(ok ? 'CAB summary copied as Markdown.' : 'Copying is blocked here: use the .md file ProtoDiff can write with --markdown.'); } });
+  $('printBtn').addEventListener('click', () => print());
+  // The table header sticks just under the filter bar, whatever height the bar wraps to.
+  const fb = document.querySelector('.bar-filters'), fit = () => document.documentElement.style.setProperty('--fbh', `${fb.offsetHeight}px`);
+  addEventListener('resize', fit); fit();
+  draw();
+})();
+</script>
+</body>
+</html>

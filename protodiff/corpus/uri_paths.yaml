@@ -1,0 +1,163 @@
+# How the request target is normalized before routing (RFC 3986 §5.2.4 and §6, RFC 9110 §4.2).
+defaults:
+  category: routing
+  transport: raw_http
+  risk_weight: high
+
+probes:
+  - id: uri-dot-segments
+    title: Dot-segments inside the path
+    rfc_ref: RFC 3986 §5.2.4
+    payload: |
+      GET /api/./v1/../v1/health HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-dot-dot-above-root
+    title: More dot-dot segments than path segments
+    rfc_ref: RFC 3986 §5.2.4
+    payload: |
+      GET /../../health HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-double-slash
+    title: Doubled slashes in the path
+    rfc_ref: RFC 3986 §3.3
+    payload: |
+      GET //api//health HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-trailing-slash
+    title: Trailing slash on a route
+    rfc_ref: RFC 3986 §6.2.3
+    risk_weight: medium
+    payload: |
+      GET /api/health/ HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-encoded-slash-lower
+    title: Encoded slash %2f in the path
+    rfc_ref: RFC 3986 §2.2
+    payload: |
+      GET /api%2fhealth HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-encoded-slash-upper
+    title: Encoded slash %2F in the path
+    rfc_ref: RFC 3986 §2.2
+    payload: |
+      GET /api%2Fhealth HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-encoded-dot-dot
+    title: Encoded dot-segment %2e%2e
+    rfc_ref: RFC 3986 §2.3
+    payload: |
+      GET /api/%2e%2e/health HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-encoded-dot-dot-upper
+    title: Encoded dot-segment %2E%2E
+    rfc_ref: RFC 3986 §2.3
+    payload: |
+      GET /api/%2E%2E/health HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-encoded-unreserved
+    title: Unreserved characters percent-encoded (%61pi)
+    rfc_ref: RFC 3986 §2.3
+    risk_weight: medium
+    payload: |
+      GET /%61pi/health HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-double-encoding
+    title: Double-encoded dot (%252e)
+    rfc_ref: RFC 3986 §2.4
+    payload: |
+      GET /api/%252e%252e/health HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-hex-case
+    title: Lower-case hex in a percent-encoded query
+    rfc_ref: RFC 3986 §6.2.2.1
+    risk_weight: low
+    payload: |
+      GET /search?q=a%2fb HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-dup-query
+    title: Duplicate query parameter
+    rfc_ref: RFC 3986 §3.4
+    payload: |
+      GET /search?q=1&q=2 HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-empty-query-key
+    title: Query parameter with an empty name
+    rfc_ref: RFC 3986 §3.4
+    risk_weight: medium
+    payload: |
+      GET /search?=1&q=x HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-empty-query-value
+    title: Query parameter with an empty value
+    rfc_ref: RFC 3986 §3.4
+    risk_weight: low
+    payload: |
+      GET /search?q= HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-semicolon-param
+    title: Matrix parameter after a semicolon
+    rfc_ref: RFC 3986 §3.3
+    payload: |
+      GET /api/health;jsessionid=abc HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-fragment
+    title: Fragment sent in the request target
+    rfc_ref: RFC 9112 §3.2
+    risk_weight: medium
+    payload: |
+      GET /health#top HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-backslash
+    title: Backslash as a path separator
+    rfc_ref: RFC 3986 §2
+    payload: |
+      GET /api\health HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-case
+    title: Path in a different letter case
+    rfc_ref: RFC 3986 §6.2.2.1
+    risk_weight: medium
+    payload: |
+      GET /API/Health HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-long-4k
+    title: A 4 KB request target
+    rfc_ref: RFC 9112 §3
+    risk_weight: medium
+    payload: |
+      GET /search?q={{repeat:4000:b}} HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-redirect-target
+    title: Where a redirect points
+    rfc_ref: RFC 9110 §10.2.2
+    risk_weight: medium
+    payload: |
+      GET /old HTTP/1.1
+      Host: {{host}}
+
+  - id: uri-asterisk-get
+    title: GET with the asterisk form
+    rfc_ref: RFC 9112 §3.2.4
+    risk_weight: medium
+    payload: |
+      GET * HTTP/1.1
+      Host: {{host}}

@@ -1,0 +1,310 @@
+# HTTP/1.1 message framing and header handling (RFC 9110, RFC 9112).
+# Every probe is a single, well-formed or mildly malformed request: nothing here floods or exploits.
+defaults:
+  category: http_framing
+  transport: raw_http
+
+probes:
+  - id: hf-baseline-get
+    title: Plain GET as a reference point
+    rfc_ref: RFC 9112 §3
+    risk_weight: high
+    payload: |
+      GET /health HTTP/1.1
+      Host: {{host}}
+      User-Agent: protodiff/0.1
+
+  - id: hf-dup-host-same
+    title: Two Host headers with the same value
+    rfc_ref: RFC 9112 §3.2
+    risk_weight: high
+    notes: A server must answer 400 to more than one Host header; some proxies merge identical ones.
+    payload: |
+      GET /health HTTP/1.1
+      Host: {{host}}
+      Host: {{host}}
+
+  - id: hf-dup-host-diff
+    title: Two Host headers with different values
+    rfc_ref: RFC 9112 §3.2
+    risk_weight: high
+    payload: |
+      GET /health HTTP/1.1
+      Host: {{host}}
+      Host: other.invalid
+
+  - id: hf-dup-content-length-same
+    title: Content-Length sent twice with the same value
+    rfc_ref: RFC 9112 §6.3
+    risk_weight: high
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Content-Length: 2
+      Content-Length: 2
+
+      {}
+
+  - id: hf-dup-content-length-diff
+    title: Content-Length sent twice with different values
+    rfc_ref: RFC 9112 §6.3
+    risk_weight: high
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Content-Length: 2
+      Content-Length: 3
+
+      {}
+
+  - id: hf-content-length-list
+    title: Content-Length as a comma-separated list
+    rfc_ref: RFC 9110 §8.6
+    risk_weight: medium
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Content-Length: 2, 2
+
+      {}
+
+  - id: hf-dup-xff
+    title: Two X-Forwarded-For headers reach the backend
+    rfc_ref: RFC 7239 §7.1
+    risk_weight: medium
+    notes: Compare how the chain is merged in the echoed request.
+    payload: |
+      GET /echo HTTP/1.1
+      Host: {{host}}
+      X-Forwarded-For: 192.0.2.10
+      X-Forwarded-For: 198.51.100.20
+
+  - id: hf-header-lowercase
+    title: Lower-case custom header name
+    rfc_ref: RFC 9110 §5.1
+    risk_weight: low
+    payload: |
+      GET /echo HTTP/1.1
+      Host: {{host}}
+      x-custom-test: lower
+
+  - id: hf-header-mixedcase
+    title: Mixed-case custom header name
+    rfc_ref: RFC 9110 §5.1
+    risk_weight: low
+    payload: |
+      GET /echo HTTP/1.1
+      Host: {{host}}
+      X-Custom-Test: Mixed
+
+  - id: hf-header-uppercase
+    title: Upper-case custom header name
+    rfc_ref: RFC 9110 §5.1
+    risk_weight: low
+    payload: |
+      GET /echo HTTP/1.1
+      Host: {{host}}
+      X-CUSTOM-TEST: UPPER
+
+  - id: hf-ws-before-colon
+    title: Whitespace between header name and colon
+    rfc_ref: RFC 9112 §5.1
+    risk_weight: high
+    notes: RFC 9112 requires a 400; lenient servers strip the space and accept the header.
+    payload: |
+      GET /echo HTTP/1.1
+      Host: {{host}}
+      X-Custom-Test : spaced
+
+  - id: hf-empty-header-value
+    title: Header with an empty value
+    rfc_ref: RFC 9110 §5.5
+    risk_weight: low
+    payload: |
+      GET /echo HTTP/1.1
+      Host: {{host}}
+      X-Empty:
+
+  - id: hf-trailing-whitespace-value
+    title: Header value with trailing spaces and a tab
+    rfc_ref: RFC 9110 §5.5
+    risk_weight: low
+    line_endings: raw
+    payload: "GET /echo HTTP/1.1{{CRLF}}Host: {{host}}{{CRLF}}X-Custom-Test: padded{{SP}}{{SP}}{{TAB}}{{CRLF}}{{CRLF}}"
+
+  - id: hf-long-header-4k
+    title: One 4 KB header line
+    rfc_ref: RFC 9110 §5.4
+    risk_weight: medium
+    payload: |
+      GET /health HTTP/1.1
+      Host: {{host}}
+      X-Long: {{repeat:4000:a}}
+
+  - id: hf-long-header-8k
+    title: One 8 KB header line
+    rfc_ref: RFC 9110 §5.4
+    risk_weight: high
+    payload: |
+      GET /health HTTP/1.1
+      Host: {{host}}
+      X-Long: {{repeat:8100:a}}
+
+  - id: hf-long-header-16k
+    title: One 16 KB header line
+    rfc_ref: RFC 9110 §5.4
+    risk_weight: medium
+    payload: |
+      GET /health HTTP/1.1
+      Host: {{host}}
+      X-Long: {{repeat:16300:a}}
+
+  - id: hf-many-headers
+    title: One hundred small headers
+    rfc_ref: RFC 9110 §5.4
+    risk_weight: medium
+    payload: |
+      GET /health HTTP/1.1
+      Host: {{host}}
+      {{repeat:100:X-Filler: 1\r\n}}User-Agent: protodiff/0.1
+
+  - id: hf-obs-fold
+    title: Obsolete line folding inside a header
+    rfc_ref: RFC 9112 §5.2
+    risk_weight: high
+    notes: obs-fold must be rejected with 400 or replaced by spaces before forwarding.
+    payload: |
+      GET /echo HTTP/1.1
+      Host: {{host}}
+      X-Custom-Test: first
+       continued
+
+  - id: hf-non-ascii-value
+    title: UTF-8 bytes in a header value
+    rfc_ref: RFC 9110 §5.5
+    risk_weight: low
+    payload: |
+      GET /echo HTTP/1.1
+      Host: {{host}}
+      X-Custom-Test: caf{{hex:c3a9}}
+
+  - id: hf-control-char-value
+    title: A NUL byte inside a header value
+    rfc_ref: RFC 9110 §5.5
+    risk_weight: high
+    payload: |
+      GET /echo HTTP/1.1
+      Host: {{host}}
+      X-Custom-Test: a{{hex:00}}b
+
+  - id: hf-missing-host-11
+    title: HTTP/1.1 request without Host
+    rfc_ref: RFC 9112 §3.2
+    risk_weight: high
+    payload: |
+      GET /health HTTP/1.1
+      User-Agent: protodiff/0.1
+
+  - id: hf-http10-no-host
+    title: HTTP/1.0 request without Host
+    rfc_ref: RFC 1945 §5
+    risk_weight: medium
+    payload: |
+      GET /health HTTP/1.0
+
+  - id: hf-absolute-form
+    title: Request target in absolute form
+    rfc_ref: RFC 9112 §3.2.2
+    risk_weight: medium
+    payload: |
+      GET http://{{host}}/health HTTP/1.1
+      Host: {{host}}
+
+  - id: hf-bare-lf
+    title: Lines ending in LF only
+    rfc_ref: RFC 9112 §2.2
+    risk_weight: medium
+    line_endings: raw
+    payload: "GET /health HTTP/1.1{{LF}}Host: {{host}}{{LF}}{{LF}}"
+
+  - id: hf-double-space-request-line
+    title: Two spaces in the request line
+    rfc_ref: RFC 9112 §3
+    risk_weight: medium
+    payload: |
+      GET  /health HTTP/1.1
+      Host: {{host}}
+
+  - id: hf-lowercase-version
+    title: Protocol version in lower case
+    rfc_ref: RFC 9112 §2.3
+    risk_weight: medium
+    payload: |
+      GET /health http/1.1
+      Host: {{host}}
+
+  - id: hf-te-chunked
+    title: Chunked request body
+    rfc_ref: RFC 9112 §7.1
+    risk_weight: high
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Transfer-Encoding: chunked
+
+      2{{CRLF}}{}{{CRLF}}0{{CRLF}}{{CRLF}}
+
+  - id: hf-te-chunk-extension
+    title: Chunked body with a chunk extension
+    rfc_ref: RFC 9112 §7.1.1
+    risk_weight: medium
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Transfer-Encoding: chunked
+
+      2;note=x{{CRLF}}{}{{CRLF}}0{{CRLF}}{{CRLF}}
+
+  - id: hf-te-uppercase
+    title: Transfer-Encoding value in upper case
+    rfc_ref: RFC 9112 §7
+    risk_weight: medium
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Transfer-Encoding: CHUNKED
+
+      2{{CRLF}}{}{{CRLF}}0{{CRLF}}{{CRLF}}
+
+  - id: hf-te-and-cl
+    title: Transfer-Encoding and Content-Length together
+    rfc_ref: RFC 9112 §6.1
+    risk_weight: high
+    notes: A server should treat this as an error or let Transfer-Encoding win and close afterwards.
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Content-Length: 7
+      Transfer-Encoding: chunked
+
+      2{{CRLF}}{}{{CRLF}}0{{CRLF}}{{CRLF}}
+
+  - id: hf-te-identity
+    title: Transfer-Encoding identity, removed from HTTP/1.1
+    rfc_ref: RFC 9112 §6.1
+    risk_weight: medium
+    payload: |
+      POST /api/orders HTTP/1.1
+      Host: {{host}}
+      Content-Type: application/json
+      Transfer-Encoding: identity
+      Content-Length: 2
+
+      {}

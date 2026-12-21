@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "protodiff"
+version = "0.1.0"
+description = "Protocol-Diff engine: behavioral regression testing for proxies, load balancers and gateways across upgrades"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["pyyaml>=6", "pydantic>=2.6", "rich>=13"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+protodiff = "protodiff.cli:main"
+
+[tool.setuptools]
+packages = ["protodiff"]
+
+[tool.setuptools.package-data]
+protodiff = ["report_template.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

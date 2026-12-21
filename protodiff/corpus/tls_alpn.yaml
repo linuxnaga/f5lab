@@ -1,0 +1,83 @@
+# TLS version, cipher and ALPN negotiation and SNI handling (RFC 8446, RFC 5246, RFC 7301, RFC 6066).
+# These probes go to the TLS address of each target (--tls-a / --tls-b, or an https:// target).
+defaults:
+  category: tls
+  transport: tls
+  risk_weight: high
+  compare_fields: [tls_version, cipher, alpn, tls_alert, certificate]
+
+probes:
+  - id: tls-default
+    title: A modern client's default handshake
+    rfc_ref: RFC 8446 §4
+    tls: {}
+
+  - id: tls12-only
+    title: Client limited to TLS 1.2
+    rfc_ref: RFC 5246
+    tls: { min_version: TLSv1.2, max_version: TLSv1.2 }
+
+  - id: tls13-only
+    title: Client limited to TLS 1.3
+    rfc_ref: RFC 8446
+    tls: { min_version: TLSv1.3, max_version: TLSv1.3 }
+
+  - id: tls11-only
+    title: Client limited to TLS 1.1 (should be refused)
+    rfc_ref: RFC 8996
+    risk_weight: medium
+    tls: { min_version: TLSv1.1, max_version: TLSv1.1 }
+
+  - id: tls12-cipher-order
+    title: Which TLS 1.2 cipher the server picks from three offered
+    rfc_ref: RFC 5246 §7.4.1.2
+    risk_weight: medium
+    tls: { max_version: TLSv1.2, ciphers: "ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-CHACHA20-POLY1305" }
+
+  - id: tls12-cbc-only
+    title: Only CBC ciphers offered over TLS 1.2
+    rfc_ref: RFC 7457
+    risk_weight: medium
+    tls: { max_version: TLSv1.2, ciphers: "ECDHE-RSA-AES128-SHA:ECDHE-RSA-AES256-SHA" }
+
+  - id: alpn-h2-http11
+    title: ALPN offers h2 and http/1.1
+    rfc_ref: RFC 7301 §3
+    tls: { alpn: [h2, http/1.1] }
+
+  - id: alpn-h2-only
+    title: ALPN offers only h2
+    rfc_ref: RFC 7301 §3.2
+    tls: { alpn: [h2] }
+
+  - id: alpn-http11-only
+    title: ALPN offers only http/1.1
+    rfc_ref: RFC 7301 §3
+    risk_weight: medium
+    tls: { alpn: [http/1.1] }
+
+  - id: alpn-unknown
+    title: ALPN offers only an unknown protocol
+    rfc_ref: RFC 7301 §3.2
+    risk_weight: medium
+    tls: { alpn: [protodiff/9] }
+
+  - id: sni-missing
+    title: No SNI in the ClientHello
+    rfc_ref: RFC 6066 §3
+    tls: { sni: none }
+
+  - id: sni-mismatch
+    title: SNI for a name the server does not host
+    rfc_ref: RFC 6066 §3
+    tls: { sni: mismatch }
+
+  - id: tls-http-get
+    title: GET over TLS with ALPN http/1.1
+    rfc_ref: RFC 9112 §3
+    compare_fields: [tls_version, alpn, status_code, headers, body_hash]
+    tls: { alpn: [http/1.1] }
+    payload: |
+      GET /health HTTP/1.1
+      Host: {{host}}
+      Connection: close

@@ -49,6 +49,7 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │       ├── app/                     Routes: / (Start), /health, /labs (LabForge), /apm, /ltm, /gtm, /waf, /ssl, /irule, /diff, /as3, /logs, /nginx
 │       ├── components/              ToolkitShell (tabs), LabForge, ScenarioComposer, HypervisorSelector, TopologyView, ConfigViewer, LabWorkspace, WebTerminal
 │       └── lib/                     API client and shared types
+├── protodiff/                       ProtoDiff: diff how two versions of a proxy answer RFC edge cases (own README)
 └── infra/terraform/
     ├── proxmox/                     bpg/proxmox module (bridges, BIG-IP clone, cloud-init Linux VMs)
     └── aws/                         VPC, subnets, ENIs, BIG-IP Marketplace AMI, Ubuntu client/backend
@@ -97,6 +98,9 @@ node tools/bench.mjs 10000        # how long each tool's model takes on a big ge
 
 cd ../backend
 python -m pytest      # backend suite
+
+cd ../protodiff
+pip install -e ".[dev]" && python -m pytest   # ProtoDiff (see protodiff/README.md)
 ```
 
 `npm test` and `npm run build:tools` read the `test:*` and `build:*` scripts from `frontend/package.json`, so a new tool's scripts are picked up automatically. The tool tests import TypeScript directly, which needs Node 22.18 or later (CI uses Node 24).
@@ -105,6 +109,7 @@ python -m pytest      # backend suite
 
 - **Frontend job**: tool tests, lint, a check that `frontend/public/tools` matches its sources (it rebuilds the pages and fails if anything changed, so commit the output of `npm run build:tools`), the Next.js build, browser tests (Playwright: the shell, every tab, the Start page flows, dropping files, exports, "remember on this device", and axe-core accessibility checks on every tab, where serious and critical problems fail the run), and the offline copy, kept for 30 days as the `f5-toolkit-offline` download on the run's summary page.
 - **Backend job**: pytest on Python 3.14.
+- **ProtoDiff job**: pytest on Python 3.11 and 3.14, a check of the corpus, and the demo report, kept as the `protodiff-demo-report` download.
 - **One-command start job**: builds and starts the containers, checks that a lab survives a restart and that nothing runs as root, then does the same start with `start.sh --local`.
 
 ## Security
@@ -296,6 +301,8 @@ The iRule analyzer reads an iRule pasted on its own, or every `ltm rule` and `gt
 The code view highlights the flagged lines. A reference lists common events and commands. iRules in the LTM viewer have an "Open in iRule analyzer" button.
 
 ### Notes on the newer tools
+
+- **ProtoDiff** (`protodiff/`, a Python command-line tool, not a tab) compares how two versions of a proxy, load balancer, WAF or gateway answer 85 benign RFC edge-case probes: HTTP framing, path normalization, methods and connections, TLS and ALPN. It rates each difference MATCH, INFO, WARN or BREAKING, gives an upgrade risk score, and writes a single-file Diff Matrix for the change ticket. `python protodiff/demo/mock_targets.py --report protodiff_report.html` shows it against two mock versions. See `protodiff/README.md`.
 
 - **Fleet search** finds an address, network, name or text on every box and follows it to the virtual servers and DNS names that use it. "If it goes away" says what stops, what has no spare left, and which lines to clean up. It judges from the configs: members disabled there are not counted as a spare, and it does not know whether a server is healthy now. Lines with passwords are never shown.
 - **Hardening check** reads `bigip_base.conf` with `bigip.conf`. A setting that is not in the file is listed as "Not in this file", never as passed; the page has a command that writes all of them. The controls are common practice, not an official benchmark. The script makes a UCS first, puts what could lock you out last, and leaves saving to you.

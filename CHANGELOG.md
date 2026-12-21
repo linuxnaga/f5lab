@@ -5,6 +5,11 @@ for networks with no internet access (see "Offline copy" in the README).
 
 ## Unreleased
 
+- ProtoDiff (`protodiff/`): a protocol-diff engine for upgrades. It sends 85 benign RFC edge-case
+  probes over raw sockets and TLS to a baseline and an upgraded proxy at once, takes out dynamic
+  headers, rates each difference MATCH, INFO, WARN or BREAKING with an upgrade risk score, and writes a
+  single-file HTML Diff Matrix, JSON and a Markdown summary for the CAB. Exit codes for CI, and a
+  demo with two mock versions.
 - TraceLesson: turn a network trace (`tshark -T json`, `curl -v` or `--trace-ascii`, packet lines or a
   pcap) into an interactive lesson, as one HTML file (`tracelesson/index.html`) and as a tab. An
   animated sequence diagram, an inspector with layers and bytes, instructor notes, and checkpoints
