@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from enum import Enum
 from typing import Literal
 
@@ -176,3 +177,20 @@ class RunReport(BaseModel):
     counts: dict[str, int]
     risk_score: int
     risk_label: str
+
+
+class AddressError(ValueError):
+    pass
+
+
+def parse_addr(text: str, default_port: int) -> tuple[str, int, bool]:
+    """host:port, [v6]:port, http://host[:port] or https://host[:port] -> (host, port, tls)."""
+    m = re.fullmatch(r"(?:(https?)://)?(\[[0-9A-Fa-f:.]+\]|[^\s:/\[\]]+)(?::(\d{1,5}))?/?", text.strip())
+    if not m:
+        raise AddressError(f"not an address: {text!r} (use host:port or http(s)://host:port)")
+    scheme, host, port = m.groups()
+    tls = scheme == "https"
+    p = int(port) if port else (443 if tls else 80 if scheme == "http" else default_port)
+    if not 0 < p < 65536:
+        raise AddressError(f"bad port in {text!r}")
+    return host.strip("[]"), p, tls

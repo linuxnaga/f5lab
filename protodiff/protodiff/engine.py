@@ -54,9 +54,18 @@ def _tls_sent(p: Probe, t: Target) -> str:
     return "\n".join(parts)
 
 
-def run(probes: list[Probe], a: Target, b: Target, norm: Normalizer, *, concurrency: int = 4, rps: float = 0.0, timeout: float = 5.0, on_result: Callable[[ProbeResult], None] | None = None) -> RunReport:
+async def run_async(probes: list[Probe], a: Target, b: Target, norm: Normalizer, *, concurrency: int = 4, rps: float = 0.0, timeout: float = 5.0, on_result: Callable[[ProbeResult], None] | None = None) -> RunReport:
+    """The whole run as a report, for callers that already have an event loop (the toolkit's backend)."""
     started = datetime.now(timezone.utc)
     t0 = time.monotonic()
-    results = asyncio.run(run_probes(probes, a, b, norm, concurrency=concurrency, rps=rps, timeout=timeout, on_result=on_result))
+    results = await run_probes(probes, a, b, norm, concurrency=concurrency, rps=rps, timeout=timeout, on_result=on_result)
+    return build_report(results, a, b, norm, started, time.monotonic() - t0, concurrency=concurrency, rps=rps, timeout=timeout)
+
+
+def build_report(results: list[ProbeResult], a: Target, b: Target, norm: Normalizer, started: datetime, seconds: float, *, concurrency: int, rps: float, timeout: float) -> RunReport:
     score, label, counts = risk(results)
-    return RunReport(tool_version=__version__, started_at=started.isoformat(timespec="seconds"), finished_at=datetime.now(timezone.utc).isoformat(timespec="seconds"), target_a=a, target_b=b, settings={"concurrency": concurrency, "rps": rps, "timeout": timeout, "duration_s": round(time.monotonic() - t0, 2), **norm.describe()}, results=results, counts=counts, risk_score=score, risk_label=label)
+    return RunReport(tool_version=__version__, started_at=started.isoformat(timespec="seconds"), finished_at=datetime.now(timezone.utc).isoformat(timespec="seconds"), target_a=a, target_b=b, settings={"concurrency": concurrency, "rps": rps, "timeout": timeout, "duration_s": round(seconds, 2), **norm.describe()}, results=results, counts=counts, risk_score=score, risk_label=label)
+
+
+def run(probes: list[Probe], a: Target, b: Target, norm: Normalizer, *, concurrency: int = 4, rps: float = 0.0, timeout: float = 5.0, on_result: Callable[[ProbeResult], None] | None = None) -> RunReport:
+    return asyncio.run(run_async(probes, a, b, norm, concurrency=concurrency, rps=rps, timeout=timeout, on_result=on_result))

@@ -31,7 +31,29 @@ protodiff/
 └── tests/                       pytest
 ```
 
+## In the F5 Toolkit (no command line)
+
+The toolkit has a **ProtoDiff** tab (`/protodiff`, under Change). Fill in the two targets, tick the probe
+categories or pick probes one by one, and press **Run**.
+
+- The matrix fills in while the probes run, with the score, the counts, filters, search, and the same
+  side-by-side view as the report.
+- **Report (.html)**, **Markdown**, **JSON** and **Copy CAB summary** give you the files for the change ticket.
+
+The probes are sent from the toolkit's backend: a browser page cannot open raw connections or make its own
+TLS handshakes. The tab works wherever the toolkit's backend runs (`./start.sh` or `docker compose up`).
+
+- **Inside Docker,** `127.0.0.1` is the backend's container. Use `host.docker.internal` for a system on the
+  same computer, and real addresses for the rest.
+- **Who can run:** with logins on, only teachers start runs. Learners can see their own runs, and only
+  pages of the toolkit may start one.
+- **Load limits:** the backend caps each run at 16 probes in flight, 100 connections a second and a
+  15-second timeout. At most two runs go at once.
+- **Keeping runs:** runs are kept in memory until the backend restarts, so download the report to keep it.
+
 ## Install
+
+The command-line tool below does the same from a terminal, and in CI.
 
 Python 3.11 or later.
 

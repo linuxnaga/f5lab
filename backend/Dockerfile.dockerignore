@@ -1,0 +1,14 @@
+# The backend image is built from the repository root (see backend/Dockerfile): only these go in.
+*
+!backend/
+!protodiff/protodiff/
+!protodiff/corpus/
+backend/.venv
+backend/venv
+backend/data
+backend/tests
+**/__pycache__
+**/.pytest_cache
+backend/.env*
+backend/selftest-report.json
+backend/ai-quality-report.json

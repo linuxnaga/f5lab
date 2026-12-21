@@ -172,6 +172,7 @@ The web app opens on a Start page and holds thirty-two tools. The navigation bar
 | `/logs` | Log timeline | `frontend/tools/log-timeline/`, built into `frontend/public/tools/log-timeline.html` |
 | `/pcap` | Packet capture | `frontend/tools/pcap-viewer/`, built into `frontend/public/tools/pcap-viewer.html` |
 | `/replay` | ChronoPacket | `frontend/tools/chronopacket/`, built into `chronopacket/index.html` (on its own) and `frontend/public/tools/chronopacket.html` (as a tab) |
+| `/protodiff` | ProtoDiff | `frontend/src/components/ProtoDiff.tsx`; the probes run in the backend (`backend/api/protodiff.py`) with the engine in `protodiff/` |
 | `/lesson` | TraceLesson | `frontend/tools/tracelesson/`, built into `tracelesson/index.html` (on its own) and `frontend/public/tools/tracelesson.html` (as a tab) |
 | `/nginx` | NginxLens | `frontend/tools/nginxlens/`, built into `frontend/public/tools/nginxlens.html` |
 
@@ -302,7 +303,7 @@ The code view highlights the flagged lines. A reference lists common events and 
 
 ### Notes on the newer tools
 
-- **ProtoDiff** (`protodiff/`, a Python command-line tool, not a tab) compares how two versions of a proxy, load balancer, WAF or gateway answer 85 benign RFC edge-case probes: HTTP framing, path normalization, methods and connections, TLS and ALPN. It rates each difference MATCH, INFO, WARN or BREAKING, gives an upgrade risk score, and writes a single-file Diff Matrix for the change ticket. `python protodiff/demo/mock_targets.py --report protodiff_report.html` shows it against two mock versions. See `protodiff/README.md`.
+- **ProtoDiff** (the `/protodiff` tab, and `protodiff/` as a command-line tool) compares how two versions of a proxy, load balancer, WAF or gateway answer 85 benign RFC edge-case probes: HTTP framing, path normalization, methods and connections, TLS and ALPN. It rates each difference MATCH, INFO, WARN or BREAKING, gives an upgrade risk score, and writes a single-file Diff Matrix for the change ticket. In the tab you fill in the two targets, pick the probes and press Run. The backend sends the probes, because a browser cannot open raw connections, and the matrix fills in as the answers come back. With logins on, only teachers start runs. In Docker, use `host.docker.internal` for a system on the same computer. `python protodiff/demo/mock_targets.py` starts two mock versions to try it on. See `protodiff/README.md`.
 
 - **Fleet search** finds an address, network, name or text on every box and follows it to the virtual servers and DNS names that use it. "If it goes away" says what stops, what has no spare left, and which lines to clean up. It judges from the configs: members disabled there are not counted as a spare, and it does not know whether a server is healthy now. Lines with passwords are never shown.
 - **Hardening check** reads `bigip_base.conf` with `bigip.conf`. A setting that is not in the file is listed as "Not in this file", never as passed; the page has a command that writes all of them. The controls are common practice, not an official benchmark. The script makes a UCS first, puts what could lock you out last, and leaves saving to you.

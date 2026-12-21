@@ -5,6 +5,10 @@ for networks with no internet access (see "Offline copy" in the README).
 
 ## Unreleased
 
+- ProtoDiff tab (`/protodiff`): run ProtoDiff from the toolkit without the command line. Fill in the two
+  targets, pick probes and press Run. The backend sends the probes and the matrix fills in live, with
+  filters, the side-by-side view and the HTML, Markdown and JSON reports. Only teachers start runs when
+  logins are on. The backend image now holds ProtoDiff (it is built from the repository root).
 - ProtoDiff (`protodiff/`): a protocol-diff engine for upgrades. It sends 85 benign RFC edge-case
   probes over raw sockets and TLS to a baseline and an upgraded proxy at once, takes out dynamic
   headers, rates each difference MATCH, INFO, WARN or BREAKING with an upgrade risk score, and writes a

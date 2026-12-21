@@ -16,7 +16,7 @@ from rich.table import Table
 from . import __version__
 from .corpus import CorpusError, load_corpus
 from .engine import run
-from .models import CATEGORY_LABELS, Probe, ProbeResult, Severity, Target
+from .models import CATEGORY_LABELS, Probe, ProbeResult, Severity, Target, parse_addr
 from .normalizer import Normalizer
 from .reporter import write
 
@@ -28,19 +28,6 @@ CAT_ALIASES = {"http": "http_framing", "framing": "http_framing", "http_framing"
 def default_corpus() -> Path:
     here = Path(__file__).resolve().parent.parent / "corpus"
     return here if here.is_dir() else Path("corpus")
-
-
-def parse_addr(text: str, default_port: int) -> tuple[str, int, bool]:
-    """host:port, [v6]:port, http://host[:port] or https://host[:port] -> (host, port, tls)."""
-    m = re.fullmatch(r"(?:(https?)://)?(\[[0-9A-Fa-f:.]+\]|[^\s:/\[\]]+)(?::(\d{1,5}))?/?", text.strip())
-    if not m:
-        raise argparse.ArgumentTypeError(f"not an address: {text!r} (use host:port or http(s)://host:port)")
-    scheme, host, port = m.groups()
-    tls = scheme == "https"
-    p = int(port) if port else (443 if tls else 80 if scheme == "http" else default_port)
-    if not 0 < p < 65536:
-        raise argparse.ArgumentTypeError(f"bad port in {text!r}")
-    return host.strip("[]"), p, tls
 
 
 def make_target(label: str, addr: str, tls_addr: str | None, host_header: str | None, sni: str | None) -> Target:
@@ -142,7 +129,7 @@ def cmd_run(args: argparse.Namespace, console: Console) -> int:
         a = make_target(args.label_a, args.target_a, args.tls_a, args.host_header, args.sni)
         b = make_target(args.label_b, args.target_b, args.tls_b, args.host_header, args.sni)
         norm = Normalizer(ignore_headers=args.ignore_header, ignore_regex=args.ignore_regex, body_masks=args.body_mask, header_case=args.header_case, use_defaults=not args.no_default_ignores)
-    except (argparse.ArgumentTypeError, re.error, ValueError) as e:
+    except (re.error, ValueError) as e:
         console.print(f"[red]{e}[/]")
         return EXIT_USAGE
     if args.concurrency < 1 or args.rps < 0 or args.timeout <= 0:

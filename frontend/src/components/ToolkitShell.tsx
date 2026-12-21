@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BrickWall, Clapperboard, GraduationCap, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, SearchCode, ServerCog, Route, Search, ShieldCheck, Shuffle, Split, LockKeyhole, Waypoints, Workflow, Wrench, X } from "lucide-react";
+import { Activity, BrickWall, Clapperboard, GraduationCap, GitCompareArrows, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, SearchCode, ServerCog, Route, Search, ShieldCheck, Shuffle, Split, LockKeyhole, Waypoints, Workflow, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -11,6 +11,7 @@ import { BASE_PATH, DEMO, REPO } from "@/lib/site";
 import { forget, recall, remember, rememberOn, setRemember } from "@/lib/memory";
 
 import { LabForge } from "./LabForge";
+import { ProtoDiff } from "./ProtoDiff";
 import { StartPage, type Deliver } from "./StartPage";
 import { TOUR, Tour } from "./Tour";
 
@@ -52,6 +53,7 @@ const TOOLS = [
   { href: "/as3", key: "as3", label: "AS3 converter", short: "AS3", Icon: Braces, src: "/tools/as3-converter.html", group: "change", about: "tmsh to AS3 declaration" },
   { href: "/policy", key: "policy", label: "iRule to policy", short: "Policy", Icon: Split, src: "/tools/irule-policy.html", group: "change", about: "Simple iRules as traffic policies" },
   { href: "/to-nginx", key: "tonginx", label: "LTM to NGINX", short: "To NGINX", Icon: Shuffle, src: "/tools/nginx-converter.html", group: "change", about: "Virtual servers as an nginx.conf" },
+  { href: "/protodiff", key: "protodiff", label: "ProtoDiff", short: "ProtoDiff", Icon: GitCompareArrows, src: null, group: "change", about: "Compare two versions of a proxy before upgrading (backend)" },
   { href: "/labs", key: "labs", label: "LabForge AI", short: "Labs", Icon: FlaskConical, src: null, group: "change", about: "Build and deploy labs (backend)" },
   { href: "/report", key: "report", label: "Handover report", short: "Report", Icon: ClipboardList, src: "/tools/handover-report.html", group: "share", about: "One document to print or send" },
   { href: "/lesson", key: "lesson", label: "TraceLesson", short: "Lesson", Icon: GraduationCap, src: "/tools/tracelesson.html", group: "share", about: "Turn a trace into an interactive lesson" },
@@ -70,7 +72,7 @@ const KEYWORDS: Record<string, string> = {
   waf: "asm security policy attack", ssl: "certificate cert expiry tls cipher sni", irule: "tcl script", nginx: "nginx",
   path: "connection flow snat route reply asymmetric", ha: "failover sync device trust pair cluster standby active", logs: "log outage flap events",
   ask: "ai question chat explain why llm assistant", review: "change plan approve risk impact rollback undo maintenance window cab", diff: "compare change before after", upgrade: "version release license", fix: "tmsh script remediate commands", as3: "declaration json automation",
-  search: "find address ip name where used retire decommission server impact", harden: "security audit compliance hardening lockdown password snmp ntp syslog management", lesson: "lesson teach training course classroom quiz trace curl tshark sequence diagram mermaid tls handshake dns cname 502 explain", replay: "incident replay time travel timeline post-mortem postmortem incident outage playback debugger rca root cause", pcap: "tcpdump wireshark pcap packets reset rst retransmission handshake trace sniff",
+  search: "find address ip name where used retire decommission server impact", harden: "security audit compliance hardening lockdown password snmp ntp syslog management", protodiff: "protodiff upgrade firmware regression behaviour behavior diff compare before after staging production proxy load balancer waf ingress gateway rfc edge case http framing tls alpn sni probe cab change advisory", lesson: "lesson teach training course classroom quiz trace curl tshark sequence diagram mermaid tls handshake dns cname 502 explain", replay: "incident replay time travel timeline post-mortem postmortem incident outage playback debugger rca root cause", pcap: "tcpdump wireshark pcap packets reset rst retransmission handshake trace sniff",
   policy: "irule local traffic policy convert replace", tonginx: "nginx migrate convert migration",
   fleet: "fleet many boxes devices inventory estate overview all bigips", as3view: "as3 json declaration tenant application automation toolchain", labs: "lab deploy proxmox aws", dns: "gtm wide ip resolve name answer gslb query", drift: "history timeline snapshots changes over time audit", report: "handover document pdf print customer review summary", sanitize: "anonymize redact scrub privacy share",
 };
@@ -226,7 +228,9 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
             ) : key === "start" ? (
               <StartPage deliver={deliver} onTour={() => void tourStep(0)} />
             ) : DEMO ? (
-              <DemoOnly />
+              <DemoOnly what={key === "protodiff" ? "ProtoDiff" : "LabForge AI"} />
+            ) : key === "protodiff" ? (
+              <ProtoDiff />
             ) : (
               <LabForge deliver={deliver} />
             )}
@@ -240,11 +244,11 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
 }
 
 // The hosted demo has no server behind it, so LabForge says where to get a copy that has.
-function DemoOnly() {
+function DemoOnly({ what }: { what: string }) {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-3 px-6 py-16 text-slate-300">
-      <h1 className="text-2xl font-bold text-white">LabForge AI needs your own copy</h1>
-      <p>It builds BIG-IP troubleshooting labs and talks to your hypervisor, so it runs on a computer of yours. This page only has the tools that work in the browser.</p>
+      <h1 className="text-2xl font-bold text-white">{what} needs your own copy</h1>
+      <p>{what === "ProtoDiff" ? "It sends probes from a server of yours to the systems you compare, so it runs on a computer of yours." : "It builds BIG-IP troubleshooting labs and talks to your hypervisor, so it runs on a computer of yours."} This page only has the tools that work in the browser.</p>
       <p>Download the project and run <code className="rounded bg-slate-800 px-1.5 py-0.5">./start.sh</code>. The labs can be solved without a hypervisor.</p>
       <p><a href={REPO} className="text-cyan-300 underline underline-offset-2 hover:text-cyan-100">F5 Toolkit on GitHub</a></p>
     </div>

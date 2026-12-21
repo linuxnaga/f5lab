@@ -205,3 +205,55 @@ export const api = {
     request<LabPayload>("/api/labs/from-config", { method: "POST", body: JSON.stringify(body) }),
   bundleUrl: (id: string) => `${API_BASE}/api/labs/${id}/bundle`,
 };
+
+/* ---- ProtoDiff: the backend sends the probes, this page shows the answers ---- */
+export type PdSeverity = "BREAKING" | "WARN" | "INFO" | "MATCH" | "SKIP";
+export type PdProbeInfo = { id: string; category: string; title: string; rfc_ref: string; risk_weight: "low" | "medium" | "high"; transport: "raw_http" | "tls"; notes: string };
+export type PdCorpus = { version: string; categories: Record<string, string>; probes: PdProbeInfo[]; limits?: { concurrency: number; rps: number; timeout: number }; in_container?: boolean; error?: string };
+export type PdMessage = { http_version: string; status_code: number; reason_phrase: string; headers: [string, string][]; body_len: number };
+export type PdSnapshot = {
+  target: string; outcome: string; error: string | null; responses: PdMessage[]; connection_action: string;
+  tls_version: string | null; cipher: string | null; alpn: string | null; tls_alert: string | null; certificate: string | null;
+  latency_ms: number; bytes_received: number; raw_response: string;
+};
+export type PdResult = {
+  probe: PdProbeInfo & { compare_fields: string[] }; sent: string; a: PdSnapshot; b: PdSnapshot; severity: PdSeverity; summary: string;
+  diffs: { field: string; a: string; b: string; severity: PdSeverity; note: string }[]; lines_a: [string, boolean][]; lines_b: [string, boolean][];
+};
+export type PdTarget = { label: string; host: string; port: number; tls: boolean; tls_host: string | null; tls_port: number | null; host_header: string | null; sni: string | null };
+export type PdRunSummary = {
+  id: string; owner: string; created: string; status: "running" | "done" | "stopped" | "failed"; error: string; label_a: string; label_b: string;
+  total: number; done: number; counts: Record<PdSeverity, number>; risk_score: number | null; risk_label: string | null; seconds: number;
+};
+export type PdRunProgress = PdRunSummary & { since: number; results: PdResult[]; targets: { a: PdTarget; b: PdTarget }; report?: { risk_score: number; risk_label: string; counts: Record<PdSeverity, number>; settings: Record<string, unknown> } };
+export type PdStart = {
+  a: { label: string; address: string; tls_address: string }; b: { label: string; address: string; tls_address: string };
+  host_header: string; sni: string; categories: string[]; probes: string[]; concurrency: number; rps: number; timeout: number;
+  header_case: "insensitive" | "strict"; ignore_headers: string[]; ignore_regex: string[]; body_masks: string[];
+};
+
+export const protodiffApi = {
+  corpus: () => request<PdCorpus>("/api/protodiff/probes"),
+  runs: () => request<PdRunSummary[]>("/api/protodiff/runs"),
+  start: (body: PdStart) => request<PdRunSummary>("/api/protodiff/runs", { method: "POST", body: JSON.stringify(body) }),
+  progress: (id: string, since: number) => request<PdRunProgress>(`/api/protodiff/runs/${encodeURIComponent(id)}?since=${since}`),
+  stop: (id: string) => request<PdRunSummary>(`/api/protodiff/runs/${encodeURIComponent(id)}/stop`, { method: "POST" }),
+  /** The report as a file: fetched (with the session when logins are on), then saved. */
+  async download(id: string, fmt: "html" | "json" | "md", base = "protodiff"): Promise<void> {
+    const res = await fetch(`${API_BASE}/api/protodiff/runs/${encodeURIComponent(id)}/report.${fmt}`, loginOn ? { credentials: "include" } : undefined);
+    if (!res.ok) throw new ApiError(`The report could not be fetched (${res.status}).`, res.status, null);
+    const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? `${base.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "protodiff"}.${fmt}`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await res.blob());
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  },
+  markdown: async (id: string): Promise<string> => {
+    const res = await fetch(`${API_BASE}/api/protodiff/runs/${encodeURIComponent(id)}/report.md`, loginOn ? { credentials: "include" } : undefined);
+    if (!res.ok) throw new ApiError(`The summary could not be fetched (${res.status}).`, res.status, null);
+    return res.text();
+  },
+};

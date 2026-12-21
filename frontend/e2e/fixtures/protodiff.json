@@ -1,0 +1,2407 @@
+{
+ "corpus": {
+  "version": "0.1.0",
+  "categories": {
+   "http_framing": "HTTP Framing",
+   "routing": "Routing",
+   "methods": "Methods",
+   "tls": "TLS"
+  },
+  "probes": [
+   {
+    "id": "hf-baseline-get",
+    "category": "http_framing",
+    "title": "Plain GET as a reference point",
+    "rfc_ref": "RFC 9112 \u00a73",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-dup-host-same",
+    "category": "http_framing",
+    "title": "Two Host headers with the same value",
+    "rfc_ref": "RFC 9112 \u00a73.2",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": "A server must answer 400 to more than one Host header; some proxies merge identical ones."
+   },
+   {
+    "id": "hf-dup-host-diff",
+    "category": "http_framing",
+    "title": "Two Host headers with different values",
+    "rfc_ref": "RFC 9112 \u00a73.2",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-dup-content-length-same",
+    "category": "http_framing",
+    "title": "Content-Length sent twice with the same value",
+    "rfc_ref": "RFC 9112 \u00a76.3",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-dup-content-length-diff",
+    "category": "http_framing",
+    "title": "Content-Length sent twice with different values",
+    "rfc_ref": "RFC 9112 \u00a76.3",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-content-length-list",
+    "category": "http_framing",
+    "title": "Content-Length as a comma-separated list",
+    "rfc_ref": "RFC 9110 \u00a78.6",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-dup-xff",
+    "category": "http_framing",
+    "title": "Two X-Forwarded-For headers reach the backend",
+    "rfc_ref": "RFC 7239 \u00a77.1",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": "Compare how the chain is merged in the echoed request."
+   },
+   {
+    "id": "hf-header-lowercase",
+    "category": "http_framing",
+    "title": "Lower-case custom header name",
+    "rfc_ref": "RFC 9110 \u00a75.1",
+    "risk_weight": "low",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-header-mixedcase",
+    "category": "http_framing",
+    "title": "Mixed-case custom header name",
+    "rfc_ref": "RFC 9110 \u00a75.1",
+    "risk_weight": "low",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-header-uppercase",
+    "category": "http_framing",
+    "title": "Upper-case custom header name",
+    "rfc_ref": "RFC 9110 \u00a75.1",
+    "risk_weight": "low",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-ws-before-colon",
+    "category": "http_framing",
+    "title": "Whitespace between header name and colon",
+    "rfc_ref": "RFC 9112 \u00a75.1",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": "RFC 9112 requires a 400; lenient servers strip the space and accept the header."
+   },
+   {
+    "id": "hf-empty-header-value",
+    "category": "http_framing",
+    "title": "Header with an empty value",
+    "rfc_ref": "RFC 9110 \u00a75.5",
+    "risk_weight": "low",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-trailing-whitespace-value",
+    "category": "http_framing",
+    "title": "Header value with trailing spaces and a tab",
+    "rfc_ref": "RFC 9110 \u00a75.5",
+    "risk_weight": "low",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-long-header-4k",
+    "category": "http_framing",
+    "title": "One 4 KB header line",
+    "rfc_ref": "RFC 9110 \u00a75.4",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-long-header-8k",
+    "category": "http_framing",
+    "title": "One 8 KB header line",
+    "rfc_ref": "RFC 9110 \u00a75.4",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-long-header-16k",
+    "category": "http_framing",
+    "title": "One 16 KB header line",
+    "rfc_ref": "RFC 9110 \u00a75.4",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-many-headers",
+    "category": "http_framing",
+    "title": "One hundred small headers",
+    "rfc_ref": "RFC 9110 \u00a75.4",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-obs-fold",
+    "category": "http_framing",
+    "title": "Obsolete line folding inside a header",
+    "rfc_ref": "RFC 9112 \u00a75.2",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": "obs-fold must be rejected with 400 or replaced by spaces before forwarding."
+   },
+   {
+    "id": "hf-non-ascii-value",
+    "category": "http_framing",
+    "title": "UTF-8 bytes in a header value",
+    "rfc_ref": "RFC 9110 \u00a75.5",
+    "risk_weight": "low",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-control-char-value",
+    "category": "http_framing",
+    "title": "A NUL byte inside a header value",
+    "rfc_ref": "RFC 9110 \u00a75.5",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-missing-host-11",
+    "category": "http_framing",
+    "title": "HTTP/1.1 request without Host",
+    "rfc_ref": "RFC 9112 \u00a73.2",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-http10-no-host",
+    "category": "http_framing",
+    "title": "HTTP/1.0 request without Host",
+    "rfc_ref": "RFC 1945 \u00a75",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-absolute-form",
+    "category": "http_framing",
+    "title": "Request target in absolute form",
+    "rfc_ref": "RFC 9112 \u00a73.2.2",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-bare-lf",
+    "category": "http_framing",
+    "title": "Lines ending in LF only",
+    "rfc_ref": "RFC 9112 \u00a72.2",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-double-space-request-line",
+    "category": "http_framing",
+    "title": "Two spaces in the request line",
+    "rfc_ref": "RFC 9112 \u00a73",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-lowercase-version",
+    "category": "http_framing",
+    "title": "Protocol version in lower case",
+    "rfc_ref": "RFC 9112 \u00a72.3",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-te-chunked",
+    "category": "http_framing",
+    "title": "Chunked request body",
+    "rfc_ref": "RFC 9112 \u00a77.1",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-te-chunk-extension",
+    "category": "http_framing",
+    "title": "Chunked body with a chunk extension",
+    "rfc_ref": "RFC 9112 \u00a77.1.1",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-te-uppercase",
+    "category": "http_framing",
+    "title": "Transfer-Encoding value in upper case",
+    "rfc_ref": "RFC 9112 \u00a77",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "hf-te-and-cl",
+    "category": "http_framing",
+    "title": "Transfer-Encoding and Content-Length together",
+    "rfc_ref": "RFC 9112 \u00a76.1",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": "A server should treat this as an error or let Transfer-Encoding win and close afterwards."
+   },
+   {
+    "id": "hf-te-identity",
+    "category": "http_framing",
+    "title": "Transfer-Encoding identity, removed from HTTP/1.1",
+    "rfc_ref": "RFC 9112 \u00a76.1",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-head",
+    "category": "methods",
+    "title": "HEAD returns the GET headers and no body",
+    "rfc_ref": "RFC 9110 \u00a79.3.2",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-options-asterisk",
+    "category": "methods",
+    "title": "OPTIONS for the whole server",
+    "rfc_ref": "RFC 9110 \u00a79.3.7",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-options-path",
+    "category": "methods",
+    "title": "OPTIONS for one resource",
+    "rfc_ref": "RFC 9110 \u00a79.3.7",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-unknown-method",
+    "category": "methods",
+    "title": "An unknown method token",
+    "rfc_ref": "RFC 9110 \u00a79.1",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-lowercase-method",
+    "category": "methods",
+    "title": "Method in lower case",
+    "rfc_ref": "RFC 9110 \u00a79.1",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-trace",
+    "category": "methods",
+    "title": "TRACE is answered or refused",
+    "rfc_ref": "RFC 9110 \u00a79.3.8",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-post-json",
+    "category": "methods",
+    "title": "POST with a small JSON body",
+    "rfc_ref": "RFC 9110 \u00a79.3.3",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-post-no-length",
+    "category": "methods",
+    "title": "POST with a body and no length",
+    "rfc_ref": "RFC 9112 \u00a76.3",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-put-empty",
+    "category": "methods",
+    "title": "PUT with Content-Length 0",
+    "rfc_ref": "RFC 9110 \u00a79.3.4",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-expect-continue",
+    "category": "methods",
+    "title": "Expect 100-continue before the body",
+    "rfc_ref": "RFC 9110 \u00a710.1.1",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-expect-unknown",
+    "category": "methods",
+    "title": "An Expect value the server cannot meet",
+    "rfc_ref": "RFC 9110 \u00a710.1.1",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-keepalive-get",
+    "category": "methods",
+    "title": "Connection stays open after a GET",
+    "rfc_ref": "RFC 9112 \u00a79.3",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-keepalive-post",
+    "category": "methods",
+    "title": "Connection stays open after a POST",
+    "rfc_ref": "RFC 9112 \u00a79.3",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-connection-close",
+    "category": "methods",
+    "title": "Connection close is honoured",
+    "rfc_ref": "RFC 9112 \u00a79.6",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-http10-keepalive",
+    "category": "methods",
+    "title": "HTTP/1.0 asking for keep-alive",
+    "rfc_ref": "RFC 9112 \u00a79.3",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-pipelined",
+    "category": "methods",
+    "title": "Two requests sent in one write",
+    "rfc_ref": "RFC 9112 \u00a79.3.2",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-partial-line",
+    "category": "methods",
+    "title": "A request that stops in the middle of a header",
+    "rfc_ref": "RFC 9112 \u00a79.5",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": "Bounded at 2.5 s. Shows whether the server waits, answers 408 or closes."
+   },
+   {
+    "id": "m-short-body",
+    "category": "methods",
+    "title": "Content-Length larger than the body sent",
+    "rfc_ref": "RFC 9112 \u00a76.3",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-cookie-session",
+    "category": "methods",
+    "title": "Session cookie handed out",
+    "rfc_ref": "RFC 6265 \u00a74.1",
+    "risk_weight": "low",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "m-conditional-etag",
+    "category": "methods",
+    "title": "Conditional GET with If-None-Match",
+    "rfc_ref": "RFC 9110 \u00a713.1.2",
+    "risk_weight": "low",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "tls-default",
+    "category": "tls",
+    "title": "A modern client's default handshake",
+    "rfc_ref": "RFC 8446 \u00a74",
+    "risk_weight": "high",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "tls12-only",
+    "category": "tls",
+    "title": "Client limited to TLS 1.2",
+    "rfc_ref": "RFC 5246",
+    "risk_weight": "high",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "tls13-only",
+    "category": "tls",
+    "title": "Client limited to TLS 1.3",
+    "rfc_ref": "RFC 8446",
+    "risk_weight": "high",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "tls11-only",
+    "category": "tls",
+    "title": "Client limited to TLS 1.1 (should be refused)",
+    "rfc_ref": "RFC 8996",
+    "risk_weight": "medium",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "tls12-cipher-order",
+    "category": "tls",
+    "title": "Which TLS 1.2 cipher the server picks from three offered",
+    "rfc_ref": "RFC 5246 \u00a77.4.1.2",
+    "risk_weight": "medium",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "tls12-cbc-only",
+    "category": "tls",
+    "title": "Only CBC ciphers offered over TLS 1.2",
+    "rfc_ref": "RFC 7457",
+    "risk_weight": "medium",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "alpn-h2-http11",
+    "category": "tls",
+    "title": "ALPN offers h2 and http/1.1",
+    "rfc_ref": "RFC 7301 \u00a73",
+    "risk_weight": "high",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "alpn-h2-only",
+    "category": "tls",
+    "title": "ALPN offers only h2",
+    "rfc_ref": "RFC 7301 \u00a73.2",
+    "risk_weight": "high",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "alpn-http11-only",
+    "category": "tls",
+    "title": "ALPN offers only http/1.1",
+    "rfc_ref": "RFC 7301 \u00a73",
+    "risk_weight": "medium",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "alpn-unknown",
+    "category": "tls",
+    "title": "ALPN offers only an unknown protocol",
+    "rfc_ref": "RFC 7301 \u00a73.2",
+    "risk_weight": "medium",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "sni-missing",
+    "category": "tls",
+    "title": "No SNI in the ClientHello",
+    "rfc_ref": "RFC 6066 \u00a73",
+    "risk_weight": "high",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "sni-mismatch",
+    "category": "tls",
+    "title": "SNI for a name the server does not host",
+    "rfc_ref": "RFC 6066 \u00a73",
+    "risk_weight": "high",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "tls-http-get",
+    "category": "tls",
+    "title": "GET over TLS with ALPN http/1.1",
+    "rfc_ref": "RFC 9112 \u00a73",
+    "risk_weight": "high",
+    "transport": "tls",
+    "notes": ""
+   },
+   {
+    "id": "uri-dot-segments",
+    "category": "routing",
+    "title": "Dot-segments inside the path",
+    "rfc_ref": "RFC 3986 \u00a75.2.4",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-dot-dot-above-root",
+    "category": "routing",
+    "title": "More dot-dot segments than path segments",
+    "rfc_ref": "RFC 3986 \u00a75.2.4",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-double-slash",
+    "category": "routing",
+    "title": "Doubled slashes in the path",
+    "rfc_ref": "RFC 3986 \u00a73.3",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-trailing-slash",
+    "category": "routing",
+    "title": "Trailing slash on a route",
+    "rfc_ref": "RFC 3986 \u00a76.2.3",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-encoded-slash-lower",
+    "category": "routing",
+    "title": "Encoded slash %2f in the path",
+    "rfc_ref": "RFC 3986 \u00a72.2",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-encoded-slash-upper",
+    "category": "routing",
+    "title": "Encoded slash %2F in the path",
+    "rfc_ref": "RFC 3986 \u00a72.2",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-encoded-dot-dot",
+    "category": "routing",
+    "title": "Encoded dot-segment %2e%2e",
+    "rfc_ref": "RFC 3986 \u00a72.3",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-encoded-dot-dot-upper",
+    "category": "routing",
+    "title": "Encoded dot-segment %2E%2E",
+    "rfc_ref": "RFC 3986 \u00a72.3",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-encoded-unreserved",
+    "category": "routing",
+    "title": "Unreserved characters percent-encoded (%61pi)",
+    "rfc_ref": "RFC 3986 \u00a72.3",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-double-encoding",
+    "category": "routing",
+    "title": "Double-encoded dot (%252e)",
+    "rfc_ref": "RFC 3986 \u00a72.4",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-hex-case",
+    "category": "routing",
+    "title": "Lower-case hex in a percent-encoded query",
+    "rfc_ref": "RFC 3986 \u00a76.2.2.1",
+    "risk_weight": "low",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-dup-query",
+    "category": "routing",
+    "title": "Duplicate query parameter",
+    "rfc_ref": "RFC 3986 \u00a73.4",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-empty-query-key",
+    "category": "routing",
+    "title": "Query parameter with an empty name",
+    "rfc_ref": "RFC 3986 \u00a73.4",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-empty-query-value",
+    "category": "routing",
+    "title": "Query parameter with an empty value",
+    "rfc_ref": "RFC 3986 \u00a73.4",
+    "risk_weight": "low",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-semicolon-param",
+    "category": "routing",
+    "title": "Matrix parameter after a semicolon",
+    "rfc_ref": "RFC 3986 \u00a73.3",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-fragment",
+    "category": "routing",
+    "title": "Fragment sent in the request target",
+    "rfc_ref": "RFC 9112 \u00a73.2",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-backslash",
+    "category": "routing",
+    "title": "Backslash as a path separator",
+    "rfc_ref": "RFC 3986 \u00a72",
+    "risk_weight": "high",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-case",
+    "category": "routing",
+    "title": "Path in a different letter case",
+    "rfc_ref": "RFC 3986 \u00a76.2.2.1",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-long-4k",
+    "category": "routing",
+    "title": "A 4 KB request target",
+    "rfc_ref": "RFC 9112 \u00a73",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-redirect-target",
+    "category": "routing",
+    "title": "Where a redirect points",
+    "rfc_ref": "RFC 9110 \u00a710.2.2",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   },
+   {
+    "id": "uri-asterisk-get",
+    "category": "routing",
+    "title": "GET with the asterisk form",
+    "rfc_ref": "RFC 9112 \u00a73.2.4",
+    "risk_weight": "medium",
+    "transport": "raw_http",
+    "notes": ""
+   }
+  ],
+  "limits": {
+   "concurrency": 16,
+   "rps": 100,
+   "timeout": 15
+  }
+ },
+ "run": {
+  "id": "MziR1SCEQnVH",
+  "owner": "",
+  "created": "2026-12-21T14:32:06+00:00",
+  "status": "done",
+  "error": "",
+  "label_a": "v1.0 baseline",
+  "label_b": "v2.0 upgraded",
+  "total": 7,
+  "done": 7,
+  "counts": {
+   "BREAKING": 3,
+   "WARN": 2,
+   "INFO": 1,
+   "MATCH": 1,
+   "SKIP": 0
+  },
+  "risk_score": 54,
+  "risk_label": "High",
+  "seconds": 0.7,
+  "targets": {
+   "a": {
+    "label": "v1.0 baseline",
+    "host": "127.0.0.1",
+    "port": 9001,
+    "tls": false,
+    "tls_host": "127.0.0.1",
+    "tls_port": 9443,
+    "host_header": null,
+    "sni": "app.protodiff.test"
+   },
+   "b": {
+    "label": "v2.0 upgraded",
+    "host": "127.0.0.1",
+    "port": 9002,
+    "tls": false,
+    "tls_host": "127.0.0.1",
+    "tls_port": 9444,
+    "host_header": null,
+    "sni": "app.protodiff.test"
+   }
+  },
+  "results": [
+   {
+    "probe": {
+     "id": "tls12-cipher-order",
+     "category": "tls",
+     "title": "Which TLS 1.2 cipher the server picks from three offered",
+     "rfc_ref": "RFC 5246 \u00a77.4.1.2",
+     "risk_weight": "medium",
+     "transport": "tls",
+     "payload": null,
+     "line_endings": "crlf",
+     "send_after_ms": 0,
+     "payload_second": null,
+     "timeout": null,
+     "tls": {
+      "min_version": null,
+      "max_version": "TLSv1.2",
+      "ciphers": "ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-CHACHA20-POLY1305",
+      "alpn": null,
+      "sni": "default"
+     },
+     "compare_fields": [
+      "tls_version",
+      "cipher",
+      "alpn",
+      "tls_alert",
+      "certificate"
+     ],
+     "notes": null
+    },
+    "sent": "TLS ClientHello to 127.0.0.1:9443\nSNI: app.protodiff.test\nversions: default to TLSv1.2\nciphers offered (TLS 1.2): ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-CHACHA20-POLY1305",
+    "a": {
+     "target": "v1.0 baseline",
+     "outcome": "response",
+     "error": null,
+     "responses": [],
+     "connection_action": "none",
+     "tls_version": "TLSv1.2",
+     "cipher": "ECDHE-RSA-AES128-GCM-SHA256",
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": "9b95c00413bdb405a65c09f018ec7518",
+     "latency_ms": 4.509499995037913,
+     "bytes_received": 0,
+     "raw_response": ""
+    },
+    "b": {
+     "target": "v2.0 upgraded",
+     "outcome": "response",
+     "error": null,
+     "responses": [],
+     "connection_action": "none",
+     "tls_version": "TLSv1.2",
+     "cipher": "ECDHE-RSA-CHACHA20-POLY1305",
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": "9b95c00413bdb405a65c09f018ec7518",
+     "latency_ms": 4.217125009745359,
+     "bytes_received": 0,
+     "raw_response": ""
+    },
+    "severity": "WARN",
+    "diffs": [
+     {
+      "field": "cipher",
+      "a": "ECDHE-RSA-AES128-GCM-SHA256",
+      "b": "ECDHE-RSA-CHACHA20-POLY1305",
+      "severity": "WARN",
+      "note": "the server picks another cipher"
+     }
+    ],
+    "summary": "the server picks another cipher",
+    "lines_a": [
+     [
+      "TLS version: TLSv1.2",
+      false
+     ],
+     [
+      "Cipher: ECDHE-RSA-AES128-GCM-SHA256",
+      true
+     ],
+     [
+      "Certificate SHA-256: 9b95c00413bdb405a65c09f018ec7518",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: none]",
+      false
+     ]
+    ],
+    "lines_b": [
+     [
+      "TLS version: TLSv1.2",
+      false
+     ],
+     [
+      "Cipher: ECDHE-RSA-CHACHA20-POLY1305",
+      true
+     ],
+     [
+      "Certificate SHA-256: 9b95c00413bdb405a65c09f018ec7518",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: none]",
+      false
+     ]
+    ]
+   },
+   {
+    "probe": {
+     "id": "alpn-h2-http11",
+     "category": "tls",
+     "title": "ALPN offers h2 and http/1.1",
+     "rfc_ref": "RFC 7301 \u00a73",
+     "risk_weight": "high",
+     "transport": "tls",
+     "payload": null,
+     "line_endings": "crlf",
+     "send_after_ms": 0,
+     "payload_second": null,
+     "timeout": null,
+     "tls": {
+      "min_version": null,
+      "max_version": null,
+      "ciphers": null,
+      "alpn": [
+       "h2",
+       "http/1.1"
+      ],
+      "sni": "default"
+     },
+     "compare_fields": [
+      "tls_version",
+      "cipher",
+      "alpn",
+      "tls_alert",
+      "certificate"
+     ],
+     "notes": null
+    },
+    "sent": "TLS ClientHello to 127.0.0.1:9443\nSNI: app.protodiff.test\nALPN: h2, http/1.1",
+    "a": {
+     "target": "v1.0 baseline",
+     "outcome": "response",
+     "error": null,
+     "responses": [],
+     "connection_action": "none",
+     "tls_version": "TLSv1.3",
+     "cipher": "TLS_AES_256_GCM_SHA384",
+     "alpn": "h2",
+     "tls_alert": null,
+     "certificate": "9b95c00413bdb405a65c09f018ec7518",
+     "latency_ms": 1.0564159601926804,
+     "bytes_received": 0,
+     "raw_response": ""
+    },
+    "b": {
+     "target": "v2.0 upgraded",
+     "outcome": "response",
+     "error": null,
+     "responses": [],
+     "connection_action": "none",
+     "tls_version": "TLSv1.3",
+     "cipher": "TLS_AES_256_GCM_SHA384",
+     "alpn": "http/1.1",
+     "tls_alert": null,
+     "certificate": "9b95c00413bdb405a65c09f018ec7518",
+     "latency_ms": 1.0789998341351748,
+     "bytes_received": 0,
+     "raw_response": ""
+    },
+    "severity": "BREAKING",
+    "diffs": [
+     {
+      "field": "alpn",
+      "a": "h2",
+      "b": "http/1.1",
+      "severity": "BREAKING",
+      "note": "HTTP/2 is no longer negotiated: clients fall back to HTTP/1.1"
+     }
+    ],
+    "summary": "HTTP/2 is no longer negotiated: clients fall back to HTTP/1.1",
+    "lines_a": [
+     [
+      "TLS version: TLSv1.3",
+      false
+     ],
+     [
+      "Cipher: TLS_AES_256_GCM_SHA384",
+      false
+     ],
+     [
+      "ALPN: h2",
+      true
+     ],
+     [
+      "Certificate SHA-256: 9b95c00413bdb405a65c09f018ec7518",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: none]",
+      false
+     ]
+    ],
+    "lines_b": [
+     [
+      "TLS version: TLSv1.3",
+      false
+     ],
+     [
+      "Cipher: TLS_AES_256_GCM_SHA384",
+      false
+     ],
+     [
+      "ALPN: http/1.1",
+      true
+     ],
+     [
+      "Certificate SHA-256: 9b95c00413bdb405a65c09f018ec7518",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: none]",
+      false
+     ]
+    ]
+   },
+   {
+    "probe": {
+     "id": "hf-baseline-get",
+     "category": "http_framing",
+     "title": "Plain GET as a reference point",
+     "rfc_ref": "RFC 9112 \u00a73",
+     "risk_weight": "high",
+     "transport": "raw_http",
+     "payload": "GET /health HTTP/1.1\nHost: {{host}}\nUser-Agent: protodiff/0.1\n",
+     "line_endings": "crlf",
+     "send_after_ms": 0,
+     "payload_second": null,
+     "timeout": null,
+     "tls": null,
+     "compare_fields": [
+      "status_code",
+      "reason_phrase",
+      "headers",
+      "body_hash",
+      "connection_action"
+     ],
+     "notes": null
+    },
+    "sent": "GET /health HTTP/1.1\u240d\u240a\nHost: 127.0.0.1:9001\u240d\u240a\nUser-Agent: protodiff/0.1\u240d\u240a\n\u240d\u240a\n",
+    "a": {
+     "target": "v1.0 baseline",
+     "outcome": "response",
+     "error": null,
+     "responses": [
+      {
+       "http_version": "HTTP/1.1",
+       "status_code": 200,
+       "reason_phrase": "OK",
+       "headers": [
+        [
+         "Date",
+         "Mon, 21 Dec 2026 14:32:06 GMT"
+        ],
+        [
+         "Server",
+         "MockProxy/1.0"
+        ],
+        [
+         "X-Request-Id",
+         "4a30f767053963fe"
+        ],
+        [
+         "Content-Type",
+         "application/json"
+        ],
+        [
+         "Content-Length",
+         "19"
+        ]
+       ],
+       "body_len": 19,
+       "body_sha256": "06ffc5a52654646bb0a04e5df47c1774e6a8e56cdb68567a60e957676d03b1ca",
+       "body_preview": "{\n \"status\": \"ok\"\n}",
+       "raw_head": "HTTP/1.1 200 OK\u240d\u240a\nDate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nServer: MockProxy/1.0\u240d\u240a\nX-Request-Id: 4a30f767053963fe\u240d\u240a\nContent-Type: application/json\u240d\u240a\nContent-Length: 19"
+      }
+     ],
+     "connection_action": "keep-alive",
+     "tls_version": null,
+     "cipher": null,
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": null,
+     "latency_ms": 5.884000100195408,
+     "bytes_received": 182,
+     "raw_response": "HTTP/1.1 200 OK\u240d\u240a\nDate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nServer: MockProxy/1.0\u240d\u240a\nX-Request-Id: 4a30f767053963fe\u240d\u240a\nContent-Type: application/json\u240d\u240a\nContent-Length: 19\u240d\u240a\n\u240d\u240a\n{\u240a\n \"status\": \"ok\"\u240a\n}"
+    },
+    "b": {
+     "target": "v2.0 upgraded",
+     "outcome": "response",
+     "error": null,
+     "responses": [
+      {
+       "http_version": "HTTP/1.1",
+       "status_code": 200,
+       "reason_phrase": "OK",
+       "headers": [
+        [
+         "date",
+         "Mon, 21 Dec 2026 14:32:06 GMT"
+        ],
+        [
+         "server",
+         "MockProxy/2.0"
+        ],
+        [
+         "x-request-id",
+         "c12c4aff87ef0da1"
+        ],
+        [
+         "content-type",
+         "application/json"
+        ],
+        [
+         "content-length",
+         "19"
+        ]
+       ],
+       "body_len": 19,
+       "body_sha256": "06ffc5a52654646bb0a04e5df47c1774e6a8e56cdb68567a60e957676d03b1ca",
+       "body_preview": "{\n \"status\": \"ok\"\n}",
+       "raw_head": "HTTP/1.1 200 OK\u240d\u240a\ndate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nserver: MockProxy/2.0\u240d\u240a\nx-request-id: c12c4aff87ef0da1\u240d\u240a\ncontent-type: application/json\u240d\u240a\ncontent-length: 19"
+      }
+     ],
+     "connection_action": "keep-alive",
+     "tls_version": null,
+     "cipher": null,
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": null,
+     "latency_ms": 6.13354193046689,
+     "bytes_received": 182,
+     "raw_response": "HTTP/1.1 200 OK\u240d\u240a\ndate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nserver: MockProxy/2.0\u240d\u240a\nx-request-id: c12c4aff87ef0da1\u240d\u240a\ncontent-type: application/json\u240d\u240a\ncontent-length: 19\u240d\u240a\n\u240d\u240a\n{\u240a\n \"status\": \"ok\"\u240a\n}"
+    },
+    "severity": "INFO",
+    "diffs": [
+     {
+      "field": "header Server",
+      "a": "MockProxy/1.0",
+      "b": "MockProxy/2.0",
+      "severity": "INFO",
+      "note": "Server changed"
+     }
+    ],
+    "summary": "Server changed",
+    "lines_a": [
+     [
+      "HTTP/1.1 200 OK",
+      false
+     ],
+     [
+      "Date: Mon, 21 Dec 2026 14:32:06 GMT   (ignored)",
+      false
+     ],
+     [
+      "Server: MockProxy/1.0",
+      true
+     ],
+     [
+      "X-Request-Id: 4a30f767053963fe   (ignored)",
+      false
+     ],
+     [
+      "Content-Type: application/json",
+      false
+     ],
+     [
+      "Content-Length: 19",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "{",
+      false
+     ],
+     [
+      " \"status\": \"ok\"",
+      false
+     ],
+     [
+      "}",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: keep-alive]",
+      false
+     ]
+    ],
+    "lines_b": [
+     [
+      "HTTP/1.1 200 OK",
+      false
+     ],
+     [
+      "date: Mon, 21 Dec 2026 14:32:06 GMT   (ignored)",
+      false
+     ],
+     [
+      "server: MockProxy/2.0",
+      true
+     ],
+     [
+      "x-request-id: c12c4aff87ef0da1   (ignored)",
+      false
+     ],
+     [
+      "content-type: application/json",
+      false
+     ],
+     [
+      "content-length: 19",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "{",
+      false
+     ],
+     [
+      " \"status\": \"ok\"",
+      false
+     ],
+     [
+      "}",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: keep-alive]",
+      false
+     ]
+    ]
+   },
+   {
+    "probe": {
+     "id": "m-keepalive-get",
+     "category": "methods",
+     "title": "Connection stays open after a GET",
+     "rfc_ref": "RFC 9112 \u00a79.3",
+     "risk_weight": "high",
+     "transport": "raw_http",
+     "payload": "GET /health HTTP/1.1\nHost: {{host}}\n",
+     "line_endings": "crlf",
+     "send_after_ms": 0,
+     "payload_second": null,
+     "timeout": null,
+     "tls": null,
+     "compare_fields": [
+      "status_code",
+      "connection_action"
+     ],
+     "notes": null
+    },
+    "sent": "GET /health HTTP/1.1\u240d\u240a\nHost: 127.0.0.1:9001\u240d\u240a\n\u240d\u240a\n",
+    "a": {
+     "target": "v1.0 baseline",
+     "outcome": "response",
+     "error": null,
+     "responses": [
+      {
+       "http_version": "HTTP/1.1",
+       "status_code": 200,
+       "reason_phrase": "OK",
+       "headers": [
+        [
+         "Date",
+         "Mon, 21 Dec 2026 14:32:06 GMT"
+        ],
+        [
+         "Server",
+         "MockProxy/1.0"
+        ],
+        [
+         "X-Request-Id",
+         "9621e253cc006c2f"
+        ],
+        [
+         "Content-Type",
+         "application/json"
+        ],
+        [
+         "Content-Length",
+         "19"
+        ]
+       ],
+       "body_len": 19,
+       "body_sha256": "06ffc5a52654646bb0a04e5df47c1774e6a8e56cdb68567a60e957676d03b1ca",
+       "body_preview": "{\n \"status\": \"ok\"\n}",
+       "raw_head": "HTTP/1.1 200 OK\u240d\u240a\nDate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nServer: MockProxy/1.0\u240d\u240a\nX-Request-Id: 9621e253cc006c2f\u240d\u240a\nContent-Type: application/json\u240d\u240a\nContent-Length: 19"
+      }
+     ],
+     "connection_action": "keep-alive",
+     "tls_version": null,
+     "cipher": null,
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": null,
+     "latency_ms": 6.143708014860749,
+     "bytes_received": 182,
+     "raw_response": "HTTP/1.1 200 OK\u240d\u240a\nDate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nServer: MockProxy/1.0\u240d\u240a\nX-Request-Id: 9621e253cc006c2f\u240d\u240a\nContent-Type: application/json\u240d\u240a\nContent-Length: 19\u240d\u240a\n\u240d\u240a\n{\u240a\n \"status\": \"ok\"\u240a\n}"
+    },
+    "b": {
+     "target": "v2.0 upgraded",
+     "outcome": "response",
+     "error": null,
+     "responses": [
+      {
+       "http_version": "HTTP/1.1",
+       "status_code": 200,
+       "reason_phrase": "OK",
+       "headers": [
+        [
+         "date",
+         "Mon, 21 Dec 2026 14:32:06 GMT"
+        ],
+        [
+         "server",
+         "MockProxy/2.0"
+        ],
+        [
+         "x-request-id",
+         "1f6e240c04c5dcf4"
+        ],
+        [
+         "content-type",
+         "application/json"
+        ],
+        [
+         "content-length",
+         "19"
+        ]
+       ],
+       "body_len": 19,
+       "body_sha256": "06ffc5a52654646bb0a04e5df47c1774e6a8e56cdb68567a60e957676d03b1ca",
+       "body_preview": "{\n \"status\": \"ok\"\n}",
+       "raw_head": "HTTP/1.1 200 OK\u240d\u240a\ndate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nserver: MockProxy/2.0\u240d\u240a\nx-request-id: 1f6e240c04c5dcf4\u240d\u240a\ncontent-type: application/json\u240d\u240a\ncontent-length: 19"
+      }
+     ],
+     "connection_action": "keep-alive",
+     "tls_version": null,
+     "cipher": null,
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": null,
+     "latency_ms": 6.1417920514941216,
+     "bytes_received": 182,
+     "raw_response": "HTTP/1.1 200 OK\u240d\u240a\ndate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nserver: MockProxy/2.0\u240d\u240a\nx-request-id: 1f6e240c04c5dcf4\u240d\u240a\ncontent-type: application/json\u240d\u240a\ncontent-length: 19\u240d\u240a\n\u240d\u240a\n{\u240a\n \"status\": \"ok\"\u240a\n}"
+    },
+    "severity": "MATCH",
+    "diffs": [],
+    "summary": "Same behaviour",
+    "lines_a": [
+     [
+      "HTTP/1.1 200 OK",
+      false
+     ],
+     [
+      "Date: Mon, 21 Dec 2026 14:32:06 GMT   (ignored)",
+      false
+     ],
+     [
+      "Server: MockProxy/1.0",
+      true
+     ],
+     [
+      "X-Request-Id: 9621e253cc006c2f   (ignored)",
+      false
+     ],
+     [
+      "Content-Type: application/json",
+      false
+     ],
+     [
+      "Content-Length: 19",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "{",
+      false
+     ],
+     [
+      " \"status\": \"ok\"",
+      false
+     ],
+     [
+      "}",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: keep-alive]",
+      false
+     ]
+    ],
+    "lines_b": [
+     [
+      "HTTP/1.1 200 OK",
+      false
+     ],
+     [
+      "date: Mon, 21 Dec 2026 14:32:06 GMT   (ignored)",
+      false
+     ],
+     [
+      "server: MockProxy/2.0",
+      true
+     ],
+     [
+      "x-request-id: 1f6e240c04c5dcf4   (ignored)",
+      false
+     ],
+     [
+      "content-type: application/json",
+      false
+     ],
+     [
+      "content-length: 19",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "{",
+      false
+     ],
+     [
+      " \"status\": \"ok\"",
+      false
+     ],
+     [
+      "}",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: keep-alive]",
+      false
+     ]
+    ]
+   },
+   {
+    "probe": {
+     "id": "m-keepalive-post",
+     "category": "methods",
+     "title": "Connection stays open after a POST",
+     "rfc_ref": "RFC 9112 \u00a79.3",
+     "risk_weight": "high",
+     "transport": "raw_http",
+     "payload": "POST /api/orders HTTP/1.1\nHost: {{host}}\nContent-Type: application/json\nContent-Length: {{content_length}}\n\n{\"sku\":\"PEN-7\",\"qty\":2}\n",
+     "line_endings": "crlf",
+     "send_after_ms": 0,
+     "payload_second": null,
+     "timeout": null,
+     "tls": null,
+     "compare_fields": [
+      "status_code",
+      "headers",
+      "connection_action"
+     ],
+     "notes": null
+    },
+    "sent": "POST /api/orders HTTP/1.1\u240d\u240a\nHost: 127.0.0.1:9001\u240d\u240a\nContent-Type: application/json\u240d\u240a\nContent-Length: 23\u240d\u240a\n\u240d\u240a\n{\"sku\":\"PEN-7\",\"qty\":2}",
+    "a": {
+     "target": "v1.0 baseline",
+     "outcome": "response",
+     "error": null,
+     "responses": [
+      {
+       "http_version": "HTTP/1.1",
+       "status_code": 201,
+       "reason_phrase": "Created",
+       "headers": [
+        [
+         "Date",
+         "Mon, 21 Dec 2026 14:32:06 GMT"
+        ],
+        [
+         "Server",
+         "MockProxy/1.0"
+        ],
+        [
+         "X-Request-Id",
+         "7c6c3407f3d55cd2"
+        ],
+        [
+         "X-Upstream-Pool",
+         "pool_web"
+        ],
+        [
+         "Content-Type",
+         "application/json"
+        ],
+        [
+         "Location",
+         "/api/orders/1"
+        ],
+        [
+         "Content-Length",
+         "34"
+        ]
+       ],
+       "body_len": 34,
+       "body_sha256": "62a12a56b3094e9e3738d262e46037bd326c8fd41390c21cbeb01dc777d28f41",
+       "body_preview": "{\n \"bytes\": 23,\n \"created\": true\n}",
+       "raw_head": "HTTP/1.1 201 Created\u240d\u240a\nDate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nServer: MockProxy/1.0\u240d\u240a\nX-Request-Id: 7c6c3407f3d55cd2\u240d\u240a\nX-Upstream-Pool: pool_web\u240d\u240a\nContent-Type: application/json\u240d\u240a\nLocation: /api/orders/1\u240d\u240a\nContent-Length: 34"
+      }
+     ],
+     "connection_action": "keep-alive",
+     "tls_version": null,
+     "cipher": null,
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": null,
+     "latency_ms": 5.710040917620063,
+     "bytes_received": 254,
+     "raw_response": "HTTP/1.1 201 Created\u240d\u240a\nDate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nServer: MockProxy/1.0\u240d\u240a\nX-Request-Id: 7c6c3407f3d55cd2\u240d\u240a\nX-Upstream-Pool: pool_web\u240d\u240a\nContent-Type: application/json\u240d\u240a\nLocation: /api/orders/1\u240d\u240a\nContent-Length: 34\u240d\u240a\n\u240d\u240a\n{\u240a\n \"bytes\": 23,\u240a\n \"created\": true\u240a\n}"
+    },
+    "b": {
+     "target": "v2.0 upgraded",
+     "outcome": "response",
+     "error": null,
+     "responses": [
+      {
+       "http_version": "HTTP/1.1",
+       "status_code": 201,
+       "reason_phrase": "Created",
+       "headers": [
+        [
+         "date",
+         "Mon, 21 Dec 2026 14:32:06 GMT"
+        ],
+        [
+         "server",
+         "MockProxy/2.0"
+        ],
+        [
+         "x-request-id",
+         "382aef4814a0086a"
+        ],
+        [
+         "connection",
+         "close"
+        ],
+        [
+         "content-type",
+         "application/json"
+        ],
+        [
+         "location",
+         "/api/orders/1"
+        ],
+        [
+         "content-length",
+         "34"
+        ]
+       ],
+       "body_len": 34,
+       "body_sha256": "62a12a56b3094e9e3738d262e46037bd326c8fd41390c21cbeb01dc777d28f41",
+       "body_preview": "{\n \"bytes\": 23,\n \"created\": true\n}",
+       "raw_head": "HTTP/1.1 201 Created\u240d\u240a\ndate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nserver: MockProxy/2.0\u240d\u240a\nx-request-id: 382aef4814a0086a\u240d\u240a\nconnection: close\u240d\u240a\ncontent-type: application/json\u240d\u240a\nlocation: /api/orders/1\u240d\u240a\ncontent-length: 34"
+      }
+     ],
+     "connection_action": "close",
+     "tls_version": null,
+     "cipher": null,
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": null,
+     "latency_ms": 5.685458891093731,
+     "bytes_received": 246,
+     "raw_response": "HTTP/1.1 201 Created\u240d\u240a\ndate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nserver: MockProxy/2.0\u240d\u240a\nx-request-id: 382aef4814a0086a\u240d\u240a\nconnection: close\u240d\u240a\ncontent-type: application/json\u240d\u240a\nlocation: /api/orders/1\u240d\u240a\ncontent-length: 34\u240d\u240a\n\u240d\u240a\n{\u240a\n \"bytes\": 23,\u240a\n \"created\": true\u240a\n}"
+    },
+    "severity": "WARN",
+    "diffs": [
+     {
+      "field": "header Server",
+      "a": "MockProxy/1.0",
+      "b": "MockProxy/2.0",
+      "severity": "INFO",
+      "note": "Server changed"
+     },
+     {
+      "field": "header X-Upstream-Pool",
+      "a": "pool_web",
+      "b": "(absent)",
+      "severity": "WARN",
+      "note": "B drops X-Upstream-Pool"
+     },
+     {
+      "field": "header connection",
+      "a": "(absent)",
+      "b": "close",
+      "severity": "INFO",
+      "note": "B adds connection"
+     },
+     {
+      "field": "connection",
+      "a": "keep-alive",
+      "b": "close",
+      "severity": "WARN",
+      "note": "the connection is keep-alive on A and close on B"
+     }
+    ],
+    "summary": "B drops X-Upstream-Pool (+3 more)",
+    "lines_a": [
+     [
+      "HTTP/1.1 201 Created",
+      false
+     ],
+     [
+      "Date: Mon, 21 Dec 2026 14:32:06 GMT   (ignored)",
+      false
+     ],
+     [
+      "Server: MockProxy/1.0",
+      true
+     ],
+     [
+      "X-Request-Id: 7c6c3407f3d55cd2   (ignored)",
+      false
+     ],
+     [
+      "X-Upstream-Pool: pool_web",
+      true
+     ],
+     [
+      "Content-Type: application/json",
+      false
+     ],
+     [
+      "Location: /api/orders/1",
+      false
+     ],
+     [
+      "Content-Length: 34",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "{",
+      false
+     ],
+     [
+      " \"bytes\": 23,",
+      false
+     ],
+     [
+      " \"created\": true",
+      false
+     ],
+     [
+      "}",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: keep-alive]",
+      true
+     ]
+    ],
+    "lines_b": [
+     [
+      "HTTP/1.1 201 Created",
+      false
+     ],
+     [
+      "date: Mon, 21 Dec 2026 14:32:06 GMT   (ignored)",
+      false
+     ],
+     [
+      "server: MockProxy/2.0",
+      true
+     ],
+     [
+      "x-request-id: 382aef4814a0086a   (ignored)",
+      false
+     ],
+     [
+      "connection: close",
+      true
+     ],
+     [
+      "content-type: application/json",
+      false
+     ],
+     [
+      "location: /api/orders/1",
+      false
+     ],
+     [
+      "content-length: 34",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "{",
+      false
+     ],
+     [
+      " \"bytes\": 23,",
+      false
+     ],
+     [
+      " \"created\": true",
+      false
+     ],
+     [
+      "}",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: close]",
+      true
+     ]
+    ]
+   },
+   {
+    "probe": {
+     "id": "uri-double-slash",
+     "category": "routing",
+     "title": "Doubled slashes in the path",
+     "rfc_ref": "RFC 3986 \u00a73.3",
+     "risk_weight": "high",
+     "transport": "raw_http",
+     "payload": "GET //api//health HTTP/1.1\nHost: {{host}}\n",
+     "line_endings": "crlf",
+     "send_after_ms": 0,
+     "payload_second": null,
+     "timeout": null,
+     "tls": null,
+     "compare_fields": [
+      "status_code",
+      "reason_phrase",
+      "headers",
+      "body_hash",
+      "connection_action"
+     ],
+     "notes": null
+    },
+    "sent": "GET //api//health HTTP/1.1\u240d\u240a\nHost: 127.0.0.1:9001\u240d\u240a\n\u240d\u240a\n",
+    "a": {
+     "target": "v1.0 baseline",
+     "outcome": "response",
+     "error": null,
+     "responses": [
+      {
+       "http_version": "HTTP/1.1",
+       "status_code": 200,
+       "reason_phrase": "OK",
+       "headers": [
+        [
+         "Date",
+         "Mon, 21 Dec 2026 14:32:06 GMT"
+        ],
+        [
+         "Server",
+         "MockProxy/1.0"
+        ],
+        [
+         "X-Request-Id",
+         "f9fa9fea3b1efc4c"
+        ],
+        [
+         "X-Upstream-Pool",
+         "pool_web"
+        ],
+        [
+         "Content-Type",
+         "application/json"
+        ],
+        [
+         "Content-Length",
+         "19"
+        ]
+       ],
+       "body_len": 19,
+       "body_sha256": "06ffc5a52654646bb0a04e5df47c1774e6a8e56cdb68567a60e957676d03b1ca",
+       "body_preview": "{\n \"status\": \"ok\"\n}",
+       "raw_head": "HTTP/1.1 200 OK\u240d\u240a\nDate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nServer: MockProxy/1.0\u240d\u240a\nX-Request-Id: f9fa9fea3b1efc4c\u240d\u240a\nX-Upstream-Pool: pool_web\u240d\u240a\nContent-Type: application/json\u240d\u240a\nContent-Length: 19"
+      }
+     ],
+     "connection_action": "keep-alive",
+     "tls_version": null,
+     "cipher": null,
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": null,
+     "latency_ms": 0.22587506100535393,
+     "bytes_received": 209,
+     "raw_response": "HTTP/1.1 200 OK\u240d\u240a\nDate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nServer: MockProxy/1.0\u240d\u240a\nX-Request-Id: f9fa9fea3b1efc4c\u240d\u240a\nX-Upstream-Pool: pool_web\u240d\u240a\nContent-Type: application/json\u240d\u240a\nContent-Length: 19\u240d\u240a\n\u240d\u240a\n{\u240a\n \"status\": \"ok\"\u240a\n}"
+    },
+    "b": {
+     "target": "v2.0 upgraded",
+     "outcome": "response",
+     "error": null,
+     "responses": [
+      {
+       "http_version": "HTTP/1.1",
+       "status_code": 404,
+       "reason_phrase": "Not Found",
+       "headers": [
+        [
+         "date",
+         "Mon, 21 Dec 2026 14:32:06 GMT"
+        ],
+        [
+         "server",
+         "MockProxy/2.0"
+        ],
+        [
+         "x-request-id",
+         "9a9451b3f6302b5f"
+        ],
+        [
+         "content-type",
+         "application/json"
+        ],
+        [
+         "content-length",
+         "51"
+        ]
+       ],
+       "body_len": 51,
+       "body_sha256": "c718a9fffda4f231ec8bc81e4aa45afc7101474590911265ebc3eda8381cef79",
+       "body_preview": "{\n \"error\": \"not found\",\n \"path\": \"//api//health\"\n}",
+       "raw_head": "HTTP/1.1 404 Not Found\u240d\u240a\ndate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nserver: MockProxy/2.0\u240d\u240a\nx-request-id: 9a9451b3f6302b5f\u240d\u240a\ncontent-type: application/json\u240d\u240a\ncontent-length: 51"
+      }
+     ],
+     "connection_action": "keep-alive",
+     "tls_version": null,
+     "cipher": null,
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": null,
+     "latency_ms": 0.25875004939734936,
+     "bytes_received": 221,
+     "raw_response": "HTTP/1.1 404 Not Found\u240d\u240a\ndate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nserver: MockProxy/2.0\u240d\u240a\nx-request-id: 9a9451b3f6302b5f\u240d\u240a\ncontent-type: application/json\u240d\u240a\ncontent-length: 51\u240d\u240a\n\u240d\u240a\n{\u240a\n \"error\": \"not found\",\u240a\n \"path\": \"//api//health\"\u240a\n}"
+    },
+    "severity": "BREAKING",
+    "diffs": [
+     {
+      "field": "status_code",
+      "a": "200",
+      "b": "404",
+      "severity": "BREAKING",
+      "note": "200 became 404: served before, refused now"
+     },
+     {
+      "field": "header Server",
+      "a": "MockProxy/1.0",
+      "b": "MockProxy/2.0",
+      "severity": "INFO",
+      "note": "Server changed"
+     },
+     {
+      "field": "header X-Upstream-Pool",
+      "a": "pool_web",
+      "b": "(absent)",
+      "severity": "WARN",
+      "note": "B drops X-Upstream-Pool"
+     },
+     {
+      "field": "header Content-Length",
+      "a": "19",
+      "b": "51",
+      "severity": "INFO",
+      "note": "Content-Length changed"
+     },
+     {
+      "field": "body",
+      "a": "19 bytes",
+      "b": "51 bytes",
+      "severity": "INFO",
+      "note": "the body differs"
+     }
+    ],
+    "summary": "200 became 404: served before, refused now (+4 more)",
+    "lines_a": [
+     [
+      "HTTP/1.1 200 OK",
+      true
+     ],
+     [
+      "Date: Mon, 21 Dec 2026 14:32:06 GMT   (ignored)",
+      false
+     ],
+     [
+      "Server: MockProxy/1.0",
+      true
+     ],
+     [
+      "X-Request-Id: f9fa9fea3b1efc4c   (ignored)",
+      false
+     ],
+     [
+      "X-Upstream-Pool: pool_web",
+      true
+     ],
+     [
+      "Content-Type: application/json",
+      false
+     ],
+     [
+      "Content-Length: 19",
+      true
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "{",
+      false
+     ],
+     [
+      " \"status\": \"ok\"",
+      true
+     ],
+     [
+      "}",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: keep-alive]",
+      false
+     ]
+    ],
+    "lines_b": [
+     [
+      "HTTP/1.1 404 Not Found",
+      true
+     ],
+     [
+      "date: Mon, 21 Dec 2026 14:32:06 GMT   (ignored)",
+      false
+     ],
+     [
+      "server: MockProxy/2.0",
+      true
+     ],
+     [
+      "x-request-id: 9a9451b3f6302b5f   (ignored)",
+      false
+     ],
+     [
+      "content-type: application/json",
+      false
+     ],
+     [
+      "content-length: 51",
+      true
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "{",
+      false
+     ],
+     [
+      " \"error\": \"not found\",",
+      true
+     ],
+     [
+      " \"path\": \"//api//health\"",
+      true
+     ],
+     [
+      "}",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: keep-alive]",
+      false
+     ]
+    ]
+   },
+   {
+    "probe": {
+     "id": "uri-dup-query",
+     "category": "routing",
+     "title": "Duplicate query parameter",
+     "rfc_ref": "RFC 3986 \u00a73.4",
+     "risk_weight": "high",
+     "transport": "raw_http",
+     "payload": "GET /search?q=1&q=2 HTTP/1.1\nHost: {{host}}\n",
+     "line_endings": "crlf",
+     "send_after_ms": 0,
+     "payload_second": null,
+     "timeout": null,
+     "tls": null,
+     "compare_fields": [
+      "status_code",
+      "reason_phrase",
+      "headers",
+      "body_hash",
+      "connection_action"
+     ],
+     "notes": null
+    },
+    "sent": "GET /search?q=1&q=2 HTTP/1.1\u240d\u240a\nHost: 127.0.0.1:9001\u240d\u240a\n\u240d\u240a\n",
+    "a": {
+     "target": "v1.0 baseline",
+     "outcome": "response",
+     "error": null,
+     "responses": [
+      {
+       "http_version": "HTTP/1.1",
+       "status_code": 200,
+       "reason_phrase": "OK",
+       "headers": [
+        [
+         "Date",
+         "Mon, 21 Dec 2026 14:32:06 GMT"
+        ],
+        [
+         "Server",
+         "MockProxy/1.0"
+        ],
+        [
+         "X-Request-Id",
+         "197244042b19928b"
+        ],
+        [
+         "Content-Type",
+         "application/json"
+        ],
+        [
+         "Content-Length",
+         "41"
+        ]
+       ],
+       "body_len": 41,
+       "body_sha256": "fed703ed3b38f9f58cad8745d7561ff56679acaedca08d043dec9665b1092e74",
+       "body_preview": "{\n \"params\": 2,\n \"q\": [\n  \"1\",\n  \"2\"\n ]\n}",
+       "raw_head": "HTTP/1.1 200 OK\u240d\u240a\nDate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nServer: MockProxy/1.0\u240d\u240a\nX-Request-Id: 197244042b19928b\u240d\u240a\nContent-Type: application/json\u240d\u240a\nContent-Length: 41"
+      }
+     ],
+     "connection_action": "keep-alive",
+     "tls_version": null,
+     "cipher": null,
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": null,
+     "latency_ms": 0.6404169835150242,
+     "bytes_received": 204,
+     "raw_response": "HTTP/1.1 200 OK\u240d\u240a\nDate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nServer: MockProxy/1.0\u240d\u240a\nX-Request-Id: 197244042b19928b\u240d\u240a\nContent-Type: application/json\u240d\u240a\nContent-Length: 41\u240d\u240a\n\u240d\u240a\n{\u240a\n \"params\": 2,\u240a\n \"q\": [\u240a\n  \"1\",\u240a\n  \"2\"\u240a\n ]\u240a\n}"
+    },
+    "b": {
+     "target": "v2.0 upgraded",
+     "outcome": "response",
+     "error": null,
+     "responses": [
+      {
+       "http_version": "HTTP/1.1",
+       "status_code": 400,
+       "reason_phrase": "Bad Request",
+       "headers": [
+        [
+         "date",
+         "Mon, 21 Dec 2026 14:32:06 GMT"
+        ],
+        [
+         "server",
+         "MockProxy/2.0"
+        ],
+        [
+         "x-request-id",
+         "764eee4a2ad080d4"
+        ],
+        [
+         "content-type",
+         "application/json"
+        ],
+        [
+         "connection",
+         "close"
+        ],
+        [
+         "content-length",
+         "41"
+        ]
+       ],
+       "body_len": 41,
+       "body_sha256": "bbecfa06fc264f7214361da81a3e1e03e0e0c52ab5ad5a0cabe45bef546aa435",
+       "body_preview": "{\n \"error\": \"duplicate query parameter\"\n}",
+       "raw_head": "HTTP/1.1 400 Bad Request\u240d\u240a\ndate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nserver: MockProxy/2.0\u240d\u240a\nx-request-id: 764eee4a2ad080d4\u240d\u240a\ncontent-type: application/json\u240d\u240a\nconnection: close\u240d\u240a\ncontent-length: 41"
+      }
+     ],
+     "connection_action": "close",
+     "tls_version": null,
+     "cipher": null,
+     "alpn": null,
+     "tls_alert": null,
+     "certificate": null,
+     "latency_ms": 0.7218329701572657,
+     "bytes_received": 232,
+     "raw_response": "HTTP/1.1 400 Bad Request\u240d\u240a\ndate: Mon, 21 Dec 2026 14:32:06 GMT\u240d\u240a\nserver: MockProxy/2.0\u240d\u240a\nx-request-id: 764eee4a2ad080d4\u240d\u240a\ncontent-type: application/json\u240d\u240a\nconnection: close\u240d\u240a\ncontent-length: 41\u240d\u240a\n\u240d\u240a\n{\u240a\n \"error\": \"duplicate query parameter\"\u240a\n}"
+    },
+    "severity": "BREAKING",
+    "diffs": [
+     {
+      "field": "status_code",
+      "a": "200",
+      "b": "400",
+      "severity": "BREAKING",
+      "note": "200 became 400: served before, refused now"
+     },
+     {
+      "field": "header Server",
+      "a": "MockProxy/1.0",
+      "b": "MockProxy/2.0",
+      "severity": "INFO",
+      "note": "Server changed"
+     },
+     {
+      "field": "header connection",
+      "a": "(absent)",
+      "b": "close",
+      "severity": "INFO",
+      "note": "B adds connection"
+     },
+     {
+      "field": "body",
+      "a": "41 bytes",
+      "b": "41 bytes",
+      "severity": "INFO",
+      "note": "the body differs"
+     },
+     {
+      "field": "connection",
+      "a": "keep-alive",
+      "b": "close",
+      "severity": "WARN",
+      "note": "the connection is keep-alive on A and close on B"
+     }
+    ],
+    "summary": "200 became 400: served before, refused now (+4 more)",
+    "lines_a": [
+     [
+      "HTTP/1.1 200 OK",
+      true
+     ],
+     [
+      "Date: Mon, 21 Dec 2026 14:32:06 GMT   (ignored)",
+      false
+     ],
+     [
+      "Server: MockProxy/1.0",
+      true
+     ],
+     [
+      "X-Request-Id: 197244042b19928b   (ignored)",
+      false
+     ],
+     [
+      "Content-Type: application/json",
+      false
+     ],
+     [
+      "Content-Length: 41",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "{",
+      false
+     ],
+     [
+      " \"params\": 2,",
+      true
+     ],
+     [
+      " \"q\": [",
+      true
+     ],
+     [
+      "  \"1\",",
+      true
+     ],
+     [
+      "  \"2\"",
+      true
+     ],
+     [
+      " ]",
+      true
+     ],
+     [
+      "}",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: keep-alive]",
+      true
+     ]
+    ],
+    "lines_b": [
+     [
+      "HTTP/1.1 400 Bad Request",
+      true
+     ],
+     [
+      "date: Mon, 21 Dec 2026 14:32:06 GMT   (ignored)",
+      false
+     ],
+     [
+      "server: MockProxy/2.0",
+      true
+     ],
+     [
+      "x-request-id: 764eee4a2ad080d4   (ignored)",
+      false
+     ],
+     [
+      "content-type: application/json",
+      false
+     ],
+     [
+      "connection: close",
+      true
+     ],
+     [
+      "content-length: 41",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "{",
+      false
+     ],
+     [
+      " \"error\": \"duplicate query parameter\"",
+      true
+     ],
+     [
+      "}",
+      false
+     ],
+     [
+      "",
+      false
+     ],
+     [
+      "[connection: close]",
+      true
+     ]
+    ]
+   }
+  ],
+  "since": 0,
+  "report": {
+   "risk_score": 54,
+   "risk_label": "High",
+   "counts": {
+    "MATCH": 1,
+    "INFO": 1,
+    "WARN": 2,
+    "BREAKING": 3,
+    "SKIP": 0
+   },
+   "settings": {
+    "concurrency": 4,
+    "rps": 0.0,
+    "timeout": 5,
+    "duration_s": 0.71,
+    "ignored_headers": [
+     "age",
+     "cf-ray",
+     "date",
+     "etag",
+     "expires",
+     "last-modified",
+     "request-id",
+     "server-timing",
+     "traceparent",
+     "tracestate",
+     "x-amzn-requestid",
+     "x-amzn-trace-id",
+     "x-b3-spanid",
+     "x-b3-traceid",
+     "x-cache-hits",
+     "x-correlation-id",
+     "x-request-id",
+     "x-response-time",
+     "x-runtime",
+     "x-served-by",
+     "x-timer",
+     "x-trace-id"
+    ],
+    "ignore_regex": [],
+    "body_masks": [],
+    "header_case": "insensitive"
+   }
+  }
+ },
+ "markdown": "### ProtoDiff behavioral diff: v1.0 baseline \u2192 v2.0 upgraded\n\n- **Upgrade risk score:** 54/100 (High)\n- **Probes:** 7: 3 breaking, 2 warn, 1 info, 1 match\n- **Targets:** A `http://127.0.0.1:9001, TLS 127.0.0.1:9443`, B `http://127.0.0.1:9002, TLS 127.0.0.1:9444`\n- **Run:** 2026-12-21T14:32:06+00:00 with ProtoDiff 0.1.0\n\n| Severity | Probe | Category | RFC | A | B | Difference |\n|---|---|---|---|---|---|---|\n| BREAKING | `uri-double-slash` | Routing | RFC 3986 \u00a73.3 | 200 OK \u00b7 0 ms | 404 Not Found \u00b7 0 ms | 200 became 404: served before, refused now (+4 more) |\n| BREAKING | `uri-dup-query` | Routing | RFC 3986 \u00a73.4 | 200 OK \u00b7 1 ms | 400 Bad Request \u00b7 1 ms | 200 became 400: served before, refused now (+4 more) |\n| BREAKING | `alpn-h2-http11` | TLS | RFC 7301 \u00a73 | TLSv1.3 \u00b7 h2 \u00b7 1 ms | TLSv1.3 \u00b7 http/1.1 \u00b7 1 ms | HTTP/2 is no longer negotiated: clients fall back to HTTP/1.1 |\n| WARN | `m-keepalive-post` | Methods | RFC 9112 \u00a79.3 | 201 Created \u00b7 6 ms | 201 Created \u00b7 6 ms | B drops X-Upstream-Pool (+3 more) |\n| WARN | `tls12-cipher-order` | TLS | RFC 5246 \u00a77.4.1.2 | TLSv1.2 \u00b7 5 ms | TLSv1.2 \u00b7 4 ms | the server picks another cipher |\n"
+}
