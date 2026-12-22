@@ -5,6 +5,11 @@ for networks with no internet access (see "Offline copy" in the README).
 
 ## Unreleased
 
+- BlastBoard: a blast-radius whiteboard for a P1, as one HTML file (`blastboard/index.html`) and as a tab
+  (`/blast`). Paste output from `curl -v`, `tmsh`, `kubectl`, `traceroute`, `mtr`, `netstat` or `ss`, or
+  log lines; each paste adds nodes and colours to one dependency graph, with the line behind every colour.
+  Root cause candidates, notes, your own nodes and links, a triage log, redaction, and a snapshot,
+  Markdown report and JSON to share. Three sample incidents.
 - RealityReplay tab (`/realityreplay`): the RealityReplay Studio inside the toolkit, served by the backend, so
   there is no second server to start. The backend keeps nothing, and with logins on only teachers use it.
   The backend needs two more packages (`jinja2` and `python-multipart`); `start.sh` installs them.

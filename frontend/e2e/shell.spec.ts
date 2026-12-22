@@ -3,7 +3,7 @@ import { frame, watchErrors } from "./helpers";
 
 // Every tab opens without an error, in the shell and inside its frame.
 const TABS = [
-  ["/health", "Health report"], ["/fleet", "Fleet view"], ["/search", "Fleet search"], ["/harden", "Hardening check"], ["/pcap", "Packet capture"], ["/replay", "ChronoPacket"], ["/lesson", "TraceLesson"], ["/policy", "iRule to policy"], ["/to-nginx", "LTM to NGINX"], ["/review", "Change review"], ["/ask", "Ask about a config"], ["/ltm", "LTM viewer"], ["/gtm", "GTM viewer"], ["/apm", "APM visualizer"], ["/net", "Network view"], ["/afm", "Firewall (AFM)"], ["/as3view", "AS3 declaration"],
+  ["/health", "Health report"], ["/fleet", "Fleet view"], ["/search", "Fleet search"], ["/harden", "Hardening check"], ["/pcap", "Packet capture"], ["/replay", "ChronoPacket"], ["/blast", "BlastBoard"], ["/lesson", "TraceLesson"], ["/policy", "iRule to policy"], ["/to-nginx", "LTM to NGINX"], ["/review", "Change review"], ["/ask", "Ask about a config"], ["/ltm", "LTM viewer"], ["/gtm", "GTM viewer"], ["/apm", "APM visualizer"], ["/net", "Network view"], ["/afm", "Firewall (AFM)"], ["/as3view", "AS3 declaration"],
   ["/waf", "WAF policy"], ["/ssl", "SSL report"], ["/irule", "iRule analyzer"], ["/nginx", "NginxLens"], ["/path", "Path tracer"], ["/dns", "DNS end to end"], ["/ha", "HA pair check"],
   ["/logs", "Log timeline"], ["/diff", "Config diff"], ["/drift", "Drift over time"], ["/upgrade", "Upgrade readiness"], ["/fix", "Fix commands"], ["/as3", "AS3 converter"],
   ["/report", "Handover report"], ["/sanitize", "Sanitizer"],

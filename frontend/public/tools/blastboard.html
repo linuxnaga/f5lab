@@ -1,0 +1,2428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BlastBoard</title>
+<style id="bb-css">@layer properties;
+@layer theme, base, components, utilities;
+@layer theme {
+:root, :host {
+--font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+"Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+"Segoe UI Symbol", "Noto Color Emoji";
+--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+"Courier New", monospace;
+--color-amber-200: oklch(92.4% 0.12 95.746);
+--color-rose-300: oklch(81% 0.117 11.638);
+--color-rose-800: oklch(45.5% 0.188 13.697);
+--color-rose-950: oklch(27.1% 0.105 12.094);
+--color-slate-100: oklch(96.8% 0.007 247.896);
+--color-slate-200: oklch(92.9% 0.013 255.508);
+--color-slate-300: oklch(86.9% 0.022 252.894);
+--color-slate-400: oklch(70.4% 0.04 256.788);
+--color-slate-500: oklch(55.4% 0.046 257.417);
+--color-slate-800: oklch(27.9% 0.041 260.031);
+--color-slate-950: oklch(12.9% 0.042 264.695);
+--color-white: #fff;
+--spacing: 0.25rem;
+--text-xs: 0.75rem;
+--text-xs--line-height: calc(1 / 0.75);
+--text-sm: 0.875rem;
+--text-sm--line-height: calc(1.25 / 0.875);
+--text-lg: 1.125rem;
+--text-lg--line-height: calc(1.75 / 1.125);
+--font-weight-medium: 500;
+--font-weight-semibold: 600;
+--tracking-wider: 0.05em;
+--leading-tight: 1.25;
+--leading-relaxed: 1.625;
+--radius-md: 0.375rem;
+--default-font-family: var(--font-sans);
+--default-mono-font-family: var(--font-mono);
+}
+}
+@layer base {
+*, ::after, ::before, ::backdrop, ::file-selector-button {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+border: 0 solid;
+}
+html, :host {
+line-height: 1.5;
+-webkit-text-size-adjust: 100%;
+tab-size: 4;
+font-family: var(--default-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");
+font-feature-settings: var(--default-font-feature-settings, normal);
+font-variation-settings: var(--default-font-variation-settings, normal);
+-webkit-tap-highlight-color: transparent;
+}
+hr {
+height: 0;
+color: inherit;
+border-top-width: 1px;
+}
+abbr:where([title]) {
+-webkit-text-decoration: underline dotted;
+text-decoration: underline dotted;
+}
+h1, h2, h3, h4, h5, h6 {
+font-size: inherit;
+font-weight: inherit;
+}
+a {
+color: inherit;
+-webkit-text-decoration: inherit;
+text-decoration: inherit;
+}
+b, strong {
+font-weight: bolder;
+}
+code, kbd, samp, pre {
+font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
+font-feature-settings: var(--default-mono-font-feature-settings, normal);
+font-variation-settings: var(--default-mono-font-variation-settings, normal);
+font-size: 1em;
+}
+small {
+font-size: 80%;
+}
+sub, sup {
+font-size: 75%;
+line-height: 0;
+position: relative;
+vertical-align: baseline;
+}
+sub {
+bottom: -0.25em;
+}
+sup {
+top: -0.5em;
+}
+table {
+text-indent: 0;
+border-color: inherit;
+border-collapse: collapse;
+}
+:-moz-focusring:where(:not(iframe)) {
+outline: auto;
+}
+progress {
+vertical-align: baseline;
+}
+summary {
+display: list-item;
+}
+ol, ul, menu {
+list-style: none;
+}
+img, svg, video, canvas, audio, iframe, embed, object {
+display: block;
+vertical-align: middle;
+}
+img, video {
+max-width: 100%;
+height: auto;
+}
+button, input, select, optgroup, textarea, ::file-selector-button {
+font: inherit;
+font-feature-settings: inherit;
+font-variation-settings: inherit;
+letter-spacing: inherit;
+color: inherit;
+border-radius: 0;
+background-color: transparent;
+opacity: 1;
+}
+:where(select:is([multiple], [size])) optgroup {
+font-weight: bolder;
+}
+:where(select:is([multiple], [size])) optgroup option {
+padding-inline-start: 20px;
+}
+::file-selector-button {
+margin-inline-end: 4px;
+}
+::placeholder {
+opacity: 1;
+}
+@supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {
+::placeholder {
+color: currentcolor;
+@supports (color: color-mix(in lab, red, red)) {
+color: color-mix(in oklab, currentcolor 50%, transparent);
+}
+}
+}
+textarea {
+resize: vertical;
+}
+::-webkit-search-decoration {
+-webkit-appearance: none;
+}
+::-webkit-date-and-time-value {
+min-height: 1lh;
+text-align: inherit;
+}
+::-webkit-datetime-edit {
+display: inline-flex;
+}
+::-webkit-datetime-edit-fields-wrapper {
+padding: 0;
+}
+::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field {
+padding-block: 0;
+}
+::-webkit-calendar-picker-indicator {
+line-height: 1;
+}
+:-moz-ui-invalid {
+box-shadow: none;
+}
+button, input:where([type="button"], [type="reset"], [type="submit"]), ::file-selector-button {
+appearance: button;
+}
+::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
+height: auto;
+}
+[hidden]:where(:not([hidden="until-found"])) {
+display: none !important;
+}
+}
+@layer utilities {
+.sr-only {
+position: absolute;
+width: 1px;
+height: 1px;
+padding: 0;
+margin: -1px;
+overflow: hidden;
+clip-path: inset(50%);
+white-space: nowrap;
+border-width: 0;
+}
+.fixed {
+position: fixed;
+}
+.sticky {
+position: sticky;
+}
+.mt-1 {
+margin-top: var(--spacing);
+}
+.mt-2 {
+margin-top: calc(var(--spacing) * 2);
+}
+.mr-1 {
+margin-right: var(--spacing);
+}
+.ml-auto {
+margin-left: auto;
+}
+.flex {
+display: flex;
+}
+.grid {
+display: grid;
+}
+.hidden {
+display: none;
+}
+.h-8 {
+height: calc(var(--spacing) * 8);
+}
+.h-dvh {
+height: 100dvh;
+}
+.min-h-6 {
+min-height: calc(var(--spacing) * 6);
+}
+.w-8 {
+width: calc(var(--spacing) * 8);
+}
+.w-\[min\(440px\,calc\(100vw-24px\)\)\] {
+width: min(440px, calc(100vw - 24px));
+}
+.max-w-\[172px\] {
+max-width: 172px;
+}
+.min-w-0 {
+min-width: 0px;
+}
+.transform {
+transform: var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, );
+}
+.grid-cols-2 {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grid-cols-\[auto_minmax\(0\,1fr\)\] {
+grid-template-columns: auto minmax(0,1fr);
+}
+.flex-wrap {
+flex-wrap: wrap;
+}
+.place-items-center {
+place-items: center;
+}
+.items-center {
+align-items: center;
+}
+.items-end {
+align-items: flex-end;
+}
+.gap-1 {
+gap: var(--spacing);
+}
+.gap-1\.5 {
+gap: calc(var(--spacing) * 1.5);
+}
+.gap-2 {
+gap: calc(var(--spacing) * 2);
+}
+.gap-3 {
+gap: calc(var(--spacing) * 3);
+}
+.gap-x-3 {
+column-gap: calc(var(--spacing) * 3);
+}
+.gap-y-1 {
+row-gap: var(--spacing);
+}
+.truncate {
+overflow: hidden;
+text-overflow: ellipsis;
+white-space: nowrap;
+}
+.rounded-md {
+border-radius: var(--radius-md);
+}
+.border {
+border-style: var(--tw-border-style);
+border-width: 1px;
+}
+.border-b {
+border-bottom-style: var(--tw-border-style);
+border-bottom-width: 1px;
+}
+.border-rose-800 {
+border-color: var(--color-rose-800);
+}
+.border-slate-800 {
+border-color: var(--color-slate-800);
+}
+.bg-rose-950 {
+background-color: var(--color-rose-950);
+}
+.bg-slate-950 {
+background-color: var(--color-slate-950);
+}
+.p-2 {
+padding: calc(var(--spacing) * 2);
+}
+.p-4 {
+padding: calc(var(--spacing) * 4);
+}
+.px-2 {
+padding-inline: calc(var(--spacing) * 2);
+}
+.px-3 {
+padding-inline: calc(var(--spacing) * 3);
+}
+.py-1 {
+padding-block: var(--spacing);
+}
+.py-2 {
+padding-block: calc(var(--spacing) * 2);
+}
+.pt-2 {
+padding-top: calc(var(--spacing) * 2);
+}
+.text-left {
+text-align: left;
+}
+.font-mono {
+font-family: var(--font-mono);
+}
+.text-lg {
+font-size: var(--text-lg);
+line-height: var(--tw-leading, var(--text-lg--line-height));
+}
+.text-sm {
+font-size: var(--text-sm);
+line-height: var(--tw-leading, var(--text-sm--line-height));
+}
+.text-xs {
+font-size: var(--text-xs);
+line-height: var(--tw-leading, var(--text-xs--line-height));
+}
+.text-\[11px\] {
+font-size: 11px;
+}
+.text-\[13px\] {
+font-size: 13px;
+}
+.leading-none {
+--tw-leading: 1;
+line-height: 1;
+}
+.leading-relaxed {
+--tw-leading: var(--leading-relaxed);
+line-height: var(--leading-relaxed);
+}
+.leading-tight {
+--tw-leading: var(--leading-tight);
+line-height: var(--leading-tight);
+}
+.font-medium {
+--tw-font-weight: var(--font-weight-medium);
+font-weight: var(--font-weight-medium);
+}
+.font-semibold {
+--tw-font-weight: var(--font-weight-semibold);
+font-weight: var(--font-weight-semibold);
+}
+.tracking-wider {
+--tw-tracking: var(--tracking-wider);
+letter-spacing: var(--tracking-wider);
+}
+.break-words {
+overflow-wrap: break-word;
+}
+.break-all {
+word-break: break-all;
+}
+.text-amber-200 {
+color: var(--color-amber-200);
+}
+.text-rose-300 {
+color: var(--color-rose-300);
+}
+.text-slate-100 {
+color: var(--color-slate-100);
+}
+.text-slate-200 {
+color: var(--color-slate-200);
+}
+.text-slate-300 {
+color: var(--color-slate-300);
+}
+.text-slate-400 {
+color: var(--color-slate-400);
+}
+.text-slate-500 {
+color: var(--color-slate-500);
+}
+.text-white {
+color: var(--color-white);
+}
+.uppercase {
+text-transform: uppercase;
+}
+}
+@layer base {
+:root {
+color-scheme: dark;
+}
+body {
+margin: 0;
+background: #020617;
+font-family: ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+}
+[hidden] {
+display: none !important;
+}
+.lucide,svg.lucide {
+width: 16px;
+height: 16px;
+flex: none;
+}
+:focus-visible {
+outline: 2px solid #38bdf8;
+outline-offset: 1px;
+}
+.bb-grid {
+position: relative;
+display: grid;
+grid-template-rows: auto minmax(0,1fr) auto;
+grid-template-columns: minmax(0,1fr);
+overflow: hidden;
+}
+.bb-title {
+width: min(23ch,44vw);
+background: transparent;
+border: 1px solid transparent;
+border-radius: 4px;
+padding: 0 4px;
+margin-left: -5px;
+color: #fff;
+font-weight: 600;
+height: 22px;
+text-overflow: ellipsis;
+}
+.bb-title:hover:not(:read-only) {
+border-color: #334155;
+}
+.bb-kpis {
+display: flex;
+gap: 4px;
+}
+.bb-kpi {
+display: flex;
+align-items: baseline;
+gap: 6px;
+padding: 4px 10px;
+border: 1px solid #1e293b;
+border-radius: 6px;
+background: #0f172a;
+color: #cbd5e1;
+font-size: 12px;
+}
+.bb-kpi b {
+font: 600 16px ui-monospace,Menlo,monospace;
+color: #f1f5f9;
+}
+.bb-kpi.s-healthy b {
+color: #34d399;
+}
+.bb-kpi.s-degraded b {
+color: #fbbf24;
+}
+.bb-kpi.s-down b {
+color: #fb7185;
+}
+.bb-btn {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+height: 34px;
+padding: 0 12px;
+border: 1px solid #334155;
+border-radius: 6px;
+background: #1e293b;
+color: #e2e8f0;
+white-space: nowrap;
+cursor: pointer;
+transition: background .15s,border-color .15s;
+}
+.bb-btn:hover {
+background: #28364c;
+border-color: #475569;
+}
+.bb-btn:disabled {
+opacity: .55;
+cursor: not-allowed;
+}
+.bb-primary {
+background: #075985;
+border-color: #0284c7;
+color: #fff;
+}
+.bb-primary:hover {
+background: #0369a1;
+border-color: #38bdf8;
+}
+.bb-hot {
+background: #4c0519;
+border-color: #9f1239;
+color: #fecdd3;
+}
+.bb-hot:hover {
+background: #881337;
+border-color: #fb7185;
+}
+.bb-icon {
+display: inline-grid;
+place-items: center;
+width: 34px;
+height: 34px;
+border: 1px solid transparent;
+border-radius: 6px;
+color: #e2e8f0;
+cursor: pointer;
+transition: background .15s;
+}
+.bb-icon:hover {
+background: #28364c;
+}
+.bb-icon[aria-pressed=true] {
+background: #075985;
+border-color: #38bdf8;
+}
+.bb-icon:disabled {
+opacity: .4;
+cursor: not-allowed;
+}
+.bb-icon.bb-sm {
+width: 28px;
+height: 28px;
+}
+.bb-field {
+height: 34px;
+padding: 0 10px;
+border: 1px solid #334155;
+border-radius: 6px;
+background: #020617;
+color: #e2e8f0;
+min-width: 0;
+}
+.bb-field::placeholder,.bb-area::placeholder {
+color: #8593a8;
+}
+.bb-chip {
+display: inline-flex;
+align-items: center;
+border: 1px solid #334155;
+background: #1e293b;
+color: #e2e8f0;
+border-radius: 4px;
+padding: 0 6px;
+font: 11px/18px ui-monospace,Menlo,monospace;
+white-space: nowrap;
+}
+.bb-chip.s-healthy {
+border-color: #065f46;
+background: #022c22;
+color: #a7f3d0;
+}
+.bb-chip.s-degraded {
+border-color: #92400e;
+background: #451a03;
+color: #fde68a;
+}
+.bb-chip.s-down {
+border-color: #9f1239;
+background: #4c0519;
+color: #fecdd3;
+}
+.bb-count {
+min-width: 18px;
+padding: 0 5px;
+border-radius: 9px;
+background: #334155;
+font-size: 11px;
+color: #e2e8f0;
+text-align: center;
+}
+.bb-switch {
+position: relative;
+width: 28px;
+height: 16px;
+border-radius: 8px;
+background: #334155;
+transition: background .2s;
+}
+.bb-switch::after {
+content: "";
+position: absolute;
+top: 2px;
+left: 2px;
+width: 12px;
+height: 12px;
+border-radius: 50%;
+background: #cbd5e1;
+transition: transform .2s;
+}
+[aria-checked=true] .bb-switch {
+background: #059669;
+}
+[aria-checked=true] .bb-switch::after {
+transform: translateX(12px);
+background: #fff;
+}
+#redact[aria-checked=true] {
+border-color: #059669;
+background: #022c22;
+color: #a7f3d0;
+}
+.bb-menu {
+position: relative;
+}
+.bb-menu>summary {
+list-style: none;
+}
+.bb-menu>summary::-webkit-details-marker {
+display: none;
+}
+.bb-pop {
+position: absolute;
+right: 0;
+top: 40px;
+z-index: 40;
+width: 290px;
+display: grid;
+gap: 2px;
+padding: 6px;
+border: 1px solid #334155;
+border-radius: 9px;
+background: #0f172a;
+box-shadow: 0 16px 40px #000a;
+}
+.bb-pop button {
+display: flex;
+align-items: center;
+gap: 10px;
+padding: 8px;
+border-radius: 6px;
+text-align: left;
+cursor: pointer;
+color: #e2e8f0;
+}
+.bb-pop button:hover {
+background: #1e293b;
+}
+.bb-pop small {
+color: #94a3b8;
+font-size: 12px;
+}
+.bb-stage {
+position: relative;
+overflow: hidden;
+min-height: 0;
+isolation: isolate;
+}
+.bb-canvas {
+position: absolute;
+inset: 0;
+background-color: #020617;
+background-image: radial-gradient(circle,#1e293b 1px,transparent 1.4px);
+background-size: 22px 22px;
+cursor: grab;
+touch-action: none;
+user-select: none;
+-webkit-user-select: none;
+}
+.bb-canvas:focus-visible {
+outline-offset: -2px;
+}
+.bb-canvas.is-pan {
+cursor: grabbing;
+}
+.bb-canvas.is-link .bb-node {
+cursor: crosshair;
+}
+.bb-world {
+position: absolute;
+left: 0;
+top: 0;
+width: 0;
+height: 0;
+transform-origin: 0 0;
+}
+.bb-world.glide {
+transition: transform .35s ease;
+}
+.bb-edges {
+position: absolute;
+overflow: visible;
+width: 1px;
+height: 1px;
+left: 0;
+top: 0;
+pointer-events: none;
+}
+.bb-edge {
+color: #64748b;
+transition: opacity .2s;
+}
+.bb-edge.s-healthy {
+color: #34d399;
+}
+.bb-edge.s-degraded {
+color: #fbbf24;
+}
+.bb-edge.s-down {
+color: #fb7185;
+}
+.bb-edge .ln {
+fill: none;
+stroke: currentColor;
+stroke-width: 1.8;
+}
+.bb-edge.is-guess .ln {
+stroke-dasharray: 2 5;
+}
+.bb-edge.s-degraded .ln,.bb-edge.s-down .ln {
+stroke-width: 2.2;
+stroke-dasharray: 8 6;
+animation: bb-flow 1.1s linear infinite;
+}
+.bb-edge.s-degraded .ln {
+animation-duration: 1.8s;
+}
+.bb-edge .hd {
+fill: currentColor;
+}
+.bb-edge .hit {
+fill: none;
+stroke: transparent;
+stroke-width: 16;
+pointer-events: stroke;
+cursor: pointer;
+}
+.bb-edge .tx {
+font: 11px ui-monospace,Menlo,monospace;
+fill: #e2e8f0;
+paint-order: stroke;
+stroke: #020617;
+stroke-width: 5px;
+stroke-linejoin: round;
+text-anchor: middle;
+}
+.bb-edge.is-sel .ln {
+stroke-width: 3.4;
+}
+@keyframes bb-flow {
+to {
+stroke-dashoffset: -14;
+}
+}
+.bb-node {
+position: absolute;
+left: 0;
+top: 0;
+width: 236px;
+height: 66px;
+display: grid;
+grid-template-columns: 34px minmax(0,1fr) auto;
+align-items: center;
+gap: 9px;
+padding: 0 10px;
+border: 1px solid #475569;
+border-radius: 10px;
+background: #0f172a;
+cursor: pointer;
+touch-action: none;
+transition: opacity .2s,box-shadow .2s,border-color .2s;
+}
+.bb-node .ic {
+display: grid;
+place-items: center;
+width: 34px;
+height: 34px;
+border-radius: 8px;
+background: #1e293b;
+color: #cbd5e1;
+}
+.bb-node .ic .lucide {
+width: 18px;
+height: 18px;
+}
+.bb-node b {
+display: block;
+font-weight: 600;
+font-size: 13px;
+color: #f8fafc;
+overflow: hidden;
+text-overflow: ellipsis;
+white-space: nowrap;
+}
+.bb-node small {
+display: block;
+font: 11px/1.35 ui-monospace,Menlo,monospace;
+color: #a3b1c6;
+overflow: hidden;
+text-overflow: ellipsis;
+white-space: nowrap;
+}
+.bb-node .side {
+display: grid;
+justify-items: end;
+gap: 7px;
+}
+.bb-dot {
+width: 10px;
+height: 10px;
+border-radius: 50%;
+background: #64748b;
+flex: none;
+}
+.bb-node .nob {
+min-width: 18px;
+padding: 0 5px;
+border-radius: 9px;
+background: #334155;
+font: 600 11px/17px ui-monospace,Menlo,monospace;
+color: #f1f5f9;
+text-align: center;
+}
+.s-healthy>.side .bb-dot,.bb-dot.s-healthy {
+background: #10b981;
+box-shadow: 0 0 8px #10b981;
+}
+.s-degraded>.side .bb-dot,.bb-dot.s-degraded {
+background: #f59e0b;
+box-shadow: 0 0 8px #f59e0b;
+}
+.s-down>.side .bb-dot,.bb-dot.s-down {
+background: #f43f5e;
+box-shadow: 0 0 10px #f43f5e;
+}
+.bb-node.s-healthy {
+border-color: #047857;
+box-shadow: 0 0 14px #10b9811f;
+}
+.bb-node.s-degraded {
+border-color: #b45309;
+box-shadow: 0 0 18px #f59e0b38;
+}
+.bb-node.s-down {
+border-color: #e11d48;
+box-shadow: 0 0 22px #f43f5e55;
+background: #1a0f1f;
+}
+.bb-node.s-healthy .ic {
+background: #022c22;
+color: #6ee7b7;
+}
+.bb-node.s-degraded .ic {
+background: #451a03;
+color: #fcd34d;
+}
+.bb-node.s-down .ic {
+background: #4c0519;
+color: #fda4af;
+}
+.bb-node.is-hand {
+border-style: dashed;
+}
+.bb-node.is-sel {
+outline: 2px solid #38bdf8;
+outline-offset: 3px;
+}
+.bb-node.is-new {
+animation: bb-in .45s ease;
+}
+.bb-node .rank {
+position: absolute;
+top: -11px;
+left: -9px;
+min-width: 22px;
+height: 22px;
+border-radius: 11px;
+background: #e11d48;
+color: #fff;
+font: 700 12px/22px ui-monospace,monospace;
+text-align: center;
+}
+.is-dim {
+opacity: .22;
+}
+@keyframes bb-in {
+from {
+opacity: 0;
+}
+}
+.bb-note {
+position: absolute;
+left: 0;
+top: 0;
+width: 200px;
+border-radius: 4px;
+background: #fde68a;
+color: #422006;
+box-shadow: 0 8px 20px #0008;
+}
+.bb-note.k-hypothesis {
+background: #ddd6fe;
+color: #2e1065;
+}
+.bb-note header {
+display: flex;
+align-items: center;
+gap: 6px;
+padding: 4px 4px 0 8px;
+font-size: 11px;
+font-weight: 600;
+cursor: grab;
+touch-action: none;
+}
+.bb-note header button {
+margin-left: auto;
+display: grid;
+place-items: center;
+width: 24px;
+height: 24px;
+border-radius: 4px;
+cursor: pointer;
+}
+.bb-note header button:hover {
+background: #0002;
+}
+.bb-note textarea {
+display: block;
+width: 100%;
+min-height: 74px;
+padding: 4px 8px 8px;
+background: transparent;
+resize: none;
+font: 13px/1.4 ui-sans-serif,system-ui,sans-serif;
+color: inherit;
+field-sizing: content;
+}
+.bb-note textarea::placeholder {
+color: inherit;
+opacity: .8;
+}
+.bb-empty {
+position: absolute;
+inset: 0;
+margin: auto;
+width: min(560px,calc(100% - 110px));
+height: fit-content;
+max-height: calc(100% - 24px);
+overflow: auto;
+display: grid;
+gap: 8px;
+padding: 18px;
+border: 1px solid #1e293b;
+border-radius: 12px;
+background: #0f172a;
+}
+.bb-card {
+display: grid;
+gap: 2px;
+width: 100%;
+text-align: left;
+padding: 10px 12px;
+border: 1px solid #334155;
+border-radius: 8px;
+background: #111c31;
+cursor: pointer;
+transition: background .15s,border-color .15s;
+}
+.bb-card:hover {
+background: #1e293b;
+border-color: #38bdf8;
+}
+.bb-tools {
+position: absolute;
+left: 12px;
+top: 12px;
+z-index: 10;
+display: grid;
+gap: 2px;
+padding: 4px;
+border: 1px solid #1e293b;
+border-radius: 9px;
+background: #0f172a;
+box-shadow: 0 8px 24px #0008;
+}
+.bb-tools hr {
+border-color: #334155;
+margin: 3px 5px;
+}
+.bb-hint,.bb-demo {
+position: absolute;
+z-index: 12;
+left: 50%;
+transform: translateX(-50%);
+display: flex;
+align-items: center;
+gap: 12px;
+padding: 8px 10px 8px 14px;
+border: 1px solid #334155;
+border-radius: 10px;
+background: #0f172a;
+box-shadow: 0 8px 24px #0009;
+max-width: calc(100% - 130px);
+}
+.bb-hint {
+top: 12px;
+border-color: #0284c7;
+padding-right: 14px;
+}
+.bb-demo {
+bottom: 12px;
+}
+.bb-drawer,.bb-log {
+position: absolute;
+z-index: 20;
+top: 12px;
+display: grid;
+grid-template-rows: auto minmax(0,1fr);
+border: 1px solid #1e293b;
+border-radius: 11px;
+background: #0f172a;
+box-shadow: 0 16px 40px #000a;
+overflow: hidden;
+}
+.bb-log {
+right: 12px;
+bottom: 12px;
+width: 330px;
+}
+.bb-drawer {
+left: 66px;
+width: 350px;
+max-height: calc(100% - 24px);
+}
+.has-log .bb-hint,.has-log .bb-demo {
+left: calc(50% - 171px);
+max-width: calc(100% - 430px);
+}
+@media (min-width:761px) {
+.has-drawer .bb-demo {
+left: calc(50% + 208px);
+max-width: calc(100% - 440px);
+}
+.has-drawer.has-log .bb-demo {
+left: calc(50% + 37px);
+max-width: max(270px,calc(100% - 790px));
+}
+}
+.bb-dhead {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 8px 8px 8px 12px;
+border-bottom: 1px solid #1e293b;
+min-height: 45px;
+}
+.bb-dfoot {
+display: flex;
+gap: 8px;
+padding: 12px 16px;
+border-top: 1px solid #1e293b;
+}
+.bb-scroll {
+overflow: auto;
+min-height: 0;
+padding: 8px;
+display: grid;
+gap: 8px;
+align-content: start;
+}
+.bb-obs {
+border: 1px solid #1e293b;
+border-radius: 8px;
+background: #0b1222;
+}
+.bb-obs.is-on {
+border-color: #38bdf8;
+}
+.bb-obs>button {
+display: grid;
+gap: 5px;
+width: 100%;
+padding: 9px 10px;
+text-align: left;
+cursor: pointer;
+border-radius: 8px;
+}
+.bb-obs>button:hover {
+background: #111c31;
+}
+.bb-obs summary {
+cursor: pointer;
+padding: 0 10px 8px;
+color: #a3b1c6;
+font-size: 12px;
+}
+.bb-obs .row {
+display: flex;
+flex-wrap: wrap;
+gap: 6px;
+align-items: center;
+padding: 0 10px 10px;
+}
+.bb-pre {
+margin: 0;
+max-height: 260px;
+overflow: auto;
+padding: 8px 10px;
+background: #020617;
+border-top: 1px solid #1e293b;
+font: 11px/1.5 ui-monospace,Menlo,monospace;
+color: #cbd5e1;
+white-space: pre;
+}
+.bb-ev {
+display: grid;
+gap: 3px;
+padding: 7px 9px;
+border-left: 3px solid #64748b;
+border-radius: 0 6px 6px 0;
+background: #0b1222;
+}
+.bb-ev.s-healthy {
+border-color: #10b981;
+}
+.bb-ev.s-degraded {
+border-color: #f59e0b;
+}
+.bb-ev.s-down {
+border-color: #f43f5e;
+}
+.bb-ev.is-old {
+opacity: .75;
+}
+.bb-ev code {
+font: 11px/1.5 ui-monospace,Menlo,monospace;
+color: #e2e8f0;
+white-space: pre-wrap;
+overflow-wrap: anywhere;
+}
+.bb-ev p {
+font-size: 11px;
+color: #a3b1c6;
+}
+.bb-link {
+color: #7dd3fc;
+text-decoration: underline;
+text-underline-offset: 2px;
+cursor: pointer;
+}
+.bb-seg {
+display: flex;
+border: 1px solid #334155;
+border-radius: 6px;
+padding: 2px;
+background: #020617;
+}
+.bb-seg button {
+flex: 1;
+height: 26px;
+padding: 0 6px;
+border-radius: 4px;
+font-size: 12px;
+color: #cbd5e1;
+cursor: pointer;
+}
+.bb-seg button[aria-pressed=true] {
+background: #075985;
+color: #fff;
+}
+.bb-bar {
+display: grid;
+gap: 6px;
+padding: 8px 12px 10px;
+border-top: 1px solid #1e293b;
+background: #0f172a;
+position: relative;
+z-index: 30;
+}
+.bb-bar.is-drop {
+outline: 2px dashed #38bdf8;
+outline-offset: -4px;
+}
+.bb-area {
+flex: 1;
+min-width: 0;
+height: 48px;
+max-height: 40vh;
+padding: 7px 10px;
+border: 1px solid #334155;
+border-radius: 7px;
+background: #020617;
+color: #e2e8f0;
+resize: none;
+font: 12px/1.45 ui-monospace,Menlo,monospace;
+white-space: pre;
+transition: height .15s;
+}
+.bb-area:focus {
+height: 112px;
+}
+.bb-pick {
+height: 24px;
+padding: 0 9px;
+border: 1px solid #334155;
+border-radius: 12px;
+font-size: 12px;
+color: #cbd5e1;
+cursor: pointer;
+}
+.bb-pick:hover {
+border-color: #64748b;
+}
+.bb-pick[aria-pressed=true] {
+background: #075985;
+border-color: #0284c7;
+color: #fff;
+}
+kbd {
+border: 1px solid #334155;
+border-radius: 4px;
+padding: 0 4px;
+margin-left: 8px;
+font: 11px ui-monospace,Menlo,monospace;
+color: #cbd5e1;
+}
+.bb-dialog {
+margin: auto;
+border: 1px solid #334155;
+border-radius: 11px;
+background: #0f172a;
+color: #e2e8f0;
+padding: 0;
+}
+.bb-dialog::backdrop {
+background: #020617b3;
+}
+.bb-toast {
+position: fixed;
+left: 50%;
+bottom: 200px;
+transform: translateX(-50%);
+z-index: 60;
+max-width: min(620px,calc(100vw - 24px));
+display: flex;
+align-items: center;
+gap: 12px;
+padding: 9px 14px;
+border: 1px solid #475569;
+border-radius: 8px;
+background: #1e293b;
+color: #f1f5f9;
+box-shadow: 0 10px 30px #000a;
+}
+.is-snap .bb-bar,.is-snap .bb-edit {
+display: none;
+}
+@media (max-width:1100px) {
+.bb-keys {
+display: none;
+}
+}
+@media (max-width:760px) {
+.bb-kpis {
+order: 9;
+width: 100%;
+}
+.bb-kpi {
+flex: 1;
+padding: 3px 6px;
+gap: 4px;
+font-size: 11px;
+flex-wrap: wrap;
+justify-content: center;
+}
+.bb-log {
+left: 12px;
+width: auto;
+top: 12px;
+}
+.bb-drawer {
+left: 12px;
+right: 12px;
+width: auto;
+top: auto;
+bottom: 12px;
+max-height: 62%;
+}
+.has-log .bb-hint,.has-log .bb-demo,.bb-hint,.bb-demo {
+left: 50%;
+max-width: calc(100% - 24px);
+}
+.bb-hint {
+left: auto;
+right: 12px;
+transform: none;
+max-width: calc(100% - 78px);
+}
+.bb-empty {
+width: auto;
+left: 60px;
+right: 12px;
+margin: 12px 0;
+top: 0;
+bottom: auto;
+}
+.bb-pop {
+right: auto;
+left: 0;
+}
+}
+@media (prefers-reduced-motion:reduce) {
+*,*::before,*::after {
+animation: none !important;
+transition: none !important;
+}
+}
+@property --tw-rotate-x {
+syntax: "*";
+inherits: false;
+}
+@property --tw-rotate-y {
+syntax: "*";
+inherits: false;
+}
+@property --tw-rotate-z {
+syntax: "*";
+inherits: false;
+}
+@property --tw-skew-x {
+syntax: "*";
+inherits: false;
+}
+@property --tw-skew-y {
+syntax: "*";
+inherits: false;
+}
+@property --tw-border-style {
+syntax: "*";
+inherits: false;
+initial-value: solid;
+}
+@property --tw-leading {
+syntax: "*";
+inherits: false;
+}
+@property --tw-font-weight {
+syntax: "*";
+inherits: false;
+}
+@property --tw-tracking {
+syntax: "*";
+inherits: false;
+}
+@layer properties {
+@supports ((-webkit-hyphens: none) and (not (margin-trim: block))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+*, ::before, ::after, ::backdrop {
+--tw-rotate-x: initial;
+--tw-rotate-y: initial;
+--tw-rotate-z: initial;
+--tw-skew-x: initial;
+--tw-skew-y: initial;
+--tw-border-style: solid;
+--tw-leading: initial;
+--tw-font-weight: initial;
+--tw-tracking: initial;
+}
+}
+}</style>
+</head>
+<body>
+<div id="bb-shell"><div class="bb-grid h-dvh text-slate-200 text-sm">
+  <header class="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-slate-800 bg-slate-950">
+    <div class="flex items-center gap-2 mr-1 min-w-0">
+      <span class="grid place-items-center w-8 h-8 rounded-md bg-rose-950 text-rose-300 border border-rose-800"><i data-lucide="radar"></i></span>
+      <div class="min-w-0"><p class="text-[11px] uppercase tracking-wider text-slate-400 leading-none">BlastBoard</p><h1 class="leading-tight"><input id="title" class="bb-title" maxlength="140" aria-label="Incident title" spellcheck="false"></h1></div>
+    </div>
+    <span id="snapTag" class="bb-chip" hidden>Snapshot</span>
+    <div class="bb-kpis" aria-label="Board status" role="group">
+      <div class="bb-kpi"><b id="kTotal">0</b><span>Total nodes</span></div>
+      <div class="bb-kpi s-healthy"><b id="kHealthy">0</b><span>Healthy</span></div>
+      <div class="bb-kpi s-degraded"><b id="kDegraded">0</b><span>Degraded</span></div>
+      <div class="bb-kpi s-down"><b id="kDown">0</b><span>Down</span></div>
+    </div>
+    <button type="button" id="btnRoot" class="bb-btn bb-hot" title="Identify root cause candidates"><i data-lucide="crosshair"></i>Identify root cause<span class="sr-only"> candidates</span></button>
+    <div class="flex flex-wrap items-center gap-2 ml-auto">
+      <label id="sampleBox" class="flex items-center"><span class="sr-only">Load a sample incident</span><select id="sample" class="bb-field max-w-[172px]"></select></label>
+      <button type="button" id="redact" class="bb-btn" role="switch" aria-checked="false" title="Mask addresses, host names and secrets on the board and in every export"><i data-lucide="shield-check"></i>Redact<span class="bb-switch" aria-hidden="true"></span></button>
+      <details id="menu" class="bb-menu"><summary class="bb-btn"><i data-lucide="download"></i>Save and share</summary>
+        <div class="bb-pop">
+          <p id="menuNote" class="px-2 py-1 text-xs text-slate-300"></p>
+          <button type="button" id="expHtml"><i data-lucide="file-code"></i><span>Snapshot <small>.html, opens without a network</small></span></button>
+          <button type="button" id="expMd"><i data-lucide="file-text"></i><span>Incident report <small>.md with a Mermaid graph</small></span></button>
+          <button type="button" id="expCopy"><i data-lucide="copy"></i><span>Copy the report</span></button>
+          <button type="button" id="expJson"><i data-lucide="braces"></i><span>Board <small>.json, to go on later</small></span></button>
+          <button type="button" id="impJson"><i data-lucide="upload"></i><span>Open a board <small>.json</small></span></button>
+          <button type="button" id="btnNew"><i data-lucide="trash-2"></i><span>Clear the board</span></button>
+          <input id="impFile" type="file" accept=".json,application/json" class="sr-only" tabindex="-1" aria-hidden="true">
+        </div>
+      </details>
+      <button type="button" id="btnLog" class="bb-btn" aria-expanded="true" aria-controls="log"><i data-lucide="list"></i>Triage log <span id="nLog" class="bb-count">0</span></button>
+    </div>
+  </header>
+
+  <main id="stage" class="bb-stage">
+    <div id="canvas" class="bb-canvas" tabindex="0" role="group" aria-label="Dependency graph. Arrow keys pan, plus and minus zoom, F fits it to the screen.">
+      <div id="world" class="bb-world"><svg id="edges" class="bb-edges" aria-hidden="true"></svg><div id="nodes"></div><div id="notes"></div></div>
+    </div>
+
+    <div id="empty" class="bb-empty" hidden>
+      <h2 class="text-lg font-semibold text-white">Paste the first thing you have</h2>
+      <p class="text-slate-300">Output from curl -v, tmsh, kubectl, traceroute, mtr, netstat or ss, or plain log lines. Each paste adds what it names and colours it by what it says. It is read in this page and sent nowhere.</p>
+      <p class="text-slate-400 mt-2">Or step through a made-up incident:</p>
+      <div id="cards" class="grid gap-2"></div>
+    </div>
+
+    <div id="tools" class="bb-tools" role="toolbar" aria-label="Whiteboard" aria-orientation="vertical">
+      <button type="button" id="tNote" class="bb-icon bb-edit" aria-label="Add a sticky note" title="Sticky note"><i data-lucide="sticky-note"></i></button>
+      <button type="button" id="tHypo" class="bb-icon bb-edit" aria-label="Add a hypothesis" title="Hypothesis"><i data-lucide="lightbulb"></i></button>
+      <button type="button" id="tNode" class="bb-icon bb-edit" aria-label="Add a node" title="Custom node"><i data-lucide="square-plus"></i></button>
+      <button type="button" id="tLink" class="bb-icon bb-edit" aria-pressed="false" aria-label="Link two nodes" title="Link two nodes"><i data-lucide="spline"></i></button>
+      <button type="button" id="tUndo" class="bb-icon bb-edit" aria-label="Undo" title="Undo (Ctrl or Cmd+Z)"><i data-lucide="undo-2"></i></button>
+      <hr class="bb-edit">
+      <button type="button" id="tIn" class="bb-icon" aria-label="Zoom in" title="Zoom in"><i data-lucide="zoom-in"></i></button>
+      <button type="button" id="tOut" class="bb-icon" aria-label="Zoom out" title="Zoom out"><i data-lucide="zoom-out"></i></button>
+      <button type="button" id="tFit" class="bb-icon" aria-label="Fit to screen" title="Fit to screen (F)"><i data-lucide="maximize"></i></button>
+      <button type="button" id="tLayout" class="bb-icon" aria-label="Arrange again" title="Arrange again"><i data-lucide="layout-grid"></i></button>
+    </div>
+
+    <div id="hint" class="bb-hint" role="status" hidden></div>
+    <div id="demo" class="bb-demo" hidden>
+      <div class="min-w-0"><p id="demoName" class="font-medium text-white truncate"></p><p id="demoNext" class="text-xs text-slate-300 truncate"></p></div>
+      <button type="button" id="demoGo" class="bb-btn bb-primary"><i data-lucide="skip-forward"></i><span>Next observation</span></button>
+      <button type="button" id="demoClose" class="bb-icon bb-sm" aria-label="Leave the sample"><i data-lucide="x"></i></button>
+    </div>
+
+    <aside id="drawer" class="bb-drawer" aria-label="Evidence" hidden></aside>
+    <aside id="log" class="bb-log" aria-label="Triage log">
+      <div class="bb-dhead"><i data-lucide="list"></i><h2 class="font-semibold text-white">Triage log</h2><button type="button" id="logClose" class="bb-icon bb-sm ml-auto" aria-label="Close the triage log"><i data-lucide="x"></i></button></div>
+      <ol id="logList" class="bb-scroll"></ol>
+    </aside>
+  </main>
+
+  <form id="bar" class="bb-bar" aria-label="Paste output">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <label for="paste" class="font-medium text-slate-200 mr-1">Paste output</label>
+      <div id="chips" class="flex flex-wrap gap-1" role="group" aria-label="Read as"></div>
+      <span id="seen" class="text-xs text-slate-300" aria-live="polite"></span>
+      <span class="bb-keys text-xs text-slate-400 ml-auto"><kbd>Ctrl/⌘ K</kbd> paste bar <kbd>F</kbd> fit <kbd>Esc</kbd> close</span>
+    </div>
+    <div class="flex gap-2 items-end">
+      <textarea id="paste" class="bb-area" rows="2" spellcheck="false" autocomplete="off" placeholder="curl -v …   tmsh show ltm pool …   kubectl get pods …   traceroute …   ss -antp …   or log lines"></textarea>
+      <button type="submit" id="add" class="bb-btn bb-primary"><i data-lucide="plus"></i>Add</button>
+    </div>
+  </form>
+
+  <dialog id="dlgNode" class="bb-dialog w-[min(440px,calc(100vw-24px))]" aria-labelledby="dnTitle">
+    <form id="dnForm" method="dialog">
+      <div class="bb-dhead"><i data-lucide="square-plus"></i><h2 id="dnTitle" class="font-semibold text-white">Add a node</h2></div>
+      <div class="p-4 grid gap-3">
+        <label class="grid gap-1"><span>Name</span><input id="dnLabel" class="bb-field" required maxlength="120" autocomplete="off"></label>
+        <label class="grid gap-1"><span>Address or host name <span class="text-slate-400">(optional; later pastes that name it will find this node)</span></span><input id="dnAddr" class="bb-field" maxlength="200" autocomplete="off" placeholder="10.1.30.40:5432"></label>
+        <div class="grid grid-cols-2 gap-3"><label class="grid gap-1"><span>Type</span><select id="dnKind" class="bb-field"></select></label><label class="grid gap-1"><span>Status</span><select id="dnSet" class="bb-field"><option value="">From evidence</option><option value="healthy">Healthy</option><option value="degraded">Degraded</option><option value="down">Down</option></select></label></div>
+      </div>
+      <div class="bb-dfoot"><button type="button" class="bb-btn" data-close>Cancel</button><button type="submit" class="bb-btn bb-primary ml-auto">Add node</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="bb-toast" role="status" hidden></div>
+</div></div>
+<script id="bb-app">
+(() => {
+'use strict';
+const SHELL = document.getElementById('bb-shell').outerHTML, APP_SOURCE = document.currentScript.textContent;
+const ICONS = {"book-open":[["path",{"d":"M12 5v16"}],["path",{"d":"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"}]],"box":[["path",{"d":"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"}],["path",{"d":"m3.3 7 8.7 5 8.7-5"}],["path",{"d":"M12 22V12"}]],"braces":[["path",{"d":"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"}],["path",{"d":"M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"crosshair":[["circle",{"cx":"12","cy":"12","r":"10"}],["line",{"x1":"22","x2":"18","y1":"12","y2":"12"}],["line",{"x1":"6","x2":"2","y1":"12","y2":"12"}],["line",{"x1":"12","x2":"12","y1":"6","y2":"2"}],["line",{"x1":"12","x2":"12","y1":"22","y2":"18"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5v14a9 3 0 0 0 18 0V5"}],["path",{"d":"M3 12a9 3 0 0 0 18 0"}]],"download":[["path",{"d":"M12 15V3"}],["path",{"d":"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"}],["path",{"d":"m7 10 5 5 5-5"}]],"file-code":[["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 12.5 8 15l2 2.5"}],["path",{"d":"m14 12.5 2 2.5-2 2.5"}]],"file-text":[["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 9H8"}],["path",{"d":"M16 13H8"}],["path",{"d":"M16 17H8"}]],"globe":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"}],["path",{"d":"M2 12h20"}]],"layout-grid":[["rect",{"width":"7","height":"7","x":"3","y":"3","rx":"1"}],["rect",{"width":"7","height":"7","x":"14","y":"3","rx":"1"}],["rect",{"width":"7","height":"7","x":"14","y":"14","rx":"1"}],["rect",{"width":"7","height":"7","x":"3","y":"14","rx":"1"}]],"lightbulb":[["path",{"d":"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"}],["path",{"d":"M9 18h6"}],["path",{"d":"M10 22h4"}]],"list":[["path",{"d":"M3 5h.01"}],["path",{"d":"M3 12h.01"}],["path",{"d":"M3 19h.01"}],["path",{"d":"M8 5h13"}],["path",{"d":"M8 12h13"}],["path",{"d":"M8 19h13"}]],"maximize":[["path",{"d":"M8 3H5a2 2 0 0 0-2 2v3"}],["path",{"d":"M21 8V5a2 2 0 0 0-2-2h-3"}],["path",{"d":"M3 16v3a2 2 0 0 0 2 2h3"}],["path",{"d":"M16 21h3a2 2 0 0 0 2-2v-3"}]],"monitor":[["rect",{"width":"20","height":"14","x":"2","y":"3","rx":"2"}],["line",{"x1":"8","x2":"16","y1":"21","y2":"21"}],["line",{"x1":"12","x2":"12","y1":"17","y2":"21"}]],"network":[["rect",{"x":"16","y":"16","width":"6","height":"6","rx":"1"}],["rect",{"x":"2","y":"16","width":"6","height":"6","rx":"1"}],["rect",{"x":"9","y":"2","width":"6","height":"6","rx":"1"}],["path",{"d":"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"}],["path",{"d":"M12 12V8"}]],"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"radar":[["path",{"d":"M19.07 4.93A10 10 0 0 0 6.99 3.34"}],["path",{"d":"M4 6h.01"}],["path",{"d":"M2.29 9.62a10 10 0 1 0 19.02-1.27"}],["path",{"d":"M16.24 7.76a6 6 0 1 0-8.01 8.91"}],["path",{"d":"M12 18h.01"}],["path",{"d":"M17.99 11.66a6 6 0 0 1-2.22 5.01"}],["circle",{"cx":"12","cy":"12","r":"2"}],["path",{"d":"m13.41 10.59 5.66-5.66"}]],"route":[["path",{"d":"M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"}],["circle",{"cx":"18","cy":"19","r":"3"}],["circle",{"cx":"6","cy":"5","r":"3"}]],"server":[["rect",{"width":"20","height":"8","x":"2","y":"2","rx":"2","ry":"2"}],["rect",{"width":"20","height":"8","x":"2","y":"14","rx":"2","ry":"2"}],["line",{"x1":"6","x2":"6.01","y1":"6","y2":"6"}],["line",{"x1":"6","x2":"6.01","y1":"18","y2":"18"}]],"shield":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}]],"shield-check":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{"d":"m9 12 2 2 4-4"}]],"skip-forward":[["path",{"d":"M21 4v16"}],["path",{"d":"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"}]],"spline":[["circle",{"cx":"19","cy":"5","r":"2"}],["circle",{"cx":"5","cy":"19","r":"2"}],["path",{"d":"M5 17A12 12 0 0 1 17 5"}]],"square-plus":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M8 12h8"}],["path",{"d":"M12 8v8"}]],"sticky-note":[["path",{"d":"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"}],["path",{"d":"M15 3v5a1 1 0 0 0 1 1h5"}]],"trash-2":[["path",{"d":"M10 11v6"}],["path",{"d":"M14 11v6"}],["path",{"d":"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"}],["path",{"d":"M3 6h18"}],["path",{"d":"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"}]],"undo-2":[["path",{"d":"M9 14 4 9l5-5"}],["path",{"d":"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"}]],"unplug":[["path",{"d":"m19 5 3-3"}],["path",{"d":"m2 22 3-3"}],["path",{"d":"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"}],["path",{"d":"M7.5 13.5 10 11"}],["path",{"d":"M10.5 16.5 13 14"}],["path",{"d":"m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"}]],"upload":[["path",{"d":"M12 3v12"}],["path",{"d":"m17 8-5-5-5 5"}],["path",{"d":"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"zoom-in":[["circle",{"cx":"11","cy":"11","r":"8"}],["line",{"x1":"21","x2":"16.65","y1":"21","y2":"16.65"}],["line",{"x1":"11","x2":"11","y1":"8","y2":"14"}],["line",{"x1":"8","x2":"14","y1":"11","y2":"11"}]],"zoom-out":[["circle",{"cx":"11","cy":"11","r":"8"}],["line",{"x1":"21","x2":"16.65","y1":"21","y2":"16.65"}],["line",{"x1":"8","x2":"14","y1":"11","y2":"11"}]]};
+/* ================= 1. SAMPLE_SCENARIOS ================= */
+// Made-up incidents. Every address and name is from the ranges and domains kept for documentation or private use.
+const SAMPLE_SCENARIOS = [
+  {
+    id: 'checkout-502', title: 'Checkout 502 outage', about: 'F5 BIG-IP, one pool member offline, connections piling up on the other',
+    steps: [
+      { title: 'The failing request', text: `$ curl -v https://checkout.example.com/api/checkout
+* Host checkout.example.com:443 was resolved.
+* IPv4: 203.0.113.10
+*   Trying 203.0.113.10:443...
+* Connected to checkout.example.com (203.0.113.10) port 443
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+* SSL certificate verify ok.
+> POST /api/checkout HTTP/1.1
+> Host: checkout.example.com
+> Authorization: Bearer demo-token-not-real-1234
+< HTTP/1.1 502 Bad Gateway
+< Server: BigIP
+< Content-Length: 0
+* Connection #0 to host checkout.example.com left intact` },
+      { title: 'The virtual server says it is fine', text: `# tmsh show ltm virtual vs_checkout_443
+------------------------------------------------------------------
+Ltm::Virtual Server: vs_checkout_443
+------------------------------------------------------------------
+Status
+  Availability     : available
+  State            : enabled
+  Reason           : The virtual server is available
+  CMP              : enabled
+  Destination      : 203.0.113.10:443
+
+Traffic                             ClientSide  Ephemeral  General
+  Bits In                                 41.2G          0        -
+  Bits Out                               388.7G          0        -
+  Current Connections                       812          0        -
+  Maximum Connections                      1.9K          0        -
+  Total Connections                        5.4M          0        -
+
+# tmsh list ltm virtual vs_checkout_443 destination pool
+ltm virtual vs_checkout_443 {
+    destination 203.0.113.10:https
+    pool pool_checkout
+}` },
+      { title: 'Its pool has lost a member', text: `# tmsh show ltm pool pool_checkout members
+------------------------------------------------------------------
+Ltm::Pool: pool_checkout
+------------------------------------------------------------------
+Status
+  Availability : available
+  State        : enabled
+  Reason       : The pool is available
+  Monitor      : http_checkout
+  Current Active Members : 1
+           Total Members : 2
+
+Traffic                ServerSide
+  Current Connections         806
+
+  ----------------------------------------------------------------
+  | Ltm::Pool Member: 10.1.20.11:8080
+  ----------------------------------------------------------------
+  | Status
+  |   Availability : offline
+  |   State        : enabled
+  |   Reason       : Pool member has been marked down by a monitor
+  |   Monitor      : http_checkout (pool monitor)
+  |   IP Address   : 10.1.20.11
+  |
+  | Traffic                ServerSide
+  |   Current Connections           0
+
+  ----------------------------------------------------------------
+  | Ltm::Pool Member: 10.1.20.12:8080
+  ----------------------------------------------------------------
+  | Status
+  |   Availability : available
+  |   State        : enabled
+  |   Reason       : Pool member is available
+  |   Monitor      : http_checkout (pool monitor)
+  |   IP Address   : 10.1.20.12
+  |
+  | Traffic                ServerSide
+  |   Current Connections         806` },
+      { title: 'The surviving member is not closing connections', text: `[ops@app-02 ~]$ netstat -antp
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name
+tcp        0      0 0.0.0.0:8080            0.0.0.0:*               LISTEN      2113/java
+tcp        0      0 10.1.20.12:51514        10.1.30.40:5432         ESTABLISHED 2113/java
+tcp        1      0 10.1.20.12:51520        10.1.30.40:5432         CLOSE_WAIT  2113/java
+tcp        1      0 10.1.20.12:51522        10.1.30.40:5432         CLOSE_WAIT  2113/java
+tcp        1      0 10.1.20.12:51526        10.1.30.40:5432         CLOSE_WAIT  2113/java
+tcp        1      0 10.1.20.12:51530        10.1.30.40:5432         CLOSE_WAIT  2113/java
+tcp        1      0 10.1.20.12:51534        10.1.30.40:5432         CLOSE_WAIT  2113/java` },
+    ],
+  },
+  {
+    id: 'k8s-latency', title: 'Kubernetes service mesh latency', about: 'A crash-looping pod, and lookups that time out',
+    steps: [
+      { title: 'Which services are there', text: `$ kubectl get svc -n payments
+NAME              TYPE           CLUSTER-IP      EXTERNAL-IP    PORT(S)         AGE
+checkout-web      LoadBalancer   10.96.12.40     203.0.113.60   443:31443/TCP   212d
+payment-api       ClusterIP      10.96.44.17     <none>         8080/TCP        212d
+ledger            ClusterIP      10.96.71.5      <none>         9090/TCP        98d` },
+      { title: 'One payment-api pod keeps crashing', text: `$ kubectl get pods -n payments
+NAME                 READY   STATUS             RESTARTS         AGE
+checkout-web-pod-1   2/2     Running            0                9d
+payment-api-pod-1    2/2     Running            1 (3h ago)       9d
+payment-api-pod-2    1/2     CrashLoopBackOff   27 (2m14s ago)   9d
+payment-api-pod-3    1/2     Running            4 (6m ago)       9d
+ledger-pod-1         2/2     Running            0                30d` },
+      { title: 'The call from inside the mesh never resolves', text: `$ kubectl exec checkout-web-pod-1 -- curl -v --max-time 10 http://payment-api.payments.svc.cluster.local:8080/v1/charge
+* Resolving timed out after 10001 milliseconds
+* closing connection #0
+curl: (28) Resolving timed out after 10001 milliseconds` },
+      { title: 'And the logs name the DNS server', text: `2026-11-04T09:41:07Z payment-api-pod-2 ERR lookup ledger.payments.svc.cluster.local on 10.96.0.10:53: read udp 10.244.3.18:41822->10.96.0.10:53: i/o timeout` },
+    ],
+  },
+  {
+    id: 'routing-blackhole', title: 'Cross-region routing blackhole', about: 'Packets stop after the fourth hop',
+    steps: [
+      { title: 'The path to the other region', text: `$ traceroute -n api.eu-west.example.com
+traceroute to api.eu-west.example.com (198.51.100.20), 30 hops max, 60 byte packets
+ 1  10.8.0.1  0.612 ms  0.544 ms  0.518 ms
+ 2  10.8.255.9  1.904 ms  1.877 ms  1.850 ms
+ 3  192.0.2.33  4.310 ms  4.288 ms  4.401 ms
+ 4  192.0.2.129  131.722 ms  131.690 ms  131.804 ms
+ 5  * * *
+ 6  * * *
+ 7  * * *
+ 8  * * *` },
+      { title: 'The connection never opens', text: `$ curl -v --connect-timeout 10 https://api.eu-west.example.com/healthz
+* Host api.eu-west.example.com:443 was resolved.
+* IPv4: 198.51.100.20
+*   Trying 198.51.100.20:443...
+* Connection timed out after 10002 milliseconds
+* closing connection #0
+curl: (28) Connection timed out after 10002 milliseconds` },
+      { title: 'The same site still answers in the home region', text: `$ curl -v https://api.us-east.example.com/healthz
+* Host api.us-east.example.com:443 was resolved.
+* IPv4: 203.0.113.80
+*   Trying 203.0.113.80:443...
+* Connected to api.us-east.example.com (203.0.113.80) port 443
+* SSL connection using TLSv1.3 / TLS_AES_128_GCM_SHA256
+> GET /healthz HTTP/1.1
+< HTTP/1.1 200 OK` },
+    ],
+  },
+];
+/* ================= 2. parseSnippet() ================= */
+// Reads pasted CLI output into { type, nodes, edges, listen, notes }. A node carries every key it may be known by
+// ("ep:10.1.20.11:8080", "host:shop.example.com", "pod:api-1"), so that later pastes find it again; a signal is
+// one line of evidence with the status it speaks for.
+const RANK = { unknown: 0, healthy: 1, degraded: 2, down: 3 }, worse = (a, b) => RANK[b] > RANK[a] ? b : a;
+const TYPES = { curl: 'curl -v', tmsh: 'tmsh', kubectl: 'kubectl', trace: 'traceroute', sockets: 'netstat / ss', generic: 'Log lines' };
+const MAX_LINES = 20000, MAX_EVIDENCE = 40;
+const SERVICE_PORTS = { http: 80, https: 443, 'http-alt': 8080, webcache: 8080, 'https-alt': 8443, ssh: 22, domain: 53, postgresql: 5432, postgres: 5432, mysql: 3306, redis: 6379, 'ms-sql-s': 1433, ldap: 389, ldaps: 636, smtp: 25, any: 0 };
+const isV4 = s => /^(\d{1,3}\.){3}\d{1,3}$/.test(s) && s.split('.').every(x => +x < 256), isV6 = s => /^[0-9a-f:]*:[0-9a-f:]*:[0-9a-f:.]*$/i.test(s), isIp = s => isV4(s) || isV6(s);
+const portOf = p => /^\d{1,5}$/.test(p) ? +p : SERVICE_PORTS[String(p).toLowerCase()] ?? null;
+const show = (ip, port) => port ? `${ip.includes(':') ? `[${ip}]` : ip}:${port}` : ip, epKey = (ip, port) => `ep:${show(ip, port)}`;
+// "10.1.1.1:443", "[::1]:443", "10.1.1.1.443" (macOS), "2001:db8::1.443" (BIG-IP), "10.1.1.1%2:80" (route domain), "*:80"
+function endpoint(text) {
+  const s = String(text).replace(/^\/[\w.-]+\//, '').replace(/%[\w-]+/, ''); let m;
+  if ((m = /^\[([0-9a-f:.]+)\](?::([\w*-]+))?$/i.exec(s)) || (m = /^((?:\d{1,3}\.){3}\d{1,3})(?:[:.]([\w*-]+))?$/.exec(s)) || (m = /^([0-9a-f]*:[0-9a-f:]*:[0-9a-f]*)\.([\w*-]+)$/i.exec(s)) || (m = /^(\*|::|0\.0\.0\.0)[:.]([\w*-]+)$/.exec(s)) || (m = /^(::ffff:(?:\d{1,3}\.){3}\d{1,3}):([\w*-]+)$/i.exec(s))) {
+    const ip = m[1].toLowerCase().replace(/^::ffff:(?=\d+\.)/, ''); if (ip !== '*' && !isIp(ip)) return null; return { ip, port: m[2] && m[2] !== '*' ? portOf(m[2]) || 0 : 0 };
+  }
+  return isV6(s) && !/\.\d+$/.test(s) ? { ip: s.toLowerCase(), port: 0 } : null;
+}
+const wild = ip => ip === '*' || ip === '0.0.0.0' || ip === '::', loop = ip => /^127\./.test(ip) || ip === '::1';
+// A cluster name such as api.shop.svc.cluster.local, or a bare name, is also the Kubernetes service "api".
+function hostKeys(name) { const h = name.toLowerCase().replace(/\.$/, ''), m = /^([\w-]+)\.([\w-]+)\.svc(\.|$)/.exec(h); return [`host:${h}`, ...(m ? [`svc:${m[1]}`] : h.includes('.') ? [] : [`svc:${h}`])]; }
+
+function collector(type) {
+  const nodes = [], edges = [], notes = [], listen = [];
+  const node = (keys, p = {}) => {
+    keys = keys.filter(Boolean); let n = nodes.find(x => keys.some(k => x.keys.includes(k)));
+    if (!n) nodes.push(n = { keys: [], label: '', sub: '', kind: 'host', ev: [] });
+    for (const k of keys) if (!n.keys.includes(k)) n.keys.push(k);
+    if (p.label && !n.label) n.label = p.label; if (p.sub && !n.sub) n.sub = p.sub; if (p.kind && n.kind === 'host') n.kind = p.kind; return n;
+  };
+  const say = (x, s, line) => { if (x.ev.length < MAX_EVIDENCE || RANK[s] > 1) x.ev.push({ s, line: String(line).trim().replace(/^\|\s*/, '').slice(0, 400) }); return x; };
+  const edge = (a, b, p = {}) => { if (a === b) return null; let e = edges.find(x => x.a === a.keys[0] && x.b === b.keys[0]); if (!e) edges.push(e = { a: a.keys[0], b: b.keys[0], label: '', ev: [], inferred: false }); if (p.label) e.label = p.label; if (p.inferred) e.inferred = true; if (p.line) say(e, p.s || 'unknown', p.line); return e; };
+  const at = (ip, port, p = {}) => node([port ? epKey(ip, port) : `ip:${ip}`], { label: show(ip, port), ...p });
+  return { nodes, node, say, edge, at, notes, listen, client: () => node(['client:self'], { label: 'Client', sub: 'where the command ran', kind: 'client' }), done: () => ({ type, nodes, edges, listen, notes }) };
+}
+
+/* ---- curl -v, curl -I and saved HTTP exchanges ---- */
+function parseCurl(lines) {
+  const c = collector('curl'); let t = null, from = '';
+  const caller = () => from ? c.node([`pod:${from}`], { label: from, kind: 'pod' }) : c.client();
+  const fresh = url => { const m = /^(https?):\/\/(\[[^\]]+\]|[^/:?#\s'"]+)(?::(\d+))?/i.exec(url || ''); t = { scheme: m ? m[1].toLowerCase() : '', host: m ? m[2].replace(/[[\]]/g, '') : '', port: m ? +(m[3] || (m[1].toLowerCase() === 'https' ? 443 : 80)) : 0, ip: '', tried: [], tls: '', status: 0, seen: [], bad: null, dns: '' }; };
+  const flush = () => {
+    if (!t || !t.host && !t.ip && !t.tried.length) { if (t && t.bad) c.notes.push('curl reported an error, but not for which host.'); t = null; return; }
+    const ip = t.ip || t.tried[t.tried.length - 1]?.ip || (isIp(t.host) ? t.host : ''), port = t.port || t.tried[t.tried.length - 1]?.port || 0, named = t.host && !isIp(t.host);
+    const me = caller(), label = `${(t.scheme || (t.tls || port === 443 ? 'https' : 'http')).toUpperCase()}${port ? `/${port}` : ''}`;
+    // An address that did not answer before another one did is worth its own node.
+    for (const a of t.tried) if (a.failed && a.ip !== ip) { const x = c.at(a.ip, a.port, { kind: 'server' }); c.say(x, a.s, a.failed); c.edge(me, x, { label, s: a.s, line: a.failed }); }
+    const n = c.node([ip && port ? epKey(ip, port) : ip ? `ip:${ip}` : '', ...(named ? hostKeys(t.host) : [])], { label: named ? t.host : show(ip, port), sub: named ? ip ? show(ip, port) : port ? `port ${port}` : '' : '', kind: 'web' });
+    const s = t.bad ? t.bad.s : t.status ? t.status >= 500 ? 'down' : t.status >= 300 ? 'degraded' : 'healthy' : t.ip ? 'unknown' : 'unknown';
+    for (const l of t.seen) if (!t.bad || l !== t.bad.line) c.say(n, 'unknown', l);
+    const line = t.bad ? t.bad.line : t.statusLine; if (line) c.say(n, s, line);
+    c.edge(me, n, { label: t.status ? `${label} · ${t.status}` : label, s, line: line || t.seen[0] || '' });
+    if (t.dns) { const d = c.node(['dns:resolver'], { label: 'DNS resolver', sub: 'name lookups', kind: 'dns' }); c.say(d, t.dns, t.bad.line); c.edge(me, d, { label: 'DNS/53', s: t.dns, line: t.bad.line }); }
+    t = null;
+  };
+  const fail = (s, line, dns) => { if (!t) fresh(''); if (!t.bad || RANK[s] >= RANK[t.bad.s]) t.bad = { s, line }; if (dns) t.dns = worse(t.dns || 'unknown', dns); };
+  for (const raw of lines) {
+    const line = raw.trim(), l = line.replace(/^[*<>]\s+/, ''); let m;
+    if (/\bcurl\s/.test(line) && !/^[*<>]/.test(line) && !/^curl:/.test(line)) { flush(); from = /\bexec\s+(?:.*?\s)?(?:pod\/)?([a-z0-9][\w.-]*)\s+(?:-c\s+\S+\s+)?--\s/.exec(line)?.[1] || ''; const u = /https?:\/\/[^\s'"]+/i.exec(line) || /\s((?:[\w-]+\.)+[a-z]{2,}(?::\d+)?(?:\/\S*)?)(?:\s|$)/i.exec(line); fresh(u ? /^http/i.test(u[0]) ? u[0] : `http://${u[1]}` : ''); continue; }
+    if (!t) fresh('');
+    if ((m = /Issue another request to this URL: '([^']+)'/.exec(l))) { flush(); fresh(m[1]); continue; }
+    if ((m = /^Host (\S+):(\d+) was resolved/.exec(l))) { t.host ||= m[1]; t.port ||= +m[2]; t.seen.push(line); }
+    else if ((m = /^Trying (\S+?)(?::(\d+))?\.\.\.$/.exec(l))) { const e = endpoint(m[1]) || endpoint(`[${m[1].replace(/[[\]]/g, '')}]`); if (e) t.tried.push({ ip: e.ip, port: +(m[2] || t.port || 0) }); }
+    else if ((m = /^Connected to (\S+) \(([^)\s]+)\) port (\d+)/.exec(l)) || (m = /^Established connection to (\S+) \(([^)\s]+) port (\d+)/.exec(l))) { t.host ||= m[1]; const e = endpoint(m[2]) || endpoint(`[${m[2]}]`); t.ip = e ? e.ip : ''; t.port = +m[3]; t.seen.push(line); t.tried.forEach(a => { if (a.failed || a.ip === t.ip) return; a.failed = ''; }); if (t.bad && !t.dns) t.bad = null; }
+    else if ((m = /^connect to (\S+) port (\d+).* failed: (.*)$/i.exec(l))) { const s = /timed? ?out/i.test(m[3]) ? 'degraded' : 'down', a = t.tried.find(x => x.ip === m[1].toLowerCase()) || (isIp(m[1]) && (t.tried.push({ ip: m[1].toLowerCase(), port: +m[2] }), t.tried[t.tried.length - 1])); if (a) { a.failed = line; a.s = s; } fail(s, line); }
+    else if ((m = /^SSL connection using (\S+)/.exec(l))) { t.tls = m[1]; t.seen.push(line); }
+    else if (/\bTLS\b.*\balert\b/i.test(l)) { if (!/close notify/i.test(l)) fail('down', line); }
+    else if ((m = /^HTTP\/[\d.]+ (\d{3})\b/.exec(l))) { if (+m[1] >= 200) { t.status = +m[1]; t.statusLine = line; } }
+    else if ((m = /^Host: (\S+)/i.exec(l)) && /^>/.test(line)) { const h = /^(\[[^\]]+\]|[^:]+)(?::(\d+))?$/.exec(m[1]); if (h) { t.host ||= h[1]; t.port ||= +(h[2] || 0); } }
+    else if ((m = /^curl: \((\d+)\) (.*)$/.exec(l))) {
+      const code = +m[1], what = m[2]; let h;
+      if ((h = /(?:resolve host|resolve proxy):? ?'?([\w.-]+)/i.exec(what)) || (h = /connect to (\S+) port (\d+)/i.exec(what))) { t.host ||= h[1].replace(/[[\]]/g, ''); if (h[2]) t.port ||= +h[2]; }
+      if (code === 6 || code === 5) fail('down', line, 'degraded'); else if (code === 28) /resolv/i.test(what) && !t.ip && !t.tried.length ? fail('degraded', line, 'down') : fail('degraded', line);
+      else if (code === 7) fail(/timed? ?out|timeout/i.test(what) && !/refused/i.test(t.bad?.line || '') ? 'degraded' : 'down', t.bad && t.bad.s === 'down' ? t.bad.line : line); else fail([35, 51, 52, 56, 60, 16, 92].includes(code) ? 'down' : 'degraded', line);
+    }
+    else if (/could not resolve|name or service not known|NXDOMAIN/i.test(l)) { if ((m = /resolve host:? ?'?([\w.-]+)/i.exec(l))) t.host ||= m[1]; fail('down', line, 'degraded'); }
+    else if (/^resolving timed out/i.test(l)) fail('degraded', line, 'down');
+    else if (/connection refused|connection reset|empty reply|no route to host|network is unreachable/i.test(l)) fail('down', line);
+    else if (/timed out/i.test(l)) fail('degraded', line);
+  }
+  flush(); return c.done();
+}
+
+/* ---- tmsh show / list ltm virtual, pool, node ---- */
+function parseTmsh(lines) {
+  const c = collector('tmsh'), found = []; let cur = null, pool = null; const short = n => n.replace(/^\/Common\//, '');
+  const stack = [];
+  for (const raw of lines) {
+    const line = raw.trim().replace(/^\|\s*/, '').trim(); let m;
+    if ((m = /Ltm::(Virtual Server|Virtual Address|Pool Member|Pool|Node)\s*:\s*(\S+)/i.exec(line))) { const kind = m[1].toLowerCase(); cur = { kind, name: short(m[2]), f: {}, lines: [raw], pool: null }; if (kind === 'pool') pool = cur; if (kind === 'pool member') cur.pool = pool; found.push(cur); continue; }
+    if ((m = /^ltm (virtual|pool|node) (\S+) \{(\s*\})?$/.exec(line))) { cur = { kind: m[1] === 'virtual' ? 'virtual server' : m[1], name: short(m[2]), f: {}, lines: [raw], pool: null }; found.push(cur); stack.length = 0; if (!m[3]) stack.push({ top: cur }); if (cur.kind === 'pool') pool = cur; continue; }
+    if (stack.length) {   // the config form, with braces
+      const inMembers = stack[stack.length - 1].members;
+      if (line === '}') { stack.pop(); if (stack.length) cur = stack[stack.length - 1].member || stack[0].top; continue; }
+      if (/^members\b.*\{$/.test(line)) { stack.push({ members: true }); continue; }
+      if (inMembers && (m = /^(\S+) \{(\s*\})?$/.exec(line))) { const member = { kind: 'pool member', name: short(m[1]), f: {}, lines: [raw], pool }; found.push(member); if (!m[2]) { stack.push({ member }); cur = member; } continue; }
+      if (/\{$/.test(line)) { stack.push({}); continue; }
+      if ((m = /^(destination|pool|address|state|session|monitor)\s+(\S.*)$/.exec(line))) { cur.f[m[1]] = m[2]; cur.lines.push(raw); }
+      continue;
+    }
+    if (!cur) continue;
+    if ((m = /^(Availability|State|Reason|Destination|IP Address|Pool|Default Pool|Current Active Members|Total Members|Monitor)\s*:\s*(.*)$/i.exec(line))) { const k = m[1].toLowerCase(); if (!(k in cur.f)) { cur.f[k] = m[2].trim(); cur.lines.push(raw); } }
+    else if ((m = /^Current Connections\s+(\S+)/i.exec(line)) && !cur.f.conns) { cur.f.conns = m[1]; cur.lines.push(raw); }
+  }
+  const health = f => { const a = (f.availability || f.state || '').toLowerCase(), off = /disabled|forced/i.test(`${f.state || ''} ${f.session || ''} ${f.availability || ''}`); return /offline|unavailable|^down|user-down/.test(a) ? 'down' : off || /unknown/.test(a) ? 'degraded' : /^(available|up)$/.test(a) ? 'healthy' : 'unknown'; };
+  const nodes = new Map();
+  for (const x of found) {
+    const s = health(x.f); let n;
+    if (x.kind === 'virtual server' || x.kind === 'virtual address') { const d = endpoint(x.f.destination || '') || (x.f.destination && endpoint(x.f.destination.replace(/^\/[\w.-]+\//, ''))); n = c.node([`vs:${x.name}`, d && !wild(d.ip) ? d.port ? epKey(d.ip, d.port) : `ip:${d.ip}` : ''], { label: x.name, sub: d ? show(d.ip, d.port) : '', kind: 'vip' }); }
+    else if (x.kind === 'pool') n = c.node([`pool:${x.name}`], { label: x.name, sub: x.f['total members'] ? `${x.f['current active members'] ?? '?'} of ${x.f['total members']} members up` : 'pool', kind: 'pool' });
+    else { const e = endpoint(x.name), ip = e ? e.ip : endpoint(x.f['ip address'] || x.f.address || '')?.ip, port = e ? e.port : portOf(/[:.]([\w-]+)$/.exec(x.name)?.[1] || '') || 0; n = c.node([ip ? port ? epKey(ip, port) : `ip:${ip}` : `member:${x.name}`, ip && !e ? `member:${x.name}` : ''], { label: ip && !e ? x.name.replace(/:[\w-]+$/, '') : ip ? show(ip, port) : x.name, sub: ip && !e ? show(ip, port) : '', kind: 'server' }); }
+    nodes.set(x, n);
+    const key = x.lines.find(l => /Availability|\bstate\b/i.test(l));
+    for (const l of x.lines) if (l !== key) c.say(n, 'unknown', l); if (key) c.say(n, s, key.trim() + (x.f.reason && s !== 'healthy' ? `  (${x.f.reason})` : ''));
+    if (x.f.conns) n.conns = x.f.conns;
+  }
+  for (const x of found) {
+    const target = x.f.pool || x.f['default pool'], conns = x.f.conns ? ` · ${x.f.conns} conns` : '';
+    if (target && x.kind === 'virtual server' && target !== 'none') c.edge(nodes.get(x), c.node([`pool:${short(target)}`], { label: short(target), sub: 'pool', kind: 'pool' }), { label: `pool${conns}`, line: x.lines.find(l => l.includes(target)) });
+    if (x.kind === 'pool member' && x.pool) { const n = nodes.get(x), s = n.ev.reduce((a, e) => worse(a, e.s), 'unknown'), port = /:(\d+)$/.exec(n.keys[0])?.[1]; c.edge(nodes.get(x.pool), n, { label: `${port ? `TCP/${port}` : 'member'}${conns}`, s, line: x.lines[0] }); }
+  }
+  if (!found.length) c.notes.push('No virtual server, pool or member was found in this tmsh output.');
+  return c.done();
+}
+
+/* ---- kubectl get svc, pods, endpoints ---- */
+const POD_DOWN = /CrashLoopBackOff|ImagePull|ErrImage|InvalidImage|OOMKilled|Evicted|NodeLost|Error|Failed/i;
+function parseKubectl(lines) {
+  const c = collector('kubectl'); let head = null;
+  for (const raw of lines) {
+    const line = raw.trim(); if (!line) { head = null; continue; }
+    if (/^(NAMESPACE\s+)?NAME\s+\S/.test(line)) { head = line.replace(/NOMINATED NODE/, 'NOMINATED').replace(/READINESS GATES/, 'GATES').split(/\s+/); continue; }
+    // "27 (2m14s ago)" is one column.
+    const cells = line.replace(/(\s\d+) \(([^)]*) ago\)/, (_, n, t) => `${n}(${t.replace(/\s/g, '')})`).split(/\s+/);
+    const bare = !head && (/^\d+\/\d+$/.test(cells[1]) ? ['NAME', 'READY', 'STATUS', 'RESTARTS', 'AGE'] : /^\d+\/\d+$/.test(cells[2]) ? ['NAMESPACE', 'NAME', 'READY', 'STATUS', 'RESTARTS', 'AGE'] : /^(ClusterIP|NodePort|LoadBalancer|ExternalName)$/.test(cells[1]) ? ['NAME', 'TYPE', 'CLUSTER-IP', 'EXTERNAL-IP', 'PORT(S)', 'AGE'] : null);
+    if (!head && !bare) continue;
+    const row = Object.fromEntries((head || bare).map((h, i) => [h, cells[i] ?? ''])), name = row.NAME.replace(/^(pod|service|svc|endpoints)\//, ''), ns = row.NAMESPACE;
+    if (!name) continue;
+    if ('READY' in row && 'STATUS' in row && /^\d+\/\d+$/.test(row.READY)) {
+      const [r, all] = row.READY.split('/').map(Number), s = POD_DOWN.test(row.STATUS) ? 'down' : /^(Completed|Succeeded)$/.test(row.STATUS) || row.STATUS === 'Running' && r === all && all > 0 ? 'healthy' : 'degraded', restarts = parseInt(row.RESTARTS, 10) || 0;
+      const n = c.node([`pod:${name}`, isIp(row.IP || '') ? `ip:${row.IP}` : ''], { label: name, sub: `${row.READY} ${row.STATUS}${restarts ? ` · ${restarts} restart${restarts === 1 ? '' : 's'}` : ''}`, kind: 'pod' }); c.say(n, s, line);
+      if (row.NODE && row.NODE !== '<none>') c.edge(n, c.node([`node:${row.NODE}`], { label: row.NODE, sub: 'Kubernetes node', kind: 'server' }), { label: 'runs on', line });
+    } else if ('CLUSTER-IP' in row) {
+      const ports = [...(row['PORT(S)'] || '').matchAll(/(\d+)(?::\d+)?\/(TCP|UDP|SCTP)/g)], ip = isIp(row['CLUSTER-IP']) ? row['CLUSTER-IP'] : '', exts = (row['EXTERNAL-IP'] || '').split(',').filter(isIp), pend = /pending/.test(row['EXTERNAL-IP'] || '');
+      const n = c.node([`svc:${name}`, ...ports.flatMap(p => [ip, ...exts].filter(Boolean).map(a => epKey(a, +p[1]))), ip && !ports.length ? `ip:${ip}` : ''], { label: name, sub: ip ? show(ip, ports.length ? +ports[0][1] : 0) : `${ns ? `${ns} · ` : ''}${row.TYPE || 'service'}`, kind: 'service' }); c.say(n, pend ? 'degraded' : 'unknown', line);
+    } else if ('ENDPOINTS' in row) {
+      const n = c.node([`svc:${name}`], { label: name, sub: 'service', kind: 'service' }), list = row.ENDPOINTS.split(',').map(endpoint).filter(Boolean); c.say(n, /<none>/.test(row.ENDPOINTS) || !row.ENDPOINTS ? 'down' : 'healthy', line);
+      for (const e of list) c.edge(n, c.at(e.ip, e.port, { kind: 'pod' }), { label: `TCP/${e.port}`, line });
+    } else if (row.STATUS && /Ready/.test(row.STATUS)) c.say(c.node([`node:${name}`], { label: name, sub: 'Kubernetes node', kind: 'server' }), /NotReady/.test(row.STATUS) ? 'down' : /Disabled/.test(row.STATUS) ? 'degraded' : 'healthy', line);
+  }
+  const all = c.done(); if (!all.nodes.length) all.notes.push(lines.some(l => /No resources found/i.test(l)) ? 'kubectl found no resources.' : 'No service, pod or endpoint rows were found.'); return all;
+}
+
+/* ---- traceroute, tracepath, tracert, mtr ---- */
+function parseTrace(lines) {
+  const c = collector('trace'), traced = []; let dest = null, hops = [];
+  const flush = () => {
+    if (!hops.length) { dest = null; return; } if (dest) traced.push(dest.ip || dest.host);
+    let prev = c.client(), prevMs = 0, prevKey = 'client', gap = null, reached = false; const target = dest && c.node([dest.ip ? `ip:${dest.ip}` : '', ...(dest.host && !isIp(dest.host) ? hostKeys(dest.host) : [])], { label: dest.host || dest.ip, sub: dest.host && dest.host !== dest.ip ? dest.ip : 'destination', kind: 'web' }), last = hops.length - 1;
+    const closeGap = tail => {
+      const range = gap.from === gap.to ? `hop ${gap.from}` : `hops ${gap.from}–${gap.to}`, s = tail ? 'down' : 'unknown', n = c.node([`gap:${dest ? dest.ip || dest.host : 'trace'}:${prevKey}`], { label: `No reply, ${range}`, sub: tail ? 'the trace ends here' : 'later hops do answer', kind: 'gap' });
+      for (const l of gap.lines.slice(0, 5)) c.say(n, s, l); c.edge(prev, n, { label: '* * *', s: tail ? 'down' : 'degraded', line: gap.lines[0] }); prev = n; gap = null;
+    };
+    hops.forEach((h, i) => {
+      if (!h.ip) { if (gap) { gap.to = h.n; gap.lines.push(h.line); } else gap = { from: h.n, to: h.n, lines: [h.line] }; return; }
+      if (gap) closeGap(false);
+      const isDest = dest && h.ip === dest.ip, n = isDest ? target : c.node([`ip:${h.ip}`, ...(h.host && h.host !== h.ip ? [`host:${h.host.toLowerCase()}`] : [])], { label: h.host || h.ip, sub: h.host && h.host !== h.ip ? h.ip : `hop ${h.n}`, kind: 'hop' });
+      const delta = h.ms - prevMs, slow = delta > 100, s = h.bad ? 'down' : slow || h.loss >= 5 && i === last ? 'degraded' : 'healthy'; c.say(n, s, h.line);
+      c.edge(prev, n, { label: `${h.ms < 10 ? h.ms.toFixed(1) : Math.round(h.ms)} ms${slow ? ` (+${Math.round(delta)})` : ''}`, s, line: h.line }); prev = n; prevKey = h.ip; if (h.ms) prevMs = h.ms; if (isDest) reached = true;
+    });
+    if (gap) closeGap(true);
+    if (target && !reached) { const line = `The trace to ${dest.host || dest.ip} never reached it (${hops.length} hops shown).`, cut = prev.kind === 'gap'; c.say(target, cut ? 'degraded' : 'unknown', line); c.edge(prev, target, { label: 'not reached', s: cut ? 'down' : 'unknown', line, inferred: true }); }
+    hops = []; dest = null;
+  };
+  for (const raw of lines) {
+    const line = raw.trim(); let m;
+    if ((m = /^traceroute6? to (\S+) \(([^)]+)\)/i.exec(line)) || (m = /^Tracing route to (\S+)(?: \[([^\]]+)\])?/i.exec(line))) { flush(); dest = { host: m[1], ip: (m[2] || (isIp(m[1]) ? m[1] : '')).toLowerCase() }; continue; }
+    if ((m = /^\s*(?:mtr|traceroute|tracert|tracepath)\b.*?\s((?:[\w-]+\.)+[\w-]+)\s*$/.exec(line.replace(/^.*?[$#>]\s*/, ' ')))) { flush(); dest = { host: m[1], ip: isIp(m[1]) ? m[1] : '' }; continue; }
+    if ((m = /^(\d{1,2})\.\s*(?:\|--)?\s*(\S+)\s+([\d.]+)%\s+\d+\s+([\d.]+)\s+([\d.]+)/.exec(line))) { const quiet = /^\?+$/.test(m[2]) || +m[3] >= 100; hops.push({ n: +m[1], ip: quiet ? '' : isIp(m[2]) ? m[2] : `name-${m[2]}`, host: isIp(m[2]) ? '' : m[2], ms: +m[5], loss: +m[3], line }); continue; }
+    if (!(m = /^(\d{1,2}):?\??:?\s+(.*)$/.exec(line))) continue;
+    const rest = m[2], times = [...rest.matchAll(/<?\s?(\d+(?:\.\d+)?)\s*ms/g)].map(x => +x[1]), named = /([\w.-]+)\s+[([]([0-9a-f.:]+)[)\]]/i.exec(rest), ip = named && isIp(named[2]) ? named[2] : rest.split(/\s+/).find(isIp) || '';
+    if (!ip && !/\*|timed out|no reply/i.test(rest)) continue;
+    hops.push({ n: +m[1], ip: ip.toLowerCase(), host: named && !isIp(named[1]) ? named[1] : '', ms: times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0, loss: 0, bad: /![HNXPA]\b/.test(rest) || /unreachable/i.test(rest), line });
+  }
+  // A name that mtr resolved has no address: it is known by the name only.
+  hops.forEach(h => { if (/^name-/.test(h.ip) && dest && h.host === dest.host) dest.ip ||= h.ip; });
+  flush(); const out = c.done(); if (!out.nodes.length) out.notes.push('No hops were found.'); for (const n of out.nodes) if (/^ip:name-/.test(n.keys[0]) && n.sub.startsWith('name-')) n.sub = ''; out.traced = traced; return out;
+}
+
+/* ---- netstat and ss ---- */
+const TCP_STATES = { ESTAB: 'ESTABLISHED', SYN_RECV: 'SYN_RECEIVED', SYN_RCVD: 'SYN_RECEIVED', LISTENING: 'LISTEN' }, STATE = /^(ESTAB(LISHED)?|LISTEN(ING)?|SYN[-_](SENT|RECV|RECEIVED|RCVD)|(CLOSE|TIME|LAST)[-_](WAIT|ACK)|FIN[-_]WAIT[-_]?[12]|CLOSED|CLOSING|UNCONN)$/;
+function parseSockets(lines) {
+  const c = collector('sockets'), rows = [];
+  for (const raw of lines) {
+    const line = raw.trim(), cells = line.split(/\s+/), st = cells.find(x => STATE.test(x.toUpperCase())), eps = cells.map(endpoint).filter(Boolean); if (eps.length < 1 || !/^(tcp|udp)/i.test(cells[0]) && !st) continue;
+    const s = st ? st.toUpperCase().replace(/-/g, '_') : /^udp/i.test(cells[0]) ? 'UNCONN' : ''; if (!s) continue;
+    rows.push({ l: eps[0], r: eps[1] && !wild(eps[1].ip) && eps[1].port ? eps[1] : null, s: TCP_STATES[s] || s, line, proc: /users:\(\("([^"]+)"/.exec(line)?.[1] || /\s\d+\/([\w.-]+)/.exec(line)?.[1] || '' });
+  }
+  const listens = rows.filter(r => r.s === 'LISTEN'), open = new Set(listens.map(r => r.l.port)), hosts = new Set(rows.filter(r => !wild(r.l.ip) && !loop(r.l.ip)).map(r => r.l.ip)), groups = new Map(), waiting = new Map();
+  for (const r of rows) {
+    if (!r.r || loop(r.r.ip) || loop(r.l.ip)) continue; const inbound = open.has(r.l.port) || r.l.port < 32768 && r.r.port >= 32768 && !SERVICE_SET.has(r.r.port), k = inbound ? `in|${r.r.ip}|${show(r.l.ip, r.l.port)}` : `out|${r.l.ip}|${show(r.r.ip, r.r.port)}`;
+    if (!groups.has(k)) groups.set(k, { inbound, l: r.l, r: r.r, n: {}, rows: [] }); const g = groups.get(k); g.n[r.s] = (g.n[r.s] || 0) + 1; g.rows.push(r); const w = show(r.l.ip, inbound ? r.l.port : 0); if (r.s === 'CLOSE_WAIT') waiting.set(w, (waiting.get(w) || 0) + 1);
+  }
+  const peers = {}; for (const g of groups.values()) if (g.inbound) (peers[show(g.l.ip, g.l.port)] ||= []).push(g);
+  for (const g of groups.values()) {
+    const lk = show(g.l.ip, g.inbound ? g.l.port : 0), mine = g.inbound ? c.at(g.l.ip, g.l.port, { sub: g.rows[0].proc, kind: 'server' }) : c.node([`ip:${g.l.ip}`], { label: g.l.ip, sub: g.rows[0].proc || 'this host', kind: 'server' }), many = g.inbound && peers[lk].length > 8;
+    const other = many ? c.node([`peers:${lk}`], { label: `${peers[lk].length} clients`, sub: `of ${lk}`, kind: 'client' }) : g.inbound ? c.node([`ip:${g.r.ip}`], { label: g.r.ip, sub: 'connects from here', kind: 'client' }) : c.at(g.r.ip, g.r.port, { kind: DB_PORTS.has(g.r.port) ? 'db' : 'server', sub: PORT_NAME[g.r.port] || '' });
+    const cw = waiting.get(lk) >= 3 && g.n.CLOSE_WAIT, syn = g.n.SYN_SENT, tw = g.n.TIME_WAIT >= 20, half = g.n.SYN_RECEIVED >= 5, s = cw || syn || tw || half ? 'degraded' : g.n.ESTABLISHED ? 'healthy' : 'unknown', sum = Object.entries(g.n).map(([k, v]) => `${v} ${k}`).join(', ');
+    for (const r of g.rows.slice(0, 6)) c.say(mine, 'unknown', r.line); const line = `${g.rows.length} connection${g.rows.length === 1 ? '' : 's'} ${g.inbound ? 'from' : 'to'} ${g.inbound ? g.r.ip : show(g.r.ip, g.r.port)}: ${sum}`;
+    // CLOSE_WAIT: the other side has closed and this program has not. SYN_SENT: the other side does not answer.
+    c.say(mine, cw || half ? 'degraded' : g.n.ESTABLISHED ? 'healthy' : 'unknown', line); c.say(other, syn && !g.inbound ? 'degraded' : g.n.ESTABLISHED ? 'healthy' : 'unknown', line);
+    const [a, b] = g.inbound ? [other, mine] : [mine, other]; c.edge(a, b, { label: `TCP/${g.inbound ? g.l.port : g.r.port} · ${cw ? `${g.n.CLOSE_WAIT} CLOSE_WAIT` : syn ? 'SYN_SENT' : tw ? `${g.n.TIME_WAIT} TIME_WAIT` : `${g.rows.length} conn`}`, s, line });
+  }
+  const only = hosts.size === 1 ? [...hosts][0] : '';
+  for (const r of listens.slice(0, 40)) { if (loop(r.l.ip)) continue; const ip = wild(r.l.ip) ? only : r.l.ip, n = ip ? c.at(ip, r.l.port, { sub: r.proc, kind: DB_PORTS.has(r.l.port) ? 'db' : 'server' }) : c.node([`listen:${r.l.port}`], { label: `${r.proc || 'Listener'} :${r.l.port}`, sub: 'listening, address not shown', kind: 'server' }); c.say(n, 'healthy', r.line); }
+  if (listens.length) c.listen.push(...[...hosts].map(ip => ({ ip, ports: [...new Set(listens.filter(r => wild(r.l.ip) || r.l.ip === ip).map(r => r.l.port))] })));
+  const out = c.done(); if (!rows.length) out.notes.push('No socket rows were found.'); return out;
+}
+const PORT_NAME = { 5432: 'PostgreSQL', 3306: 'MySQL', 1433: 'SQL Server', 1521: 'Oracle', 27017: 'MongoDB', 6379: 'Redis', 9200: 'Elasticsearch', 9042: 'Cassandra', 11211: 'Memcached', 5672: 'RabbitMQ', 9092: 'Kafka', 53: 'DNS', 389: 'LDAP', 636: 'LDAPS' };
+const DB_PORTS = new Set([5432, 3306, 1433, 1521, 27017, 6379, 9200, 9042, 11211]), SERVICE_SET = new Set([...Object.keys(PORT_NAME).map(Number), 80, 443, 8080, 8443]);
+
+/* ---- anything else: log lines and JSON ---- */
+const HOSTNAME = /(?<![\w.@-])(?<!(?<!\/)\/)(?!(?:com|org|net|io|java|javax)\.)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){1,12}(?!(?:log|conf|cfg|java|py|js|ts|go|rb|php|json|ya?ml|html?|txt|xml|sh|so|jar|class|sql|key|pem|crt|gz)\b)[a-z]{2,}(?![\w-]|\.\w)/g;
+const BAD = /\b(refused|reset|50[0234]|OOMKilled|CrashLoopBackOff|unreachable|no route to host|fatal|critical|panic|failed|failure|unhealthy|offline|not healthy|ERR|ERROR|down)\b/i, SLOW = /\b(time[d-]?[ -]?out|warn(ing)?|slow|degraded|429|retry(ing)?|latency|SYN_SENT|CLOSE_WAIT)\b/i, GOOD = /\b(healthy|OK|200|available|succeeded|success|up|passed)\b/;
+function lineStatus(l) { const slow = SLOW.test(l), hard = /\b(refused|reset|50[0234]|OOMKilled|CrashLoopBackOff|unreachable|no route to host|unhealthy|offline|fatal|panic)\b/i.test(l); return hard ? 'down' : slow ? 'degraded' : BAD.test(l) ? 'down' : GOOD.test(l) ? 'healthy' : 'unknown'; }
+function endpointsIn(line) {
+  const out = [], add = (i, e) => { if (!out.some(x => x.i === i)) out.push({ i, ...e }); };
+  for (const m of line.matchAll(/(?<![\w.])((?:\d{1,3}\.){3}\d{1,3})(?::(\d{1,5}))?(?![\w]|\.\d)/g)) if (isV4(m[1]) && !wild(m[1]) && !loop(m[1])) add(m.index, { ip: m[1], port: +(m[2] || 0) });
+  for (const m of line.matchAll(HOSTNAME)) { const p = /^:(\d{1,5})\b/.exec(line.slice(m.index + m[0].length)); add(m.index, { host: m[0], port: +(p ? p[1] : 0) }); }
+  return out.sort((a, b) => a.i - b.i);
+}
+function jsonLines(text) {
+  if (!/^\s*[[{]/.test(text)) return null; let v; try { v = JSON.parse(text); } catch { return null; }
+  const out = [], walk = (o, d) => { if (d > 12 || out.length > 2000 || !o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(x => walk(x, d + 1)); return; } const flat = Object.entries(o).filter(([, x]) => x !== null && typeof x !== 'object'); if (flat.length) out.push(flat.map(([k, x]) => `${k}=${x}`).join(' ')); Object.values(o).forEach(x => walk(x, d + 1)); };
+  walk(v, 0); return out;
+}
+function parseGeneric(lines) {
+  const c = collector('generic'); c.mentions = [];
+  const make = e => e.ip ? c.at(e.ip, e.port, { kind: DB_PORTS.has(e.port) ? 'db' : e.port === 53 ? 'dns' : 'host', sub: PORT_NAME[e.port] || '' }) : c.node(hostKeys(e.host), { label: e.host, sub: e.port ? `port ${e.port}` : '', kind: 'host' });
+  for (const raw of jsonLines(lines.join('\n')) || lines) {
+    const line = raw.trim(); if (!line) continue; const s = lineStatus(line); let found = endpointsIn(line);
+    const up = /upstream: "\w+:\/\/([^/"]+)/.exec(line), cl = /client: ([0-9a-f.:]+)/.exec(line), srv = /server: ([\w.-]+)/.exec(line);
+    if (up && endpoint(up[1])) { const e = endpoint(up[1]), chain = [cl && isIp(cl[1]) && c.node([`ip:${cl[1]}`], { label: cl[1], sub: 'client', kind: 'client' }), srv && /\w/.test(srv[1]) && c.node(hostKeys(srv[1]), { label: srv[1], kind: 'web' }), c.at(e.ip, e.port, { kind: 'server' })].filter(Boolean); chain.forEach((n, i) => { c.say(n, i === chain.length - 1 ? s : 'unknown', line); if (i) c.edge(chain[i - 1], n, { label: i === chain.length - 1 ? 'upstream' : '', s: i === chain.length - 1 ? s : 'unknown', line }); }); continue; }
+    // "lookup api.example.com on 10.0.0.10:53": the server failed, not the name.
+    const dns = /lookup \S+ on ((?:\d{1,3}\.){3}\d{1,3}):53/.exec(line); if (dns) { const pair = /((?:\d{1,3}\.){3}\d{1,3}):\d+->/.exec(line), d = c.at(dns[1], 53, { label: 'DNS resolver', sub: show(dns[1], 53), kind: 'dns' }); if (!c.named) { c.named = true; d.keys.push('dns:resolver'); } c.say(d, s === 'healthy' ? s : 'down', line); c.mentions.push({ s: 'degraded', line, to: d.keys[0], ip: pair ? pair[1] : '' }); continue; }
+    if (!found.length) { if (s !== 'unknown') c.mentions.push({ s, line }); continue; }
+    found = found.slice(0, 6); const nodes = [...new Set(found.map(make))], target = nodes[nodes.length - 1], arrow = nodes.length === 2 && /->|→|=>|\bto\b|\bfrom\b|connect|upstream/i.test(line);
+    if (nodes.length <= 2 || arrow) nodes.forEach(n => c.say(n, n === target ? s : 'unknown', line)); else nodes.forEach(n => c.say(n, s, line));
+    if (arrow) c.edge(nodes[0], target, { label: found[found.length - 1].port ? `TCP/${found[found.length - 1].port}` : '', s, line });
+  }
+  return { ...c.done(), mentions: c.mentions };
+}
+
+/* ---- which one is it ---- */
+const COMMAND = /^\s*(?:\S{0,80}(?:\s[^$#%>]{0,60})?[$#%>]\s*)?(?:sudo\s+)?(?:kubectl\s+exec\b.*?--\s+)?(curl|tmsh|kubectl|oc|traceroute6?|tracepath|tracert|mtr|netstat|ss|show\s+ltm|list\s+ltm)\s+(?!to\s)\S/;
+const COMMAND_TYPE = { curl: 'curl', tmsh: 'tmsh', kubectl: 'kubectl', oc: 'kubectl', mtr: 'trace', netstat: 'sockets', ss: 'sockets' };
+function detectType(text) {
+  const has = (re, n = 1) => (text.match(re) || []).length >= n;
+  if (has(/Ltm::(Virtual|Pool|Node)|^\s*ltm (virtual|pool|node) \S+ \{/gm)) return 'tmsh';
+  if (has(/^\s*(NAMESPACE\s+)?NAME\s+.*(READY|CLUSTER-IP|ENDPOINTS|STATUS)/gm) || has(/^\S+\s+\d+\/\d+\s+[A-Z]\w+\s+\d+/gm)) return 'kubectl';
+  if (has(/^\s*(traceroute6? to|Tracing route to|HOST:.*Loss%)/gim) || has(/^\s*\d{1,2}(\.\s*\|--|:)?\s+(\S.*\bms\b|\* \* \*)/gm, 2)) return 'trace';
+  if (has(/^\s*(tcp|udp)\S*\s+\d+\s+\d+\s+\S+[:.]\S+\s/gim) || has(/^\s*(tcp|udp)?\s*(ESTAB|LISTEN|SYN-SENT|SYN-RECV|CLOSE-WAIT|TIME-WAIT|FIN-WAIT-\d|UNCONN|LAST-ACK)\s+\d+\s+\d+/gm)) return 'sockets';
+  if (has(/^curl: \(\d+\)/gm) || has(/^[*] +(Trying|Connected|Host|Could not|Connection|TLS|SSL|Resolving|Established)/gm) || has(/^(< )?HTTP\/[\d.]+ \d{3}/gm)) return 'curl';
+  return 'generic';
+}
+function segments(text) {
+  const out = []; let cur = { cmd: '', lines: [] };
+  for (const line of text.split('\n')) { const m = COMMAND.exec(line); if (m) { if (cur.lines.some(l => l.trim())) out.push(cur); const w = m[1].split(/\s/)[0].toLowerCase(); cur = { cmd: COMMAND_TYPE[w] || (/^trace/.test(w) ? 'trace' : 'tmsh'), lines: [line] }; } else cur.lines.push(line); }
+  if (cur.lines.some(l => l.trim())) out.push(cur); return out;
+}
+const PARSERS = { curl: parseCurl, tmsh: parseTmsh, kubectl: parseKubectl, trace: parseTrace, sockets: parseSockets, generic: parseGeneric };
+function parseSnippet(input, force = 'auto') {
+  let text = String(input ?? '').replace(/\r\n?/g, '\n').replace(/\u001b\[[0-9;]*[A-Za-z]/g, ''), notes = []; let lines = text.split('\n').map(l => l.length > 6000 ? l.slice(0, 6000) : l); text = lines.join('\n');   // colours from a terminal, and lines no command prints
+  if (lines.length > MAX_LINES) { notes.push(`Only the first ${MAX_LINES.toLocaleString('en')} lines were read.`); lines = lines.slice(0, MAX_LINES); text = lines.join('\n'); }
+  const run = (type, ls) => { try { return PARSERS[type](ls); } catch (e) { return { type, nodes: [], edges: [], listen: [], notes: [`This could not be read as ${TYPES[type]}: ${e.message}`] }; } };
+  let parts;
+  if (PARSERS[force]) parts = [run(force, lines)];
+  else parts = segments(text).map(s => { const body = s.lines.join('\n'), seen = detectType(body), type = s.cmd && seen === 'generic' ? s.cmd : seen; let r = run(type, s.lines); if (!r.nodes.length && type !== 'generic') { const g = run('generic', s.lines); if (g.nodes.length) r = g; } return r; });
+  const main = parts.reduce((a, b) => !a || b.nodes.length > a.nodes.length ? b : a, null) || { type: 'generic' };
+  const out = { type: main.type, parts: parts.map(p => ({ type: p.type, nodes: p.nodes, edges: p.edges, listen: p.listen || [], mentions: p.mentions || [], traced: p.traced || [] })), notes: [...notes, ...new Set(parts.flatMap(p => p.notes))] };
+  if (!parts.some(p => p.nodes.length || p.mentions?.length) && !out.notes.length) out.notes.push('No address, host name or known name was found. The text is kept in the log.');
+  return out;
+}
+/* ================= 3. mergeIntoGraph() ================= */
+// The board: { v, title, n, nodes, edges, notes, obs, sig }. Every status comes from sig, the evidence: one line of one
+// observation speaking for one node or edge. Nothing is coloured without a line that says why.
+const MAX_NODES = 600, NODE_W = 236, NODE_H = 66;
+const KINDS = { client: ['Client', 'monitor', 0], web: ['Web endpoint', 'globe', 1], vip: ['Virtual server', 'shield', 1], pool: ['Pool', 'network', 2], service: ['Service', 'network', 2], pod: ['Pod', 'box', 3], server: ['Server', 'server', 3], host: ['Host', 'server', 1], hop: ['Network hop', 'route', 0], gap: ['No reply', 'unplug', 0], db: ['Database', 'database', 4], dns: ['DNS', 'book-open', 4] };
+const KIND_RANK = { host: 0, hop: 1, gap: 1, client: 1, server: 2, web: 3, dns: 4, db: 4, pool: 5, service: 5, pod: 5, vip: 6 }, STATUS_NAME = { unknown: 'Unknown', healthy: 'Healthy', degraded: 'Degraded', down: 'Down' };
+const newBoard = (title = 'Untitled incident') => ({ v: 1, title, n: 0, nodes: [], edges: [], notes: [], obs: [], sig: [] });
+const nextId = (b, p) => `${p}${++b.n}`, uniq = a => [...new Set(a)], prefix = k => k.slice(0, k.indexOf(':')), rest = k => k.slice(k.indexOf(':') + 1);
+const epIp = k => rest(k).replace(/:\d+$/, '').replace(/[[\]]/g, '');
+// Two sets of names can belong to one thing unless they name different things of the same sort.
+function fits(a, b) { return ['ep', 'ip', 'vs', 'pool', 'pod', 'svc', 'node', 'client', 'dns', 'gap', 'member'].every(p => { const x = a.filter(k => prefix(k) === p), y = b.filter(k => prefix(k) === p); return !x.length || !y.length || x.some(k => y.includes(k)); }); }
+function findNode(b, keys) {
+  const order = ['ep', 'vs', 'pool', 'pod', 'svc', 'node', 'gap', 'member', 'client', 'dns', 'host', 'ip'], sorted = [...keys].sort((x, y) => order.indexOf(prefix(x)) - order.indexOf(prefix(y))), hits = [];
+  for (const k of sorted) { const n = b.nodes.find(x => x.keys.includes(k)); if (n && !hits.includes(n) && fits(n.keys, keys)) hits.push(n); }
+  if (!hits.length) {   // an address alone is the one thing already known at that address, if there is just one
+    const ep = keys.find(k => prefix(k) === 'ep'), ip = keys.find(k => prefix(k) === 'ip');
+    if (ep) hits.push(...b.nodes.filter(n => n.keys.includes(`ip:${epIp(ep)}`) && !n.keys.some(k => prefix(k) === 'ep') && fits(n.keys, keys)));
+    else if (ip) { const at = b.nodes.filter(n => n.keys.some(k => prefix(k) === 'ep' && epIp(k) === rest(ip))); if (at.length === 1 && fits(at[0].keys, keys)) hits.push(at[0]); }
+  }
+  return hits;
+}
+function absorb(b, into, gone) {   // two nodes turn out to be one
+  into.keys = uniq([...into.keys, ...gone.keys]); into.alias = uniq([...into.alias, gone.label, ...gone.alias]).filter(x => x && x !== into.label); into.obs = uniq([...into.obs, ...gone.obs]); if (gone.pinned && !into.pinned) Object.assign(into, { x: gone.x, y: gone.y, pinned: true }); into.set ||= gone.set;
+  for (const s of b.sig) if (s.on === gone.id) s.on = into.id;
+  for (const e of b.edges) { if (e.a === gone.id) e.a = into.id; if (e.b === gone.id) e.b = into.id; }
+  for (const o of b.obs) for (const k of ['added', 'updated']) o[k] = uniq(o[k].map(x => x === gone.id ? into.id : x));
+  b.nodes = b.nodes.filter(n => n !== gone); const seen = new Map(); b.edges = b.edges.filter(e => { if (e.a === e.b) { b.sig = b.sig.filter(s => s.on !== e.id); return false; } const k = `${e.a}>${e.b}`, first = seen.get(k); if (!first) { seen.set(k, e); return true; } for (const s of b.sig) if (s.on === e.id) s.on = first.id; first.obs = uniq([...first.obs, ...e.obs]); return false; });
+}
+function putNode(b, p, o) {
+  const hits = findNode(b, p.keys); let n = hits[0];
+  if (!n) {
+    if (b.nodes.length >= MAX_NODES) return null;
+    n = { id: nextId(b, 'n'), keys: [], label: p.label || rest(p.keys[0]), sub: p.sub, kind: p.kind, alias: [], x: 0, y: 0, pinned: false, custom: false, set: '', obs: [] }; b.nodes.push(n); o.added.push(n.id);
+  } else {
+    for (const x of hits.slice(1)) if (fits(n.keys, x.keys)) { absorb(b, n, x); o.added = o.added.filter(id => id !== x.id); }
+    if (!o.added.includes(n.id) && !o.updated.includes(n.id)) o.updated.push(n.id);
+    const better = !n.custom && KIND_RANK[p.kind] >= KIND_RANK[n.kind];
+    if (p.label && p.label !== n.label) { if (better && !n.label.includes(p.label)) { n.alias = uniq([...n.alias, n.label]).filter(x => x !== p.label); n.label = p.label; } else if (!n.label.includes(p.label) && !n.sub.includes(p.label)) n.alias = uniq([...n.alias, p.label]); }
+    if (better) { n.kind = p.kind; if (p.sub) n.sub = p.sub; } else if (!n.sub) n.sub = p.sub;
+  }
+  for (const k of p.keys) if (!n.keys.includes(k) && !b.nodes.some(x => x.keys.includes(k))) n.keys.push(k);
+  if (!n.obs.includes(o.id)) n.obs.push(o.id); return n;
+}
+function putEdge(b, a, z, o, p = {}) {
+  if (!a || !z || a === z) return null; let e = b.edges.find(x => x.a === a.id && x.b === z.id);
+  if (!e) { e = { id: nextId(b, 'e'), a: a.id, b: z.id, label: p.label || '', custom: false, inferred: !!p.inferred, obs: [] }; b.edges.push(e); o.edges.push(e.id); } else if (!e.custom) { if (p.label) e.label = p.label; if (!p.inferred) e.inferred = false; }
+  if (!e.obs.includes(o.id)) e.obs.push(o.id); return e;
+}
+const says = (b, o, type, on, s, line) => { b.sig.push({ o: o.id, type, on, s, line: String(line).trim().slice(0, 400) }); };
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function mergeIntoGraph(b, parsed, meta) {
+  const o = { id: nextId(b, 'o'), t: meta.t, type: parsed.type, force: meta.force || 'auto', title: meta.title || '', text: meta.text, added: [], updated: [], edges: [], notes: [...parsed.notes] }; b.obs.push(o); let full = false;
+  for (const p of parsed.parts) {
+    const at = new Map();
+    for (const x of p.nodes) { const n = putNode(b, x, o); if (!n) { full = true; continue; } at.set(x.keys[0], n.id); for (const e of x.ev) says(b, o, p.type, n.id, e.s, e.line); if (x.conns) n.conns = x.conns; }
+    const node = k => { const id = at.get(k); return b.nodes.find(n => n.id === id) || b.nodes.find(n => n.keys.includes(k)); };
+    for (const x of p.edges) { const e = putEdge(b, node(x.a), node(x.b), o, x); if (e) for (const v of x.ev) says(b, o, p.type, e.id, v.s, v.line); }
+    // Log lines that name something already on the board, such as a pod, speak for it.
+    for (const m of p.mentions) {
+      const named = b.nodes.filter(n => n.id !== at.get(m.to) && ([n.label, ...n.alias].some(l => l.length > 3 && !/^(client|dns resolver)$/i.test(l) && new RegExp(`(?<![\\w.-])${reEsc(l)}(?![\\w-]|\\.\\w)`).test(m.line)) || m.ip && n.keys.includes(`ip:${m.ip}`)));
+      for (const n of named) { says(b, o, p.type, n.id, m.s, m.line); if (!n.obs.includes(o.id)) n.obs.push(o.id); if (!o.added.includes(n.id) && !o.updated.includes(n.id)) o.updated.push(n.id); if (m.to) { const e = putEdge(b, n, node(m.to), o, { label: 'DNS/53' }); if (e) says(b, o, p.type, e.id, 'down', m.line); } }
+      if (!named.length && !m.to) o.notes.push('This line names nothing that is on the board, so it changed no status.');
+    }
+    // A socket list with listeners also shows what is not listening.
+    for (const l of p.listen) for (const n of b.nodes) { const mine = n.keys.filter(k => prefix(k) === 'ep' && epIp(k) === l.ip); if (mine.length && !['vip', 'service'].includes(n.kind) && mine.every(k => !l.ports.includes(+/(\d+)$/.exec(k)[1]))) { says(b, o, p.type, n.id, 'down', `Nothing on ${l.ip} listens on port ${mine.map(k => /(\d+)$/.exec(k)[1]).join(' or ')} in this socket list.`); if (!n.obs.includes(o.id)) n.obs.push(o.id); if (!o.added.includes(n.id) && !o.updated.includes(n.id)) o.updated.push(n.id); } }
+    // A newer trace to the same place replaces the silence an older one saw.
+    for (const d of p.traced) for (const n of b.nodes) if (n.kind === 'gap' && !n.obs.includes(o.id) && n.keys.some(k => k.startsWith(`gap:${d}:`))) { const line = 'A newer trace to the same address did not stop here.'; says(b, o, p.type, n.id, 'healthy', line); n.obs.push(o.id); o.updated.push(n.id); for (const e of b.edges) if (e.a === n.id || e.b === n.id) says(b, o, p.type, e.id, 'healthy', line); }
+  }
+  linkPods(b, o); linkPools(b, o); o.notes = uniq(o.notes); if (full) o.notes.push(`The board holds ${MAX_NODES} nodes at most; the rest was left out.`); return o;
+}
+// kubectl does not print which pods a service selects. By far the most common naming tells: payment-api-7c9f-x2x belongs to payment-api.
+function linkPods(b, o) {
+  const name = (n, p) => n.keys.filter(k => prefix(k) === p).map(rest)[0], svcs = b.nodes.filter(n => name(n, 'svc'));
+  for (const pod of b.nodes.filter(n => name(n, 'pod'))) {
+    const best = svcs.filter(s => name(pod, 'pod').startsWith(`${name(s, 'svc')}-`)).sort((x, y) => name(y, 'svc').length - name(x, 'svc').length)[0]; if (!best || best === pod) continue;
+    b.edges = b.edges.filter(e => !(e.b === pod.id && e.inferred && e.label === 'by name' && e.a !== best.id)); if (!b.edges.some(e => e.a === best.id && e.b === pod.id)) putEdge(b, best, pod, o, { label: 'by name', inferred: true });
+  }
+}
+// "show ltm virtual" does not name the pool. vs_checkout_443 and pool_checkout share a name; "list ltm virtual" settles it.
+function linkPools(b, o) {
+  const name = (n, p) => n.keys.filter(k => prefix(k) === p).map(rest)[0], core = s => s.toLowerCase().split('/').pop().split(/[_\-.]+/).filter(x => !/^(vs|vip|virtual|server|pool|pl|p|http|https|tcp|udp|ssl|\d+)$/.test(x)).join('_'), isPool = id => b.nodes.find(n => n.id === id)?.kind === 'pool';
+  for (const v of b.nodes.filter(n => name(n, 'vs'))) {
+    const mine = b.edges.filter(e => e.a === v.id && isPool(e.b)); if (mine.some(e => !e.inferred)) { b.edges = b.edges.filter(e => !(mine.includes(e) && e.inferred)); continue; } if (mine.length) continue;
+    const c = core(name(v, 'vs')), like = b.nodes.filter(n => name(n, 'pool') && core(name(n, 'pool')) === c); if (c && like.length === 1) putEdge(b, v, like[0], o, { label: 'by name', inferred: true });
+  }
+}
+function removeObservation(b, id) {
+  b.obs = b.obs.filter(o => o.id !== id); b.sig = b.sig.filter(s => s.o !== id);
+  for (const x of [...b.nodes, ...b.edges]) x.obs = x.obs.filter(o => o !== id);
+  b.nodes = b.nodes.filter(n => n.custom || n.obs.length); const has = new Set(b.nodes.map(n => n.id)); b.edges = b.edges.filter(e => has.has(e.a) && has.has(e.b) && (e.custom || e.obs.length));
+  const all = new Set([...has, ...b.edges.map(e => e.id)]); b.sig = b.sig.filter(s => all.has(s.on)); for (const o of b.obs) { o.added = o.added.filter(x => has.has(x)); o.updated = o.updated.filter(x => has.has(x)); o.edges = o.edges.filter(x => all.has(x)); }
+}
+
+/* ---- status: the newest word of each kind of command counts, and the worst of those is shown ---- */
+// So a virtual server that BIG-IP calls available stays red while curl through it gets a 502, until a newer curl works.
+function computeStatus(b) {
+  const order = new Map(b.obs.map((o, i) => [o.id, i])), by = new Map(), out = new Map();
+  for (const s of b.sig) { if (s.s === 'unknown') continue; if (!by.has(s.on)) by.set(s.on, {}); const t = by.get(s.on), i = order.get(s.o) ?? -1, c = t[s.type]; if (!c || i > c.i) t[s.type] = { i, s: s.s, line: s.line }; else if (i === c.i && RANK[s.s] > RANK[c.s]) Object.assign(c, { s: s.s, line: s.line }); }
+  const own = id => Object.values(by.get(id) || {}).sort((x, y) => RANK[y.s] - RANK[x.s] || y.i - x.i)[0] || { s: 'unknown', line: '' };
+  for (const n of b.nodes) { const w = own(n.id); out.set(n.id, n.set ? { s: n.set, line: 'Set by hand.', hand: true } : { s: w.s, line: w.line }); }
+  for (const n of b.nodes) {   // a pool or a service is as good as what stands behind it
+    if (n.set || !['pool', 'service'].includes(n.kind)) continue; const kids = b.edges.filter(e => e.a === n.id).map(e => b.nodes.find(x => x.id === e.b)).filter(x => x && ['pod', 'server'].includes(x.kind)).map(x => out.get(x.id).s); if (!kids.length) continue;
+    const down = kids.filter(s => s === 'down').length, bad = down + kids.filter(s => s === 'degraded').length, s = down === kids.length ? 'down' : bad ? 'degraded' : kids.every(k => k === 'healthy') ? 'healthy' : 'unknown', me = out.get(n.id);
+    if (RANK[s] > RANK[me.s]) out.set(n.id, { s, line: bad ? `${bad} of ${kids.length} behind it ${bad === 1 ? 'is' : 'are'} degraded or down.` : kids.length === 1 ? 'What stands behind it is healthy.' : `All ${kids.length} behind it are healthy.`, derived: true });
+  }
+  for (const e of b.edges) { const w = own(e.id); out.set(e.id, w.s === 'unknown' && !e.custom ? { s: out.get(e.b)?.s || 'unknown', line: '', derived: true } : { s: w.s, line: w.line }); }
+  return out;
+}
+const counts = (b, st) => { const c = { total: b.nodes.length, healthy: 0, degraded: 0, down: 0, unknown: 0 }; for (const n of b.nodes) c[st.get(n.id).s]++; return c; };
+function reach(b, id, dir) { const seen = new Set(), todo = [id]; while (todo.length) { const x = todo.pop(); for (const e of b.edges) { const [f, t] = dir === 'up' ? [e.b, e.a] : [e.a, e.b]; if (f === x && !seen.has(t) && t !== id) { seen.add(t); todo.push(t); } } } return seen; }
+
+/* ---- root cause candidates: what is broken with nothing broken behind it ---- */
+function rootCauses(b, st = computeStatus(b)) {
+  const bad = id => RANK[st.get(id)?.s] >= 2, layer = layersOf(b), kind = new Map(b.nodes.map(n => [n.id, n.kind])), out = [];
+  for (const n of b.nodes) {
+    if (!bad(n.id) || n.kind === 'client') continue; const s = st.get(n.id);
+    // What lies beyond the point where a trace falls silent is hidden by it, not the cause of it.
+    const deeper = n.kind === 'gap' ? [] : b.edges.filter(e => e.a === n.id && bad(e.b)); if (deeper.length) continue;
+    const up = [...reach(b, n.id, 'up')], hit = up.filter(bad), into = b.edges.filter(e => e.b === n.id && RANK[st.get(e.id).s] >= 2), behindGap = b.edges.some(e => e.b === n.id && kind.get(e.a) === 'gap' && bad(e.a));
+    const why = [s.line.replace(/\s+/g, ' ').replace(/([^.!?…])$/, '$1.') || `Marked ${STATUS_NAME[s.s].toLowerCase()}.`]; if (hit.length) why.push(`${hit.length} affected ${hit.length === 1 ? 'node depends' : 'nodes depend'} on it.`); else if (into.length) why.push(`${into.length === 1 ? 'A failing connection leads' : `${into.length} failing connections lead`} to it.`); if (behindGap) why.push('It lies behind a point that does not answer, so it may only be a symptom.'); else why.push('Nothing behind it is known to be broken.');
+    out.push({ id: n.id, label: n.label, s: s.s, score: (s.s === 'down' ? 100 : 40) + 4 * layer.get(n.id) + 10 * hit.length + 5 * into.length + (hit.length || into.length ? 20 : 0) - (behindGap ? 60 : 0), up: up.length, why });
+  }
+  return out.sort((x, y) => y.score - x.score || x.label.localeCompare(y.label));
+}
+
+/* ================= 4. autoLayoutGraph() ================= */
+// Left to right: a node stands right of everything that leads to it, and never left of the tier its type belongs to.
+function layersOf(b) {
+  const kids = new Map(b.nodes.map(n => [n.id, []])), state = new Map(), topo = []; for (const e of b.edges) if (kids.has(e.a) && kids.has(e.b)) kids.get(e.a).push(e.b);
+  const into = new Map(b.nodes.map(n => [n.id, 0])); for (const l of kids.values()) for (const x of l) into.set(x, into.get(x) + 1); const back = new Set();
+  // Depth first without recursion; an edge into a node that is still open closes a loop and is left out of the layering.
+  for (const r of [...b.nodes].sort((x, y) => into.get(x.id) - into.get(y.id) || KINDS[x.kind][2] - KINDS[y.kind][2])) { if (state.has(r.id)) continue; const stack = [[r.id, 0]]; state.set(r.id, 1); while (stack.length) { const top = stack[stack.length - 1], k = kids.get(top[0])[top[1]++]; if (k === undefined) { state.set(top[0], 2); topo.unshift(top[0]); stack.pop(); } else if (state.get(k) === 1) back.add(`${top[0]}>${k}`); else if (!state.has(k)) { state.set(k, 1); stack.push([k, 0]); } } }
+  const L = new Map(b.nodes.map(n => [n.id, KINDS[n.kind][2]])); for (const id of topo) for (const k of kids.get(id)) if (!back.has(`${id}>${k}`)) L.set(k, Math.max(L.get(k), L.get(id) + 1));
+  const used = [...new Set(L.values())].sort((x, y) => x - y); for (const [k, v] of L) L.set(k, used.indexOf(v)); return L;
+}
+function autoLayoutGraph(b, all = false) {
+  if (all) for (const n of b.nodes) n.pinned = false; const L = layersOf(b), cols = []; for (const n of b.nodes) (cols[L.get(n.id)] ||= []).push(n.id);
+  const near = new Map(b.nodes.map(n => [n.id, { l: [], r: [] }])); for (const e of b.edges) { if (!near.has(e.a) || !near.has(e.b)) continue; near.get(e.a).r.push(e.b); near.get(e.b).l.push(e.a); }
+  const pos = new Map(), place = c => c.forEach((id, i) => pos.set(id, i - (c.length - 1) / 2)); cols.forEach(place);
+  for (let k = 0; k < 6; k++) { const side = k % 2 ? 'r' : 'l'; for (const c of k % 2 ? [...cols].reverse() : cols) { const w = new Map(c.map(id => { const v = near.get(id)[side].map(x => pos.get(x)); return [id, v.length ? v.reduce((a, x) => a + x, 0) / v.length : pos.get(id)]; })); c.sort((x, y) => w.get(x) - w.get(y)); place(c); } }
+  // The space between two columns is what the longest label between them needs.
+  const gap = cols.map(() => 84), left = [0]; for (const e of b.edges) { const i = L.get(e.a); if (L.get(e.b) === i + 1) gap[i] = Math.max(gap[i], Math.min(28, e.label.length) * 6.7 + 34); } gap.forEach((g, i) => { left[i + 1] = Math.round(left[i] + NODE_W + g); });
+  const byId = new Map(b.nodes.map(n => [n.id, n])); cols.forEach((c, x) => c.forEach(id => { const n = byId.get(id); if (!n.pinned) { n.x = left[x]; n.y = Math.round(pos.get(id) * (NODE_H + 44)); } })); return b;
+}
+
+/* ================= 5. anonymizeBoard() ================= */
+const SECRETS = [[/\b((?:proxy-)?authorization|set-cookie|cookie|x-api-key|x-auth-token|x-f5-auth-token)(["']?\s*[:=]\s*["']?)(?!\[REDACTED\])[^\s"'][^"'\r\n]*/gi, '$1$2[REDACTED]'], [/\b(api[-_]?key|access[-_]?token|refresh[-_]?token|id[-_]?token|client[-_]?secret|password|passwd|secret|token)(["']?\s*[:=]\s*["']?)(?!\[REDACTED\])[^\s"',;&]+/gi, '$1$2[REDACTED]'], [/\bbearer\s+(?!\[REDACTED\])[\w.~+/=-]{8,}/gi, 'Bearer [REDACTED]'], [/\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?/g, '[REDACTED]'], [/(:\/\/)[^\s/:@]+:[^\s/@]+@/g, '$1[REDACTED]@'], [/(\s-u\s+|\s--user\s+)(["']?)[^\s"':]+:[^\s"']+/g, '$1$2[REDACTED]']];
+const dropSecrets = t => SECRETS.reduce((s, [re, to]) => s.replace(re, to), String(t));
+function makeMask(names = []) {
+  const nets = new Map(), ips = new Map(), v6 = new Map(), hosts = new Map();
+  const ip = m => { const q = m.split('.').map(Number); if (q.some(x => x > 255) || q[0] === 0 || q[0] === 127 || q[0] >= 240) return m; if (!ips.has(m)) { const net = q.slice(0, 3).join('.'); if (!nets.has(net)) nets.set(net, { k: nets.size + 1, n: 0 }); const N = nets.get(net); ips.set(m, `10.${N.k >> 8}.${N.k & 255}.${++N.n}`); } return ips.get(m); };
+  const host = m => { const h = m.toLowerCase(); if (!hosts.has(h)) hosts.set(h, `host-${String(hosts.size + 1).padStart(2, '0')}.example`); return hosts.get(h); };
+  const HOST = /(?<![\w.-])(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?\.){1,12}(?!(?:log|conf|cfg|java|py|js|ts|go|rb|php|json|ya?ml|html?|txt|xml|sh|so|jar|class|sql|key|pem|crt|gz|example)\b)[a-z][a-z0-9-]*[a-z0-9](?![\w-]|\.\w)/gi, words = uniq(names).filter(n => n.length > 2).sort((x, y) => y.length - x.length), WORDS = words.length ? new RegExp(`(?<![\\w.-])(?:${words.map(reEsc).join('|')})(?![\\w-]|\\.\\w)`, 'gi') : null;
+  const clean = s => {
+    let t = dropSecrets(s).replace(/(?<![\w.+-])([\w.+-]{1,64})@([\w.-]{0,253}\w)/g, (_, u, h) => `user@${isV4(h) ? h : host(h)}`); t = t.replace(/\bip-((?:\d{1,3}-){3}\d{1,3})\b/g, (m, d) => isV4(d.replace(/-/g, '.')) ? `ip-${ip(d.replace(/-/g, '.')).replace(/\./g, '-')}` : m);
+    t = t.replace(HOST, m => /^host-\d+\.example$/.test(m) ? m : host(m)); if (WORDS) t = t.replace(WORDS, host);
+    t = t.replace(/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)/g, m => isV4(m) ? ip(m) : m);
+    return t.replace(/(?<![\w:.])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![\w:])/gi, m => { if (!/::|(?:[0-9a-f]+:){7}/i.test(m) || /^::1?$/.test(m) || !/[0-9a-f]/i.test(m) || /^\w+::$/.test(m) && !/^[0-9a-f]{3,4}::$/i.test(m)) return m; const k = m.toLowerCase(); if (!v6.has(k)) v6.set(k, `fd00::${(v6.size + 1).toString(16)}`); return v6.get(k); });
+  };
+  return { clean, count: () => ({ ips: ips.size + v6.size, hosts: hosts.size }) };
+}
+function anonymizeBoard(b) {
+  const names = b.nodes.flatMap(n => n.keys.filter(k => /^(host|node):/.test(k)).map(rest)).concat(b.obs.flatMap(o => [...o.text.matchAll(/(?<![\w.+-])[\w.+-]{1,64}@([\w.-]{0,253}\w)/g)].map(m => m[1]))).filter(n => !isIp(n)), M = makeMask(names), c = M.clean, out = structuredClone(b);
+  // One reading order for all of it, so that an address becomes the same stand-in everywhere. A line of text is only cleaned once.
+  const memo = new Map(), one = s => { if (!s) return s; if (!memo.has(s)) memo.set(s, s.split('\n').map(c).join('\n')); return memo.get(s); };
+  for (const n of out.nodes) { n.label = one(n.label); n.sub = one(n.sub); n.alias = n.alias.map(one); n.keys = n.keys.map((k, i) => `redacted:${n.id}-${i}`); }
+  for (const e of out.edges) e.label = one(e.label); for (const s of out.sig) s.line = one(s.line); for (const x of out.notes) x.text = one(x.text); for (const o of out.obs) { o.text = one(o.text); o.title = one(o.title); o.notes = o.notes.map(one); }
+  out.title = one(out.title); out.redacted = true; return { board: out, ...M.count() };
+}
+
+/* ---- a board from a file or from storage is rebuilt field by field ---- */
+class BoardError extends Error {}
+function cleanBoard(v) {
+  const list = (x, max) => Array.isArray(x) ? x.slice(0, max).filter(y => y && typeof y === 'object') : [], str = (x, max = 400) => typeof x === 'string' || typeof x === 'number' ? String(x).slice(0, max) : '', num = x => Number.isFinite(+x) ? Math.max(-1e6, Math.min(1e6, +x)) : 0, st = s => Object.hasOwn(RANK, s) ? String(s) : 'unknown', type = t => Object.hasOwn(TYPES, t) ? String(t) : 'generic';
+  if (v && v.app === 'blastboard') v = v.board; if (!v || typeof v !== 'object' || !Array.isArray(v.nodes) || !Array.isArray(v.obs)) throw new BoardError('This file is not a BlastBoard board.');
+  const b = newBoard(str(v.title, 140) || 'Untitled incident'), ids = new Map(), take = (old, p) => { const id = nextId(b, p); if (typeof old === 'string') ids.set(old, id); return id; }, refs = (x, p) => Array.isArray(x) ? uniq(x.map(y => ids.get(y)).filter(y => y && y[0] === p)) : [];
+  for (const o of list(v.obs, 2000)) b.obs.push({ id: take(o.id, 'o'), t: Number.isFinite(+o.t) ? +o.t : 0, type: type(o.type), force: Object.hasOwn(TYPES, o.force) ? String(o.force) : 'auto', title: str(o.title, 200), text: str(o.text, 4e6), added: o.added, updated: o.updated, edges: o.edges, notes: (Array.isArray(o.notes) ? o.notes : []).slice(0, 20).map(x => str(x)) });
+  for (const n of list(v.nodes, MAX_NODES)) b.nodes.push({ id: take(n.id, 'n'), keys: (Array.isArray(n.keys) ? n.keys : []).slice(0, 60).map(k => str(k, 300)).filter(k => /^[a-z]+:./.test(k)), label: str(n.label, 200) || 'Unnamed', sub: str(n.sub, 200), kind: Object.hasOwn(KINDS, n.kind) ? String(n.kind) : 'host', alias: (Array.isArray(n.alias) ? n.alias : []).slice(0, 30).map(x => str(x, 200)).filter(Boolean), x: num(n.x), y: num(n.y), pinned: n.pinned === true, custom: n.custom === true, set: ['healthy', 'degraded', 'down'].includes(n.set) ? String(n.set) : '', obs: refs(n.obs, 'o'), ...(n.conns ? { conns: str(n.conns, 20) } : {}) });
+  for (const e of list(v.edges, 5000)) { const a = ids.get(e.a), z = ids.get(e.b); if (!a || !z || a === z || a[0] !== 'n' || z[0] !== 'n') continue; b.edges.push({ id: take(e.id, 'e'), a, b: z, label: str(e.label, 200), custom: e.custom === true, inferred: e.inferred === true, obs: refs(e.obs, 'o') }); }
+  for (const o of b.obs) { o.added = refs(o.added, 'n'); o.updated = refs(o.updated, 'n'); o.edges = refs(o.edges, 'e'); }
+  for (const s of list(v.sig, 60000)) { const on = ids.get(s.on), o = ids.get(s.o); if (on && 'ne'.includes(on[0]) && o && o[0] === 'o') b.sig.push({ o, type: type(s.type), on, s: st(s.s), line: str(s.line) }); }
+  for (const x of list(v.notes, 200)) b.notes.push({ id: take(x.id, 's'), kind: x.kind === 'hypothesis' ? 'hypothesis' : 'note', text: str(x.text, 4000), x: num(x.x), y: num(x.y) });
+  if (v.redacted === true) b.redacted = true; return b;
+}
+
+/* ---- the incident report as Markdown, with a Mermaid flowchart ---- */
+const mdCell = s => String(s).replace(/[\\|`*_[\]]/g, '\\$&').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\s*\n\s*/g, ' '), mmText = s => String(s).replace(/#/g, '#35;').replace(/"/g, '#quot;').replace(/</g, '#lt;').replace(/>/g, '#gt;').replace(/[|\r\n]+/g, ' ');
+function boardMermaid(b, st = computeStatus(b)) {
+  const shape = n => { const t = `"${mmText(n.label)}${n.sub ? `<br/>${mmText(n.sub)}` : ''}"`; return n.kind === 'db' ? `[(${t})]` : n.kind === 'client' ? `([${t}])` : n.kind === 'gap' ? `{{${t}}}` : `[${t}]`; };
+  return ['flowchart LR', ...b.nodes.map(n => `  ${n.id}${shape(n)}:::${st.get(n.id).s}`), ...b.edges.map(e => `  ${e.a} ${RANK[st.get(e.id).s] >= 2 ? '-.->' : '-->'}${e.label ? `|"${mmText(e.label)}"|` : ''} ${e.b}`), '  classDef healthy fill:#d1fae5,stroke:#059669,color:#064e3b', '  classDef degraded fill:#fef3c7,stroke:#d97706,color:#78350f', '  classDef down fill:#ffe4e6,stroke:#e11d48,color:#881337', '  classDef unknown fill:#f1f5f9,stroke:#64748b,color:#1e293b'].join('\n');
+}
+const stamp = t => t ? new Date(t).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC') : '';
+function boardMarkdown(b) {
+  const st = computeStatus(b), c = counts(b, st), rc = rootCauses(b, st), rows = [...b.nodes].sort((x, y) => RANK[st.get(y.id).s] - RANK[st.get(x.id).s] || x.label.localeCompare(y.label)), name = id => b.nodes.find(n => n.id === id)?.label || '';
+  // A fence longer than any run of backticks inside the snippet.
+  const fence = t => '`'.repeat(Math.max(3, ...[...t.matchAll(/`+/g)].map(m => m[0].length + 1))), first = b.obs[0], last = b.obs[b.obs.length - 1];
+  return `# ${mdCell(b.title)}\n\n${first ? `${b.obs.length} observation${b.obs.length === 1 ? '' : 's'}, ${stamp(first.t)} to ${stamp(last.t)}. ` : ''}${c.total} nodes: ${c.down} down, ${c.degraded} degraded, ${c.healthy} healthy, ${c.unknown} unknown.${b.redacted ? ' Addresses, host names and secrets are replaced.' : ''}\n\n## Dependency graph\n\n\`\`\`mermaid\n${boardMermaid(b, st)}\n\`\`\`\n\n## Root cause candidates\n\nRanked by fixed rules from the evidence below: broken, and nothing behind it known to be broken.\n\n${rc.length ? rc.slice(0, 8).map((x, i) => `${i + 1}. **${mdCell(x.label)}** (${STATUS_NAME[x.s]}). ${x.why.map(mdCell).join(' ')}`).join('\n') : 'None: nothing on the board is degraded or down.'}\n\n## Status\n\n| Status | Name | Type | Address or detail | Why |\n| --- | --- | --- | --- | --- |\n${rows.map(n => { const s = st.get(n.id); return `| ${STATUS_NAME[s.s]}${s.hand ? ' (set by hand)' : ''} | ${mdCell(n.label)} | ${KINDS[n.kind][0]} | ${mdCell(n.sub)} | ${mdCell(s.hand ? '' : s.line)} |`; }).join('\n')}\n${b.notes.length ? `\n## Notes\n\n${b.notes.filter(x => x.text.trim()).map(x => `- ${x.kind === 'hypothesis' ? '**Hypothesis:** ' : ''}${mdCell(x.text)}`).join('\n')}\n` : ''}\n## Timeline\n\n${b.obs.map((o, i) => { const f = fence(o.text), long = o.text.split('\n'); return `### ${i + 1}. ${mdCell(o.title || TYPES[o.type])}\n\n${stamp(o.t)}, read as ${TYPES[o.type]}. ${o.added.length} added, ${o.updated.length} updated${o.added.length + o.updated.length ? `: ${uniq([...o.added, ...o.updated]).slice(0, 12).map(id => mdCell(name(id))).filter(Boolean).join(', ')}` : ''}.\n\n${f}text\n${long.slice(0, 60).join('\n')}${long.length > 60 ? `\n… ${long.length - 60} more lines` : ''}\n${f}\n`; }).join('\n')}`;
+}
+/* ================= 6. State and small helpers ================= */
+const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const EMBEDDED = (() => { const e = $('bb-board'); if (!e) return null; try { return { board: cleanBoard(JSON.parse(e.textContent)) }; } catch { return { broken: true }; } })();
+const STORE = 'blastboard.v1', SNAP = !!EMBEDDED, state = { board: newBoard(), view: null, st: new Map(), redact: false, sel: null, obs: '', panel: null, z: 1, x: 0, y: 0, link: null, demo: null, log: true, force: 'auto', past: [], fresh: new Set(), open: new Set(), ranks: [] };
+function icons(root = document) {
+  if (window.lucide && window.lucide.createIcons) { try { window.lucide.createIcons({ root }); } catch { /* the built-in icons below take over */ } }
+  for (const i of root.querySelectorAll('i[data-lucide]')) { const n = ICONS[i.dataset.lucide]; if (!n) continue; const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'lucide', 'aria-hidden': 'true' })) s.setAttribute(k, v); for (const [tag, a] of n) { const c = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(a)) c.setAttribute(k, v); s.append(c); } i.replaceWith(s); }
+}
+const ico = n => `<i data-lucide="${n}"></i>`, plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, clock = t => t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+let toastT = 0; function toast(m, action) { const t = $('toast'); t.textContent = m; if (action) { const b = document.createElement('button'); b.type = 'button'; b.className = 'bb-link'; b.textContent = action[0]; b.onclick = () => { t.hidden = true; action[1](); }; t.append(b); } t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, action ? 7000 : 4200); }
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const short = s => s.length > 20 && !s.includes(' ') ? `${s.slice(0, 9)}…${s.slice(-9)}` : s;   // names in a set differ at the end
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'incident', nodeOf = (id, b = state.view) => b.nodes.find(n => n.id === id), edgeOf = (id, b = state.view) => b.edges.find(e => e.id === id);
+let saveWarned = false; function save() { if (SNAP) return; try { localStorage.setItem(STORE, JSON.stringify({ board: state.board, demo: state.demo, redact: state.redact, log: state.log })); } catch { if (!saveWarned) { saveWarned = true; toast('This browser cannot keep the board. Save it as .json before you close the page.'); } } }
+function remember() { state.past.push(JSON.stringify({ board: state.board, demo: state.demo })); if (state.past.length > 20) state.past.shift(); }
+function undo() { const p = state.past.pop(); if (!p) return; Object.assign(state, JSON.parse(p)); clearSelection(); changed(); }
+function clearSelection() { state.sel = null; state.obs = ''; state.panel = null; state.ranks = []; state.fresh.clear(); }
+function changed({ fit = false } = {}) { state.view = state.redact ? anonymizeBoard(state.board).board : state.board; state.st = computeStatus(state.view); if (state.sel && !nodeOf(state.sel) && !edgeOf(state.sel)) { state.sel = null; state.panel = null; } if (state.ranks.length) state.ranks = rootCauses(state.view, state.st).slice(0, 5).map(r => r.id); renderAll(); if (fit) fitView(true); save(); }
+
+/* ================= 7. Adding observations ================= */
+function addSnippet(raw, { title = '', force = state.force } = {}) {
+  const text = dropSecrets(String(raw ?? '').replace(/\r\n?/g, '\n').replace(/\u001b\[[0-9;]*[A-Za-z]/g, '')).replace(/^\n+|\s+$/g, ''); if (!text.trim()) { toast('There is nothing to read yet. Paste some output first.'); return null; }
+  remember(); const p = parseSnippet(text, force), o = mergeIntoGraph(state.board, p, { text, title, force, t: Date.now() }); if (state.board.title === 'Untitled incident' && title && state.demo) state.board.title = title;
+  autoLayoutGraph(state.board); clearSelection(); state.fresh = new Set(o.added); changed({ fit: true });
+  const what = o.added.length + o.updated.length ? [o.added.length && `${plural(o.added.length, 'node')} added`, o.updated.length && `${o.updated.length} updated`].filter(Boolean).join(', ') : 'no node changed'; toast(`Read as ${TYPES[o.type]}: ${what}.${o.notes.length ? ` ${o.notes[0]}` : ''}`, ['Undo', undo]); return o;
+}
+function reread(id, force) {
+  const b = state.board, at = b.obs.findIndex(o => o.id === id), old = b.obs[at]; if (!old) return; remember(); removeObservation(b, id); const o = mergeIntoGraph(b, parseSnippet(old.text, force), { ...old, force }); b.obs.splice(b.obs.indexOf(o), 1); b.obs.splice(at, 0, o); autoLayoutGraph(b); clearSelection(); state.open.add(o.id); changed({ fit: true }); toast(`Read again as ${TYPES[o.type]}: ${o.added.length} added, ${o.updated.length} updated.`, ['Undo', undo]);
+}
+function loadScenario(id) { const s = SAMPLE_SCENARIOS.find(x => x.id === id); if (!s) return; if (state.board.nodes.length || state.board.obs.length || state.board.notes.length) remember(); const before = state.past.length; state.board = newBoard(s.title); state.demo = { id, i: 0 }; nextStep(); state.past.length = before; const had = before > 0; if (had) toast(`Loaded "${s.title}". Your earlier board is one undo away.`, ['Undo', undo]); }
+function nextStep() { const s = SAMPLE_SCENARIOS.find(x => x.id === state.demo?.id); if (!s) return; if (state.demo.i >= s.steps.length) { showRootCauses(); return; } const k = s.steps[state.demo.i], i = state.demo.i; addSnippet(k.text, { title: k.title, force: 'auto' }); state.demo = { id: s.id, i: i + 1 }; renderDemo(); save(); }
+
+/* ================= 8. renderCanvas() ================= */
+const GAP = 7;
+function edgePath(e, b) {
+  const a = nodeOf(e.a, b), z = nodeOf(e.b, b), x1 = a.x + NODE_W, y1 = a.y + NODE_H / 2, x2 = z.x - GAP, y2 = z.y + NODE_H / 2, c = Math.max(40, Math.min(220, Math.abs(x2 - x1) / 2)), at = (t, d) => { const u = 1 - t; return [u * u * u * x1 + 3 * u * u * t * (x1 + c) + 3 * u * t * t * (x2 - c) + t * t * t * x2, u * u * u * y1 + 3 * u * u * t * (y1 + d) + 3 * u * t * t * (y2 + d) + t * t * t * y2]; };
+  // A line that would run behind other nodes bows around them.
+  const others = b.nodes.filter(n => n !== a && n !== z), hits = d => { let h = 0; for (let i = 1; i < 20; i++) { const [x, y] = at(i / 20, d); for (const n of others) if (x > n.x - 6 && x < n.x + NODE_W + 6 && y > n.y - 6 && y < n.y + NODE_H + 6) { h++; break; } } return h; };
+  let d = 0, best = others.length < 200 ? hits(0) : 0; for (const t of best ? [-110, 110, -200, 200, -320, 320] : []) { const h = hits(t); if (h < best) { best = h; d = t; } if (!h) break; }
+  return { d: `M${x1} ${y1}C${x1 + c} ${y1 + d} ${x2 - c} ${y2 + d} ${x2} ${y2}`, head: `M${x2 + GAP - 1} ${y2}l-10 -5v10z`, mid: at(.5, d) };
+}
+function lit() {
+  const b = state.view; if (state.obs) { const o = b.obs.find(x => x.id === state.obs); if (!o) return null; const n = new Set([...o.added, ...o.updated]); return { n, e: new Set(b.edges.filter(e => e.obs.includes(o.id)).map(e => e.id)) }; }
+  if (!state.sel || state.panel === 'root') return null; const e = edgeOf(state.sel); if (e) return { n: new Set([e.a, e.b]), e: new Set([e.id]) };
+  const up = reach(b, state.sel, 'up').add(state.sel), down = reach(b, state.sel, 'down').add(state.sel); return { n: new Set([...up, ...down]), e: new Set(b.edges.filter(x => up.has(x.a) && up.has(x.b) || down.has(x.a) && down.has(x.b)).map(x => x.id)) };
+}
+function drawEdges() {
+  const b = state.view, L = lit(); $('edges').innerHTML = b.edges.map(e => { const p = edgePath(e, b), s = state.st.get(e.id).s; return `<g class="bb-edge s-${s}${e.inferred ? ' is-guess' : ''}${L && !L.e.has(e.id) ? ' is-dim' : ''}${state.sel === e.id ? ' is-sel' : ''}" data-id="${e.id}"><path class="ln" d="${p.d}"/><path class="hd" d="${p.head}"/><path class="hit" d="${p.d}"/>${e.label ? `<text class="tx" x="${p.mid[0].toFixed(1)}" y="${(p.mid[1] - 6).toFixed(1)}">${esc(e.label.length > 28 ? `${e.label.slice(0, 27)}…` : e.label)}</text>` : ''}</g>`; }).join('');
+}
+function renderCanvas() {
+  const b = state.view, L = lit(), focus = document.activeElement?.closest?.('.bb-node')?.dataset.id;
+  $('nodes').innerHTML = b.nodes.map(n => { const s = state.st.get(n.id), r = state.ranks.indexOf(n.id); return `<div class="bb-node s-${s.s}${s.hand ? ' is-hand' : ''}${L && !L.n.has(n.id) ? ' is-dim' : ''}${state.sel === n.id || state.link?.from === n.id ? ' is-sel' : ''}${state.fresh.has(n.id) ? ' is-new' : ''}" role="button" tabindex="0" data-id="${n.id}" style="transform:translate(${n.x}px,${n.y}px)" title="${esc(n.label)}${n.sub ? `\n${esc(n.sub)}` : ''}"><span class="sr-only">${esc(n.label)}, ${KINDS[n.kind][0]}, ${STATUS_NAME[s.s]}, ${plural(n.obs.length, 'observation')}</span><span class="ic" aria-hidden="true">${ico(KINDS[n.kind][1])}</span><span class="min-w-0" aria-hidden="true"><b>${esc(short(n.label))}</b><small>${esc(n.sub || KINDS[n.kind][0])}</small></span><span class="side" aria-hidden="true"><span class="bb-dot"></span><span class="nob">${n.obs.length}</span></span>${r >= 0 ? `<span class="rank" aria-hidden="true">${r + 1}</span>` : ''}</div>`; }).join('');
+  if (!document.activeElement?.closest?.('.bb-note')) $('notes').innerHTML = b.notes.map(x => `<div class="bb-note k-${x.kind}" data-id="${x.id}" style="transform:translate(${x.x}px,${x.y}px)"><header>${ico(x.kind === 'hypothesis' ? 'lightbulb' : 'sticky-note')}${x.kind === 'hypothesis' ? 'Hypothesis' : 'Note'}${SNAP ? '' : `<button type="button" data-del="${x.id}" aria-label="Delete this note">${ico('x')}</button>`}</header><textarea aria-label="${x.kind === 'hypothesis' ? 'Hypothesis' : 'Note'}" maxlength="4000" placeholder="${x.kind === 'hypothesis' ? 'What do you think it is?' : 'Write a note'}"${SNAP || state.redact ? ' readonly' : ''}>${esc(x.text)}</textarea></div>`).join('');
+  drawEdges(); icons($('nodes')); icons($('notes')); if (focus) document.querySelector(`.bb-node[data-id="${focus}"]`)?.focus({ preventScroll: true }); state.fresh.clear();
+}
+function applyView(glide) { const w = $('world'); w.classList.toggle('glide', !!glide); w.style.transform = `translate(${state.x}px,${state.y}px) scale(${state.z})`; const g = 22 * (state.z < .5 ? state.z * 2 : state.z); $('canvas').style.backgroundSize = `${g}px ${g}px`; $('canvas').style.backgroundPosition = `${state.x}px ${state.y}px`; }
+function insets() { const w = $('stage').clientWidth, wide = w > 760; return { l: wide && !$('drawer').hidden ? 432 : 66, r: wide && !$('log').hidden ? 360 : 18, t: 26, b: $('demo').hidden ? 24 : 84 }; }
+function fitView(glide) {
+  const b = state.view, box = [...b.nodes.map(n => [n.x, n.y, NODE_W, NODE_H]), ...b.notes.map(n => [n.x, n.y, 200, 110])]; if (!box.length) { state.z = 1; state.x = 80; state.y = 80; applyView(); return; }
+  const x0 = Math.min(...box.map(q => q[0])), y0 = Math.min(...box.map(q => q[1])), x1 = Math.max(...box.map(q => q[0] + q[2])), y1 = Math.max(...box.map(q => q[1] + q[3])), i = insets(), w = Math.max(120, $('stage').clientWidth - i.l - i.r), h = Math.max(120, $('stage').clientHeight - i.t - i.b);
+  state.z = Math.max(.15, Math.min(1.15, w / (x1 - x0), h / (y1 - y0))); state.x = i.l + (w - (x1 - x0) * state.z) / 2 - x0 * state.z; state.y = i.t + (h - (y1 - y0) * state.z) / 2 - y0 * state.z; applyView(glide);
+}
+function zoomAt(f, cx = $('stage').clientWidth / 2, cy = $('stage').clientHeight / 2, glide = false) { const z = Math.max(.15, Math.min(2.5, state.z * f)); state.x = cx - (cx - state.x) * z / state.z; state.y = cy - (cy - state.y) * z / state.z; state.z = z; applyView(glide); }
+function reveal(id) { const n = nodeOf(id); if (!n) return; const i = insets(), W = $('stage').clientWidth, H = $('stage').clientHeight, x = n.x * state.z + state.x, y = n.y * state.z + state.y, w = NODE_W * state.z, h = NODE_H * state.z; let dx = 0, dy = 0; if (x < i.l) dx = i.l - x + 12; else if (x + w > W - i.r) dx = W - i.r - x - w - 12; if (y < i.t) dy = i.t - y + 12; else if (y + h > H - i.b) dy = H - i.b - y - h - 12; if (dx || dy) { state.x += dx; state.y += dy; applyView(true); } }
+
+/* ================= 9. Drawer, triage log and the rest of the page ================= */
+const chip = s => `<span class="bb-chip s-${s}">${STATUS_NAME[s]}</span>`, dHead = (icon, title, extra = '') => `<div class="bb-dhead">${ico(icon)}<h2 class="font-semibold text-white truncate" title="${esc(title)}">${esc(title)}</h2>${extra}<button type="button" id="drawerClose" class="bb-icon bb-sm ml-auto" aria-label="Close">${ico('x')}</button></div>`;
+function evidence(id) {
+  const b = state.view, order = new Map(b.obs.map((o, i) => [o.id, i])), newest = {}, list = b.sig.filter(s => s.on === id); for (const s of list) if (s.s !== 'unknown') newest[s.type] = Math.max(newest[s.type] ?? -1, order.get(s.o));
+  if (!list.length) return '<p class="text-slate-400">No pasted line speaks for this yet.</p>'; const by = new Map(); for (const s of list) { if (!by.has(s.o)) by.set(s.o, []); by.get(s.o).push(s); }
+  return [...by].sort((x, y) => order.get(y[0]) - order.get(x[0])).map(([o, l]) => { const i = order.get(o), q = b.obs[i]; return `<div class="grid gap-1"><p class="text-xs text-slate-300"><button type="button" class="bb-link" data-obs="${o}">Observation ${i + 1}</button> · ${esc(TYPES[q.type])} · ${esc(clock(q.t))}</p>${[...new Map(l.map(s => [`${s.s}|${s.line}`, s])).values()].sort((x, y) => RANK[y.s] - RANK[x.s]).map(s => { const old = s.s !== 'unknown' && i < newest[s.type]; return `<div class="bb-ev s-${s.s}${old ? ' is-old' : ''}"><code>${esc(s.line)}</code>${old ? '<p>Replaced by a newer observation of this kind.</p>' : ''}</div>`; }).join('')}</div>`; }).join('');
+}
+const names = (ids, none) => ids.length ? ids.map(id => `<button type="button" class="bb-link text-left" data-go="${id}">${esc(nodeOf(id).label)}</button>`).join('<span class="text-slate-500">, </span>') : `<span class="text-slate-400">${none}</span>`;
+function renderDrawer() {
+  const d = $('drawer'), b = state.view; let h = '';
+  if (state.panel === 'root') { const rc = rootCauses(b, state.st); h = `${dHead('crosshair', 'Root cause candidates')}<div class="bb-scroll"><p class="text-slate-300">Broken, with nothing behind it known to be broken. Ranked by fixed rules: down before degraded, then how much depends on it and how deep it sits.</p>${rc.length ? `<ol class="grid gap-2">${rc.slice(0, 10).map((r, i) => `<li><button type="button" class="bb-card" data-go="${r.id}"><span class="flex items-center gap-2"><b class="text-white">${i + 1}.</b><span class="font-medium text-white truncate">${esc(r.label)}</span><span class="ml-auto">${chip(r.s)}</span></span><span class="text-slate-300 text-xs leading-relaxed">${r.why.map(esc).join(' ')}</span></button></li>`).join('')}</ol>` : '<p>Nothing on the board is degraded or down.</p>'}</div>`; }
+  else if (state.sel && nodeOf(state.sel)) {
+    const n = nodeOf(state.sel), s = state.st.get(n.id), up = [...reach(b, n.id, 'up')], down = [...reach(b, n.id, 'down')], hand = nodeOf(n.id, state.board).set, direct = b.edges.filter(e => e.a === n.id || e.b === n.id);
+    h = `${dHead(KINDS[n.kind][1], n.label, chip(s.s))}<div class="bb-scroll"><dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px]"><dt class="text-slate-400">Type</dt><dd>${KINDS[n.kind][0]}</dd>${n.sub ? `<dt class="text-slate-400">Detail</dt><dd class="font-mono text-xs break-all">${esc(n.sub)}</dd>` : ''}${n.alias.length ? `<dt class="text-slate-400">Also</dt><dd class="font-mono text-xs break-all">${n.alias.map(esc).join('<br>')}</dd>` : ''}${n.conns ? `<dt class="text-slate-400">Connections</dt><dd>${esc(n.conns)}</dd>` : ''}<dt class="text-slate-400">Status</dt><dd>${esc(s.line.replace(/\s+/g, ' ') || 'No line says how it is doing.')}</dd><dt class="text-slate-400">Upstream</dt><dd>${names(up, 'nothing leads here')}</dd><dt class="text-slate-400">Downstream</dt><dd>${names(down, 'nothing behind it')}</dd></dl>${SNAP ? '' : `<div class="bb-seg" role="group" aria-label="Status">${[['', 'Auto'], ['healthy', 'Healthy'], ['degraded', 'Degraded'], ['down', 'Down']].map(([v, t]) => `<button type="button" data-set="${v}" aria-pressed="${hand === v}">${t}</button>`).join('')}</div>`}${direct.length ? `<h3 class="font-medium text-slate-200 mt-1">Connections</h3><ul class="grid gap-1 text-[13px]">${direct.map(e => `<li class="flex items-center gap-2 min-w-0"><span class="bb-dot s-${state.st.get(e.id).s}"></span><button type="button" class="bb-link text-left truncate min-h-6" data-edge="${e.id}">${e.a === n.id ? `to ${esc(nodeOf(e.b).label)}` : `from ${esc(nodeOf(e.a).label)}`}</button><span class="text-slate-400 text-xs truncate">${esc(e.label)}</span></li>`).join('')}</ul>` : ''}<h3 class="font-medium text-slate-200 mt-1">Evidence</h3>${evidence(n.id)}${SNAP ? '' : `<div><button type="button" class="bb-btn" data-rm="${n.id}">${ico('trash-2')}Remove node</button></div>`}</div>`;
+  } else if (state.sel && edgeOf(state.sel)) {
+    const e = edgeOf(state.sel), s = state.st.get(e.id); h = `${dHead('spline', e.label || 'Connection', chip(s.s))}<div class="bb-scroll"><p>${names([e.a], '')} <span class="text-slate-400">to</span> ${names([e.b], '')}</p>${e.inferred ? `<p class="text-slate-300">${e.label === 'by name' ? 'Drawn because the names match. The pasted output does not say it.' : 'Drawn by BlastBoard. The pasted output does not show it directly.'}</p>` : ''}${s.derived && s.s !== 'unknown' ? '<p class="text-slate-300">No line speaks for the connection itself, so it takes the colour of what it leads to.</p>' : ''}${SNAP ? '' : `<label class="grid gap-1"><span class="text-slate-300">Label</span><input id="edgeLabel" class="bb-field" maxlength="200" value="${esc(e.label)}"${state.redact ? ' readonly' : ''}></label>`}<h3 class="font-medium text-slate-200 mt-1">Evidence</h3>${e.custom && !b.sig.some(x => x.on === e.id) ? '<p class="text-slate-400">You drew this one.</p>' : evidence(e.id)}${SNAP ? '' : `<div><button type="button" class="bb-btn" data-rm="${e.id}">${ico('trash-2')}Remove connection</button></div>`}</div>`;
+  }
+  d.hidden = !h; $('stage').classList.toggle('has-drawer', !!h); const top = d.querySelector('.bb-scroll')?.scrollTop || 0, same = d.dataset.for === `${state.panel || ''}${state.sel || ''}`; d.innerHTML = h; d.dataset.for = `${state.panel || ''}${state.sel || ''}`; if (same && d.querySelector('.bb-scroll')) d.querySelector('.bb-scroll').scrollTop = top; icons(d);
+}
+function renderLog() {
+  const b = state.view; $('nLog').textContent = b.obs.length; $('log').hidden = !state.log; $('btnLog').setAttribute('aria-expanded', String(state.log)); $('stage').classList.toggle('has-log', state.log);
+  $('logList').innerHTML = b.obs.length ? b.obs.map((o, i) => { const lines = o.text.split('\n'); return `<li class="bb-obs${state.obs === o.id ? ' is-on' : ''}" data-id="${o.id}"><button type="button" data-obs="${o.id}" aria-pressed="${state.obs === o.id}"><span class="flex items-center gap-2 text-xs text-slate-300"><b class="text-white">${i + 1}</b><time>${esc(clock(o.t))}</time><span class="bb-chip ml-auto">${esc(TYPES[o.type])}</span></span><span class="text-slate-100 font-medium break-words">${esc(o.title || lines.find(l => l.trim())?.trim().slice(0, 90))}</span><span class="text-xs text-slate-300">${o.added.length} added, ${o.updated.length} updated</span>${o.notes.map(x => `<span class="text-xs text-amber-200">${esc(x)}</span>`).join('')}</button><details${state.open.has(o.id) ? ' open' : ''}><summary>${plural(lines.length, 'line')}</summary><pre class="bb-pre" tabindex="0" aria-label="Pasted text">${esc(lines.slice(0, 400).join('\n'))}${lines.length > 400 ? `\n… ${lines.length - 400} more lines` : ''}</pre>${SNAP ? '' : `<div class="row pt-2"><label class="flex items-center gap-2 text-xs text-slate-300">Read as<select class="bb-field" style="height:28px" data-reread="${o.id}">${Object.entries({ auto: 'Detect', ...TYPES }).map(([k, t]) => `<option value="${k}"${k === o.force ? ' selected' : ''}>${t}</option>`).join('')}</select></label><button type="button" class="bb-icon bb-sm ml-auto" data-drop="${o.id}" aria-label="Remove observation ${i + 1}" title="Remove this observation">${ico('trash-2')}</button></div>`}</details></li>`; }).join('') : '<li class="text-slate-400 p-2">Every paste is listed here with what it changed.</li>';
+  icons($('logList'));
+}
+function renderDemo() {
+  const s = SAMPLE_SCENARIOS.find(x => x.id === state.demo?.id); $('demo').hidden = !s; $('sample').value = s ? s.id : ''; if (!s) return; const k = s.steps[state.demo.i];
+  $('demoName').textContent = `${s.title}, ${state.demo.i} of ${s.steps.length}`; $('demoNext').textContent = k ? `Next: ${k.title}` : 'That was the last one.'; $('demoGo').querySelector('span').textContent = k ? 'Next observation' : 'Root cause';
+}
+function renderAll() {
+  const b = state.view, c = counts(b, state.st); for (const [id, k] of [['kTotal', 'total'], ['kHealthy', 'healthy'], ['kDegraded', 'degraded'], ['kDown', 'down']]) $(id).textContent = c[k];
+  if (document.activeElement !== $('title')) $('title').value = b.title; $('title').readOnly = SNAP || state.redact; document.title = `${b.title} | BlastBoard`; $('redact').setAttribute('aria-checked', String(state.redact)); $('tUndo').disabled = !state.past.length;
+  $('menuNote').textContent = state.redact || b.redacted ? 'Addresses, host names and secrets are masked in all of these. Names such as pools and pods stay.' : 'These hold the real addresses and names. Turn on Redact first to mask them.';
+  $('empty').hidden = SNAP || !!(b.nodes.length || b.obs.length || b.notes.length); renderDemo(); renderLog(); renderDrawer(); renderCanvas();
+}
+function select(id, { show = false } = {}) { const was = !!state.panel || !!state.sel; state.sel = id; state.panel = null; state.obs = ''; state.ranks = show ? state.ranks : []; renderDrawer(); renderCanvas(); if (state.log) renderLog(); if (id && (show || !was || true)) reveal(edgeOf(id)?.b || id); }
+function focusObs(id) { state.obs = state.obs === id ? '' : id; state.sel = null; state.panel = null; state.ranks = []; if (!state.log && state.obs) state.log = true; renderDrawer(); renderCanvas(); renderLog(); }
+function showRootCauses() { const rc = rootCauses(state.view, state.st); state.sel = null; state.obs = ''; state.panel = 'root'; state.ranks = rc.slice(0, 5).map(r => r.id); renderDrawer(); renderCanvas(); renderLog(); fitView(true); }
+
+/* ================= 10. exportHandlers() ================= */
+// exportSnapshot(): this page with the board inside, read-only and without a network.
+function exportSnapshot(b = state.view) {
+  const data = JSON.stringify({ app: 'blastboard', v: 1, board: b }).replace(/[<>&\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`), end = '</' + 'script>';
+  return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="robots" content="noindex">\n<title>${esc(b.title)} | BlastBoard</title>\n<style id="bb-css">${$('bb-css').textContent}</style>\n</head>\n<body>\n${SHELL}\n<script type="application/json" id="bb-board">${data}${end}\n<script id="bb-app">${APP_SOURCE}${end}\n</body>\n</html>\n`;
+}
+const exportHandlers = {
+  expHtml() { download(`${slug(state.view.title)}.html`, exportSnapshot(), 'text/html'); toast(`Snapshot saved. ${told()}`); },
+  expMd() { download(`${slug(state.view.title)}.md`, boardMarkdown(state.view), 'text/markdown'); toast(`Report saved. ${told()}`); },
+  async expCopy() { const t = boardMarkdown(state.view); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } toast(`Report copied. ${told()}`); },
+  expJson() { download(`${slug(state.view.title)}.json`, JSON.stringify({ app: 'blastboard', v: 1, board: state.view }, null, 1), 'application/json'); toast(`Board saved. ${told()}`); },
+  impJson() { $('impFile').click(); },
+  btnNew() { if (!state.board.obs.length && !state.board.nodes.length && !state.board.notes.length) return; remember(); state.board = newBoard(); state.demo = null; clearSelection(); changed({ fit: true }); toast('Board cleared.', ['Undo', undo]); },
+};
+const told = () => state.redact || state.view.redacted ? 'Addresses, host names and secrets are masked.' : 'It holds the real addresses and names.';
+function importBoard(text) { let b; try { b = cleanBoard(JSON.parse(text)); } catch (e) { toast(e instanceof BoardError ? e.message : 'This file is not valid JSON.'); return; } if (state.board.obs.length || state.board.nodes.length) remember(); state.board = b; state.demo = null; clearSelection(); changed({ fit: true }); toast(`Opened "${b.title}": ${plural(b.nodes.length, 'node')}, ${plural(b.obs.length, 'observation')}.`); }
+
+/* ================= 11. Wiring ================= */
+const LIMIT = 20 * 2 ** 20;
+async function readFile(f) { if (!f) return; if (f.size > LIMIT) { toast('This file is over 20 MB. Paste the part that matters.'); return; } const t = await f.text(); if (/\.json$/i.test(f.name) && /"app"\s*:\s*"blastboard"/.test(t.slice(0, 400))) importBoard(t); else addSnippet(t, { title: f.name }); }
+function setLink(on) { state.link = on ? { from: '' } : null; $('tLink').setAttribute('aria-pressed', String(!!on)); $('canvas').classList.toggle('is-link', !!on); $('hint').hidden = !on; $('hint').textContent = on ? 'Click the node that depends on the other. Esc stops.' : ''; }
+function pick(id) {
+  if (!state.link) { select(state.sel === id ? null : id); return; } if (!state.link.from) { state.link.from = id; $('hint').textContent = `Now click what "${nodeOf(id).label}" depends on.`; renderCanvas(); return; }
+  const from = state.link.from; if (from === id) { state.link.from = ''; $('hint').textContent = 'Click the node that depends on the other. Esc stops.'; renderCanvas(); return; }
+  let e = state.board.edges.find(x => x.a === from && x.b === id); if (!e) { remember(); e = { id: nextId(state.board, 'e'), a: from, b: id, label: '', custom: true, inferred: false, obs: [] }; state.board.edges.push(e); } setLink(false); changed(); select(e.id); $('edgeLabel')?.focus();
+}
+function addNote(kind) { remember(); const i = insets(), cx = (i.l + $('stage').clientWidth - i.r) / 2, k = state.board.notes.length % 5, n = { id: nextId(state.board, 's'), kind, text: '', x: Math.round((cx - state.x) / state.z - 100 + k * 24), y: Math.round((70 - state.y) / state.z + k * 24) }; state.board.notes.push(n); changed(); document.querySelector(`.bb-note[data-id="${n.id}"] textarea`)?.focus({ preventScroll: true }); }
+function start() {
+  icons(); const samples = SAMPLE_SCENARIOS.map(s => `<option value="${s.id}">${esc(s.title)}</option>`).join(''); $('sample').innerHTML = `<option value="">Sample incidents</option>${samples}`; $('cards').innerHTML = SAMPLE_SCENARIOS.map(s => `<button type="button" class="bb-card" data-sample="${s.id}"><span class="font-medium text-white">${esc(s.title)}</span><span class="text-slate-300 text-xs">${esc(s.about)}</span></button>`).join('');
+  $('chips').innerHTML = Object.entries({ auto: 'Detect', ...TYPES }).map(([k, t]) => `<button type="button" class="bb-pick" data-force="${k}" aria-pressed="${k === 'auto'}">${t}</button>`).join(''); $('dnKind').innerHTML = Object.entries(KINDS).filter(([k]) => k !== 'gap').map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join(''); $('dnKind').value = 'server';
+  if (matchMedia('(max-width:760px)').matches) state.log = false;
+  if (SNAP) { document.querySelector('.bb-grid').classList.add('is-snap'); for (const id of ['sampleBox', 'redact', 'impJson', 'btnNew']) $(id).hidden = true; $('snapTag').hidden = false; if (EMBEDDED.broken) toast('The board inside this file could not be read.'); else state.board = EMBEDDED.board; }
+  else { try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s) { state.board = cleanBoard(s.board); state.redact = s.redact === true; if (matchMedia('(min-width:761px)').matches) state.log = s.log !== false; const d = SAMPLE_SCENARIOS.find(x => x.id === s.demo?.id); if (d) state.demo = { id: d.id, i: Math.max(0, Math.min(d.steps.length, Math.trunc(+s.demo.i) || 0)) }; } } catch { state.board = newBoard(); } }
+  wire(); changed(); fitView();
+}
+function wire() {
+  const C = $('canvas'), stage = $('stage');
+  /* pointer: pan, pinch, drag nodes and notes */
+  const live = new Map(); let drag = null, pinch = 0; const at = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  C.addEventListener('pointerdown', e => {
+    if (e.button > 0 || e.target.closest('button,textarea')) return; const [x, y] = at(e), n = e.target.closest('.bb-node,.bb-note'), g = e.target.closest('.bb-edge'); live.set(e.pointerId, [x, y]);
+    if (live.size === 2) { const [p, q] = [...live.values()]; pinch = Math.hypot(p[0] - q[0], p[1] - q[1]); drag = null; return; }
+    const id = n ? n.dataset.id : '', b = state.board, item = id && (nodeOf(id, b) || b.notes.find(s => s.id === id)); drag = { x, y, sx: state.x, sy: state.y, moved: false, el: n, id, edge: g ? g.dataset.id : '', item, ox: item?.x, oy: item?.y }; C.setPointerCapture(e.pointerId); $('world').classList.remove('glide');
+  });
+  C.addEventListener('pointermove', e => {
+    if (!live.has(e.pointerId)) return; const [x, y] = at(e); live.set(e.pointerId, [x, y]);
+    if (live.size === 2) { const [p, q] = [...live.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinch) zoomAt(d / pinch, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); pinch = d; return; }
+    if (!drag) return; const dx = x - drag.x, dy = y - drag.y; if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    if (!drag.moved) { drag.moved = true; if (drag.item) remember(); else C.classList.add('is-pan'); }
+    if (drag.item) { const nx = Math.round(drag.ox + dx / state.z), ny = Math.round(drag.oy + dy / state.z), v = nodeOf(drag.id) || state.view.notes.find(s => s.id === drag.id); Object.assign(drag.item, { x: nx, y: ny }); Object.assign(v, { x: nx, y: ny }); drag.el.style.transform = `translate(${nx}px,${ny}px)`; if (drag.id[0] === 'n') { drag.item.pinned = v.pinned = true; drawEdges(); } } else { state.x = drag.sx + dx; state.y = drag.sy + dy; applyView(); }
+  });
+  const up = e => { live.delete(e.pointerId); pinch = 0; const d = drag; if (live.size || !d) return; drag = null; C.classList.remove('is-pan'); if (e.type === 'pointercancel') return; if (d.moved) { if (d.item) { $('tUndo').disabled = false; save(); } return; } if (d.id[0] === 'n') { document.querySelector(`.bb-node[data-id="${d.id}"]`)?.focus({ preventScroll: true }); pick(d.id); } else if (d.edge) select(d.edge); else if (!d.id && (state.sel || state.obs || state.panel)) { clearSelection(); renderAll(); } };
+  C.addEventListener('pointerup', up); C.addEventListener('pointercancel', up);
+  C.addEventListener('click', e => { if (e.detail === 0) { const n = e.target.closest('.bb-node'); if (n) pick(n.dataset.id); } const x = e.target.closest('[data-del]'); if (x) { remember(); state.board.notes = state.board.notes.filter(s => s.id !== x.dataset.del); x.blur(); changed(); } });
+  C.addEventListener('wheel', e => { if (e.target.closest('textarea:focus')) return; e.preventDefault(); const [x, y] = at(e); zoomAt(Math.exp(-Math.max(-60, Math.min(60, e.deltaMode ? e.deltaY * 20 : e.deltaY)) * (e.ctrlKey ? .01 : .0035)), x, y); }, { passive: false });
+  C.addEventListener('keydown', e => { const n = e.target.closest('.bb-node'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(n.dataset.id); return; } if (e.target !== C || e.metaKey || e.ctrlKey) return; const m = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (m) { e.preventDefault(); state.x += m[0]; state.y += m[1]; applyView(); } else if (e.key === '+' || e.key === '=') zoomAt(1.2); else if (e.key === '-') zoomAt(1 / 1.2); });
+  C.addEventListener('focusin', e => { const n = e.target.closest('.bb-node'); if (n && n.matches(':focus-visible')) { C.scrollTo(0, 0); reveal(n.dataset.id); } }); C.addEventListener('scroll', () => C.scrollTo(0, 0));
+  $('notes').addEventListener('input', e => { const id = e.target.closest('.bb-note').dataset.id, n = state.board.notes.find(s => s.id === id); if (n && !state.redact) { n.text = e.target.value; save(); } });
+  /* drawer and log */
+  $('drawer').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'drawerClose') { clearSelection(); renderAll(); C.focus({ preventScroll: true }); } else if (b.dataset.go) select(b.dataset.go, { show: true }); else if (b.dataset.edge) select(b.dataset.edge); else if (b.dataset.obs) focusObs(b.dataset.obs); else if ('set' in b.dataset) { remember(); nodeOf(state.sel, state.board).set = b.dataset.set; changed(); $('drawer').querySelector(`[data-set="${b.dataset.set}"]`)?.focus(); } else if (b.dataset.rm) { remember(); const id = b.dataset.rm, B = state.board, gone = new Set([id, ...B.edges.filter(x => x.a === id || x.b === id).map(x => x.id)]); B.nodes = B.nodes.filter(x => x.id !== id); B.edges = B.edges.filter(x => !gone.has(x.id)); B.sig = B.sig.filter(s => !gone.has(s.on)); for (const o of B.obs) { for (const k of ['added', 'updated', 'edges']) o[k] = o[k].filter(x => !gone.has(x)); } clearSelection(); changed(); toast('Removed.', ['Undo', undo]); } });
+  $('drawer').addEventListener('change', e => { if (e.target.id !== 'edgeLabel' || state.redact) return; const x = edgeOf(state.sel, state.board); remember(); x.label = e.target.value.trim(); x.custom = true; changed(); });
+  $('logList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.drop) { remember(); removeObservation(state.board, b.dataset.drop); autoLayoutGraph(state.board); clearSelection(); changed({ fit: true }); toast('Observation removed, with what only it had shown.', ['Undo', undo]); } else if (b.dataset.obs) { const id = b.dataset.obs; focusObs(id); $('logList').querySelector(`button[data-obs="${id}"]`)?.focus({ preventScroll: true }); } });
+  $('logList').addEventListener('change', e => { if (e.target.dataset.reread) reread(e.target.dataset.reread, e.target.value); }); $('logList').addEventListener('toggle', e => { const id = e.target.closest('.bb-obs')?.dataset.id; if (id) state.open[e.target.open ? 'add' : 'delete'](id); }, true);
+  const setLog = on => { state.log = on; renderLog(); save(); fitView(true); }; $('btnLog').onclick = () => setLog(!state.log); $('logClose').onclick = () => { setLog(false); $('btnLog').focus(); };
+  /* header */
+  $('btnRoot').onclick = showRootCauses; $('sample').onchange = e => { if (e.target.value) loadScenario(e.target.value); else renderDemo(); }; $('cards').onclick = e => { const b = e.target.closest('[data-sample]'); if (b) loadScenario(b.dataset.sample); }; $('demoGo').onclick = nextStep; $('demoClose').onclick = () => { state.demo = null; renderDemo(); save(); };
+  $('redact').onclick = () => { state.redact = !state.redact; changed(); if (state.redact) { const c = anonymizeBoard(state.board); toast(`Masked ${c.ips} addresses and ${c.hosts} host names here and in every export. Secrets are always removed.`); } };
+  $('title').oninput = e => { if (state.redact || SNAP) return; state.board.title = e.target.value.slice(0, 140) || 'Untitled incident'; document.title = `${state.board.title} | BlastBoard`; save(); }; $('title').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+  for (const [id, f] of Object.entries(exportHandlers)) $(id).onclick = () => { $('menu').open = false; f(); }; $('impFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importBoard(await f.text()); };
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#menu')) $('menu').open = false; }, true);
+  /* whiteboard */
+  $('tNote').onclick = () => addNote('note'); $('tHypo').onclick = () => addNote('hypothesis'); $('tLink').onclick = () => { if (state.link) { setLink(false); renderCanvas(); } else if (state.board.nodes.length < 2) toast('A link needs two nodes.'); else { clearSelection(); renderAll(); setLink(true); } }; $('tUndo').onclick = undo;
+  $('tIn').onclick = () => zoomAt(1.25, undefined, undefined, true); $('tOut').onclick = () => zoomAt(.8, undefined, undefined, true); $('tFit').onclick = () => fitView(true); $('tLayout').onclick = () => { remember(); autoLayoutGraph(state.board, true); changed({ fit: true }); };
+  $('tNode').onclick = () => { $('dnForm').reset(); $('dnKind').value = 'server'; $('dlgNode').showModal(); }; for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+  $('dnForm').onsubmit = () => {
+    const label = $('dnLabel').value.trim(), addr = $('dnAddr').value.trim(), ep = addr && endpoint(addr), keys = ep ? [ep.port ? epKey(ep.ip, ep.port) : `ip:${ep.ip}`] : addr ? hostKeys(addr.replace(/^https?:\/\//i, '').replace(/[/:].*$/, '')) : [], known = keys.length && findNode(state.board, keys)[0]; if (!label) return;
+    if (known) { toast(`That address is already on the board as "${known.label}".`); select(known.id); return; } remember(); const id = nextId(state.board, 'n'), i = insets();
+    state.board.nodes.push({ id, keys: keys.length ? keys : [`custom:${id}`], label, sub: addr, kind: $('dnKind').value, alias: [], x: Math.round(((i.l + $('stage').clientWidth - i.r) / 2 - state.x) / state.z - NODE_W / 2), y: Math.round((($('stage').clientHeight - 150) - state.y) / state.z), pinned: true, custom: true, set: $('dnSet').value, obs: [] }); clearSelection(); state.fresh.add(id); changed(); toast(`Added "${label}". Drag it into place, or link it to another node.`);
+  };
+  /* paste bar */
+  const box = $('paste'), seen = () => { const t = box.value; $('seen').textContent = t.trim() ? state.force === 'auto' ? `Looks like: ${TYPES[parseSnippet(t.slice(0, 60000)).type]}` : '' : ''; }; let seenT = 0; box.oninput = () => { clearTimeout(seenT); seenT = setTimeout(seen, 120); };
+  const submit = () => { if (addSnippet(box.value)) { box.value = ''; seen(); setForce('auto'); } }, setForce = k => { state.force = k; for (const b of $('chips').children) b.setAttribute('aria-pressed', String(b.dataset.force === k)); seen(); };
+  $('chips').onclick = e => { const b = e.target.closest('[data-force]'); if (b) { setForce(b.dataset.force); box.focus(); } }; $('bar').onsubmit = e => { e.preventDefault(); submit(); }; box.onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit(); } };
+  // A paste of several lines goes straight onto the board; one line waits for Add, since it may still be edited.
+  document.addEventListener('paste', e => { if (SNAP) return; const t = e.clipboardData?.getData('text/plain') || '', mine = e.target === box; if (!mine && e.target.closest?.('input,textarea,dialog') || mine && box.value.trim() || !t.trim().includes('\n')) return; e.preventDefault(); if (addSnippet(t)) setForce('auto'); });
+  const grid = document.querySelector('.bb-grid'); grid.addEventListener('dragover', e => { if (SNAP) return; e.preventDefault(); $('bar').classList.add('is-drop'); }); grid.addEventListener('dragleave', e => { if (!e.relatedTarget) $('bar').classList.remove('is-drop'); }); grid.addEventListener('drop', e => { if (SNAP) return; e.preventDefault(); $('bar').classList.remove('is-drop'); const f = e.dataTransfer.files[0], t = e.dataTransfer.getData('text/plain'); if (f) readFile(f); else if (t) addSnippet(t); });
+  /* shortcuts: in the toolkit a second Ctrl or Cmd+K opens its tool switcher */
+  addEventListener('keydown', e => { const typing = e.target.closest?.('input,textarea,select'), mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase(); if (document.querySelector('dialog[open]')) return;
+    if (mod && !e.altKey && k === 'k' && !SNAP) { if (document.activeElement === box) return; e.preventDefault(); e.stopImmediatePropagation(); box.focus(); box.select(); } else if (mod && k === 'z' && !e.shiftKey && !typing && !SNAP) { e.preventDefault(); undo(); } else if (k === 'f' && !mod && !e.altKey && !typing) { e.preventDefault(); fitView(true); }
+    else if (e.key === 'Escape') { if ($('menu').open) $('menu').open = false; else if (state.link) { setLink(false); renderCanvas(); } else if (typing) e.target.blur(); else if (state.sel || state.panel || state.obs) { clearSelection(); renderAll(); } else if (state.log) setLog(false); } }, true);
+  let w = 0; new ResizeObserver(() => { const n = stage.clientWidth; if (w && n !== w) fitView(); w = n; }).observe(stage);
+}
+/* ---------- Toolkit bus ----------
+ * Lets the tools in the F5 Toolkit shell hand configs to each other and jump between tabs.
+ * Messages go only between this frame and the shell page (same origin, postMessage). Nothing is
+ * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
+ */
+const BUS = (() => {
+  const NAMES = { start: 'Start page', lesson: 'TraceLesson', blast: 'BlastBoard', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', fleet: 'Fleet view', search: 'Fleet search', harden: 'Hardening check', pcap: 'Packet capture', replay: 'ChronoPacket', policy: 'iRule to policy', tonginx: 'LTM to NGINX', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', review: 'Change review', ask: 'Ask about a config', as3: 'AS3 converter', logs: 'Log timeline' };
+  const embedded = window.parent !== window;
+  let me = '', o = null, lastShared = '', box = null, hideT = 0;
+  const asked = new Map();
+  const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
+  // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
+  if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
+  // A file of megabytes in a textarea makes the page slow to lay out and impossible to edit, so
+  // above 1 MB the box shows the start of it, read-only, and value still gives the whole text.
+  const BIG = 1 << 20, SHOWN = 200000;
+  function bigText(el) {
+    if (!el || el.tagName !== 'TEXTAREA' || el.bigText) return;
+    const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    let full = null;
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() { return full !== null ? full : d.get.call(el); },
+      set(v) {
+        v = String(v ?? '');
+        if (v.length > BIG) { full = v; d.set.call(el, `${v.slice(0, SHOWN)}\n\n# ... ${(v.length / 2 ** 20).toFixed(1)} MB in all. Only the start is shown here, but the whole file is read. Clear the box to paste again.`); el.readOnly = true; }
+        else { full = null; d.set.call(el, v); el.readOnly = false; }
+      },
+    });
+    el.bigText = true;
+    if (d.get.call(el).length > BIG) el.value = d.get.call(el);
+  }
+  const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
+  const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A small bar at the top of the tool: a message and some buttons.
+  function bar(msg, actions = [], ms = 0) {
+    if (!box) {
+      box = document.createElement('div'); box.setAttribute('role', 'status');
+      box.setAttribute('style', 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;max-width:min(680px,calc(100vw - 20px));background:#1d222b;border:1px solid #8fa2ff;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px #000b;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8ebf0');
+      document.body.append(box);
+    }
+    clearTimeout(hideT);
+    box.innerHTML = `<span style="flex:1 1 240px">${escB(msg)}</span>` + [...actions, ['Dismiss', null]].map(([t], i) => `<button data-bus="${i}" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid ${i === 0 && actions.length ? '#8fa2ff' : '#3d4653'};background:${i === 0 && actions.length ? '#2a3350' : '#191d24'};color:#e8ebf0;cursor:pointer;font:inherit">${escB(t)}</button>`).join('');
+    box.hidden = false;
+    box.onclick = e => { const b = e.target.closest('[data-bus]'); if (!b) return; box.hidden = true; const a = [...actions, ['Dismiss', null]][+b.dataset.bus][1]; if (a) a(); };
+    if (ms) hideT = setTimeout(() => { if (box) box.hidden = true; }, ms);
+  }
+  function receive(m) {
+    if (!o.accepts || !o.accepts(m.text) || m.text === o.getText()) return;
+    const label = `${m.name || 'The config'} from the ${NAMES[m.from] || 'other tab'}`;
+    if (o.custom) { o.custom(m, label, bar); return; }
+    if (!own()) { o.load(m.text, m.name || ''); bar(`Showing ${label}.`, [], 4000); return; }
+    bar(`${label} can be shown here.`, [['Show it', () => o.load(m.text, m.name || '')]]);
+  }
+  function focus(f, from) {
+    if (!o.focus) return;
+    const go = () => setTimeout(() => o.focus(f), 30);
+    if (!f.text || f.text === o.getText()) { go(); return; }
+    const load = () => { o.load(f.text, f.name || ''); go(); };
+    if (!own()) { load(); return; }
+    bar(`The ${NAMES[from] || 'other tab'} wants to show ${f.label || 'an object'} from its own config, which is not the one loaded here.`, [['Load that config and show it', load]]);
+  }
+  addEventListener('message', e => {
+    if (!embedded || e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.f5tk !== 1 || !o) return;
+    const m = e.data;
+    if (m.type === 'ping') post({ type: 'hello', tool: me });
+    else if (m.type === 'shared') receive(m);
+    else if (m.type === 'answer' && asked.has(m.name)) { const [yes, no] = asked.get(m.name); asked.delete(m.name); if (m.focus && m.focus.error) no(new Error(String(m.focus.error))); else yes(m.focus || {}); }
+    else if (m.type === 'load') {
+      if (m.pair && o.loadPair) { o.loadPair(m.pair); bar(o.pairNote ? o.pairNote(m.pair) : m.pair.length > 1 ? `Comparing ${m.pair[0].name} with ${m.pair[1].name}.` : `Showing ${m.pair[0] ? m.pair[0].name : 'it'}.`, [], 4000); }
+      else if (typeof m.text === 'string' && o.load) { o.load(m.text, m.name || ''); bar(`Opened ${m.name || 'the file'}.`, [], 3500); }
+    }
+    else if (m.type === 'focus') focus(m.focus || {}, m.from);
+  });
+  return {
+    embedded, names: NAMES, bar,
+    // tool, kind, getText(), load(text, name), samples, accepts(text), focus(f), custom(m, label, bar), input (textarea to watch)
+    attach(opts) {
+      me = opts.tool; o = opts;
+      if (!embedded) return;
+      bigText(o.input);
+      if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
+      post({ type: 'hello', tool: me });
+    },
+    // Share something other than this tool's own input (the AS3 viewer shares the tmsh it writes).
+    share(kind, text, name) { if (!embedded || !me || !text) return; post({ type: 'share', tool: me, kind, text, name: name || '' }); },
+    // Call when the person loads their own content (a file, or pasted text).
+    loaded(text, name) { if (!embedded || !o || !o.kind || !text || !text.trim() || text === lastShared) return; lastShared = text; post({ type: 'share', tool: me, kind: o.kind, text, name: name || '' }); },
+    open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },
+    // Load content into another tab and switch to it, as the Start page does: the person asked for
+    // exactly this, so it replaces what that tab shows. The config is also shared with every tab.
+    // The AI tab has no network of its own: the shell asks the LabForge backend for it, and answers here.
+    ask(payload) { return new Promise((yes, no) => { if (!embedded || !me) { no(new Error('Open this page inside the toolkit to ask.')); return; } const id = `${Date.now()}-${Math.random()}`; asked.set(id, [yes, no]); post({ type: 'ask', tool: me, name: id, focus: payload }); }); },
+    deliver(tool, p) { if (embedded && p && (p.text || p.pair)) post({ type: 'deliver', tool: me, target: tool, text: p.text, name: p.name || '', pair: p.pair }); },
+  };
+})();
+/* ================= 12. Inside the F5 Toolkit ================= */
+if (window.parent !== window && !EMBEDDED) BUS.attach({ tool: 'blast', kind: 'snippet', input: null, getText: () => '', samples: [], accepts: () => false, load: (t, n) => addSnippet(t, { title: n }) });
+start();
+})();
+</script>
+</body>
+</html>

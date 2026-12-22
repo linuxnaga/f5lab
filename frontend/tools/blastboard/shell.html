@@ -1,0 +1,98 @@
+<div class="bb-grid h-dvh text-slate-200 text-sm">
+  <header class="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-slate-800 bg-slate-950">
+    <div class="flex items-center gap-2 mr-1 min-w-0">
+      <span class="grid place-items-center w-8 h-8 rounded-md bg-rose-950 text-rose-300 border border-rose-800"><i data-lucide="radar"></i></span>
+      <div class="min-w-0"><p class="text-[11px] uppercase tracking-wider text-slate-400 leading-none">BlastBoard</p><h1 class="leading-tight"><input id="title" class="bb-title" maxlength="140" aria-label="Incident title" spellcheck="false"></h1></div>
+    </div>
+    <span id="snapTag" class="bb-chip" hidden>Snapshot</span>
+    <div class="bb-kpis" aria-label="Board status" role="group">
+      <div class="bb-kpi"><b id="kTotal">0</b><span>Total nodes</span></div>
+      <div class="bb-kpi s-healthy"><b id="kHealthy">0</b><span>Healthy</span></div>
+      <div class="bb-kpi s-degraded"><b id="kDegraded">0</b><span>Degraded</span></div>
+      <div class="bb-kpi s-down"><b id="kDown">0</b><span>Down</span></div>
+    </div>
+    <button type="button" id="btnRoot" class="bb-btn bb-hot" title="Identify root cause candidates"><i data-lucide="crosshair"></i>Identify root cause<span class="sr-only"> candidates</span></button>
+    <div class="flex flex-wrap items-center gap-2 ml-auto">
+      <label id="sampleBox" class="flex items-center"><span class="sr-only">Load a sample incident</span><select id="sample" class="bb-field max-w-[172px]"></select></label>
+      <button type="button" id="redact" class="bb-btn" role="switch" aria-checked="false" title="Mask addresses, host names and secrets on the board and in every export"><i data-lucide="shield-check"></i>Redact<span class="bb-switch" aria-hidden="true"></span></button>
+      <details id="menu" class="bb-menu"><summary class="bb-btn"><i data-lucide="download"></i>Save and share</summary>
+        <div class="bb-pop">
+          <p id="menuNote" class="px-2 py-1 text-xs text-slate-300"></p>
+          <button type="button" id="expHtml"><i data-lucide="file-code"></i><span>Snapshot <small>.html, opens without a network</small></span></button>
+          <button type="button" id="expMd"><i data-lucide="file-text"></i><span>Incident report <small>.md with a Mermaid graph</small></span></button>
+          <button type="button" id="expCopy"><i data-lucide="copy"></i><span>Copy the report</span></button>
+          <button type="button" id="expJson"><i data-lucide="braces"></i><span>Board <small>.json, to go on later</small></span></button>
+          <button type="button" id="impJson"><i data-lucide="upload"></i><span>Open a board <small>.json</small></span></button>
+          <button type="button" id="btnNew"><i data-lucide="trash-2"></i><span>Clear the board</span></button>
+          <input id="impFile" type="file" accept=".json,application/json" class="sr-only" tabindex="-1" aria-hidden="true">
+        </div>
+      </details>
+      <button type="button" id="btnLog" class="bb-btn" aria-expanded="true" aria-controls="log"><i data-lucide="list"></i>Triage log <span id="nLog" class="bb-count">0</span></button>
+    </div>
+  </header>
+
+  <main id="stage" class="bb-stage">
+    <div id="canvas" class="bb-canvas" tabindex="0" role="group" aria-label="Dependency graph. Arrow keys pan, plus and minus zoom, F fits it to the screen.">
+      <div id="world" class="bb-world"><svg id="edges" class="bb-edges" aria-hidden="true"></svg><div id="nodes"></div><div id="notes"></div></div>
+    </div>
+
+    <div id="empty" class="bb-empty" hidden>
+      <h2 class="text-lg font-semibold text-white">Paste the first thing you have</h2>
+      <p class="text-slate-300">Output from curl -v, tmsh, kubectl, traceroute, mtr, netstat or ss, or plain log lines. Each paste adds what it names and colours it by what it says. It is read in this page and sent nowhere.</p>
+      <p class="text-slate-400 mt-2">Or step through a made-up incident:</p>
+      <div id="cards" class="grid gap-2"></div>
+    </div>
+
+    <div id="tools" class="bb-tools" role="toolbar" aria-label="Whiteboard" aria-orientation="vertical">
+      <button type="button" id="tNote" class="bb-icon bb-edit" aria-label="Add a sticky note" title="Sticky note"><i data-lucide="sticky-note"></i></button>
+      <button type="button" id="tHypo" class="bb-icon bb-edit" aria-label="Add a hypothesis" title="Hypothesis"><i data-lucide="lightbulb"></i></button>
+      <button type="button" id="tNode" class="bb-icon bb-edit" aria-label="Add a node" title="Custom node"><i data-lucide="square-plus"></i></button>
+      <button type="button" id="tLink" class="bb-icon bb-edit" aria-pressed="false" aria-label="Link two nodes" title="Link two nodes"><i data-lucide="spline"></i></button>
+      <button type="button" id="tUndo" class="bb-icon bb-edit" aria-label="Undo" title="Undo (Ctrl or Cmd+Z)"><i data-lucide="undo-2"></i></button>
+      <hr class="bb-edit">
+      <button type="button" id="tIn" class="bb-icon" aria-label="Zoom in" title="Zoom in"><i data-lucide="zoom-in"></i></button>
+      <button type="button" id="tOut" class="bb-icon" aria-label="Zoom out" title="Zoom out"><i data-lucide="zoom-out"></i></button>
+      <button type="button" id="tFit" class="bb-icon" aria-label="Fit to screen" title="Fit to screen (F)"><i data-lucide="maximize"></i></button>
+      <button type="button" id="tLayout" class="bb-icon" aria-label="Arrange again" title="Arrange again"><i data-lucide="layout-grid"></i></button>
+    </div>
+
+    <div id="hint" class="bb-hint" role="status" hidden></div>
+    <div id="demo" class="bb-demo" hidden>
+      <div class="min-w-0"><p id="demoName" class="font-medium text-white truncate"></p><p id="demoNext" class="text-xs text-slate-300 truncate"></p></div>
+      <button type="button" id="demoGo" class="bb-btn bb-primary"><i data-lucide="skip-forward"></i><span>Next observation</span></button>
+      <button type="button" id="demoClose" class="bb-icon bb-sm" aria-label="Leave the sample"><i data-lucide="x"></i></button>
+    </div>
+
+    <aside id="drawer" class="bb-drawer" aria-label="Evidence" hidden></aside>
+    <aside id="log" class="bb-log" aria-label="Triage log">
+      <div class="bb-dhead"><i data-lucide="list"></i><h2 class="font-semibold text-white">Triage log</h2><button type="button" id="logClose" class="bb-icon bb-sm ml-auto" aria-label="Close the triage log"><i data-lucide="x"></i></button></div>
+      <ol id="logList" class="bb-scroll"></ol>
+    </aside>
+  </main>
+
+  <form id="bar" class="bb-bar" aria-label="Paste output">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <label for="paste" class="font-medium text-slate-200 mr-1">Paste output</label>
+      <div id="chips" class="flex flex-wrap gap-1" role="group" aria-label="Read as"></div>
+      <span id="seen" class="text-xs text-slate-300" aria-live="polite"></span>
+      <span class="bb-keys text-xs text-slate-400 ml-auto"><kbd>Ctrl/⌘ K</kbd> paste bar <kbd>F</kbd> fit <kbd>Esc</kbd> close</span>
+    </div>
+    <div class="flex gap-2 items-end">
+      <textarea id="paste" class="bb-area" rows="2" spellcheck="false" autocomplete="off" placeholder="curl -v …   tmsh show ltm pool …   kubectl get pods …   traceroute …   ss -antp …   or log lines"></textarea>
+      <button type="submit" id="add" class="bb-btn bb-primary"><i data-lucide="plus"></i>Add</button>
+    </div>
+  </form>
+
+  <dialog id="dlgNode" class="bb-dialog w-[min(440px,calc(100vw-24px))]" aria-labelledby="dnTitle">
+    <form id="dnForm" method="dialog">
+      <div class="bb-dhead"><i data-lucide="square-plus"></i><h2 id="dnTitle" class="font-semibold text-white">Add a node</h2></div>
+      <div class="p-4 grid gap-3">
+        <label class="grid gap-1"><span>Name</span><input id="dnLabel" class="bb-field" required maxlength="120" autocomplete="off"></label>
+        <label class="grid gap-1"><span>Address or host name <span class="text-slate-400">(optional; later pastes that name it will find this node)</span></span><input id="dnAddr" class="bb-field" maxlength="200" autocomplete="off" placeholder="10.1.30.40:5432"></label>
+        <div class="grid grid-cols-2 gap-3"><label class="grid gap-1"><span>Type</span><select id="dnKind" class="bb-field"></select></label><label class="grid gap-1"><span>Status</span><select id="dnSet" class="bb-field"><option value="">From evidence</option><option value="healthy">Healthy</option><option value="degraded">Degraded</option><option value="down">Down</option></select></label></div>
+      </div>
+      <div class="bb-dfoot"><button type="button" class="bb-btn" data-close>Cancel</button><button type="submit" class="bb-btn bb-primary ml-auto">Add node</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="bb-toast" role="status" hidden></div>
+</div>

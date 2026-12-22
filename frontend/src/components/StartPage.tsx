@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowRight, Clapperboard, GraduationCap, GitCompareArrows, LockKeyhole, SearchCode, Shuffle, Split, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ServerCrash, ShieldCheck, Waypoints, Workflow } from "lucide-react";
+import { Activity, Bomb, ArrowRight, Clapperboard, GraduationCap, GitCompareArrows, LockKeyhole, SearchCode, Shuffle, Split, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ServerCrash, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -21,6 +21,7 @@ const CARDS = [
   { href: "/path", Icon: Route, title: "Path tracer", reads: "bigip.conf with bigip_base.conf", text: "One connection end to end: way in, firewall, virtual server, member, SNAT and the reply, with the return-path problems that break it." },
   { href: "/ha", Icon: Combine, title: "HA pair check", reads: "both units' configs, or two UCS", text: "Device trust, sync and failover addresses, port lockdown, floating and local self IPs, VLANs and whether the pair is in sync." },
   { href: "/pcap", Icon: Activity, title: "Packet capture", reads: "pcap or pcapng from tcpdump", text: "Pairs the client and server side of each connection and finds resets with their cause, losses, silent servers and failed TLS handshakes." },
+  { href: "/blast", Icon: Bomb, title: "BlastBoard", reads: "curl -v, tmsh, kubectl, traceroute, netstat", text: "A whiteboard for a P1: every output you paste adds nodes and colours to one dependency graph, with the line behind each colour, root cause candidates and a report." },
   { href: "/replay", Icon: Clapperboard, title: "ChronoPacket", reads: "packets, logs and configs from one incident", text: "Time travel through an incident: one playhead over packets, decision logs and the config in force, with the line behind each event. Exports a playable HTML file." },
   { href: "/lesson", Icon: GraduationCap, title: "TraceLesson", reads: "tshark JSON, curl -v or a capture", text: "Turn a trace into an interactive lesson: an animated sequence diagram, notes on any step, and checkpoints where learners find the cause. Exports one HTML file." },
   { href: "/report", Icon: ClipboardList, title: "Handover report", reads: "bigip.conf, a UCS or qkview", text: "One document with applications, network, certificates, findings and upgrade notes, to print as PDF or send." },
