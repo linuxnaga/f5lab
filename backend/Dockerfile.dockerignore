@@ -3,6 +3,9 @@
 !backend/
 !protodiff/protodiff/
 !protodiff/corpus/
+!realityreplay/realityreplay/
+!realityreplay/templates/
+!realityreplay/samples/
 backend/.venv
 backend/venv
 backend/data

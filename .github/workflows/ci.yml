@@ -186,6 +186,10 @@ jobs:
           run=$(curl -fsS -H 'Content-Type: application/json' -d '{"a":{"address":"frontend:3000"},"b":{"address":"frontend:3000"},"probes":["hf-baseline-get","uri-dot-segments"],"rps":0}' http://127.0.0.1:8005/api/protodiff/runs | jq -r .id)
           for _ in $(seq 30); do test "$(curl -fsS "http://127.0.0.1:8005/api/protodiff/runs/$run" | jq -r .status)" = done && break; sleep 1; done
           test "$(curl -fsS "http://127.0.0.1:8005/api/protodiff/runs/$run" | jq -r '.status + " " + (.done|tostring)')" = "done 2"
+          # RealityReplay too: a sample loads and exports from inside the image.
+          curl -fsS http://127.0.0.1:8005/api/realityreplay/samples/flaky_checkout | jq '{session}' > work.json
+          curl -fsS -H 'Content-Type: application/json' -d @work.json http://127.0.0.1:8005/api/realityreplay/export -o bundle.zip
+          unzip -l bundle.zip | grep -q replay_server.py
           test "$(docker compose exec -T backend id -u)" != 0
           test "$(docker compose exec -T frontend id -u)" != 0
           docker compose down -v
@@ -197,6 +201,7 @@ jobs:
           curl -fsS http://localhost:3000/ | grep -q "F5 Toolkit"
           curl -fsS http://127.0.0.1:8005/api/health | grep -q '"status":"ok"'
           test "$(curl -fsS http://127.0.0.1:8005/api/protodiff/probes | jq '.probes | length')" -ge 60
+          curl -fsS http://127.0.0.1:8005/api/realityreplay/info | grep -q version
           kill -TERM $!
           sleep 4
           if curl -fs http://127.0.0.1:8005/api/health || curl -fs http://localhost:3000/; then echo "::error::start.sh left a program running"; exit 1; fi

@@ -29,7 +29,12 @@ uvicorn realityreplay.server:app --port 8080
    test commands** gives one curl per call, each saying what to expect.
 
 The server stores nothing: the page holds the capture until you close it. The page styles itself with
-Tailwind from a CDN and still works without a network, with plainer spacing.
+Tailwind from a CDN and looks the same without a network.
+
+### In the F5 Toolkit
+
+The toolkit's **RealityReplay** tab (`/realityreplay`) is this same page, served by the toolkit's backend. There it
+loads nothing from other sites, and with logins on only teachers can use it.
 
 ## The command line
 

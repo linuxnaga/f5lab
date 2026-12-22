@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BrickWall, Clapperboard, GraduationCap, GitCompareArrows, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, SearchCode, ServerCog, Route, Search, ShieldCheck, Shuffle, Split, LockKeyhole, Waypoints, Workflow, Wrench, X } from "lucide-react";
+import { Activity, BrickWall, Clapperboard, GraduationCap, GitCompareArrows, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, SearchCode, ServerCog, ServerCrash, Route, Search, ShieldCheck, Shuffle, Split, LockKeyhole, Waypoints, Workflow, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -12,6 +12,7 @@ import { forget, recall, remember, rememberOn, setRemember } from "@/lib/memory"
 
 import { LabForge } from "./LabForge";
 import { ProtoDiff } from "./ProtoDiff";
+import { RealityReplay } from "./RealityReplay";
 import { StartPage, type Deliver } from "./StartPage";
 import { TOUR, Tour } from "./Tour";
 
@@ -45,6 +46,7 @@ const TOOLS = [
   { href: "/logs", key: "logs", label: "Log timeline", short: "Logs", Icon: ScrollText, src: "/tools/log-timeline.html", group: "troubleshoot", about: "Outages, flaps, failovers" },
   { href: "/pcap", key: "pcap", label: "Packet capture", short: "Capture", Icon: Activity, src: "/tools/pcap-viewer.html", group: "troubleshoot", about: "Both sides of a connection, resets, losses, TLS" },
   { href: "/replay", key: "replay", label: "ChronoPacket", short: "Chrono", Icon: Clapperboard, src: "/tools/chronopacket.html", group: "troubleshoot", about: "Packets, logs and config on one playhead" },
+  { href: "/realityreplay", key: "realityreplay", label: "RealityReplay", short: "Mock", Icon: ServerCrash, src: null, group: "troubleshoot", about: "A mock server that fails like the capture did (backend)" },
   { href: "/diff", key: "diff", label: "Config diff", short: "Diff", Icon: GitCompare, src: "/tools/config-diff.html", group: "troubleshoot", about: "What changed between two configs" },
   { href: "/drift", key: "drift", label: "Drift over time", short: "Drift", Icon: History, src: "/tools/drift-timeline.html", group: "troubleshoot", about: "What changed across many snapshots" },
   { href: "/review", key: "review", label: "Change review", short: "Review", Icon: ClipboardCheck, src: "/tools/change-review.html", group: "change", about: "Risk, impact and undo of a planned change" },
@@ -72,7 +74,7 @@ const KEYWORDS: Record<string, string> = {
   waf: "asm security policy attack", ssl: "certificate cert expiry tls cipher sni", irule: "tcl script", nginx: "nginx",
   path: "connection flow snat route reply asymmetric", ha: "failover sync device trust pair cluster standby active", logs: "log outage flap events",
   ask: "ai question chat explain why llm assistant", review: "change plan approve risk impact rollback undo maintenance window cab", diff: "compare change before after", upgrade: "version release license", fix: "tmsh script remediate commands", as3: "declaration json automation",
-  search: "find address ip name where used retire decommission server impact", harden: "security audit compliance hardening lockdown password snmp ntp syslog management", protodiff: "protodiff upgrade firmware regression behaviour behavior diff compare before after staging production proxy load balancer waf ingress gateway rfc edge case http framing tls alpn sni probe cab change advisory", lesson: "lesson teach training course classroom quiz trace curl tshark sequence diagram mermaid tls handshake dns cname 502 explain", replay: "incident replay time travel timeline post-mortem postmortem incident outage playback debugger rca root cause", pcap: "tcpdump wireshark pcap packets reset rst retransmission handshake trace sniff",
+  search: "find address ip name where used retire decommission server impact", harden: "security audit compliance hardening lockdown password snmp ntp syslog management", protodiff: "protodiff upgrade firmware regression behaviour behavior diff compare before after staging production proxy load balancer waf ingress gateway rfc edge case http framing tls alpn sni probe cab change advisory", realityreplay: "realityreplay mock server har pcap tshark replay stub simulate flaky slow drip latency jitter timeout tcp reset rst retry 502 truncated ci qa test wiremock", lesson: "lesson teach training course classroom quiz trace curl tshark sequence diagram mermaid tls handshake dns cname 502 explain", replay: "incident replay time travel timeline post-mortem postmortem incident outage playback debugger rca root cause", pcap: "tcpdump wireshark pcap packets reset rst retransmission handshake trace sniff",
   policy: "irule local traffic policy convert replace", tonginx: "nginx migrate convert migration",
   fleet: "fleet many boxes devices inventory estate overview all bigips", as3view: "as3 json declaration tenant application automation toolchain", labs: "lab deploy proxmox aws", dns: "gtm wide ip resolve name answer gslb query", drift: "history timeline snapshots changes over time audit", report: "handover document pdf print customer review summary", sanitize: "anonymize redact scrub privacy share",
 };
@@ -228,9 +230,11 @@ export function ToolkitShell({ children }: { children: ReactNode }) {
             ) : key === "start" ? (
               <StartPage deliver={deliver} onTour={() => void tourStep(0)} />
             ) : DEMO ? (
-              <DemoOnly what={key === "protodiff" ? "ProtoDiff" : "LabForge AI"} />
+              <DemoOnly what={key === "protodiff" ? "ProtoDiff" : key === "realityreplay" ? "RealityReplay" : "LabForge AI"} />
             ) : key === "protodiff" ? (
               <ProtoDiff />
+            ) : key === "realityreplay" ? (
+              <RealityReplay />
             ) : (
               <LabForge deliver={deliver} />
             )}
@@ -248,7 +252,7 @@ function DemoOnly({ what }: { what: string }) {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-3 px-6 py-16 text-slate-300">
       <h1 className="text-2xl font-bold text-white">{what} needs your own copy</h1>
-      <p>{what === "ProtoDiff" ? "It sends probes from a server of yours to the systems you compare, so it runs on a computer of yours." : "It builds BIG-IP troubleshooting labs and talks to your hypervisor, so it runs on a computer of yours."} This page only has the tools that work in the browser.</p>
+      <p>{what === "ProtoDiff" ? "It sends probes from a server of yours to the systems you compare, so it runs on a computer of yours." : what === "RealityReplay" ? "It reads captures and builds mock servers with a backend of yours, so it runs on a computer of yours." : "It builds BIG-IP troubleshooting labs and talks to your hypervisor, so it runs on a computer of yours."} This page only has the tools that work in the browser.</p>
       <p>Download the project and run <code className="rounded bg-slate-800 px-1.5 py-0.5">./start.sh</code>. The labs can be solved without a hypervisor.</p>
       <p><a href={REPO} className="text-cyan-300 underline underline-offset-2 hover:text-cyan-100">F5 Toolkit on GitHub</a></p>
     </div>

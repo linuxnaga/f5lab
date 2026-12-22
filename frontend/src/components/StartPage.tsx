@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowRight, Clapperboard, GraduationCap, GitCompareArrows, LockKeyhole, SearchCode, Shuffle, Split, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ShieldCheck, Waypoints, Workflow } from "lucide-react";
+import { Activity, ArrowRight, Clapperboard, GraduationCap, GitCompareArrows, LockKeyhole, SearchCode, Shuffle, Split, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ServerCrash, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -43,6 +43,7 @@ const CARDS = [
   { href: "/to-nginx", Icon: Shuffle, title: "LTM to NGINX", reads: "bigip.conf", text: "Virtual servers, pools, policies and simple iRules as an nginx.conf, with a list of what cannot be converted." },
   { href: "/logs", Icon: ScrollText, title: "Log timeline", reads: "/var/log/ltm, gtm, .gz", text: "Up and down lanes, outages, flapping members, failovers and the config changes before them." },
   { href: "/nginx", Icon: ServerCog, title: "NginxLens", reads: "nginx.conf", text: "Explore nginx configs: structure, routing tests and lint." },
+  { href: "/realityreplay", Icon: ServerCrash, title: "RealityReplay", reads: ".har, tshark JSON, pcap; needs the backend", text: "Turn a capture of a flaky service into a mock server that repeats its delays, drips, resets and retries. Edit the calls, scrub secrets, and download a server that needs only Python." },
   { href: "/protodiff", Icon: GitCompareArrows, title: "ProtoDiff", reads: "two live targets, needs the backend", text: "Before an upgrade, send the same RFC edge-case probes to the current and the upgraded proxy, load balancer or gateway, and see every change in behaviour rated by risk. Downloads a report for the change ticket." },
   { href: "/labs", Icon: FlaskConical, title: "LabForge AI", reads: "needs the backend", text: "Generate BIG-IP troubleshooting labs and deploy them to Proxmox or AWS." },
 ];

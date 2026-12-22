@@ -16,6 +16,7 @@ from api.auth import router as auth_router
 from api.classroom import router as class_router
 from api.learn import router as learn_router
 from api.protodiff import router as protodiff_router
+from api.realityreplay import router as realityreplay_router
 from api.routes import router, ws_router
 from services.accounts import enabled as logins
 from services.learners import DEFAULT_ORIGIN_REGEX
@@ -47,6 +48,7 @@ app.include_router(class_router)
 app.include_router(assist_router)
 app.include_router(auth_router)
 app.include_router(protodiff_router)
+app.include_router(realityreplay_router)
 app.include_router(ws_router)
 
 

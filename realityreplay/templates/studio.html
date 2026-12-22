@@ -5,11 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RealityReplay Studio</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1 8h3l2-5 3 10 2-5h4' fill='none' stroke='%2338bdf8' stroke-width='2'/></svg>">
-<!-- Tailwind styles the page. Without a network the styles below still give a usable one. -->
-<script async src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script>
+<!--CDN--><!-- Tailwind styles the page. Without a network, or inside the F5 Toolkit, the styles below do. -->
+<script async src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script><!--/CDN-->
 <style>
   :root { color-scheme: dark; }
   [hidden] { display: none !important; }
+  *, ::before, ::after { box-sizing: border-box; }
+  h1, p, ul, pre { margin: 0; } ul { padding: 0; list-style: none; }
+  /* The Tailwind classes used below, for when Tailwind is not there. */
+  .flex { display: flex; } .flex-wrap { flex-wrap: wrap; } .items-center { align-items: center; } .block { display: block; } .w-full { width: 100%; }
+  .gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .px-4 { padding-inline: 16px; } .cursor-pointer { cursor: pointer; }
+  .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; } .mb-3 { margin-bottom: 12px; }
+  .space-y-1 > * + * { margin-top: 4px; } .space-y-2 > * + * { margin-top: 8px; } .space-y-3 > * + * { margin-top: 12px; }
+  .text-xs { font-size: 12px; } .text-base { font-size: 16px; } .font-semibold { font-weight: 600; } .border-b { border-bottom: 1px solid #1e293b; }
   body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.5 system-ui, sans-serif; }
   main { display: grid; gap: 1px; background: #1e293b; }
   main > section { background: #0b1120; padding: 16px; min-width: 0; }
@@ -62,7 +70,7 @@
       <strong>Drop a capture here</strong><br>
       <span class="muted">or choose a file: .har, tshark -T json, .pcap, .pcapng, or an exported session.json</span>
     </label>
-    <p class="muted text-xs mt-2">The file is read on this computer and not stored.</p>
+    <p class="muted text-xs mt-2" id="where">The file is read on this computer and not stored.</p>
     <h2 class="next">Samples</h2>
     <div id="samples" class="space-y-2"></div>
     <div id="status" role="status" class="mt-4"></div>
@@ -147,7 +155,8 @@ async function call(url, options) {
   try { response = await fetch(url, options); } catch { throw new Error('The Studio server is not answering. Is it still running?'); }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(typeof body.detail === 'string' ? body.detail : `The server answered ${response.status}.`);
+    const first = Array.isArray(body.detail) ? String(body.detail[0]?.msg ?? '').replace('Value error, ', '') : body.detail;
+    throw new Error(typeof first === 'string' && first ? first[0].toUpperCase() + first.slice(1) : `The server answered ${response.status}.`);
   }
   return response;
 }
@@ -172,15 +181,16 @@ async function load(label, request) {
 function loadFile(file) {
   if (!file) return;
   const form = new FormData(); form.append('file', file);
-  load(file.name, () => call('/api/parse', { method: 'POST', body: form }));
+  load(file.name, () => call(CONFIG.api + '/parse', { method: 'POST', body: form }));
 }
+if (CONFIG.api !== '/api') $('where').textContent = "The file goes to your toolkit's backend, which reads it and stores nothing.";
 $('file').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
 // The whole page takes a drop, so that missing the box does not make the browser open the file.
 addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
 addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); loadFile(e.dataTransfer.files[0]); });
 $('samples').append(...CONFIG.samples.map(s => el('button', { className: 'btn block w-full', type: 'button', style: 'width:100%;text-align:left;margin-bottom:6px',
-  onclick: () => load(s.title, () => call(`/api/samples/${s.id}`)) }, el('strong', {}, s.title), el('span', { className: 'muted text-xs', style: 'display:block' }, s.about))));
+  onclick: () => load(s.title, () => call(`${CONFIG.api}/samples/${s.id}`)) }, el('strong', {}, s.title), el('span', { className: 'muted text-xs', style: 'display:block' }, s.about))));
 
 // ---- timeline
 const shown = () => {
@@ -333,7 +343,7 @@ function rescan() {
   clearTimeout(scanTimer);
   scanTimer = setTimeout(async () => {
     const mine = loading;
-    try { const { found } = await (await post('/api/scan', work())).json(); if (mine === loading) { showFound(found); say($('out-status'), ''); } }
+    try { const { found } = await (await post(CONFIG.api + '/scan', work())).json(); if (mine === loading) { showFound(found); say($('out-status'), ''); } }
     catch (error) { say($('out-status'), error.message, 'err'); }
   }, 400);
 }
@@ -348,7 +358,7 @@ async function run(button, busy, action) {
   button.disabled = !session?.exchanges.length;
 }
 $('export').onclick = () => run($('export'), 'Building…', async () => {
-  const response = await post('/api/export', work());
+  const response = await post(CONFIG.api + '/export', work());
   const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '')?.[1] || 'replay.zip';
   const url = URL.createObjectURL(await response.blob());
   el('a', { href: url, download: name }).click();
@@ -356,7 +366,7 @@ $('export').onclick = () => run($('export'), 'Building…', async () => {
   say($('out-status'), `Saved ${name}. Unzip it and run: python replay_server.py`, 'ok');
 });
 $('smoke').onclick = () => run($('smoke'), 'Writing the commands…', async () => {
-  const { commands } = await (await post('/api/smoke', work())).json();
+  const { commands } = await (await post(CONFIG.api + '/smoke', work())).json();
   $('smoke-text').value = commands; $('smoke-box').hidden = false;
   try { await navigator.clipboard.writeText(commands); say($('out-status'), 'Copied. Paste them in a terminal while the replay server runs.', 'ok'); }
   catch { $('smoke-box').open = true; $('smoke-text').select(); say($('out-status'), 'The browser did not allow copying. The commands are selected below.'); }

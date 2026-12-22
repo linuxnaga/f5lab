@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from realityreplay.cli import main
 from realityreplay.compiler import resource
-from realityreplay.server import app
+from realityreplay.server import app, studio_page
 
 HAR = str(resource("samples", "flaky_checkout.har"))
 
@@ -42,8 +42,15 @@ def test_studio_errors_are_sentences(client):
     empty = {"session": {"exchanges": []}}
     assert "nothing to export" in client.post("/api/export", json=empty).json()["detail"]
     bad = client.post("/api/scan", json={"session": {}, "sanitize": {"patterns": ["("]}})
-    assert bad.status_code == 422 and "not a valid regular expression" in bad.json()["detail"]
+    assert bad.status_code == 422 and "not a valid regular expression" in bad.json()["detail"][0]["msg"]
     assert client.get("/api/samples/nope").status_code == 404
+
+
+def test_the_framed_page_loads_nothing_from_elsewhere():
+    page = studio_page("/x/api", frame="http://localhost:3000")
+    csp = page.headers["content-security-policy"]
+    assert "frame-ancestors http://localhost:3000" in csp and "jsdelivr" not in csp + page.body.decode()
+    assert '"api": "/x/api"' in page.body.decode()
 
 
 def test_other_host_names_are_refused():
@@ -69,4 +76,4 @@ def test_cli_errors(tmp_path, capsys):
     assert main(["compile", HAR, "--scrub", "(", "-o", str(tmp_path)]) == 1
     assert main(["compile", HAR, "--port", "0", "-o", str(tmp_path)]) == 1
     errors = capsys.readouterr().err.splitlines()
-    assert len(errors) == 4 and all(e.startswith("error: ") for e in errors) and "shop.example.com" in errors[1]
+    assert len(errors) == 4 and all(e.startswith("error: ") for e in errors) and errors[1].endswith("The capture has: shop.example.com")

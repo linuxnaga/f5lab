@@ -232,6 +232,11 @@ export type PdStart = {
   header_case: "insensitive" | "strict"; ignore_headers: string[]; ignore_regex: string[]; body_masks: string[];
 };
 
+export const realityreplayApi = {
+  info: () => request<{ version: string }>("/api/realityreplay/info"),
+  studioUrl: `${API_BASE}/api/realityreplay/studio`,
+};
+
 export const protodiffApi = {
   corpus: () => request<PdCorpus>("/api/protodiff/probes"),
   runs: () => request<PdRunSummary[]>("/api/protodiff/runs"),

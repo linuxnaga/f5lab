@@ -18,24 +18,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 
-def _find_protodiff() -> None:
-    """Use an installed ProtoDiff, else the copy next to the backend in this repository. A folder that is
-    only named protodiff (the project folder, seen from the repository root) is not the package."""
-    try:
-        import protodiff.engine  # noqa: F401
+from services.siblings import find
 
-        return
-    except ImportError:
-        pass
-    for name in [m for m in sys.modules if m == "protodiff" or m.startswith("protodiff.")]:
-        del sys.modules[name]
-    for where in (Path(__file__).resolve().parents[2] / "protodiff", Path("/opt/protodiff")):
-        if (where / "protodiff" / "engine.py").exists():
-            sys.path.insert(0, str(where))
-            return
-
-
-_find_protodiff()
+find("protodiff", "engine")
 
 from protodiff import __version__ as PROTODIFF_VERSION  # noqa: E402
 from protodiff.corpus import CorpusError, load_corpus  # noqa: E402

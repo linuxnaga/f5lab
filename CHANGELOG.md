@@ -5,6 +5,9 @@ for networks with no internet access (see "Offline copy" in the README).
 
 ## Unreleased
 
+- RealityReplay tab (`/realityreplay`): the RealityReplay Studio inside the toolkit, served by the backend, so
+  there is no second server to start. The backend keeps nothing, and with logins on only teachers use it.
+  The backend needs two more packages (`jinja2` and `python-multipart`); `start.sh` installs them.
 - RealityReplay (`realityreplay/`): turns a capture (HAR, `tshark -T json`, pcap or pcapng) into a mock
   server that repeats its timing, drips, resets, cut-off bodies, hangs and retries. The exported
   `replay_server.py` needs only Python. A local Studio page to edit the calls, a privacy scrub that is on
