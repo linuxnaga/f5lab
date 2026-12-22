@@ -1,6 +1,6 @@
 # Checks every push to main and every pull request: the browser tools' tests, lint, that the
 # built tool pages in frontend/public/tools match their sources, the Next.js build (which also
-# type-checks), browser tests (Playwright), the offline copy (kept as a download on each run), the backend's pytest suite, ProtoDiff's tests and demo report, and that the containers
+# type-checks), browser tests (Playwright), the offline copy (kept as a download on each run), the backend's pytest suite, ProtoDiff's tests and demo report, RealityReplay's tests, and that the containers
 # and start.sh really start.
 name: CI
 
@@ -124,6 +124,41 @@ jobs:
           name: protodiff-demo-report
           path: protodiff/protodiff_report.html
           retention-days: 14
+
+  realityreplay:
+    name: RealityReplay
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ["3.11", "3.14"]
+    defaults:
+      run:
+        working-directory: realityreplay
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: tshark, for the test that reads a real .pcap
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq tshark
+          tshark --version | head -1
+      - name: Tests
+        run: python -m pytest -q -rs
+      - name: The exported Dockerfile builds and replays
+        if: matrix.python == '3.14'
+        run: |
+          realityreplay compile samples/flaky_checkout.har -o out
+          docker build -q -t replay out
+          docker run -d --name replay -p 127.0.0.1:9000:9000 replay --speed 10
+          for _ in $(seq 20); do curl -fsS http://127.0.0.1:9000/__replay/status && break; sleep 0.5; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:9000/api/checkout)" = 502
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:9000/api/checkout)" = 200
+          docker rm -f replay
 
   start:
     name: One-command start

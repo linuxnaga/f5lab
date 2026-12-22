@@ -5,6 +5,10 @@ for networks with no internet access (see "Offline copy" in the README).
 
 ## Unreleased
 
+- RealityReplay (`realityreplay/`): turns a capture (HAR, `tshark -T json`, pcap or pcapng) into a mock
+  server that repeats its timing, drips, resets, cut-off bodies, hangs and retries. The exported
+  `replay_server.py` needs only Python. A local Studio page to edit the calls, a privacy scrub that is on
+  by default, a command line, `--speed` for CI, HTTPS and two sample captures.
 - ProtoDiff tab (`/protodiff`): run ProtoDiff from the toolkit without the command line. Fill in the two
   targets, pick probes and press Run. The backend sends the probes and the matrix fills in live, with
   filters, the side-by-side view and the HTML, Markdown and JSON reports. Only teachers start runs when

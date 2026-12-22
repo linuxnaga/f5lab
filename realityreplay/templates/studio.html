@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RealityReplay Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1 8h3l2-5 3 10 2-5h4' fill='none' stroke='%2338bdf8' stroke-width='2'/></svg>">
+<!-- Tailwind styles the page. Without a network the styles below still give a usable one. -->
+<script async src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script>
+<style>
+  :root { color-scheme: dark; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.5 system-ui, sans-serif; }
+  main { display: grid; gap: 1px; background: #1e293b; }
+  main > section { background: #0b1120; padding: 16px; min-width: 0; }
+  @media (min-width: 1100px) {
+    main { grid-template-columns: 260px minmax(0, 1fr) 320px; height: calc(100vh - 53px); }
+    main > section { overflow-y: auto; }
+  }
+  h2 { font-size: 13px; font-weight: 600; margin: 0 0 12px; }
+  h2.next { margin-top: 28px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .btn { background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  .btn:hover:not(:disabled) { background: #334155; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.main { background: #0369a1; border-color: #0284c7; color: #fff; font-weight: 600; }
+  .btn.main:hover:not(:disabled) { background: #075985; }
+  .field { width: 100%; box-sizing: border-box; background: #0f172a; border: 1px solid #475569; border-radius: 6px; padding: 4px 8px; }
+  .field:user-invalid { border-color: #f87171; }
+  :is(button, input, select, textarea, summary, label.drop):focus-visible, label.drop:focus-within { outline: 2px solid #38bdf8; outline-offset: 1px; }
+  .drop { display: block; border: 1px dashed #64748b; border-radius: 8px; padding: 20px 12px; text-align: center; cursor: pointer; }
+  .drop.over { border-color: #38bdf8; background: #0c2a3d; }
+  .row { border: 1px solid #1e293b; border-radius: 8px; margin-bottom: 6px; background: #0f172a; }
+  .row.open { border-color: #0284c7; }
+  .head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 30%) 150px; gap: 12px; align-items: center; width: 100%; padding: 8px 10px; background: none; border: 0; text-align: left; cursor: pointer; }
+  .path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, monospace; font-size: 13px; }
+  .track { position: relative; height: 12px; background: #1e293b; border-radius: 3px; overflow: hidden; }
+  .bar { position: absolute; top: 0; bottom: 0; min-width: 2px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 6px; margin-left: 4px; background: #334155; }
+  .badge.rst { background: #7f1d1d; color: #fecaca; } .badge.trunc { background: #78350f; color: #fde68a; }
+  .badge.hang { background: #581c87; color: #e9d5ff; } .badge.drip { background: #164e63; color: #a5f3fc; }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: end; }
+  .form .wide { grid-column: span 2; }
+  .form label, .stack label { display: block; font-size: 12px; color: #94a3b8; }
+  .muted { color: #94a3b8; } .err { color: #fca5a5; } .ok { color: #86efac; }
+  .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+  .check { display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; }
+  .check > span:first-of-type { flex: 1; }
+  @media (max-width: 640px) { .head { grid-template-columns: minmax(0, 1fr) auto; } .head .track { grid-column: 1 / -1; grid-row: 2; } }
+</style>
+</head>
+<body>
+<header class="flex items-center gap-3 px-4 border-b border-slate-800" style="min-height:52px">
+  <h1 class="font-semibold text-base">RealityReplay Studio</h1>
+  <span class="muted text-xs" id="source"></span>
+</header>
+<main>
+  <section aria-labelledby="h-load">
+    <h2 id="h-load">Capture</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".har,.json,.pcap,.pcapng,.cap" class="sr-only" style="position:absolute;opacity:0;width:1px;height:1px">
+      <strong>Drop a capture here</strong><br>
+      <span class="muted">or choose a file: .har, tshark -T json, .pcap, .pcapng, or an exported session.json</span>
+    </label>
+    <p class="muted text-xs mt-2">The file is read on this computer and not stored.</p>
+    <h2 class="next">Samples</h2>
+    <div id="samples" class="space-y-2"></div>
+    <div id="status" role="status" class="mt-4"></div>
+    <ul id="warnings" class="mt-3 space-y-2 text-xs muted"></ul>
+  </section>
+
+  <section aria-labelledby="h-line">
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+      <h2 id="h-line" style="margin:0;margin-right:auto">Timeline <span class="muted" id="count"></span></h2>
+      <input class="field" id="filter" type="search" placeholder="Filter by host, path or status" aria-label="Filter calls" style="width:220px">
+      <button class="btn" id="delete-shown" type="button" hidden>Delete shown</button>
+      <button class="btn" id="undo" type="button" disabled>Undo delete</button>
+    </div>
+    <p class="muted" id="empty">Load a capture or a sample to see its calls here.</p>
+    <p class="muted text-xs mb-3" id="legend" hidden>
+      <span style="color:#fbbf24">■</span> waiting for the first byte &nbsp; <span style="color:#38bdf8">■</span> body arriving &nbsp;
+      <span style="color:#c084fc">■</span> no answer. Select a call to edit it.
+    </p>
+    <div id="rows"></div>
+  </section>
+
+  <section aria-labelledby="h-out">
+    <h2 id="h-out">Scrub before export</h2>
+    <div id="rules"></div>
+    <div class="stack space-y-3 mt-3">
+      <label>Host names to scrub, one per line
+        <textarea class="field mono" id="hostnames" rows="2" spellcheck="false"></textarea></label>
+      <label>Regular expressions to scrub, one per line
+        <textarea class="field mono" id="patterns" rows="2" spellcheck="false"></textarea></label>
+    </div>
+    <h2 class="next">Replay bundle</h2>
+    <div class="stack space-y-3">
+      <label>Name <input class="field" id="name" maxlength="80"></label>
+      <label>Mode
+        <select class="field" id="mode">
+          <option value="per_endpoint">per_endpoint (own retry counters)</option>
+          <option value="strict_sequence">strict_sequence (this exact order)</option>
+        </select></label>
+      <label>Port <input class="field" id="port" type="number" min="1" max="65535" required></label>
+      <button class="btn main w-full" style="width:100%" id="export" type="button" disabled>Download replay bundle (.zip)</button>
+      <button class="btn w-full" style="width:100%" id="smoke" type="button" disabled>Copy curl smoke test commands</button>
+    </div>
+    <p id="out-status" role="status" class="mt-3"></p>
+    <details id="smoke-box" hidden class="mt-2">
+      <summary class="cursor-pointer">Commands</summary>
+      <textarea class="field mono mt-2" id="smoke-text" rows="12" readonly wrap="off" aria-label="Smoke test commands"></textarea>
+    </details>
+  </section>
+</main>
+<script>
+'use strict';
+const CONFIG = /*CONFIG*/null;
+const $ = id => document.getElementById(id);
+// Everything from a capture reaches the page as text or a property, never as HTML.
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'style') node.style.cssText = value;
+    else if (key.startsWith('aria-') || key === 'for') node.setAttribute(key, value);
+    else node[key] = value;
+  }
+  node.append(...children.filter(c => c !== null));
+  return node;
+}
+
+let session = null, open = null, deleted = [], scanTimer = 0, loading = 0;
+const FAULTS = {
+  none: 'None: the response completes', tcp_rst_before_headers: 'RST before any response', tcp_rst_mid_body: 'RST in the middle of the body',
+  truncate_body: 'Close before the body is complete', hang_timeout: 'Hang: hold the socket, send nothing', close_before_headers: 'Close without a response',
+};
+const cutsBody = kind => kind === 'tcp_rst_mid_body' || kind === 'truncate_body';
+const answers = x => x.fault.kind === 'none' || cutsBody(x.fault.kind);
+const size = x => x.chunks.reduce((n, c) => n + atob(c.data_b64).length, 0);
+const receive = x => x.chunks.reduce((n, c) => n + c.delay_ms, 0);
+const ms = n => n < 1000 ? `${n} ms` : `${+(n / 1000).toFixed(2)} s`;
+const host = x => { try { return new URL(x.request.url).host; } catch { return ''; } };
+
+function say(node, text, kind = '') { node.textContent = text; node.className = `${node.className.replace(/ ?\b(err|ok)\b/g, '')} ${kind}`.trim(); }
+
+async function call(url, options) {
+  let response;
+  try { response = await fetch(url, options); } catch { throw new Error('The Studio server is not answering. Is it still running?'); }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(typeof body.detail === 'string' ? body.detail : `The server answered ${response.status}.`);
+  }
+  return response;
+}
+const post = (url, data) => call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+
+// ---- loading
+async function load(label, request) {
+  const mine = ++loading;
+  say($('status'), `Reading ${label}…`);
+  try {
+    const { session: loaded, found } = await (await request()).json();
+    if (mine !== loading) return;   // a newer capture was chosen meanwhile
+    session = loaded; deleted = []; open = null;
+    $('filter').value = ''; $('name').value = session.name; $('mode').value = session.mode;
+    $('smoke-box').hidden = true; say($('out-status'), '');
+    say($('status'), `Loaded ${session.exchanges.length} call${session.exchanges.length === 1 ? '' : 's'}.`, 'ok');
+    $('source').textContent = session.source;
+    $('warnings').replaceChildren(...session.warnings.map(w => el('li', {}, w)));
+    showFound(found); draw();
+  } catch (error) { if (mine === loading) say($('status'), error.message, 'err'); }
+}
+function loadFile(file) {
+  if (!file) return;
+  const form = new FormData(); form.append('file', file);
+  load(file.name, () => call('/api/parse', { method: 'POST', body: form }));
+}
+$('file').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+// The whole page takes a drop, so that missing the box does not make the browser open the file.
+addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
+addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); loadFile(e.dataTransfer.files[0]); });
+$('samples').append(...CONFIG.samples.map(s => el('button', { className: 'btn block w-full', type: 'button', style: 'width:100%;text-align:left;margin-bottom:6px',
+  onclick: () => load(s.title, () => call(`/api/samples/${s.id}`)) }, el('strong', {}, s.title), el('span', { className: 'muted text-xs', style: 'display:block' }, s.about))));
+
+// ---- timeline
+const shown = () => {
+  const q = $('filter').value.trim().toLowerCase();
+  return session.exchanges.filter(x => !q || `${x.matcher.method} ${host(x)} ${x.matcher.path} ${answers(x) ? x.status : ''} ${x.fault.kind}`.toLowerCase().includes(q));
+};
+const span = x => x.fault.kind === 'hang_timeout' ? x.fault.hang_ms : x.ttfb_ms + (answers(x) ? receive(x) + x.fault.delay_ms : 0);
+
+function badges(x) {
+  const kind = x.fault.kind, out = [];
+  const add = (cls, text, title) => out.push(el('span', { className: `badge ${cls}`, title }, text));
+  if (kind.startsWith('tcp_rst')) add('rst', 'RST', FAULTS[kind]);
+  if (kind === 'truncate_body') add('trunc', 'TRUNC', FAULTS[kind]);
+  if (kind === 'close_before_headers') add('trunc', 'EMPTY', FAULTS[kind]);
+  if (kind === 'hang_timeout') add('hang', 'HANG', FAULTS[kind]);
+  if (answers(x) && x.chunks.length > 1 && receive(x) >= 100) add('drip', 'DRIP', `The body arrives over ${ms(receive(x))}`);
+  if (x.wire.retransmits) add('', 'RETX', `${x.wire.retransmits} segment(s) were sent again`);
+  return out;
+}
+
+function draw() {
+  clearTimeout(scanTimer);
+  const list = session ? shown() : [], all = session ? session.exchanges : [], some = all.length > 0;
+  const seen = {};
+  for (const x of all) { const m = x.matcher, k = JSON.stringify([m.method, m.path, m.query, m.headers]); m.sequence = seen[k] = (seen[k] || 0) + 1; }
+  const end = Math.max(1, ...all.map(x => x.started_ms + span(x)));
+  $('count').textContent = !session ? '' : list.length === all.length ? `(${all.length})` : `(${list.length} of ${all.length})`;
+  $('empty').hidden = some; $('legend').hidden = !some;
+  $('empty').textContent = session ? 'Every call is deleted. Undo a delete, or load another capture.' : 'Load a capture or a sample to see its calls here.';
+  $('undo').disabled = !deleted.length;
+  $('delete-shown').hidden = !$('filter').value.trim() || !list.length;
+  $('export').disabled = $('smoke').disabled = !some;
+  $('rows').replaceChildren(...list.map(x => row(x, end)));
+}
+
+function row(x, end) {
+  const isOpen = open === x, pct = n => `${n / end * 100}%`, at = x.started_ms;
+  const track = el('span', { className: 'track', 'aria-hidden': 'true' });
+  const bar = (from, length, color) => track.append(el('span', { className: 'bar', style: `left:min(${pct(from)}, calc(100% - 2px));width:${pct(length)};background:${color}` }));
+  if (x.fault.kind === 'hang_timeout') bar(at, x.fault.hang_ms, '#c084fc');
+  else { bar(at, x.ttfb_ms, '#fbbf24'); if (answers(x) && x.chunks.length) bar(at + x.ttfb_ms, receive(x), '#38bdf8'); if (x.fault.kind !== 'none') bar(at + span(x), 0, '#f87171'); }
+  const m = x.matcher, repeats = session.exchanges.some(o => o !== x && o.matcher.method === m.method && o.matcher.path === m.path);
+  const query = Object.entries(m.query).map(([k, v]) => `${k}=${v}`).join('&');
+  const status = answers(x) ? String(x.status) : '–', bad = !answers(x) || x.status >= 400;
+  const head = el('button', { className: 'head', type: 'button', 'aria-expanded': String(isOpen), onclick: () => { open = isOpen ? null : x; draw(); $('rows').querySelector(`[data-id="${CSS.escape(x.id)}"] .head`)?.focus(); } },
+    el('span', { style: 'min-width:0' },
+      el('span', { className: 'path', style: 'display:block' }, el('strong', {}, m.method), ' ', m.path + (query ? `?${query}` : '')),
+      el('span', { className: 'muted text-xs' }, el('span', { className: bad ? 'err' : 'ok' }, status),
+        ` · ${x.fault.kind === 'hang_timeout' ? `no answer for ${ms(x.fault.hang_ms)}` : `first byte ${ms(x.ttfb_ms)}`}${answers(x) ? ` · ${x.chunks.length} chunk${x.chunks.length === 1 ? '' : 's'}` : ''}${repeats ? ` · call ${m.sequence}` : ''}${host(x) ? ` · ${host(x)}` : ''}`)),
+    track, el('span', { style: 'text-align:right' }, ...badges(x)));
+  const box = el('div', { className: `row${isOpen ? ' open' : ''}` }, head);
+  box.dataset.id = x.id;
+  if (isOpen) box.append(editor(x));
+  return box;
+}
+
+// ---- editing one call
+function editor(x) {
+  const m = x.matcher, body = size(x);
+  const changed = again => { draw(); rescan(); if (again) $(again)?.focus(); };
+  const field = (id, label, value, set, extra = {}) => {
+    const input = el('input', { id: `e-${id}`, className: 'field', value, ...extra, onchange: () => {
+      if (!input.checkValidity()) { input.reportValidity(); return; }
+      set(input.type === 'number' ? Number(input.value) : input.value); changed(); } });
+    return el('label', {}, label, input);
+  };
+  const number = (id, label, value, set, max = 86400000, min = 0) => field(id, label, value, set, { type: 'number', min, max, step: 1, required: true });
+  const fault = el('select', { id: 'e-fault', className: 'field', onchange: () => {
+    x.fault.kind = fault.value;
+    if (cutsBody(fault.value) && (x.fault.after_bytes === null || x.fault.after_bytes >= body)) x.fault.after_bytes = Math.floor(body / 2);
+    changed('e-fault');
+  } }, ...Object.entries(FAULTS).map(([value, text]) => el('option', { value, selected: x.fault.kind === value }, text)));
+
+  const form = el('div', { className: 'form' },
+    field('method', 'Method (* for any)', m.method, v => { m.method = v.trim().toUpperCase(); }, { required: true, pattern: "\\s*[!#$%&'*+.^_`\\|~0-9A-Za-z\\-]+\\s*" }),
+    field('path', 'Path ({id}, *, ** match anything)', m.path, v => { m.path = v.trim(); }, { required: true, pattern: '\\s*[\\/*][^\\s?#]*\\s*' }),
+    el('label', { className: 'wide' }, 'Ending', fault));
+  if (x.fault.kind === 'hang_timeout') form.append(number('hang', 'Hold for (ms)', x.fault.hang_ms, v => { x.fault.hang_ms = v; }));
+  else form.append(number('ttfb', 'First byte after (ms)', x.ttfb_ms, v => { x.ttfb_ms = v; }));
+  if (answers(x)) {
+    form.append(number('status', 'Status', x.status, v => { x.status = v; x.reason = ''; }, 999, 200));
+    if (x.chunks.length) form.append(number('receive', 'Body arrives over (ms)', receive(x), v => stretch(x, v)));
+  }
+  if (cutsBody(x.fault.kind)) form.append(
+    number('after', `Body bytes before it (of ${body})`, Math.min(body, x.fault.after_bytes ?? body), v => { x.fault.after_bytes = v; }, body),
+    number('fdelay', 'Then wait (ms)', x.fault.delay_ms, v => { x.fault.delay_ms = v; }));
+
+  const parts = el('div', { style: 'padding:0 12px 12px' }, form);
+  if (answers(x) && x.chunks.length > 1) {
+    const some = x.chunks.slice(0, 100);
+    parts.append(el('details', { className: 'mt-3', open: x === editor.chunksOpen, ontoggle: e => { if (e.target.isConnected) editor.chunksOpen = e.target.open ? x : null; } }, el('summary', { className: 'cursor-pointer muted' }, `Delay before each of the ${x.chunks.length} chunks`),
+      el('div', { className: 'form mt-2', style: 'grid-template-columns:repeat(auto-fill,minmax(110px,1fr))' }, ...some.map((c, i) =>
+        number(`chunk-${i}`, `${i + 1}: ${atob(c.data_b64).length} bytes`, c.delay_ms, v => { c.delay_ms = v; }))),
+      some.length < x.chunks.length ? el('p', { className: 'muted text-xs' }, 'Only the first 100 are listed.') : null));
+  }
+  if (answers(x)) {
+    const lines = x.headers.map(([k, v]) => `${k}: ${v}`).join('\n');
+    parts.append(el('details', { className: 'mt-3' }, el('summary', { className: 'cursor-pointer muted' }, 'Recorded response headers and body'),
+      el('pre', { className: 'mono mt-2', style: 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#020617;padding:8px;border-radius:6px', tabIndex: 0 }, `${x.status} ${x.reason}\n${lines}\n\n${preview(x)}`)));
+  }
+  if (x.notes.length) parts.append(el('ul', { className: 'muted text-xs mt-3 space-y-1' }, ...x.notes.map(n => el('li', {}, n))));
+  const i = session.exchanges.indexOf(x);
+  const move = by => { session.exchanges.splice(i, 1); session.exchanges.splice(i + by, 0, x); changed(by < 0 ? 'e-up' : 'e-down'); };
+  parts.append(el('div', { className: 'flex flex-wrap gap-2 mt-3', style: 'margin-top:12px' },
+    el('button', { className: 'btn', id: 'e-up', type: 'button', disabled: i === 0, onclick: () => move(-1) }, 'Play earlier'), ' ',
+    el('button', { className: 'btn', id: 'e-down', type: 'button', disabled: i === session.exchanges.length - 1, onclick: () => move(1) }, 'Play later'), ' ',
+    el('button', { className: 'btn err', type: 'button', onclick: () => { remove([x]); $('undo').focus(); } }, 'Delete call')));
+  return parts;
+}
+function preview(x) {
+  const bytes = Uint8Array.from(x.chunks.map(c => atob(c.data_b64)).join(''), c => c.charCodeAt(0));
+  if (!bytes.length) return '(no body)';
+  const text = new TextDecoder().decode(bytes.slice(0, 4000));
+  if (/[\x00-\x08\x0e-\x1f]/.test(text)) return `(${bytes.length} bytes of binary data)`;
+  return text + (bytes.length > 4000 ? `\n… ${bytes.length - 4000} more bytes` : '');
+}
+/* Give the chunks a new total time, keeping their rhythm. */
+function stretch(x, total) {
+  const old = receive(x);
+  let clock = 0, done = 0;
+  x.chunks.forEach((c, i) => {
+    clock += old ? c.delay_ms : 1;
+    const at = Math.round(total * clock / (old || x.chunks.length));
+    c.delay_ms = at - done; done = at;
+  });
+}
+function remove(list) {
+  deleted.push({ before: [...session.exchanges], count: list.length });
+  session.exchanges = session.exchanges.filter(x => !list.includes(x));
+  if (list.includes(open)) open = null;
+  draw(); rescan();
+}
+$('filter').oninput = draw;
+$('delete-shown').onclick = () => { const list = shown(); $('filter').value = ''; remove(list); $('undo').focus(); };
+$('undo').onclick = () => { const { before } = deleted.pop(); session.exchanges = before; draw(); rescan(); };
+
+// ---- scrubbing
+$('rules').append(...Object.entries(CONFIG.rules).map(([id, text]) => el('label', { className: 'check' },
+  el('input', { type: 'checkbox', checked: true, id: `r-${id}` }), el('span', {}, text), el('span', { className: 'muted text-xs', id: `n-${id}` }))));
+const lines = id => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+const work = () => ({ session: { ...session, name: $('name').value.trim() || 'capture', mode: $('mode').value }, port: Number($('port').value),
+  sanitize: { rules: Object.keys(CONFIG.rules).filter(id => $(`r-${id}`).checked), hostnames: lines('hostnames'), patterns: lines('patterns') } });
+function showFound(found) {
+  for (const id of Object.keys(CONFIG.rules)) {
+    const hit = found[id], node = $(`n-${id}`);
+    node.textContent = hit ? `${hit.count} found` : 'none'; node.title = hit ? hit.examples.join('\n') : '';
+  }
+}
+function rescan() {
+  clearTimeout(scanTimer);
+  scanTimer = setTimeout(async () => {
+    const mine = loading;
+    try { const { found } = await (await post('/api/scan', work())).json(); if (mine === loading) { showFound(found); say($('out-status'), ''); } }
+    catch (error) { say($('out-status'), error.message, 'err'); }
+  }, 400);
+}
+for (const id of ['hostnames', 'patterns']) $(id).oninput = () => { if (session) rescan(); };
+
+// ---- export
+$('port').value = CONFIG.port;
+async function run(button, busy, action) {
+  if (!$('port').reportValidity()) return;
+  button.disabled = true; say($('out-status'), busy);
+  try { await action(); } catch (error) { say($('out-status'), error.message, 'err'); }
+  button.disabled = !session?.exchanges.length;
+}
+$('export').onclick = () => run($('export'), 'Building…', async () => {
+  const response = await post('/api/export', work());
+  const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '')?.[1] || 'replay.zip';
+  const url = URL.createObjectURL(await response.blob());
+  el('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  say($('out-status'), `Saved ${name}. Unzip it and run: python replay_server.py`, 'ok');
+});
+$('smoke').onclick = () => run($('smoke'), 'Writing the commands…', async () => {
+  const { commands } = await (await post('/api/smoke', work())).json();
+  $('smoke-text').value = commands; $('smoke-box').hidden = false;
+  try { await navigator.clipboard.writeText(commands); say($('out-status'), 'Copied. Paste them in a terminal while the replay server runs.', 'ok'); }
+  catch { $('smoke-box').open = true; $('smoke-text').select(); say($('out-status'), 'The browser did not allow copying. The commands are selected below.'); }
+});
+</script>
+</body>
+</html>
