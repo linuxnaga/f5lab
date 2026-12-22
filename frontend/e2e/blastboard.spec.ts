@@ -38,7 +38,7 @@ test("a sample incident step by step, its evidence and root cause candidates", a
   await expect(node(page, "10.1.30.40:5432"), "the database is not in this member's blast radius").toHaveClass(/is-dim/);
   await expect(node(page, "vs_checkout_443")).not.toHaveClass(/is-dim/);
   await accessible(page);
-  await page.getByRole("button", { name: /^Identify root cause/ }).click();
+  await page.getByRole("button", { name: /^Root cause candidates/ }).click();
   await expect(page.locator("#drawer li").first()).toContainText("10.1.20.11:8080");
   await expect(node(page, "10.1.20.11:8080").locator(".rank")).toHaveText("1");
   await page.locator("#logList button[data-obs]").nth(3).click();
@@ -101,6 +101,46 @@ test("whiteboard: notes, a node of your own, a link, a status by hand, dragging,
   await expect(page.locator("#drawer"), "a drag is not a click").toBeHidden();
   const a = await at(); await page.mouse.move(700, 250); await page.mouse.wheel(0, -200); const b = await at(); expect(b).not.toBe(a);
   await page.locator("#canvas").focus(); await page.keyboard.press("f"); expect(await at()).not.toBe(b);
+  expect(errors.filter()).toEqual([]);
+});
+
+test("a new incident starts empty, and the earlier ones can be opened again", async ({ page }) => {
+  const errors = await open(page), list = page.getByLabel("Open an incident"), kept = list.locator("optgroup[label='Your incidents'] option"), fresh = page.getByRole("button", { name: "New incident" }), title = page.getByLabel("Incident title");
+  await paste(page, "10.0.0.1:80 connection refused");
+  await title.fill("First outage");
+  await fresh.click();
+  await expect(page.locator(".bb-node")).toHaveCount(0);
+  await expect(title).toBeFocused();
+  await page.keyboard.type("Second outage");
+  await fresh.click();
+  await expect(kept, "an empty one is not kept").toHaveCount(1);
+  await title.fill("Second outage");
+  await paste(page, "10.0.0.2:80 -> 10.0.0.3:80 timeout");
+  await page.reload();
+  await expect(title).toHaveValue("Second outage");
+  await list.selectOption("kept:0");
+  await expect(title).toHaveValue("First outage");
+  await expect(node(page, "10.0.0.1:80")).toBeVisible();
+  await expect(kept).toHaveText(/^Second outage, /);
+  // An untouched sample is not kept; your own work is, whatever replaces it.
+  await list.selectOption("checkout-502");
+  await expect(kept).toHaveCount(2);
+  await fresh.click();
+  await expect(kept).toHaveCount(2);
+  await list.selectOption("kept:1");
+  await expect(page.locator(".bb-node")).toHaveCount(2);
+  await page.locator("#menu > summary").click();
+  await page.getByRole("button", { name: "Delete this incident" }).click();
+  await expect(page.locator(".bb-node")).toHaveCount(0);
+  await expect(kept).toHaveCount(1);
+  await page.locator("#toast").getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".bb-node")).toHaveCount(2);
+  // Without room in the browser nothing is lost.
+  await page.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === "blastboard.incidents") throw new DOMException("full", "QuotaExceededError"); set.call(this, k, v); }; });
+  await fresh.click();
+  await expect(page.locator("#toast")).toContainText("no room");
+  await expect(page.locator(".bb-node")).toHaveCount(2);
+  await accessible(page);
   expect(errors.filter()).toEqual([]);
 });
 

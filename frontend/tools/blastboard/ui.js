@@ -27,7 +27,22 @@ function addSnippet(raw, { title = '', force = state.force } = {}) {
 function reread(id, force) {
   const b = state.board, at = b.obs.findIndex(o => o.id === id), old = b.obs[at]; if (!old) return; remember(); removeObservation(b, id); const o = mergeIntoGraph(b, parseSnippet(old.text, force), { ...old, force }); b.obs.splice(b.obs.indexOf(o), 1); b.obs.splice(at, 0, o); autoLayoutGraph(b); clearSelection(); state.open.add(o.id); changed({ fit: true }); toast(`Read again as ${TYPES[o.type]}: ${o.added.length} added, ${o.updated.length} updated.`, ['Undo', undo]);
 }
-function loadScenario(id) { const s = SAMPLE_SCENARIOS.find(x => x.id === id); if (!s) return; if (state.board.nodes.length || state.board.obs.length || state.board.notes.length) remember(); const before = state.past.length; state.board = newBoard(s.title); state.demo = { id, i: 0 }; nextStep(); state.past.length = before; const had = before > 0; if (had) toast(`Loaded "${s.title}". Your earlier board is one undo away.`, ['Undo', undo]); }
+/* ---- several incidents: the open one is in STORE, the others wait in SHELF ---- */
+const SHELF = 'blastboard.incidents', MAX_KEPT = 30, readShelf = () => { try { const v = JSON.parse(localStorage.getItem(SHELF) || '[]'); return Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && x.board).slice(0, MAX_KEPT) : []; } catch { return []; } };
+const incidentName = (title, t) => `${title || 'Untitled incident'}${t ? `, ${new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}`;
+// A sample nobody added anything to can be loaded again, so it is not kept.
+const worthKeeping = () => { const b = state.board; return !!(b.obs.length || b.nodes.length || b.notes.length) && !(state.demo && b.obs.length === state.demo.i && !b.notes.length && !b.nodes.some(n => n.custom || n.set) && !b.edges.some(e => e.custom)); };
+function switchTo(board, demo, list = readShelf()) {   // puts the open incident on the shelf first; stops if the browser cannot keep it
+  const keep = worthKeeping(), full = keep && list.length >= MAX_KEPT; if (full) { toast(`This browser keeps ${MAX_KEPT} earlier incidents. Open one you no longer need and delete it first.`); renderDemo(); return false; }
+  if (keep) list = [{ t: Date.now(), board: state.board, demo: state.demo }, ...list];
+  try { localStorage.setItem(SHELF, JSON.stringify(list)); } catch { toast('This browser has no room to keep the open incident. Save it as .json, or delete one you no longer need.'); renderDemo(); return false; }
+  state.past = []; state.open.clear(); state.board = board; state.demo = demo; clearSelection(); return keep ? 'kept' : 'ok';
+}
+function newIncident() { const old = state.board.title, r = switchTo(newBoard(), null); if (!r) return; changed({ fit: true }); if (r === 'kept') toast(`New incident. "${old}" is in the Incidents list.`); $('title').focus(); $('title').select(); }
+function openIncident(k) { const list = readShelf(), x = list[k]; if (!x) { renderDemo(); return; } let b; try { b = cleanBoard(x.board); } catch { toast('This incident could not be read.'); renderDemo(); return; } if (!switchTo(b, cleanDemo(x.demo), list.filter(y => y !== x))) return; changed({ fit: true }); toast(`Opened "${b.title}".`); }
+const cleanDemo = d => { const s = SAMPLE_SCENARIOS.find(x => x.id === d?.id); return s ? { id: s.id, i: Math.max(0, Math.min(s.steps.length, Math.trunc(+d.i) || 0)) } : null; };
+function loadScenario(id) { const s = SAMPLE_SCENARIOS.find(x => x.id === id); if (!s) return; const old = state.board.title, r = switchTo(newBoard(s.title), { id: s.id, i: 0 }); if (!r) return; nextStep(); state.past = []; $('tUndo').disabled = true; if (r === 'kept') toast(`Loaded "${s.title}". "${old}" is in the Incidents list.`); }
+function fillIncidents() { const list = SNAP ? [] : readShelf(); $('sample').innerHTML = `<option value="">Incidents</option>${list.length ? `<optgroup label="Your incidents">${list.map((x, i) => `<option value="kept:${i}">${esc(state.redact ? incidentName(`Incident ${list.length - i}`, +x.t) : incidentName(String(x.board.title ?? '').slice(0, 60), +x.t))}</option>`).join('')}</optgroup>` : ''}<optgroup label="Samples">${SAMPLE_SCENARIOS.map(s => `<option value="${s.id}">${esc(s.title)}</option>`).join('')}</optgroup>`; }
 function nextStep() { const s = SAMPLE_SCENARIOS.find(x => x.id === state.demo?.id); if (!s) return; if (state.demo.i >= s.steps.length) { showRootCauses(); return; } const k = s.steps[state.demo.i], i = state.demo.i; addSnippet(k.text, { title: k.title, force: 'auto' }); state.demo = { id: s.id, i: i + 1 }; renderDemo(); save(); }
 
 /* ================= 8. renderCanvas() ================= */
@@ -88,7 +103,7 @@ function renderLog() {
   icons($('logList'));
 }
 function renderDemo() {
-  const s = SAMPLE_SCENARIOS.find(x => x.id === state.demo?.id); $('demo').hidden = !s; $('sample').value = s ? s.id : ''; if (!s) return; const k = s.steps[state.demo.i];
+  const s = SAMPLE_SCENARIOS.find(x => x.id === state.demo?.id); $('demo').hidden = !s; fillIncidents(); $('sample').value = s ? s.id : ''; if (!s) return; const k = s.steps[state.demo.i];
   $('demoName').textContent = `${s.title}, ${state.demo.i} of ${s.steps.length}`; $('demoNext').textContent = k ? `Next: ${k.title}` : 'That was the last one.'; $('demoGo').querySelector('span').textContent = k ? 'Next observation' : 'Root cause';
 }
 function renderAll() {
@@ -113,10 +128,10 @@ const exportHandlers = {
   async expCopy() { const t = boardMarkdown(state.view); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } toast(`Report copied. ${told()}`); },
   expJson() { download(`${slug(state.view.title)}.json`, JSON.stringify({ app: 'blastboard', v: 1, board: state.view }, null, 1), 'application/json'); toast(`Board saved. ${told()}`); },
   impJson() { $('impFile').click(); },
-  btnNew() { if (!state.board.obs.length && !state.board.nodes.length && !state.board.notes.length) return; remember(); state.board = newBoard(); state.demo = null; clearSelection(); changed({ fit: true }); toast('Board cleared.', ['Undo', undo]); },
+  btnDelete() { if (!state.board.obs.length && !state.board.nodes.length && !state.board.notes.length) return; remember(); state.board = newBoard(); state.demo = null; clearSelection(); changed({ fit: true }); toast('Incident deleted.', ['Undo', undo]); },
 };
 const told = () => state.redact || state.view.redacted ? 'Addresses, host names and secrets are masked.' : 'It holds the real addresses and names.';
-function importBoard(text) { let b; try { b = cleanBoard(JSON.parse(text)); } catch (e) { toast(e instanceof BoardError ? e.message : 'This file is not valid JSON.'); return; } if (state.board.obs.length || state.board.nodes.length) remember(); state.board = b; state.demo = null; clearSelection(); changed({ fit: true }); toast(`Opened "${b.title}": ${plural(b.nodes.length, 'node')}, ${plural(b.obs.length, 'observation')}.`); }
+function importBoard(text) { let b; try { b = cleanBoard(JSON.parse(text)); } catch (e) { toast(e instanceof BoardError ? e.message : 'This file is not valid JSON.'); return; } if (!switchTo(b, null)) return; changed({ fit: true }); toast(`Opened "${b.title}": ${plural(b.nodes.length, 'node')}, ${plural(b.obs.length, 'observation')}.`); }
 
 /* ================= 11. Wiring ================= */
 const LIMIT = 20 * 2 ** 20;
@@ -129,11 +144,11 @@ function pick(id) {
 }
 function addNote(kind) { remember(); const i = insets(), cx = (i.l + $('stage').clientWidth - i.r) / 2, k = state.board.notes.length % 5, n = { id: nextId(state.board, 's'), kind, text: '', x: Math.round((cx - state.x) / state.z - 100 + k * 24), y: Math.round((70 - state.y) / state.z + k * 24) }; state.board.notes.push(n); changed(); document.querySelector(`.bb-note[data-id="${esc(n.id)}"] textarea`)?.focus({ preventScroll: true }); }
 function start() {
-  icons(); const samples = SAMPLE_SCENARIOS.map(s => `<option value="${s.id}">${esc(s.title)}</option>`).join(''); $('sample').innerHTML = `<option value="">Sample incidents</option>${samples}`; $('cards').innerHTML = SAMPLE_SCENARIOS.map(s => `<button type="button" class="bb-card" data-sample="${s.id}"><span class="font-medium text-white">${esc(s.title)}</span><span class="text-slate-300 text-xs">${esc(s.about)}</span></button>`).join('');
+  icons(); $('cards').innerHTML = SAMPLE_SCENARIOS.map(s => `<button type="button" class="bb-card" data-sample="${s.id}"><span class="font-medium text-white">${esc(s.title)}</span><span class="text-slate-300 text-xs">${esc(s.about)}</span></button>`).join('');
   $('chips').innerHTML = Object.entries({ auto: 'Detect', ...TYPES }).map(([k, t]) => `<button type="button" class="bb-pick" data-force="${k}" aria-pressed="${k === 'auto'}">${t}</button>`).join(''); $('dnKind').innerHTML = Object.entries(KINDS).filter(([k]) => k !== 'gap').map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join(''); $('dnKind').value = 'server';
   if (matchMedia('(max-width:760px)').matches) state.log = false;
-  if (SNAP) { document.querySelector('.bb-grid').classList.add('is-snap'); for (const id of ['sampleBox', 'redact', 'impJson', 'btnNew']) $(id).hidden = true; $('snapTag').hidden = false; if (EMBEDDED.broken) toast('The board inside this file could not be read.'); else state.board = EMBEDDED.board; }
-  else { try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s) { state.board = cleanBoard(s.board); state.redact = s.redact === true; if (matchMedia('(min-width:761px)').matches) state.log = s.log !== false; const d = SAMPLE_SCENARIOS.find(x => x.id === s.demo?.id); if (d) state.demo = { id: d.id, i: Math.max(0, Math.min(d.steps.length, Math.trunc(+s.demo.i) || 0)) }; } } catch { state.board = newBoard(); } }
+  if (SNAP) { document.querySelector('.bb-grid').classList.add('is-snap'); for (const id of ['sampleBox', 'redact', 'impJson', 'btnNew', 'btnDelete']) $(id).hidden = true; $('snapTag').hidden = false; if (EMBEDDED.broken) toast('The board inside this file could not be read.'); else state.board = EMBEDDED.board; }
+  else { try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s) { state.board = cleanBoard(s.board); state.redact = s.redact === true; if (matchMedia('(min-width:761px)').matches) state.log = s.log !== false; state.demo = cleanDemo(s.demo); } } catch { state.board = newBoard(); } }
   wire(); changed(); fitView();
 }
 function wire() {
@@ -166,7 +181,7 @@ function wire() {
   $('logList').addEventListener('change', e => { if (e.target.dataset.reread) reread(e.target.dataset.reread, e.target.value); }); $('logList').addEventListener('toggle', e => { const id = e.target.closest('.bb-obs')?.dataset.id; if (id) state.open[e.target.open ? 'add' : 'delete'](id); }, true);
   const setLog = on => { state.log = on; renderLog(); save(); fitView(true); }; $('btnLog').onclick = () => setLog(!state.log); $('logClose').onclick = () => { setLog(false); $('btnLog').focus(); };
   /* header */
-  $('btnRoot').onclick = showRootCauses; $('sample').onchange = e => { if (e.target.value) loadScenario(e.target.value); else renderDemo(); }; $('cards').onclick = e => { const b = e.target.closest('[data-sample]'); if (b) loadScenario(b.dataset.sample); }; $('demoGo').onclick = nextStep; $('demoClose').onclick = () => { state.demo = null; renderDemo(); save(); };
+  $('btnRoot').onclick = showRootCauses; $('sample').onchange = e => { const v = e.target.value; if (v.startsWith('kept:')) openIncident(+v.slice(5)); else if (v) loadScenario(v); else renderDemo(); }; $('btnNew').onclick = newIncident; $('cards').onclick = e => { const b = e.target.closest('[data-sample]'); if (b) loadScenario(b.dataset.sample); }; $('demoGo').onclick = nextStep; $('demoClose').onclick = () => { state.demo = null; renderDemo(); save(); };
   $('redact').onclick = () => { state.redact = !state.redact; changed(); if (state.redact) { const c = anonymizeBoard(state.board); toast(`Masked ${c.ips} addresses and ${c.hosts} host names here and in every export. Secrets are always removed.`); } };
   $('title').oninput = e => { if (state.redact || SNAP) return; state.board.title = e.target.value.slice(0, 140) || 'Untitled incident'; document.title = `${state.board.title} | BlastBoard`; save(); }; $('title').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
   for (const [id, f] of Object.entries(exportHandlers)) $(id).onclick = () => { $('menu').open = false; f(); }; $('impFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importBoard(await f.text()); };

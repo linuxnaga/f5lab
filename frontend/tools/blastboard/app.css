@@ -2,7 +2,7 @@
 [hidden]{display:none!important}.lucide,svg.lucide{width:16px;height:16px;flex:none}
 :focus-visible{outline:2px solid #38bdf8;outline-offset:1px}
 .bb-grid{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
-.bb-title{width:min(23ch,44vw);background:transparent;border:1px solid transparent;border-radius:4px;padding:0 4px;margin-left:-5px;color:#fff;font-weight:600;height:22px;text-overflow:ellipsis}.bb-title:hover:not(:read-only){border-color:#334155}
+.bb-title{width:min(20ch,44vw);background:transparent;border:1px solid transparent;border-radius:4px;padding:0 4px;margin-left:-5px;color:#fff;font-weight:600;height:22px;text-overflow:ellipsis}.bb-title:hover:not(:read-only){border-color:#334155}
 .bb-kpis{display:flex;gap:4px}.bb-kpi{display:flex;align-items:baseline;gap:6px;padding:4px 10px;border:1px solid #1e293b;border-radius:6px;background:#0f172a;color:#cbd5e1;font-size:12px}.bb-kpi b{font:600 16px ui-monospace,Menlo,monospace;color:#f1f5f9}.bb-kpi.s-healthy b{color:#34d399}.bb-kpi.s-degraded b{color:#fbbf24}.bb-kpi.s-down b{color:#fb7185}
 .bb-btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid #334155;border-radius:6px;background:#1e293b;color:#e2e8f0;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s}.bb-btn:hover{background:#28364c;border-color:#475569}.bb-btn:disabled{opacity:.55;cursor:not-allowed}
 .bb-primary{background:#075985;border-color:#0284c7;color:#fff}.bb-primary:hover{background:#0369a1;border-color:#38bdf8}.bb-hot{background:#4c0519;border-color:#9f1239;color:#fecdd3}.bb-hot:hover{background:#881337;border-color:#fb7185}

@@ -11,9 +11,10 @@
       <div class="bb-kpi s-degraded"><b id="kDegraded">0</b><span>Degraded</span></div>
       <div class="bb-kpi s-down"><b id="kDown">0</b><span>Down</span></div>
     </div>
-    <button type="button" id="btnRoot" class="bb-btn bb-hot" title="Identify root cause candidates"><i data-lucide="crosshair"></i>Identify root cause<span class="sr-only"> candidates</span></button>
+    <button type="button" id="btnRoot" class="bb-btn bb-hot" title="Identify root cause candidates"><i data-lucide="crosshair"></i>Root cause<span class="sr-only"> candidates</span></button>
     <div class="flex flex-wrap items-center gap-2 ml-auto">
-      <label id="sampleBox" class="flex items-center"><span class="sr-only">Load a sample incident</span><select id="sample" class="bb-field max-w-[172px]"></select></label>
+      <button type="button" id="btnNew" class="bb-btn"><i data-lucide="plus"></i>New incident</button>
+      <label id="sampleBox" class="flex items-center"><span class="sr-only">Open an incident</span><select id="sample" class="bb-field w-[106px]"></select></label>
       <button type="button" id="redact" class="bb-btn" role="switch" aria-checked="false" title="Mask addresses, host names and secrets on the board and in every export"><i data-lucide="shield-check"></i>Redact<span class="bb-switch" aria-hidden="true"></span></button>
       <details id="menu" class="bb-menu"><summary class="bb-btn"><i data-lucide="download"></i>Save and share</summary>
         <div class="bb-pop">
@@ -23,7 +24,7 @@
           <button type="button" id="expCopy"><i data-lucide="copy"></i><span>Copy the report</span></button>
           <button type="button" id="expJson"><i data-lucide="braces"></i><span>Board <small>.json, to go on later</small></span></button>
           <button type="button" id="impJson"><i data-lucide="upload"></i><span>Open a board <small>.json</small></span></button>
-          <button type="button" id="btnNew"><i data-lucide="trash-2"></i><span>Clear the board</span></button>
+          <button type="button" id="btnDelete"><i data-lucide="trash-2"></i><span>Delete this incident</span></button>
           <input id="impFile" type="file" accept=".json,application/json" class="sr-only" tabindex="-1" aria-hidden="true">
         </div>
       </details>
