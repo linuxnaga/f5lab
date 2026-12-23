@@ -81,8 +81,14 @@ test("PacketDojo: play a trace, keep the score, save the capture", async ({ page
   const f = frame(page, "PacketDojo");
   await expect(f.locator("#day .cd")).toHaveCount(3);
   await f.locator("[data-daily]").first().click();
-  await expect(f.getByRole("button", { name: "Check" })).toBeDisabled();
+  // Check says what is missing instead of doing nothing.
+  await f.getByRole("button", { name: "Check" }).click();
+  await expect(f.getByRole("alert")).toHaveText("Pick a cause first.");
   await f.locator("input[name=cause]").first().check();
+  await expect(f.getByRole("alert")).toHaveCount(0);
+  await f.getByRole("button", { name: "Check" }).click();
+  await expect(f.getByRole("alert")).toContainText("click the packet in the trace");
+  await expect(f.locator("#out")).toHaveCount(0);
   await f.locator("input[name=packet]").nth(3).check();
   await expect(f.locator("input[name=packet]").nth(3), "the keyboard stays where it was").toBeFocused();
   await f.getByRole("button", { name: "Hint" }).click();

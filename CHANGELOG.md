@@ -12,7 +12,8 @@ for networks with no internet access (see "Offline copy" in the README).
 - Gateway API Converter tab (`/gateway-api`): virtual servers, policies and simple iRules as Kubernetes Gateway
   API YAML. It keeps the order of your rules, checks that with made-up requests, and lists what it cannot convert.
 - PacketDojo tab (`/dojo`): three short packet traces a day. Find the cause and the packet that proves it, with
-  hints, points, a streak, and practice that gets harder. Twenty exercises from LabForge scenarios.
+  hints, points, a streak, and practice that gets harder. Twenty exercises from LabForge scenarios. Check says
+  what is still missing when you have not picked both a cause and a packet.
 - CipherLab tab (`/cipherlab`): drop a TLS version or cipher from a client SSL profile and see which of 41
   clients can no longer connect, with the tmsh commands and the way back.
 - WAF Tuner tab (`/waf-tuner`): ASM violation logs grouped into likely false positives and attacks, with the
