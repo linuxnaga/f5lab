@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PostmortemForge</title>
+<style>/*CSS*/</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <h1>PostmortemForge</h1>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="write" aria-controls="v_write" id="t_write">Write</button><button role="tab" data-v="report" aria-controls="v_report" id="t_report">Report</button></div>
+  <label class="pick"><span class="sr">Postmortem</span><select id="which"></select></label><button id="bNew">New</button>
+  <span class="sp"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Save and open</span></summary><div><button id="xMd">Postmortem (Markdown)</button><button id="xHtml">Postmortem (HTML, to print)</button><button id="xJson">Save this draft (.json)</button><button id="xOpen">Open a draft or evidence</button></div></details>
+</header>
+<main>
+  <section id="stage" aria-label="PostmortemForge"><div class="view" id="v_write" role="tabpanel" aria-labelledby="t_write"><div class="pane wide" id="write"></div></div><div class="view" id="v_report" role="tabpanel" aria-labelledby="t_report" hidden><div class="pane wide" id="report"></div></div></section>
+</main>
+<input id="file" type="file" accept=".json,.txt,.sh,.conf,.log,.md,text/plain" multiple style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none" tabindex="-1" aria-label="Open a file">
+<div id="toast" role="status" hidden></div><div id="drop" hidden>Drop logs, a BlastBoard file, a CutoverPilot plan or a saved draft</div>
+<script>
+{
+/*SCRIPT*/
+/*UI*/
+}
+</script>
+</body>
+</html>

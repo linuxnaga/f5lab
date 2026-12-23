@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PostmortemForge</title>
+<style>/* The look the newer tool pages share: header, input panel, lists, tables, cards. Taken from the first tool pages. */
+:root{color-scheme:dark;--bg:#0b0d10;--pane:#11141a;--raise:#191d24;--line:#2a303a;--line2:#3d4653;--ink:#e8ebf0;--dim:#a0a9b6;--acc:#8fa2ff;--err:#ff6b81;--warn:#f3c26b;--info:#8fd3dc;--ok:#3ccf91;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;overflow:hidden}
+[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,.btn{height:36px;padding:0 12px;background:var(--raise);border:1px solid var(--line);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+button:hover,select:hover,.btn:hover{border-color:var(--line2);background:#20252e}
+button[aria-pressed=true],button[aria-expanded=true]{border-color:var(--acc);color:#fff}
+input[type=text],input[type=search]{height:36px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 10px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button svg,.btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:16px;margin:0;font-weight:650;white-space:nowrap}
+h2{font-size:15px;margin:0;font-weight:650}h3{font-size:13px;margin:20px 0 8px;font-weight:600;color:var(--dim)}
+p{margin:0}.dim{color:var(--dim)}.mono,code{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{margin-right:4px}
+#views{display:flex;gap:4px;flex:none}#views button{background:none;border-color:transparent}#views button[aria-selected=true]{background:var(--raise);border-color:var(--line2);color:#fff}
+.cnt{font:12px var(--mono);padding:0 6px;border-radius:99px;background:#3a1620;color:#ffb3bf}.cnt.w{background:#3a2c10;color:var(--warn)}.cnt.z{background:#12301f;color:#9ee6c1}
+#find{display:flex;align-items:center;flex:1 1 140px;max-width:320px;position:relative}
+#q{width:100%;padding-right:64px}
+#hits{position:absolute;right:10px;font-size:13px;color:var(--dim);pointer-events:none}
+.sp{flex:1 0 0}
+details.menu{position:relative}details.menu summary{list-style:none}details.menu summary::-webkit-details-marker{display:none}
+details.menu>div{position:absolute;right:0;top:42px;z-index:30;background:var(--raise);border:1px solid var(--line2);border-radius:8px;padding:6px;display:grid;gap:2px;width:240px}
+details.menu>div button{justify-content:flex-start;border-color:transparent;background:none;width:100%}details.menu>div button:hover{background:#262c36}
+main{flex:1;min-height:0;display:flex;position:relative}
+aside{background:var(--pane);display:flex;flex-direction:column;min-height:0;flex:none}
+#cfg{width:330px;border-right:1px solid var(--line)}
+#ins{width:400px;border-left:1px solid var(--line)}
+#stage{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+[role=tablist]{display:flex;flex:1;gap:4px}[role=tab]{background:none;border-color:transparent}[role=tab][aria-selected=true]{background:var(--raise);border-color:var(--line2)}
+#samples{display:grid;gap:6px;padding:12px;border-bottom:1px solid var(--line)}
+#samples button{height:auto;padding:7px 11px;display:grid;gap:0;text-align:left;white-space:normal;justify-items:start}
+#samples small{color:var(--dim);font-size:13px}
+#pCfg{display:flex;flex-direction:column;flex:1;min-height:0}
+#src{flex:1;min-height:120px;resize:none;border:0;background:#0d1014;padding:12px;font:13px/1.5 var(--mono);white-space:pre;tab-size:4;outline-offset:-2px}
+#stat{border-top:1px solid var(--line);padding:10px 12px;max-height:34%;overflow:auto;font-size:13px}
+#stat button{height:auto;padding:4px 0;background:none;border:0;text-align:left;white-space:normal;color:var(--warn);align-items:flex-start}
+#pObj{overflow:auto;flex:1;padding:8px 8px 16px}
+#pObj details{margin-top:6px}#pObj summary{cursor:pointer;padding:6px 8px;font-weight:600;font-size:13px;color:var(--dim);border-radius:6px}#pObj summary:hover{background:var(--raise)}
+#pObj summary span{font:12px var(--mono);margin-left:4px}
+.ol{list-style:none;margin:0;padding:0}
+.ol button{width:100%;height:auto;min-height:34px;padding:5px 8px 5px 10px;border-color:transparent;background:none;text-align:left;display:flex;align-items:center;gap:8px;white-space:normal}
+.ol button:hover{background:var(--raise)}.ol button[aria-current=true]{background:#232a36;border-color:var(--line2)}
+.ol b{font:500 13px/1.35 var(--mono);flex:1;overflow-wrap:anywhere}.ol small{color:var(--dim);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--line2)}.dot.error{background:var(--err)}.dot.warn{background:var(--warn)}.dot.info{background:var(--info)}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+#mapbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+#mapbar .grp{display:flex;gap:4px}#mapbar .grp button{min-width:36px;justify-content:center}
+#scope{flex:1 1 220px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mapw{flex:1;overflow:auto;background:var(--bg) radial-gradient(#1c2129 1px,transparent 1.2px) 0 0/24px 24px;position:relative}
+#mapw svg{display:block}
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;color:var(--dim)}
+#legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--dim)}#legend span{display:inline-flex;align-items:center;gap:5px}#legend i{width:10px;height:10px;border-radius:3px}
+.pane{overflow:auto;flex:1;padding:16px;overflow-wrap:anywhere}
+#vIss .pane,#vRes .pane{max-width:1100px;width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+ul.iss{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.iss li{border:1px solid var(--line);border-left-width:4px;border-radius:6px;padding:10px 12px;display:grid;gap:6px;background:var(--pane)}
+ul.iss li.error{border-left-color:var(--err)}ul.iss li.warn{border-left-color:var(--warn)}ul.iss li.info{border-left-color:var(--info)}
+ul.iss .t{font-weight:600}ul.iss .fx{font-size:13px;color:#cfd6e0}ul.iss .fx::before{content:"Fix: ";color:var(--dim)}
+.sev{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.04em}.sev.error{color:var(--err)}.sev.warn{color:var(--warn)}.sev.info{color:var(--info)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.link{height:auto;padding:0;border:0;background:none;color:var(--acc);font:13px/1.5 var(--mono);white-space:normal;text-align:left;overflow-wrap:anywhere;display:inline}.link:hover{background:none;text-decoration:underline}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:1px 9px;border:1px solid var(--line2);border-radius:99px;white-space:nowrap}.tag i{width:9px;height:9px;border-radius:3px}
+.tag.bad{border-color:#6b2a37;color:#ffb3bf}.tag.ok{border-color:#1d5a3e;color:#9ee6c1}
+dl{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+dl>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;padding:6px 10px}dl>div+div{border-top:1px solid var(--line)}
+dt{color:var(--dim);font-size:13px}dd{margin:0;font:13px/1.5 var(--mono)}
+table{border-collapse:collapse;width:100%;font-size:13px}th{color:var(--dim);font-weight:500;text-align:left;white-space:nowrap}td .link{overflow-wrap:break-word;word-break:normal}td .tag{white-space:normal}th,td{padding:5px 8px;border-top:1px solid var(--line);vertical-align:top}td.n{font-family:var(--mono);color:var(--dim)}
+.tbl{border:1px solid var(--line);border-radius:6px;overflow:auto}.tbl tr:first-child th{border-top:0}
+pre{margin:0;font:13px/1.55 var(--mono);white-space:pre;overflow:auto;background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;max-height:440px;tab-size:4}
+.big{font:600 19px/1.3 var(--mono);overflow-wrap:anywhere}
+.k-c{color:#788494}.k-s{color:#b5d6a0}.k-k{color:#9db3ff}.k-n{color:#8fd3dc}.k-b{color:#7c8798}.k-d{color:#f2d28b}
+#rq{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.6fr) minmax(0,1.3fr);gap:10px;align-items:end;margin-bottom:16px}#rq .w2{grid-column:span 2}#rq .ex{grid-column:span 3}
+#rq label{display:grid;gap:4px;font-size:13px;color:var(--dim)}#rq input,#rq select{width:100%;color:var(--ink)}
+.rgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.ans{border:1px solid var(--line2);border-radius:8px;padding:12px 14px;background:var(--pane);margin-bottom:12px;display:grid;gap:6px}
+.ans.good{border-color:#1d5a3e}.ans.bad{border-color:#6b2a37}
+.ans .v{font:600 17px/1.4 var(--mono);overflow-wrap:anywhere}
+ol.tr{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+ol.tr li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:6px 8px;border-radius:6px;font-size:13.5px}
+ol.tr li::before{font:700 13px var(--mono);text-align:center}
+ol.tr li.ok::before{content:"✓";color:var(--ok)}ol.tr li.no::before{content:"✕";color:var(--err)}ol.tr li.info::before{content:"i";color:var(--info)}ol.tr li.end::before{content:"→";color:#fff}
+ol.tr li.end{background:var(--raise);font-weight:600}
+.hl{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--pane)}
+.hl h3:first-child{margin-top:0}
+.hl label{display:flex;align-items:center;gap:8px;padding:3px 0;font:13px var(--mono);cursor:pointer}.hl label.off{color:var(--dim);cursor:default}
+.hl input{width:16px;height:16px;accent-color:#3ccf91}
+#tip{position:fixed;z-index:50;max-width:min(420px,calc(100vw - 24px));background:#1d222b;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;pointer-events:none;box-shadow:0 8px 28px #000a;font-size:13px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8ebf0;color:#12151a;border-radius:8px;padding:9px 14px;z-index:60;max-width:90vw}
+#drop{position:fixed;inset:10px;border:2px dashed var(--acc);border-radius:12px;background:#0b0d10e8;z-index:70;display:grid;place-content:center;font-size:20px;pointer-events:none}
+.x{display:none}
+@media(max-width:1380px){#cfg{width:300px}#ins{width:360px}}
+@media(max-width:1000px){aside{position:absolute;top:0;bottom:0;z-index:20;box-shadow:0 0 40px #000c}#cfg{left:0;width:min(360px,100%)}#ins{right:0;width:min(400px,100%)}.x{display:inline-flex}.sp{display:none}.rgrid{grid-template-columns:1fr}#rq{grid-template-columns:1fr 1fr}#rq .w2,#rq .ex{grid-column:1/-1}}
+@media(max-width:820px){.lbl{display:none}}
+@media(max-width:640px){#ins{top:34%;width:100%;border-left:0;border-top:1px solid var(--line2)}.lbl{display:none}header h1{flex:1 0 calc(100% - 60px)}#q{font-size:16px}header button,header .btn,#q{height:40px}#find{flex-basis:100%;max-width:none;order:9}#views{order:8;flex:1 0 100%}#views button{flex:1;justify-content:center}#legend{display:none}}
+.embed header h1{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pick select{max-width:280px;text-overflow:ellipsis}
+.pane.wide{max-width:none}#v_write .pane{padding:0;overflow:hidden;display:flex}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mt{display:grid;justify-items:center;gap:16px;text-align:center;padding:48px 16px;color:var(--dim);margin:0 auto;align-content:start}.mt h2{color:var(--ink);font-size:20px}
+.w3{display:grid;grid-template-columns:340px minmax(0,1fr) 290px;flex:1;min-height:0}.w3>*{overflow:auto;padding:14px 16px 40px;min-height:0}.w3>.evp{background:var(--pane);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:10px;padding-bottom:14px}.w3>.chk{border-left:1px solid var(--line)}
+.evp textarea{width:100%;height:92px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:13px/1.45 var(--mono);flex:none}.evp select{max-width:100%;height:32px}.evp .btn,.evp .bar button{height:32px}
+.srcs{display:grid;gap:4px}.srcs button{height:auto;min-height:32px;padding:5px 10px;white-space:normal;text-align:left}
+.evl{list-style:none;margin:0;padding:0;display:grid;gap:4px;overflow:auto;flex:1;min-height:160px;align-content:start}.evl li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}.evl li.on{border-color:var(--acc);background:#1d2440}.evl li.hit{outline:2px solid #fff}.evl b{font:600 12px/20px var(--mono);color:#b9c6ff}.evl span{font-size:12px;color:var(--dim);line-height:20px}.evl p{grid-column:1/-1;font:12.5px/1.45 var(--mono);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.evl li:hover p{-webkit-line-clamp:12}.evl button{height:24px;padding:0 8px;font-size:12px;grid-column:1/-1;justify-self:start}
+.linking{background:#1d2440;border:1px solid var(--acc);border-radius:6px;padding:8px 10px;font-size:13px;display:grid;gap:6px}
+.doc{max-width:900px;width:100%;justify-self:center}.doc h2{margin:26px 0 8px;display:flex;align-items:center;gap:10px}.doc h2 button{height:28px;font-size:13px}
+.ttl{width:100%;font-size:22px;font-weight:650;background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 8px;margin-left:-8px;color:#fff}.ttl:hover,.ttl:focus{border-color:var(--line)}
+.meta{display:grid;grid-template-columns:110px 200px;gap:10px;margin:8px 0}.meta label{display:grid;gap:4px;font-size:13px;color:var(--dim)}.meta input,.meta select{width:100%;color:var(--ink)}
+.row1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--pane);margin-bottom:6px;align-items:start}.row1.ev{grid-template-columns:172px minmax(0,1fr) auto}.row1.draft{border-style:dashed;border-color:#6b5215}.row1.hit{outline:2px solid #fff}
+.row1 textarea,#summary{width:100%;resize:none;overflow:hidden;background:transparent;border:1px solid transparent;border-radius:4px;padding:5px 7px;font:14px/1.5 var(--ui);color:var(--ink);min-height:32px;field-sizing:content}.row1 textarea:hover,.row1 textarea:focus{border-color:var(--line2);background:var(--bg)}#summary{border-color:var(--line);background:var(--pane);padding:10px 12px;min-height:80px}
+.row1 input[type=datetime-local]{height:32px;width:100%;background:transparent;border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:13px}.ft{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ft button,.ft select,.ft input{height:28px;font-size:13px;padding:0 9px}.ft input{background:var(--bg);border:1px solid var(--line);border-radius:6px;width:130px;color:var(--ink)}.ft .rf{font:600 12px var(--mono);color:#b9c6ff;border-color:#3a4675;background:#1a2038}.ft .none{color:var(--warn);font-size:13px}.ft .keep{border-color:#6b5215;color:#ffd98a}
+.x1{width:32px;height:32px;padding:0;justify-content:center;border-color:transparent;background:none;color:var(--dim)}
+.tms{display:grid;gap:8px;margin-bottom:18px}.tms div{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:baseline}.tms b{font:600 18px var(--mono)}.tms span{font-size:13px;color:var(--dim)}
+.chk h2{margin-bottom:8px}ul.iss li{padding:8px 10px;font-size:13.5px}ul.iss button{height:auto;padding:0;border:0;background:none;text-align:left;white-space:normal;display:inline;color:inherit}ul.iss button:hover{text-decoration:underline;background:none}
+.pri{background:#26336b;border-color:var(--acc);color:#fff}.pri:hover{background:#2f3f82}.link2{background:none;border-color:transparent;color:var(--dim)}.ck{display:flex;gap:8px;align-items:center;font-size:13px}.ck input{width:16px;height:16px;accent-color:var(--acc)}
+#v_report .pane{background:#fff;padding:0}.rbar{position:sticky;top:0;z-index:2;background:var(--pane);border-bottom:1px solid var(--line);padding:8px 16px}
+#toast{white-space:normal}
+@media(max-width:480px){.pick select{max-width:190px}}
+@media(max-width:1180px){.w3{grid-template-columns:300px minmax(0,1fr)}.w3>.chk{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:34vh}}
+@media(max-width:820px){#v_write .pane{overflow:auto;display:block}.w3{display:block}.w3>*{overflow:visible}.evl{max-height:300px}.row1.ev{grid-template-columns:1fr auto}.row1.ev textarea{grid-column:1/-1;order:3}.w3>.chk{max-height:none}}
+</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <h1>PostmortemForge</h1>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="write" aria-controls="v_write" id="t_write">Write</button><button role="tab" data-v="report" aria-controls="v_report" id="t_report">Report</button></div>
+  <label class="pick"><span class="sr">Postmortem</span><select id="which"></select></label><button id="bNew">New</button>
+  <span class="sp"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Save and open</span></summary><div><button id="xMd">Postmortem (Markdown)</button><button id="xHtml">Postmortem (HTML, to print)</button><button id="xJson">Save this draft (.json)</button><button id="xOpen">Open a draft or evidence</button></div></details>
+</header>
+<main>
+  <section id="stage" aria-label="PostmortemForge"><div class="view" id="v_write" role="tabpanel" aria-labelledby="t_write"><div class="pane wide" id="write"></div></div><div class="view" id="v_report" role="tabpanel" aria-labelledby="t_report" hidden><div class="pane wide" id="report"></div></div></section>
+</main>
+<input id="file" type="file" accept=".json,.txt,.sh,.conf,.log,.md,text/plain" multiple style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none" tabindex="-1" aria-label="Open a file">
+<div id="toast" role="status" hidden></div><div id="drop" hidden>Drop logs, a BlastBoard file, a CutoverPilot plan or a saved draft</div>
+<script>
+{
+const SECRETS = [[/\b((?:proxy-)?authorization|set-cookie|cookie|x-api-key|x-auth-token|x-f5-auth-token)(["']?\s*[:=]\s*["']?)(?!\[REDACTED\])[^\s"'][^"'\r\n]*/gi, '$1$2[REDACTED]'], [/\b(api[-_]?key|access[-_]?token|refresh[-_]?token|id[-_]?token|client[-_]?secret|password|passwd|secret|token)(["']?\s*[:=]\s*["']?)(?!\[REDACTED\])[^\s"',;&]+/gi, '$1$2[REDACTED]'], [/\bbearer\s+(?!\[REDACTED\])[\w.~+/=-]{8,}/gi, 'Bearer [REDACTED]'], [/\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?/g, '[REDACTED]'], [/(:\/\/)[^\s/:@]+:[^\s/@]+@/g, '$1[REDACTED]@'], [/(\s-u\s+|\s--user\s+)(["']?)[^\s"':]+:[^\s"']+/g, '$1$2[REDACTED]']];
+const dropSecrets = t => SECRETS.reduce((s, [re, to]) => s.replace(re, to), String(t));
+const LOGS = (() => {
+/* ---------- 1. Log reading ----------
+ * Reads BIG-IP syslog lines (/var/log/ltm, gtm, daemon.log; classic "Dec 18 06:12:03" or ISO
+ * timestamps). Each line becomes an event; lines about pool members, nodes, pools, virtual
+ * addresses and GTM objects also carry a subject and a state, which the timeline turns into
+ * up and down periods. Times are kept as written in the log (no time zone conversion).
+ */
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const SEV_WORD = { emerg: 0, alert: 1, crit: 2, err: 3, error: 3, warning: 4, warn: 4, notice: 5, info: 6, debug: 7 };
+const SEV_NAME = ['emerg', 'alert', 'crit', 'err', 'warning', 'notice', 'info', 'debug'];
+const short = n => String(n || '').replace(/^\/Common\//, '');
+const plural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
+const LINE = /^(?:<\d+>)?(?:(\w{3})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})|(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\s+(\S+)\s+(?:(emerg|alert|crit|err|error|warning|warn|notice|info|debug)\s+)?([^\s:[]+)(?:\[(\d+)\])?:\s*(?:([0-9a-f]{8}):(\d):\s*)?(.*)$/i;
+const STATE = s => { s = String(s).toLowerCase(); return /^(up|available|green|enabled|user-enabled)$/.test(s) ? 'up' : /^(down|red|unavailable|offline|forced down|forced offline|node down)$/.test(s) ? 'down' : /disabled|yellow/.test(s) ? 'disabled' : 'unknown'; };
+
+function durText(ms) {
+  if (!Number.isFinite(ms)) return '';
+  const s = Math.round(ms / 1000); if (s < 60) return s + 's';
+  const m = Math.floor(s / 60); if (m < 60) return `${m}m ${s % 60}s`;
+  const h = Math.floor(m / 60); if (h < 48) return `${h}h ${m % 60}m`;
+  return `${Math.floor(h / 24)}d ${h % 24}h`;
+}
+const pad = n => String(n).padStart(2, '0');
+const fmtTime = (t, withDate) => { const d = new Date(t); return (withDate ? `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ` : '') + `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
+// "was up for 2hrs:1min:4sec" -> ms
+function wasFor(t) { const m = /was (up|down|disabled|unchecked|checking)\s+for\s+([^\]]+)/i.exec(t); if (!m) return null; let ms = 0; for (const [, n, u] of m[2].matchAll(/(\d+)\s*(day|hr|min|sec)/gi)) ms += +n * { day: 864e5, hr: 36e5, min: 6e4, sec: 1e3 }[u.toLowerCase()]; return { state: STATE(m[1]), ms }; }
+const lastError = t => { const m = /last error:\s*(?:\/[^:]+:\s*)?(.*?)\s*(?:@\d{4}\/\d|\]|$)/i.exec(t); return m ? m[1].replace(/\.$/, '').trim() : ''; };
+
+// What the message says, if it is one we know.
+function classify(e) {
+  const t = e.text; let m;
+  if ((m = /^Pool (\S+) member (\S+) monitor status (forced down|node down|up|down|unchecked|checking|disabled|enabled)/i.exec(t)))
+    return { kind: 'member', key: `member ${m[1]} ${m[2]}`, label: `${short(m[1])} ${short(m[2])}`, group: m[1], state: STATE(m[3]), why: lastError(t) || (/forced down/i.test(m[3]) ? 'forced down' : /node down/i.test(m[3]) ? 'node down' : ''), was: wasFor(t) };
+  if ((m = /^Pool (\S+) member (\S+) session status (\S+(?: \S+)?)/i.exec(t)))
+    return { kind: 'member', key: `member ${m[1]} ${m[2]}`, label: `${short(m[1])} ${short(m[2])}`, group: m[1], state: /disabled/i.test(m[3]) ? 'disabled' : 'up', admin: true, why: 'session ' + m[3] };
+  if ((m = /^Node (\S+) address (\S+) monitor status (up|down|unchecked|checking|forced down)/i.exec(t)))
+    return { kind: 'node', key: `node ${m[1]}`, label: short(m[1]) === m[2] ? m[2] : `${short(m[1])} (${m[2]})`, state: STATE(m[3]), why: lastError(t), was: wasFor(t) };
+  if ((m = /^Node (\S+) address (\S+) session status (\S+(?: \S+)?)/i.exec(t)))
+    return { kind: 'node', key: `node ${m[1]}`, label: short(m[1]) === m[2] ? m[2] : `${short(m[1])} (${m[2]})`, state: /disabled/i.test(m[3]) ? 'disabled' : 'up', admin: true, why: 'session ' + m[3] };
+  if ((m = /No members available for pool (\S+)/i.exec(t))) return { kind: 'pool', key: `pool ${m[1]}`, label: short(m[1]), state: 'down', why: 'no members available' };
+  if ((m = /Pool (\S+) now has available members/i.exec(t))) return { kind: 'pool', key: `pool ${m[1]}`, label: short(m[1]), state: 'up' };
+  if ((m = /^Virtual Address (\S+) general status changed from (\w+) to (\w+)/i.exec(t))) return { kind: 'vaddr', key: `vaddr ${m[1]}`, label: short(m[1]), state: STATE(m[3]) };
+  if ((m = /^Virtual (\S+) has (?:become )?(available|unavailable)/i.exec(t))) return { kind: 'vs', key: `vs ${m[1]}`, label: short(m[1]), state: STATE(m[2]) };
+  if ((m = /^(?:SNMP_TRAP:\s*)?(VS|Pool|Wide IP|Server|Data ?center|Link|Pool member)\s+(\S+)(?:\s+\([^)]*\))*\s+state change (\w+) --> (\w+)(?:\s*\((.*)\))?/i.exec(t))) {
+    const ty = m[1].replace(/\s+/g, ' ');
+    return { kind: 'gtm', key: `gtm ${ty.toLowerCase()} ${m[2]}`, label: `${ty} ${short(m[2])}`, state: STATE(m[4]), why: (m[5] || '').replace(/^\s*|\s*$/g, '') };
+  }
+  if ((m = /Monitor instance (\S+) (\S+) (\w+) --> (\w+)/i.exec(t))) return { kind: 'gtm', key: `gtm monitor ${m[2]}`, label: `Monitor ${short(m[1])} ${m[2]}`, state: STATE(m[4]), why: (/\(([^)]*)\)\s*$/.exec(t) || [0, ''])[1] };
+  if ((m = /TCL error:\s*(\S+)\s*<(\w+)>\s*-\s*(.*)/i.exec(t))) return { kind: 'irule', rule: m[1], event: m[2], msg: m[3].replace(/\s+while executing[\s\S]*$/i, '').replace(/\s+invoked from[\s\S]*$/i, '') };
+  if ((m = /SSL Handshake failed for (?:TCP|UDP) (\S+) -> (\S+)/i.exec(t))) return { kind: 'ssl', client: m[1], vip: m[2] };
+  if (/^sod$/i.test(e.proc) || /traffic group|failover|HA (?:connection|group)/i.test(t)) {
+    if ((m = /^(?:Active|Standby|Offline|Forced offline)\b(?: for traffic group (\S+))?/i.exec(t)) || (m = /(Active|Standby) for traffic group (\S+)/i.exec(t))) return { kind: 'failover', state: (/^(\w+)/.exec(m[0]) || [])[1], tg: (m[1] && /\//.test(m[1]) ? m[1] : m[2] || '').replace(/\.$/, '') };
+    return { kind: 'failover' };
+  }
+  if (/AUDIT\s*-/.test(t) || /load sys config|save sys config|Configuration (?:loaded|saved)|config sync|ConfigSync/i.test(t)) {
+    const u = /user\s+(\S+?)(?:\s|$|-)/.exec(t) || /user=(\S+)/.exec(t);
+    return { kind: 'config', user: u ? u[1] : '', what: (/(?:cmd|command)=([^]*?)(?:$|\s+status=)/.exec(t) || /transaction #\d+ - (.*)/.exec(t) || [0, ''])[1].replace(/^object \d+ - /, '').slice(0, 200) };
+  }
+  return { kind: 'other' };
+}
+
+function parseLogs(text, opts = {}) {
+  const lines = String(text || '').split(/\r?\n/), events = [], bad = [];
+  let year = opts.year || new Date().getUTCFullYear(), lastMonth = -1, cont = null;
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i]; if (!ln.trim()) continue;
+    const m = LINE.exec(ln);
+    if (!m) { if (cont && /^\s/.test(ln)) { cont.text += ' ' + ln.trim(); continue; } if (bad.length < 2000) bad.push({ line: i + 1, text: ln.slice(0, 300) }); else bad.n = (bad.n || 0) + 1; continue; }
+    let t;
+    if (m[1]) {
+      const mo = MONTHS[m[1].toLowerCase()]; if (mo === undefined) { bad.push({ line: i + 1, text: ln.slice(0, 300) }); continue; }
+      if (lastMonth === 11 && mo === 0) year++;                  // logs that run over New Year
+      lastMonth = mo; t = Date.UTC(year, mo, +m[2], +m[3], +m[4], +m[5]);
+    } else t = Date.UTC(+m[6], +m[7] - 1, +m[8], +m[9], +m[10], +m[11]);
+    const sevWord = m[13] ? SEV_WORD[m[13].toLowerCase()] : undefined, lvl = m[17] !== undefined ? +m[17] : undefined;
+    const text = m[18];
+    const sev = sevWord !== undefined ? sevWord : lvl !== undefined ? lvl : /\b(error|fail|failed|exceeded|denied)\b/i.test(text) ? 3 : 6;
+    const e = { i: events.length, t, line: i + 1, host: m[12], sev, proc: m[14], pid: m[15] || '', id: m[16] || '', text };
+    events.push(e); cont = e;
+  }
+  for (const e of events) Object.assign(e, classify(e));
+  events.sort((a, b) => a.t - b.t || a.i - b.i);
+  events.forEach((e, k) => { e.i = k; });            // ids follow time order, so A.events[id] is the event
+  return { events, bad, lines: lines.length };
+}
+
+/* ---------- 2. Timelines and findings ---------- */
+function analyse(L) {
+  const ev = L.events, t0 = ev.length ? ev[0].t : 0, t1 = ev.length ? ev[ev.length - 1].t : 0;
+  const subjects = new Map();
+  for (const e of ev) {
+    if (!e.key) continue;
+    if (!subjects.has(e.key)) subjects.set(e.key, { key: e.key, kind: e.kind, label: e.label, group: e.group || '', events: [] });
+    subjects.get(e.key).events.push(e);
+  }
+  // Periods: from one state change to the next. Before the first change, "was up for ..." tells the earlier state.
+  for (const s of subjects.values()) {
+    const seg = [], f = s.events[0];
+    if (f.was) { const prev = f.t - f.was.ms; if (prev > t0) seg.push({ from: t0, to: prev, state: 'unknown' }); seg.push({ from: Math.max(t0, prev), to: f.t, state: f.was.state }); }
+    else if (f.t > t0) seg.push({ from: t0, to: f.t, state: 'unknown' });
+    let cur = null;
+    for (const e of s.events) {
+      if (cur && cur.state === e.state) { if (e.why && !cur.why) cur.why = e.why; continue; }
+      if (cur) { cur.to = e.t; seg.push(cur); }
+      cur = { from: e.t, to: t1, state: e.state, why: e.why || '', ev: e };
+    }
+    if (cur) { cur.to = t1; seg.push(cur); }
+    s.seg = seg.filter(x => x.to >= x.from);
+    s.down = s.seg.filter(x => x.state === 'down');
+    s.downMs = s.down.reduce((a, x) => a + (x.to - x.from), 0);
+    s.drops = s.events.filter((e, i, a) => e.state === 'down' && (i === 0 || a[i - 1].state !== 'down')).length;
+    s.end = s.seg.length ? s.seg[s.seg.length - 1].state : 'unknown';
+  }
+  const findings = [], add = (sev, title, detail, at, keys = [], extra = {}) => findings.push({ sev, title, detail, at, keys, ...extra });
+
+  // Pool outages: an explicit "no members available", or every member of a pool down at the same time.
+  const pools = new Map();
+  for (const s of subjects.values()) if (s.kind === 'member') (pools.get(s.group) || pools.set(s.group, []).get(s.group)).push(s);
+  const outages = [];
+  for (const s of subjects.values()) if (s.kind === 'pool') for (const d of s.down) outages.push({ pool: s.key.slice(5), from: d.from, to: d.to, open: d.to === t1 && s.end === 'down', keys: [s.key] });
+  for (const [pool, ms] of pools) {
+    if (outages.some(o => o.pool === pool) || ms.length < 2) continue;      // with one member seen, the rest of the pool is unknown
+    const pts = [...new Set(ms.flatMap(s => s.seg.flatMap(x => [x.from, x.to])))].sort((a, b) => a - b);
+    let start = null;
+    for (const p of pts) {
+      const allDown = ms.every(s => { const x = s.seg.find(y => y.from <= p && p < y.to); return x && (x.state === 'down' || x.state === 'disabled'); }) && ms.some(s => s.seg.some(y => y.from <= p && p < y.to && y.state === 'down'));
+      if (allDown && start === null) start = p; else if (!allDown && start !== null) { outages.push({ pool, from: start, to: p, open: false, keys: ms.map(s => s.key), derived: true }); start = null; }
+    }
+    if (start !== null) outages.push({ pool, from: start, to: t1, open: true, keys: ms.map(s => s.key), derived: true });
+  }
+  const configs = ev.filter(e => e.kind === 'config');
+  for (const o of outages) {
+    const before = configs.filter(c => c.t <= o.from && o.from - c.t <= 10 * 6e4);
+    add('error', `Pool ${short(o.pool)} had no available members${o.open ? ' (still down at the end of the log)' : ` for ${durText(o.to - o.from)}`}`,
+      `${fmtTime(o.from)} to ${o.open ? 'end of log' : fmtTime(o.to)}.${o.derived ? ' Every member in this log was down at once.' : ''} Clients of virtual servers that use it got resets or the fallback page.${before.length ? ` ${plural(before.length, 'config change')} in the 10 minutes before: ${before.slice(-3).map(c => `${fmtTime(c.t)}${c.user ? ' by ' + c.user : ''}`).join(', ')}.` : ''}`,
+      o.from, o.keys, { to: o.to, related: before.map(c => c.i) });
+  }
+  // Flapping: three or more drops within 15 minutes.
+  for (const s of subjects.values()) {
+    const drops = s.events.filter((e, i, a) => e.state === 'down' && (i === 0 || a[i - 1].state !== 'down'));
+    let best = 0, at = 0;
+    for (let i = 0; i < drops.length; i++) { let j = i; while (j + 1 < drops.length && drops[j + 1].t - drops[i].t <= 15 * 6e4) j++; if (j - i + 1 > best) { best = j - i + 1; at = drops[i].t; } }
+    if (best >= 3) {
+      const why = [...new Set(s.down.map(d => d.why).filter(Boolean))];
+      add('warn', `${s.label} is flapping: down ${best} times in 15 minutes`, `${plural(s.drops, 'drop')} in the whole log, down for ${durText(s.downMs)} in total.${why.length ? ' Reasons: ' + why.slice(0, 3).join('; ') + '.' : ''} A monitor timeout that is too short, a slow health page or an overloaded server usually causes this.`, at, [s.key]);
+    }
+  }
+  // Long or open downtime
+  const longest = [...subjects.values()].filter(s => s.downMs && !findings.some(f => f.keys.length === 1 && f.keys[0] === s.key)).sort((a, b) => b.downMs - a.downMs);
+  for (const s of longest.slice(0, 6)) {
+    const why = [...new Set(s.down.map(d => d.why).filter(Boolean))];
+    add(s.end === 'down' || (s.kind === 'gtm' && /^(Pool|Wide IP)/.test(s.label)) ? 'warn' : 'info', `${s.label} was down for ${durText(s.downMs)}${s.end === 'down' ? ' and is still down at the end of the log' : ''}`, `${plural(s.drops, 'drop')}.${why.length ? ' Reasons: ' + why.slice(0, 3).join('; ') + '.' : ''}`, s.down[0].from, [s.key]);
+  }
+  // Failovers
+  const fo = ev.filter(e => e.kind === 'failover' && e.state);
+  if (fo.length) add('error', `${plural(fo.length, 'failover state change')}`, fo.slice(0, 8).map(e => `${fmtTime(e.t)} ${e.host}: ${e.state}${e.tg ? ' for ' + short(e.tg) : ''}`).join('; ') + (fo.length > 8 ? '; and more' : '') + '.', fo[0].t, [], { related: fo.map(e => e.i) });
+  const ha = ev.filter(e => e.kind === 'failover' && !e.state && e.sev <= 4);
+  if (ha.length) add('warn', `${plural(ha.length, 'high availability warning')}`, ha.slice(0, 3).map(e => `${fmtTime(e.t)} ${e.text}`).join(' | '), ha[0].t, [], { related: ha.map(e => e.i) });
+  // iRule errors grouped by rule, event and message shape
+  const tcl = new Map(); for (const e of ev.filter(e => e.kind === 'irule')) { const k = `${e.rule}|${e.event}|${tmpl(e.msg)}`; (tcl.get(k) || tcl.set(k, []).get(k)).push(e); }
+  for (const l of tcl.values()) add('warn', `iRule ${short(l[0].rule)} fails in ${l[0].event} (${plural(l.length, 'time')})`, `${l[0].msg}. Each Tcl error resets that connection. First ${fmtTime(l[0].t)}, last ${fmtTime(l[l.length - 1].t)}.`, l[0].t, [], { related: l.map(e => e.i) });
+  // SSL handshake failures per virtual server
+  const ssl = new Map(); for (const e of ev.filter(e => e.kind === 'ssl')) (ssl.get(e.vip) || ssl.set(e.vip, []).get(e.vip)).push(e);
+  for (const [vip, l] of ssl) {
+    const clients = new Map(); for (const e of l) { const c = e.client.replace(/[:.]\d+$/, ''); clients.set(c, (clients.get(c) || 0) + 1); }
+    const top = [...clients].sort((a, b) => b[1] - a[1]);
+    add(l.length >= 10 ? 'warn' : 'info', `${plural(l.length, 'SSL handshake failure')} on ${vip}`, `From ${plural(clients.size, 'client')}${top.length ? `, most from ${top.slice(0, 3).map(([c, n]) => `${c} (${n})`).join(', ')}` : ''}. Old clients, a cipher or TLS version mismatch, or scanners are the usual cause.`, l[0].t, [], { related: l.map(e => e.i) });
+  }
+  // Repeated warnings and errors that no rule above explains
+  const known = new Set(['member', 'node', 'pool', 'vaddr', 'vs', 'gtm', 'irule', 'ssl', 'failover']);
+  const rep = new Map(); for (const e of ev.filter(e => e.sev <= 4 && !known.has(e.kind))) { const k = `${e.proc}|${tmpl(e.text)}`; (rep.get(k) || rep.set(k, []).get(k)).push(e); }
+  for (const l of [...rep.values()].filter(l => l.length >= 3).sort((a, b) => b.length - a.length).slice(0, 8)) add(l[0].sev <= 3 ? 'warn' : 'info', `Repeated ${SEV_NAME[l[0].sev]} from ${l[0].proc} (${plural(l.length, 'time')})`, l[0].text.slice(0, 300), l[0].t, [], { related: l.map(e => e.i) });
+  if (configs.length) add('info', `${plural(configs.length, 'config change')}`, configs.slice(0, 6).map(c => `${fmtTime(c.t)}${c.user ? ' ' + c.user : ''}${c.what ? ': ' + c.what.slice(0, 80) : ''}`).join('; ') + (configs.length > 6 ? '; and more' : '') + '.', configs[0].t, [], { related: configs.map(e => e.i) });
+  if (L.bad.length) add('info', `${plural(L.bad.length + (L.bad.n || 0), 'line')} not in syslog format`, `First: line ${L.bad[0].line}: ${L.bad[0].text.slice(0, 160)}`, null, []);
+  const rank = { error: 0, warn: 1, info: 2 };
+  findings.sort((a, b) => rank[a.sev] - rank[b.sev] || (a.at || 0) - (b.at || 0));
+  const hosts = [...new Set(ev.map(e => e.host))];
+  return { ...L, t0, t1, subjects: [...subjects.values()], findings, hosts };
+}
+const tmpl = s => String(s).replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?:[:.%]\d+)*\b/g, '<ip>').replace(/\b[0-9a-f]{8,}\b/gi, '<hex>').replace(/\d+/g, '#').slice(0, 160);
+
+/* Buckets for the histogram: about 60 to 120 across the range. */
+function buckets(events, a, b) {
+  const steps = [1, 5, 15, 30, 60, 300, 900, 1800, 3600, 10800, 21600, 43200, 86400].map(s => s * 1000), span = Math.max(1000, b - a);
+  const size = steps.find(s => span / s <= 100) || 86400e3 * Math.ceil(span / 100 / 86400e3), start = Math.floor(a / size) * size, n = Math.max(1, Math.ceil((b - start + 1) / size));
+  const bins = Array.from({ length: n }, (_, i) => ({ from: start + i * size, to: start + (i + 1) * size, err: 0, warn: 0, info: 0 }));
+  for (const e of events) { if (e.t < a || e.t > b) continue; const k = Math.min(n - 1, Math.floor((e.t - start) / size)); bins[k][e.sev <= 3 ? 'err' : e.sev === 4 ? 'warn' : 'info']++; }
+  return { size, bins };
+}
+
+function exportFindings(A) {
+  const s = A.findings.map(f => `- **${f.sev === 'error' ? 'Error' : f.sev === 'warn' ? 'Warning' : 'Note'}**${f.at ? ` (${fmtTime(f.at, true)})` : ''}: ${f.title}\n  ${f.detail}`).join('\n');
+  return `# Log timeline findings\n\n${plural(A.events.length, 'event')} from ${A.hosts.join(', ') || 'no hosts'}, ${A.events.length ? `${fmtTime(A.t0, true)} to ${fmtTime(A.t1, true)}` : 'no time range'} (times as written in the log).\n\n${s || 'No findings.'}\n`;
+}
+const csvCell = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+const exportCsv = events => 'time,host,severity,process,message_id,message\n' + events.map(e => [fmtTime(e.t, true), e.host, SEV_NAME[e.sev], e.proc, e.id, e.text].map(csvCell).join(',')).join('\n') + '\n';
+
+return { parseLogs, analyse };
+})();
+const BB = (() => {
+/* ================= 2. parseSnippet() ================= */
+// Reads pasted CLI output into { type, nodes, edges, listen, notes }. A node carries every key it may be known by
+// ("ep:10.1.20.11:8080", "host:shop.example.com", "pod:api-1"), so that later pastes find it again; a signal is
+// one line of evidence with the status it speaks for.
+const RANK = { unknown: 0, healthy: 1, degraded: 2, down: 3 }, worse = (a, b) => RANK[b] > RANK[a] ? b : a;
+const TYPES = { curl: 'curl -v', tmsh: 'tmsh', kubectl: 'kubectl', trace: 'traceroute', sockets: 'netstat / ss', generic: 'Log lines' };
+const MAX_LINES = 20000, MAX_EVIDENCE = 40;
+const SERVICE_PORTS = { http: 80, https: 443, 'http-alt': 8080, webcache: 8080, 'https-alt': 8443, ssh: 22, domain: 53, postgresql: 5432, postgres: 5432, mysql: 3306, redis: 6379, 'ms-sql-s': 1433, ldap: 389, ldaps: 636, smtp: 25, any: 0 };
+const isV4 = s => /^(\d{1,3}\.){3}\d{1,3}$/.test(s) && s.split('.').every(x => +x < 256), isV6 = s => /^[0-9a-f:]*:[0-9a-f:]*:[0-9a-f:.]*$/i.test(s), isIp = s => isV4(s) || isV6(s);
+const portOf = p => /^\d{1,5}$/.test(p) ? +p : SERVICE_PORTS[String(p).toLowerCase()] ?? null;
+const show = (ip, port) => port ? `${ip.includes(':') ? `[${ip}]` : ip}:${port}` : ip, epKey = (ip, port) => `ep:${show(ip, port)}`;
+// "10.1.1.1:443", "[::1]:443", "10.1.1.1.443" (macOS), "2001:db8::1.443" (BIG-IP), "10.1.1.1%2:80" (route domain), "*:80"
+function endpoint(text) {
+  const s = String(text).replace(/^\/[\w.-]+\//, '').replace(/%[\w-]+/, ''); let m;
+  if ((m = /^\[([0-9a-f:.]+)\](?::([\w*-]+))?$/i.exec(s)) || (m = /^((?:\d{1,3}\.){3}\d{1,3})(?:[:.]([\w*-]+))?$/.exec(s)) || (m = /^([0-9a-f]*:[0-9a-f:]*:[0-9a-f]*)\.([\w*-]+)$/i.exec(s)) || (m = /^(\*|::|0\.0\.0\.0)[:.]([\w*-]+)$/.exec(s)) || (m = /^(::ffff:(?:\d{1,3}\.){3}\d{1,3}):([\w*-]+)$/i.exec(s))) {
+    const ip = m[1].toLowerCase().replace(/^::ffff:(?=\d+\.)/, ''); if (ip !== '*' && !isIp(ip)) return null; return { ip, port: m[2] && m[2] !== '*' ? portOf(m[2]) || 0 : 0 };
+  }
+  return isV6(s) && !/\.\d+$/.test(s) ? { ip: s.toLowerCase(), port: 0 } : null;
+}
+const wild = ip => ip === '*' || ip === '0.0.0.0' || ip === '::', loop = ip => /^127\./.test(ip) || ip === '::1';
+// A cluster name such as api.shop.svc.cluster.local, or a bare name, is also the Kubernetes service "api".
+function hostKeys(name) { const h = name.toLowerCase().replace(/\.$/, ''), m = /^([\w-]+)\.([\w-]+)\.svc(\.|$)/.exec(h); return [`host:${h}`, ...(m ? [`svc:${m[1]}`] : h.includes('.') ? [] : [`svc:${h}`])]; }
+
+function collector(type) {
+  const nodes = [], edges = [], notes = [], listen = [];
+  const node = (keys, p = {}) => {
+    keys = keys.filter(Boolean); let n = nodes.find(x => keys.some(k => x.keys.includes(k)));
+    if (!n) nodes.push(n = { keys: [], label: '', sub: '', kind: 'host', ev: [] });
+    for (const k of keys) if (!n.keys.includes(k)) n.keys.push(k);
+    if (p.label && !n.label) n.label = p.label; if (p.sub && !n.sub) n.sub = p.sub; if (p.kind && n.kind === 'host') n.kind = p.kind; return n;
+  };
+  const say = (x, s, line) => { if (x.ev.length < MAX_EVIDENCE || RANK[s] > 1) x.ev.push({ s, line: String(line).trim().replace(/^\|\s*/, '').slice(0, 400) }); return x; };
+  const edge = (a, b, p = {}) => { if (a === b) return null; let e = edges.find(x => x.a === a.keys[0] && x.b === b.keys[0]); if (!e) edges.push(e = { a: a.keys[0], b: b.keys[0], label: '', ev: [], inferred: false }); if (p.label) e.label = p.label; if (p.inferred) e.inferred = true; if (p.line) say(e, p.s || 'unknown', p.line); return e; };
+  const at = (ip, port, p = {}) => node([port ? epKey(ip, port) : `ip:${ip}`], { label: show(ip, port), ...p });
+  return { nodes, node, say, edge, at, notes, listen, client: () => node(['client:self'], { label: 'Client', sub: 'where the command ran', kind: 'client' }), done: () => ({ type, nodes, edges, listen, notes }) };
+}
+
+/* ---- curl -v, curl -I and saved HTTP exchanges ---- */
+function parseCurl(lines) {
+  const c = collector('curl'); let t = null, from = '';
+  const caller = () => from ? c.node([`pod:${from}`], { label: from, kind: 'pod' }) : c.client();
+  const fresh = url => { const m = /^(https?):\/\/(\[[^\]]+\]|[^/:?#\s'"]+)(?::(\d+))?/i.exec(url || ''); t = { scheme: m ? m[1].toLowerCase() : '', host: m ? m[2].replace(/[[\]]/g, '') : '', port: m ? +(m[3] || (m[1].toLowerCase() === 'https' ? 443 : 80)) : 0, ip: '', tried: [], tls: '', status: 0, seen: [], bad: null, dns: '' }; };
+  const flush = () => {
+    if (!t || !t.host && !t.ip && !t.tried.length) { if (t && t.bad) c.notes.push('curl reported an error, but not for which host.'); t = null; return; }
+    const ip = t.ip || t.tried[t.tried.length - 1]?.ip || (isIp(t.host) ? t.host : ''), port = t.port || t.tried[t.tried.length - 1]?.port || 0, named = t.host && !isIp(t.host);
+    const me = caller(), label = `${(t.scheme || (t.tls || port === 443 ? 'https' : 'http')).toUpperCase()}${port ? `/${port}` : ''}`;
+    // An address that did not answer before another one did is worth its own node.
+    for (const a of t.tried) if (a.failed && a.ip !== ip) { const x = c.at(a.ip, a.port, { kind: 'server' }); c.say(x, a.s, a.failed); c.edge(me, x, { label, s: a.s, line: a.failed }); }
+    const n = c.node([ip && port ? epKey(ip, port) : ip ? `ip:${ip}` : '', ...(named ? hostKeys(t.host) : [])], { label: named ? t.host : show(ip, port), sub: named ? ip ? show(ip, port) : port ? `port ${port}` : '' : '', kind: 'web' });
+    const s = t.bad ? t.bad.s : t.status ? t.status >= 500 ? 'down' : t.status >= 300 ? 'degraded' : 'healthy' : t.ip ? 'unknown' : 'unknown';
+    for (const l of t.seen) if (!t.bad || l !== t.bad.line) c.say(n, 'unknown', l);
+    const line = t.bad ? t.bad.line : t.statusLine; if (line) c.say(n, s, line);
+    c.edge(me, n, { label: t.status ? `${label} · ${t.status}` : label, s, line: line || t.seen[0] || '' });
+    if (t.dns) { const d = c.node(['dns:resolver'], { label: 'DNS resolver', sub: 'name lookups', kind: 'dns' }); c.say(d, t.dns, t.bad.line); c.edge(me, d, { label: 'DNS/53', s: t.dns, line: t.bad.line }); }
+    t = null;
+  };
+  const fail = (s, line, dns) => { if (!t) fresh(''); if (!t.bad || RANK[s] >= RANK[t.bad.s]) t.bad = { s, line }; if (dns) t.dns = worse(t.dns || 'unknown', dns); };
+  for (const raw of lines) {
+    const line = raw.trim(), l = line.replace(/^[*<>]\s+/, ''); let m;
+    if (/\bcurl\s/.test(line) && !/^[*<>]/.test(line) && !/^curl:/.test(line)) { flush(); from = /\bexec\s+(?:.*?\s)?(?:pod\/)?([a-z0-9][\w.-]*)\s+(?:-c\s+\S+\s+)?--\s/.exec(line)?.[1] || ''; const u = /https?:\/\/[^\s'"]+/i.exec(line) || /\s((?:[\w-]+\.)+[a-z]{2,}(?::\d+)?(?:\/\S*)?)(?:\s|$)/i.exec(line); fresh(u ? /^http/i.test(u[0]) ? u[0] : `http://${u[1]}` : ''); continue; }
+    if (!t) fresh('');
+    if ((m = /Issue another request to this URL: '([^']+)'/.exec(l))) { flush(); fresh(m[1]); continue; }
+    if ((m = /^Host (\S+):(\d+) was resolved/.exec(l))) { t.host ||= m[1]; t.port ||= +m[2]; t.seen.push(line); }
+    else if ((m = /^Trying (\S+?)(?::(\d+))?\.\.\.$/.exec(l))) { const e = endpoint(m[1]) || endpoint(`[${m[1].replace(/[[\]]/g, '')}]`); if (e) t.tried.push({ ip: e.ip, port: +(m[2] || t.port || 0) }); }
+    else if ((m = /^Connected to (\S+) \(([^)\s]+)\) port (\d+)/.exec(l)) || (m = /^Established connection to (\S+) \(([^)\s]+) port (\d+)/.exec(l))) { t.host ||= m[1]; const e = endpoint(m[2]) || endpoint(`[${m[2]}]`); t.ip = e ? e.ip : ''; t.port = +m[3]; t.seen.push(line); t.tried.forEach(a => { if (a.failed || a.ip === t.ip) return; a.failed = ''; }); if (t.bad && !t.dns) t.bad = null; }
+    else if ((m = /^connect to (\S+) port (\d+).* failed: (.*)$/i.exec(l))) { const s = /timed? ?out/i.test(m[3]) ? 'degraded' : 'down', a = t.tried.find(x => x.ip === m[1].toLowerCase()) || (isIp(m[1]) && (t.tried.push({ ip: m[1].toLowerCase(), port: +m[2] }), t.tried[t.tried.length - 1])); if (a) { a.failed = line; a.s = s; } fail(s, line); }
+    else if ((m = /^SSL connection using (\S+)/.exec(l))) { t.tls = m[1]; t.seen.push(line); }
+    else if (/\bTLS\b.*\balert\b/i.test(l)) { if (!/close notify/i.test(l)) fail('down', line); }
+    else if ((m = /^HTTP\/[\d.]+ (\d{3})\b/.exec(l))) { if (+m[1] >= 200) { t.status = +m[1]; t.statusLine = line; } }
+    else if ((m = /^Host: (\S+)/i.exec(l)) && /^>/.test(line)) { const h = /^(\[[^\]]+\]|[^:]+)(?::(\d+))?$/.exec(m[1]); if (h) { t.host ||= h[1]; t.port ||= +(h[2] || 0); } }
+    else if ((m = /^curl: \((\d+)\) (.*)$/.exec(l))) {
+      const code = +m[1], what = m[2]; let h;
+      if ((h = /(?:resolve host|resolve proxy):? ?'?([\w.-]+)/i.exec(what)) || (h = /connect to (\S+) port (\d+)/i.exec(what))) { t.host ||= h[1].replace(/[[\]]/g, ''); if (h[2]) t.port ||= +h[2]; }
+      if (code === 6 || code === 5) fail('down', line, 'degraded'); else if (code === 28) /resolv/i.test(what) && !t.ip && !t.tried.length ? fail('degraded', line, 'down') : fail('degraded', line);
+      else if (code === 7) fail(/timed? ?out|timeout/i.test(what) && !/refused/i.test(t.bad?.line || '') ? 'degraded' : 'down', t.bad && t.bad.s === 'down' ? t.bad.line : line); else fail([35, 51, 52, 56, 60, 16, 92].includes(code) ? 'down' : 'degraded', line);
+    }
+    else if (/could not resolve|name or service not known|NXDOMAIN/i.test(l)) { if ((m = /resolve host:? ?'?([\w.-]+)/i.exec(l))) t.host ||= m[1]; fail('down', line, 'degraded'); }
+    else if (/^resolving timed out/i.test(l)) fail('degraded', line, 'down');
+    else if (/connection refused|connection reset|empty reply|no route to host|network is unreachable/i.test(l)) fail('down', line);
+    else if (/timed out/i.test(l)) fail('degraded', line);
+  }
+  flush(); return c.done();
+}
+
+/* ---- tmsh show / list ltm virtual, pool, node ---- */
+function parseTmsh(lines) {
+  const c = collector('tmsh'), found = []; let cur = null, pool = null; const short = n => n.replace(/^\/Common\//, '');
+  const stack = [];
+  for (const raw of lines) {
+    const line = raw.trim().replace(/^\|\s*/, '').trim(); let m;
+    if ((m = /Ltm::(Virtual Server|Virtual Address|Pool Member|Pool|Node)\s*:\s*(\S+)/i.exec(line))) { const kind = m[1].toLowerCase(); cur = { kind, name: short(m[2]), f: {}, lines: [raw], pool: null }; if (kind === 'pool') pool = cur; if (kind === 'pool member') cur.pool = pool; found.push(cur); continue; }
+    if ((m = /^ltm (virtual|pool|node) (\S+) \{(\s*\})?$/.exec(line))) { cur = { kind: m[1] === 'virtual' ? 'virtual server' : m[1], name: short(m[2]), f: {}, lines: [raw], pool: null }; found.push(cur); stack.length = 0; if (!m[3]) stack.push({ top: cur }); if (cur.kind === 'pool') pool = cur; continue; }
+    if (stack.length) {   // the config form, with braces
+      const inMembers = stack[stack.length - 1].members;
+      if (line === '}') { stack.pop(); if (stack.length) cur = stack[stack.length - 1].member || stack[0].top; continue; }
+      if (/^members\b.*\{$/.test(line)) { stack.push({ members: true }); continue; }
+      if (inMembers && (m = /^(\S+) \{(\s*\})?$/.exec(line))) { const member = { kind: 'pool member', name: short(m[1]), f: {}, lines: [raw], pool }; found.push(member); if (!m[2]) { stack.push({ member }); cur = member; } continue; }
+      if (/\{$/.test(line)) { stack.push({}); continue; }
+      if ((m = /^(destination|pool|address|state|session|monitor)\s+(\S.*)$/.exec(line))) { cur.f[m[1]] = m[2]; cur.lines.push(raw); }
+      continue;
+    }
+    if (!cur) continue;
+    if ((m = /^(Availability|State|Reason|Destination|IP Address|Pool|Default Pool|Current Active Members|Total Members|Monitor)\s*:\s*(.*)$/i.exec(line))) { const k = m[1].toLowerCase(); if (!(k in cur.f)) { cur.f[k] = m[2].trim(); cur.lines.push(raw); } }
+    else if ((m = /^Current Connections\s+(\S+)/i.exec(line)) && !cur.f.conns) { cur.f.conns = m[1]; cur.lines.push(raw); }
+  }
+  const health = f => { const a = (f.availability || f.state || '').toLowerCase(), off = /disabled|forced/i.test(`${f.state || ''} ${f.session || ''} ${f.availability || ''}`); return /offline|unavailable|^down|user-down/.test(a) ? 'down' : off || /unknown/.test(a) ? 'degraded' : /^(available|up)$/.test(a) ? 'healthy' : 'unknown'; };
+  const nodes = new Map();
+  for (const x of found) {
+    const s = health(x.f); let n;
+    if (x.kind === 'virtual server' || x.kind === 'virtual address') { const d = endpoint(x.f.destination || '') || (x.f.destination && endpoint(x.f.destination.replace(/^\/[\w.-]+\//, ''))); n = c.node([`vs:${x.name}`, d && !wild(d.ip) ? d.port ? epKey(d.ip, d.port) : `ip:${d.ip}` : ''], { label: x.name, sub: d ? show(d.ip, d.port) : '', kind: 'vip' }); }
+    else if (x.kind === 'pool') n = c.node([`pool:${x.name}`], { label: x.name, sub: x.f['total members'] ? `${x.f['current active members'] ?? '?'} of ${x.f['total members']} members up` : 'pool', kind: 'pool' });
+    else { const e = endpoint(x.name), ip = e ? e.ip : endpoint(x.f['ip address'] || x.f.address || '')?.ip, port = e ? e.port : portOf(/[:.]([\w-]+)$/.exec(x.name)?.[1] || '') || 0; n = c.node([ip ? port ? epKey(ip, port) : `ip:${ip}` : `member:${x.name}`, ip && !e ? `member:${x.name}` : ''], { label: ip && !e ? x.name.replace(/:[\w-]+$/, '') : ip ? show(ip, port) : x.name, sub: ip && !e ? show(ip, port) : '', kind: 'server' }); }
+    nodes.set(x, n);
+    const key = x.lines.find(l => /Availability|\bstate\b/i.test(l));
+    for (const l of x.lines) if (l !== key) c.say(n, 'unknown', l); if (key) c.say(n, s, key.trim() + (x.f.reason && s !== 'healthy' ? `  (${x.f.reason})` : ''));
+    if (x.f.conns) n.conns = x.f.conns;
+  }
+  for (const x of found) {
+    const target = x.f.pool || x.f['default pool'], conns = x.f.conns ? ` · ${x.f.conns} conns` : '';
+    if (target && x.kind === 'virtual server' && target !== 'none') c.edge(nodes.get(x), c.node([`pool:${short(target)}`], { label: short(target), sub: 'pool', kind: 'pool' }), { label: `pool${conns}`, line: x.lines.find(l => l.includes(target)) });
+    if (x.kind === 'pool member' && x.pool) { const n = nodes.get(x), s = n.ev.reduce((a, e) => worse(a, e.s), 'unknown'), port = /:(\d+)$/.exec(n.keys[0])?.[1]; c.edge(nodes.get(x.pool), n, { label: `${port ? `TCP/${port}` : 'member'}${conns}`, s, line: x.lines[0] }); }
+  }
+  if (!found.length) c.notes.push('No virtual server, pool or member was found in this tmsh output.');
+  return c.done();
+}
+
+/* ---- kubectl get svc, pods, endpoints ---- */
+const POD_DOWN = /CrashLoopBackOff|ImagePull|ErrImage|InvalidImage|OOMKilled|Evicted|NodeLost|Error|Failed/i;
+function parseKubectl(lines) {
+  const c = collector('kubectl'); let head = null;
+  for (const raw of lines) {
+    const line = raw.trim(); if (!line) { head = null; continue; }
+    if (/^(NAMESPACE\s+)?NAME\s+\S/.test(line)) { head = line.replace(/NOMINATED NODE/, 'NOMINATED').replace(/READINESS GATES/, 'GATES').split(/\s+/); continue; }
+    // "27 (2m14s ago)" is one column.
+    const cells = line.replace(/(\s\d+) \(([^)]*) ago\)/, (_, n, t) => `${n}(${t.replace(/\s/g, '')})`).split(/\s+/);
+    const bare = !head && (/^\d+\/\d+$/.test(cells[1]) ? ['NAME', 'READY', 'STATUS', 'RESTARTS', 'AGE'] : /^\d+\/\d+$/.test(cells[2]) ? ['NAMESPACE', 'NAME', 'READY', 'STATUS', 'RESTARTS', 'AGE'] : /^(ClusterIP|NodePort|LoadBalancer|ExternalName)$/.test(cells[1]) ? ['NAME', 'TYPE', 'CLUSTER-IP', 'EXTERNAL-IP', 'PORT(S)', 'AGE'] : null);
+    if (!head && !bare) continue;
+    const row = Object.fromEntries((head || bare).map((h, i) => [h, cells[i] ?? ''])), name = row.NAME.replace(/^(pod|service|svc|endpoints)\//, ''), ns = row.NAMESPACE;
+    if (!name) continue;
+    if ('READY' in row && 'STATUS' in row && /^\d+\/\d+$/.test(row.READY)) {
+      const [r, all] = row.READY.split('/').map(Number), s = POD_DOWN.test(row.STATUS) ? 'down' : /^(Completed|Succeeded)$/.test(row.STATUS) || row.STATUS === 'Running' && r === all && all > 0 ? 'healthy' : 'degraded', restarts = parseInt(row.RESTARTS, 10) || 0;
+      const n = c.node([`pod:${name}`, isIp(row.IP || '') ? `ip:${row.IP}` : ''], { label: name, sub: `${row.READY} ${row.STATUS}${restarts ? ` · ${restarts} restart${restarts === 1 ? '' : 's'}` : ''}`, kind: 'pod' }); c.say(n, s, line);
+      if (row.NODE && row.NODE !== '<none>') c.edge(n, c.node([`node:${row.NODE}`], { label: row.NODE, sub: 'Kubernetes node', kind: 'server' }), { label: 'runs on', line });
+    } else if ('CLUSTER-IP' in row) {
+      const ports = [...(row['PORT(S)'] || '').matchAll(/(\d+)(?::\d+)?\/(TCP|UDP|SCTP)/g)], ip = isIp(row['CLUSTER-IP']) ? row['CLUSTER-IP'] : '', exts = (row['EXTERNAL-IP'] || '').split(',').filter(isIp), pend = /pending/.test(row['EXTERNAL-IP'] || '');
+      const n = c.node([`svc:${name}`, ...ports.flatMap(p => [ip, ...exts].filter(Boolean).map(a => epKey(a, +p[1]))), ip && !ports.length ? `ip:${ip}` : ''], { label: name, sub: ip ? show(ip, ports.length ? +ports[0][1] : 0) : `${ns ? `${ns} · ` : ''}${row.TYPE || 'service'}`, kind: 'service' }); c.say(n, pend ? 'degraded' : 'unknown', line);
+    } else if ('ENDPOINTS' in row) {
+      const n = c.node([`svc:${name}`], { label: name, sub: 'service', kind: 'service' }), list = row.ENDPOINTS.split(',').map(endpoint).filter(Boolean); c.say(n, /<none>/.test(row.ENDPOINTS) || !row.ENDPOINTS ? 'down' : 'healthy', line);
+      for (const e of list) c.edge(n, c.at(e.ip, e.port, { kind: 'pod' }), { label: `TCP/${e.port}`, line });
+    } else if (row.STATUS && /Ready/.test(row.STATUS)) c.say(c.node([`node:${name}`], { label: name, sub: 'Kubernetes node', kind: 'server' }), /NotReady/.test(row.STATUS) ? 'down' : /Disabled/.test(row.STATUS) ? 'degraded' : 'healthy', line);
+  }
+  const all = c.done(); if (!all.nodes.length) all.notes.push(lines.some(l => /No resources found/i.test(l)) ? 'kubectl found no resources.' : 'No service, pod or endpoint rows were found.'); return all;
+}
+
+/* ---- traceroute, tracepath, tracert, mtr ---- */
+function parseTrace(lines) {
+  const c = collector('trace'), traced = []; let dest = null, hops = [];
+  const flush = () => {
+    if (!hops.length) { dest = null; return; } if (dest) traced.push(dest.ip || dest.host);
+    let prev = c.client(), prevMs = 0, prevKey = 'client', gap = null, reached = false; const target = dest && c.node([dest.ip ? `ip:${dest.ip}` : '', ...(dest.host && !isIp(dest.host) ? hostKeys(dest.host) : [])], { label: dest.host || dest.ip, sub: dest.host && dest.host !== dest.ip ? dest.ip : 'destination', kind: 'web' }), last = hops.length - 1;
+    const closeGap = tail => {
+      const range = gap.from === gap.to ? `hop ${gap.from}` : `hops ${gap.from}–${gap.to}`, s = tail ? 'down' : 'unknown', n = c.node([`gap:${dest ? dest.ip || dest.host : 'trace'}:${prevKey}`], { label: `No reply, ${range}`, sub: tail ? 'the trace ends here' : 'later hops do answer', kind: 'gap' });
+      for (const l of gap.lines.slice(0, 5)) c.say(n, s, l); c.edge(prev, n, { label: '* * *', s: tail ? 'down' : 'degraded', line: gap.lines[0] }); prev = n; gap = null;
+    };
+    hops.forEach((h, i) => {
+      if (!h.ip) { if (gap) { gap.to = h.n; gap.lines.push(h.line); } else gap = { from: h.n, to: h.n, lines: [h.line] }; return; }
+      if (gap) closeGap(false);
+      const isDest = dest && h.ip === dest.ip, n = isDest ? target : c.node([`ip:${h.ip}`, ...(h.host && h.host !== h.ip ? [`host:${h.host.toLowerCase()}`] : [])], { label: h.host || h.ip, sub: h.host && h.host !== h.ip ? h.ip : `hop ${h.n}`, kind: 'hop' });
+      const delta = h.ms - prevMs, slow = delta > 100, s = h.bad ? 'down' : slow || h.loss >= 5 && i === last ? 'degraded' : 'healthy'; c.say(n, s, h.line);
+      c.edge(prev, n, { label: `${h.ms < 10 ? h.ms.toFixed(1) : Math.round(h.ms)} ms${slow ? ` (+${Math.round(delta)})` : ''}`, s, line: h.line }); prev = n; prevKey = h.ip; if (h.ms) prevMs = h.ms; if (isDest) reached = true;
+    });
+    if (gap) closeGap(true);
+    if (target && !reached) { const line = `The trace to ${dest.host || dest.ip} never reached it (${hops.length} hops shown).`, cut = prev.kind === 'gap'; c.say(target, cut ? 'degraded' : 'unknown', line); c.edge(prev, target, { label: 'not reached', s: cut ? 'down' : 'unknown', line, inferred: true }); }
+    hops = []; dest = null;
+  };
+  for (const raw of lines) {
+    const line = raw.trim(); let m;
+    if ((m = /^traceroute6? to (\S+) \(([^)]+)\)/i.exec(line)) || (m = /^Tracing route to (\S+)(?: \[([^\]]+)\])?/i.exec(line))) { flush(); dest = { host: m[1], ip: (m[2] || (isIp(m[1]) ? m[1] : '')).toLowerCase() }; continue; }
+    if ((m = /^\s*(?:mtr|traceroute|tracert|tracepath)\b.*?\s((?:[\w-]+\.)+[\w-]+)\s*$/.exec(line.replace(/^.*?[$#>]\s*/, ' ')))) { flush(); dest = { host: m[1], ip: isIp(m[1]) ? m[1] : '' }; continue; }
+    if ((m = /^(\d{1,2})\.\s*(?:\|--)?\s*(\S+)\s+([\d.]+)%\s+\d+\s+([\d.]+)\s+([\d.]+)/.exec(line))) { const quiet = /^\?+$/.test(m[2]) || +m[3] >= 100; hops.push({ n: +m[1], ip: quiet ? '' : isIp(m[2]) ? m[2] : `name-${m[2]}`, host: isIp(m[2]) ? '' : m[2], ms: +m[5], loss: +m[3], line }); continue; }
+    if (!(m = /^(\d{1,2}):?\??:?\s+(.*)$/.exec(line))) continue;
+    const rest = m[2], times = [...rest.matchAll(/<?\s?(\d+(?:\.\d+)?)\s*ms/g)].map(x => +x[1]), named = /([\w.-]+)\s+[([]([0-9a-f.:]+)[)\]]/i.exec(rest), ip = named && isIp(named[2]) ? named[2] : rest.split(/\s+/).find(isIp) || '';
+    if (!ip && !/\*|timed out|no reply/i.test(rest)) continue;
+    hops.push({ n: +m[1], ip: ip.toLowerCase(), host: named && !isIp(named[1]) ? named[1] : '', ms: times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0, loss: 0, bad: /![HNXPA]\b/.test(rest) || /unreachable/i.test(rest), line });
+  }
+  // A name that mtr resolved has no address: it is known by the name only.
+  hops.forEach(h => { if (/^name-/.test(h.ip) && dest && h.host === dest.host) dest.ip ||= h.ip; });
+  flush(); const out = c.done(); if (!out.nodes.length) out.notes.push('No hops were found.'); for (const n of out.nodes) if (/^ip:name-/.test(n.keys[0]) && n.sub.startsWith('name-')) n.sub = ''; out.traced = traced; return out;
+}
+
+/* ---- netstat and ss ---- */
+const TCP_STATES = { ESTAB: 'ESTABLISHED', SYN_RECV: 'SYN_RECEIVED', SYN_RCVD: 'SYN_RECEIVED', LISTENING: 'LISTEN' }, STATE = /^(ESTAB(LISHED)?|LISTEN(ING)?|SYN[-_](SENT|RECV|RECEIVED|RCVD)|(CLOSE|TIME|LAST)[-_](WAIT|ACK)|FIN[-_]WAIT[-_]?[12]|CLOSED|CLOSING|UNCONN)$/;
+function parseSockets(lines) {
+  const c = collector('sockets'), rows = [];
+  for (const raw of lines) {
+    const line = raw.trim(), cells = line.split(/\s+/), st = cells.find(x => STATE.test(x.toUpperCase())), eps = cells.map(endpoint).filter(Boolean); if (eps.length < 1 || !/^(tcp|udp)/i.test(cells[0]) && !st) continue;
+    const s = st ? st.toUpperCase().replace(/-/g, '_') : /^udp/i.test(cells[0]) ? 'UNCONN' : ''; if (!s) continue;
+    rows.push({ l: eps[0], r: eps[1] && !wild(eps[1].ip) && eps[1].port ? eps[1] : null, s: TCP_STATES[s] || s, line, proc: /users:\(\("([^"]+)"/.exec(line)?.[1] || /\s\d+\/([\w.-]+)/.exec(line)?.[1] || '' });
+  }
+  const listens = rows.filter(r => r.s === 'LISTEN'), open = new Set(listens.map(r => r.l.port)), hosts = new Set(rows.filter(r => !wild(r.l.ip) && !loop(r.l.ip)).map(r => r.l.ip)), groups = new Map(), waiting = new Map();
+  for (const r of rows) {
+    if (!r.r || loop(r.r.ip) || loop(r.l.ip)) continue; const inbound = open.has(r.l.port) || r.l.port < 32768 && r.r.port >= 32768 && !SERVICE_SET.has(r.r.port), k = inbound ? `in|${r.r.ip}|${show(r.l.ip, r.l.port)}` : `out|${r.l.ip}|${show(r.r.ip, r.r.port)}`;
+    if (!groups.has(k)) groups.set(k, { inbound, l: r.l, r: r.r, n: {}, rows: [] }); const g = groups.get(k); g.n[r.s] = (g.n[r.s] || 0) + 1; g.rows.push(r); const w = show(r.l.ip, inbound ? r.l.port : 0); if (r.s === 'CLOSE_WAIT') waiting.set(w, (waiting.get(w) || 0) + 1);
+  }
+  const peers = {}; for (const g of groups.values()) if (g.inbound) (peers[show(g.l.ip, g.l.port)] ||= []).push(g);
+  for (const g of groups.values()) {
+    const lk = show(g.l.ip, g.inbound ? g.l.port : 0), mine = g.inbound ? c.at(g.l.ip, g.l.port, { sub: g.rows[0].proc, kind: 'server' }) : c.node([`ip:${g.l.ip}`], { label: g.l.ip, sub: g.rows[0].proc || 'this host', kind: 'server' }), many = g.inbound && peers[lk].length > 8;
+    const other = many ? c.node([`peers:${lk}`], { label: `${peers[lk].length} clients`, sub: `of ${lk}`, kind: 'client' }) : g.inbound ? c.node([`ip:${g.r.ip}`], { label: g.r.ip, sub: 'connects from here', kind: 'client' }) : c.at(g.r.ip, g.r.port, { kind: DB_PORTS.has(g.r.port) ? 'db' : 'server', sub: PORT_NAME[g.r.port] || '' });
+    const cw = waiting.get(lk) >= 3 && g.n.CLOSE_WAIT, syn = g.n.SYN_SENT, tw = g.n.TIME_WAIT >= 20, half = g.n.SYN_RECEIVED >= 5, s = cw || syn || tw || half ? 'degraded' : g.n.ESTABLISHED ? 'healthy' : 'unknown', sum = Object.entries(g.n).map(([k, v]) => `${v} ${k}`).join(', ');
+    for (const r of g.rows.slice(0, 6)) c.say(mine, 'unknown', r.line); const line = `${g.rows.length} connection${g.rows.length === 1 ? '' : 's'} ${g.inbound ? 'from' : 'to'} ${g.inbound ? g.r.ip : show(g.r.ip, g.r.port)}: ${sum}`;
+    // CLOSE_WAIT: the other side has closed and this program has not. SYN_SENT: the other side does not answer.
+    c.say(mine, cw || half ? 'degraded' : g.n.ESTABLISHED ? 'healthy' : 'unknown', line); c.say(other, syn && !g.inbound ? 'degraded' : g.n.ESTABLISHED ? 'healthy' : 'unknown', line);
+    const [a, b] = g.inbound ? [other, mine] : [mine, other]; c.edge(a, b, { label: `TCP/${g.inbound ? g.l.port : g.r.port} · ${cw ? `${g.n.CLOSE_WAIT} CLOSE_WAIT` : syn ? 'SYN_SENT' : tw ? `${g.n.TIME_WAIT} TIME_WAIT` : `${g.rows.length} conn`}`, s, line });
+  }
+  const only = hosts.size === 1 ? [...hosts][0] : '';
+  for (const r of listens.slice(0, 40)) { if (loop(r.l.ip)) continue; const ip = wild(r.l.ip) ? only : r.l.ip, n = ip ? c.at(ip, r.l.port, { sub: r.proc, kind: DB_PORTS.has(r.l.port) ? 'db' : 'server' }) : c.node([`listen:${r.l.port}`], { label: `${r.proc || 'Listener'} :${r.l.port}`, sub: 'listening, address not shown', kind: 'server' }); c.say(n, 'healthy', r.line); }
+  if (listens.length) c.listen.push(...[...hosts].map(ip => ({ ip, ports: [...new Set(listens.filter(r => wild(r.l.ip) || r.l.ip === ip).map(r => r.l.port))] })));
+  const out = c.done(); if (!rows.length) out.notes.push('No socket rows were found.'); return out;
+}
+const PORT_NAME = { 5432: 'PostgreSQL', 3306: 'MySQL', 1433: 'SQL Server', 1521: 'Oracle', 27017: 'MongoDB', 6379: 'Redis', 9200: 'Elasticsearch', 9042: 'Cassandra', 11211: 'Memcached', 5672: 'RabbitMQ', 9092: 'Kafka', 53: 'DNS', 389: 'LDAP', 636: 'LDAPS' };
+const DB_PORTS = new Set([5432, 3306, 1433, 1521, 27017, 6379, 9200, 9042, 11211]), SERVICE_SET = new Set([...Object.keys(PORT_NAME).map(Number), 80, 443, 8080, 8443]);
+
+/* ---- anything else: log lines and JSON ---- */
+const HOSTNAME = /(?<![\w.@-])(?<!(?<!\/)\/)(?!(?:com|org|net|io|java|javax)\.)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){1,12}(?!(?:log|conf|cfg|java|py|js|ts|go|rb|php|json|ya?ml|html?|txt|xml|sh|so|jar|class|sql|key|pem|crt|gz)\b)[a-z]{2,}(?![\w-]|\.\w)/g;
+const BAD = /\b(refused|reset|50[0234]|OOMKilled|CrashLoopBackOff|unreachable|no route to host|fatal|critical|panic|failed|failure|unhealthy|offline|not healthy|ERR|ERROR|down)\b/i, SLOW = /\b(time[d-]?[ -]?out|warn(ing)?|slow|degraded|429|retry(ing)?|latency|SYN_SENT|CLOSE_WAIT)\b/i, GOOD = /\b(healthy|OK|200|available|succeeded|success|up|passed)\b/;
+function lineStatus(l) { const slow = SLOW.test(l), hard = /\b(refused|reset|50[0234]|OOMKilled|CrashLoopBackOff|unreachable|no route to host|unhealthy|offline|fatal|panic)\b/i.test(l); return hard ? 'down' : slow ? 'degraded' : BAD.test(l) ? 'down' : GOOD.test(l) ? 'healthy' : 'unknown'; }
+function endpointsIn(line) {
+  const out = [], add = (i, e) => { if (!out.some(x => x.i === i)) out.push({ i, ...e }); };
+  for (const m of line.matchAll(/(?<![\w.])((?:\d{1,3}\.){3}\d{1,3})(?::(\d{1,5}))?(?![\w]|\.\d)/g)) if (isV4(m[1]) && !wild(m[1]) && !loop(m[1])) add(m.index, { ip: m[1], port: +(m[2] || 0) });
+  for (const m of line.matchAll(HOSTNAME)) { const p = /^:(\d{1,5})\b/.exec(line.slice(m.index + m[0].length)); add(m.index, { host: m[0], port: +(p ? p[1] : 0) }); }
+  return out.sort((a, b) => a.i - b.i);
+}
+function jsonLines(text) {
+  if (!/^\s*[[{]/.test(text)) return null; let v; try { v = JSON.parse(text); } catch { return null; }
+  const out = [], walk = (o, d) => { if (d > 12 || out.length > 2000 || !o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(x => walk(x, d + 1)); return; } const flat = Object.entries(o).filter(([, x]) => x !== null && typeof x !== 'object'); if (flat.length) out.push(flat.map(([k, x]) => `${k}=${x}`).join(' ')); Object.values(o).forEach(x => walk(x, d + 1)); };
+  walk(v, 0); return out;
+}
+function parseGeneric(lines) {
+  const c = collector('generic'); c.mentions = [];
+  const make = e => e.ip ? c.at(e.ip, e.port, { kind: DB_PORTS.has(e.port) ? 'db' : e.port === 53 ? 'dns' : 'host', sub: PORT_NAME[e.port] || '' }) : c.node(hostKeys(e.host), { label: e.host, sub: e.port ? `port ${e.port}` : '', kind: 'host' });
+  for (const raw of jsonLines(lines.join('\n')) || lines) {
+    const line = raw.trim(); if (!line) continue; const s = lineStatus(line); let found = endpointsIn(line);
+    const up = /upstream: "\w+:\/\/([^/"]+)/.exec(line), cl = /client: ([0-9a-f.:]+)/.exec(line), srv = /server: ([\w.-]+)/.exec(line);
+    if (up && endpoint(up[1])) { const e = endpoint(up[1]), chain = [cl && isIp(cl[1]) && c.node([`ip:${cl[1]}`], { label: cl[1], sub: 'client', kind: 'client' }), srv && /\w/.test(srv[1]) && c.node(hostKeys(srv[1]), { label: srv[1], kind: 'web' }), c.at(e.ip, e.port, { kind: 'server' })].filter(Boolean); chain.forEach((n, i) => { c.say(n, i === chain.length - 1 ? s : 'unknown', line); if (i) c.edge(chain[i - 1], n, { label: i === chain.length - 1 ? 'upstream' : '', s: i === chain.length - 1 ? s : 'unknown', line }); }); continue; }
+    // "lookup api.example.com on 10.0.0.10:53": the server failed, not the name.
+    const dns = /lookup \S+ on ((?:\d{1,3}\.){3}\d{1,3}):53/.exec(line); if (dns) { const pair = /((?:\d{1,3}\.){3}\d{1,3}):\d+->/.exec(line), d = c.at(dns[1], 53, { label: 'DNS resolver', sub: show(dns[1], 53), kind: 'dns' }); if (!c.named) { c.named = true; d.keys.push('dns:resolver'); } c.say(d, s === 'healthy' ? s : 'down', line); c.mentions.push({ s: 'degraded', line, to: d.keys[0], ip: pair ? pair[1] : '' }); continue; }
+    if (!found.length) { if (s !== 'unknown') c.mentions.push({ s, line }); continue; }
+    found = found.slice(0, 6); const nodes = [...new Set(found.map(make))], target = nodes[nodes.length - 1], arrow = nodes.length === 2 && /->|→|=>|\bto\b|\bfrom\b|connect|upstream/i.test(line);
+    if (nodes.length <= 2 || arrow) nodes.forEach(n => c.say(n, n === target ? s : 'unknown', line)); else nodes.forEach(n => c.say(n, s, line));
+    if (arrow) c.edge(nodes[0], target, { label: found[found.length - 1].port ? `TCP/${found[found.length - 1].port}` : '', s, line });
+  }
+  return { ...c.done(), mentions: c.mentions };
+}
+
+/* ---- which one is it ---- */
+const COMMAND = /^\s*(?:\S{0,80}(?:\s[^$#%>]{0,60})?[$#%>]\s*)?(?:sudo\s+)?(?:kubectl\s+exec\b.*?--\s+)?(curl|tmsh|kubectl|oc|traceroute6?|tracepath|tracert|mtr|netstat|ss|show\s+ltm|list\s+ltm)\s+(?!to\s)\S/;
+const COMMAND_TYPE = { curl: 'curl', tmsh: 'tmsh', kubectl: 'kubectl', oc: 'kubectl', mtr: 'trace', netstat: 'sockets', ss: 'sockets' };
+function detectType(text) {
+  const has = (re, n = 1) => (text.match(re) || []).length >= n;
+  if (has(/Ltm::(Virtual|Pool|Node)|^\s*ltm (virtual|pool|node) \S+ \{/gm)) return 'tmsh';
+  if (has(/^\s*(NAMESPACE\s+)?NAME\s+.*(READY|CLUSTER-IP|ENDPOINTS|STATUS)/gm) || has(/^\S+\s+\d+\/\d+\s+[A-Z]\w+\s+\d+/gm)) return 'kubectl';
+  if (has(/^\s*(traceroute6? to|Tracing route to|HOST:.*Loss%)/gim) || has(/^\s*\d{1,2}(\.\s*\|--|:)?\s+(\S.*\bms\b|\* \* \*)/gm, 2)) return 'trace';
+  if (has(/^\s*(tcp|udp)\S*\s+\d+\s+\d+\s+\S+[:.]\S+\s/gim) || has(/^\s*(tcp|udp)?\s*(ESTAB|LISTEN|SYN-SENT|SYN-RECV|CLOSE-WAIT|TIME-WAIT|FIN-WAIT-\d|UNCONN|LAST-ACK)\s+\d+\s+\d+/gm)) return 'sockets';
+  if (has(/^curl: \(\d+\)/gm) || has(/^[*] +(Trying|Connected|Host|Could not|Connection|TLS|SSL|Resolving|Established)/gm) || has(/^(< )?HTTP\/[\d.]+ \d{3}/gm)) return 'curl';
+  return 'generic';
+}
+function segments(text) {
+  const out = []; let cur = { cmd: '', lines: [] };
+  for (const line of text.split('\n')) { const m = COMMAND.exec(line); if (m) { if (cur.lines.some(l => l.trim())) out.push(cur); const w = m[1].split(/\s/)[0].toLowerCase(); cur = { cmd: COMMAND_TYPE[w] || (/^trace/.test(w) ? 'trace' : 'tmsh'), lines: [line] }; } else cur.lines.push(line); }
+  if (cur.lines.some(l => l.trim())) out.push(cur); return out;
+}
+const PARSERS = { curl: parseCurl, tmsh: parseTmsh, kubectl: parseKubectl, trace: parseTrace, sockets: parseSockets, generic: parseGeneric };
+function parseSnippet(input, force = 'auto') {
+  let text = String(input ?? '').replace(/\r\n?/g, '\n').replace(/\u001b\[[0-9;]*[A-Za-z]/g, ''), notes = []; let lines = text.split('\n').map(l => l.length > 6000 ? l.slice(0, 6000) : l); text = lines.join('\n');   // colours from a terminal, and lines no command prints
+  if (lines.length > MAX_LINES) { notes.push(`Only the first ${MAX_LINES.toLocaleString('en')} lines were read.`); lines = lines.slice(0, MAX_LINES); text = lines.join('\n'); }
+  const run = (type, ls) => { try { return PARSERS[type](ls); } catch (e) { return { type, nodes: [], edges: [], listen: [], notes: [`This could not be read as ${TYPES[type]}: ${e.message}`] }; } };
+  let parts;
+  if (PARSERS[force]) parts = [run(force, lines)];
+  else parts = segments(text).map(s => { const body = s.lines.join('\n'), seen = detectType(body), type = s.cmd && seen === 'generic' ? s.cmd : seen; let r = run(type, s.lines); if (!r.nodes.length && type !== 'generic') { const g = run('generic', s.lines); if (g.nodes.length) r = g; } return r; });
+  const main = parts.reduce((a, b) => !a || b.nodes.length > a.nodes.length ? b : a, null) || { type: 'generic' };
+  const out = { type: main.type, parts: parts.map(p => ({ type: p.type, nodes: p.nodes, edges: p.edges, listen: p.listen || [], mentions: p.mentions || [], traced: p.traced || [] })), notes: [...notes, ...new Set(parts.flatMap(p => p.notes))] };
+  if (!parts.some(p => p.nodes.length || p.mentions?.length) && !out.notes.length) out.notes.push('No address, host name or known name was found. The text is kept in the log.');
+  return out;
+}
+
+/* ================= 3. mergeIntoGraph() ================= */
+// The board: { v, title, n, nodes, edges, notes, obs, sig }. Every status comes from sig, the evidence: one line of one
+// observation speaking for one node or edge. Nothing is coloured without a line that says why.
+const MAX_NODES = 600, NODE_W = 236, NODE_H = 66;
+const KINDS = { client: ['Client', 'monitor', 0], web: ['Web endpoint', 'globe', 1], vip: ['Virtual server', 'shield', 1], pool: ['Pool', 'network', 2], service: ['Service', 'network', 2], pod: ['Pod', 'box', 3], server: ['Server', 'server', 3], host: ['Host', 'server', 1], hop: ['Network hop', 'route', 0], gap: ['No reply', 'unplug', 0], db: ['Database', 'database', 4], dns: ['DNS', 'book-open', 4] };
+const KIND_RANK = { host: 0, hop: 1, gap: 1, client: 1, server: 2, web: 3, dns: 4, db: 4, pool: 5, service: 5, pod: 5, vip: 6 }, STATUS_NAME = { unknown: 'Unknown', healthy: 'Healthy', degraded: 'Degraded', down: 'Down' };
+const newBoard = (title = 'Untitled incident') => ({ v: 1, title, n: 0, nodes: [], edges: [], notes: [], obs: [], sig: [] });
+const oneOf = (list, v, or) => list.find(k => k === v) ?? or;   // the list's own word, never the one that came in
+const nextId = (b, p) => `${p}${++b.n}`, uniq = a => [...new Set(a)], prefix = k => k.slice(0, k.indexOf(':')), rest = k => k.slice(k.indexOf(':') + 1);
+const epIp = k => rest(k).replace(/:\d+$/, '').replace(/[[\]]/g, '');
+// Two sets of names can belong to one thing unless they name different things of the same sort.
+function fits(a, b) { return ['ep', 'ip', 'vs', 'pool', 'pod', 'svc', 'node', 'client', 'dns', 'gap', 'member'].every(p => { const x = a.filter(k => prefix(k) === p), y = b.filter(k => prefix(k) === p); return !x.length || !y.length || x.some(k => y.includes(k)); }); }
+function findNode(b, keys) {
+  const order = ['ep', 'vs', 'pool', 'pod', 'svc', 'node', 'gap', 'member', 'client', 'dns', 'host', 'ip'], sorted = [...keys].sort((x, y) => order.indexOf(prefix(x)) - order.indexOf(prefix(y))), hits = [];
+  for (const k of sorted) { const n = b.nodes.find(x => x.keys.includes(k)); if (n && !hits.includes(n) && fits(n.keys, keys)) hits.push(n); }
+  if (!hits.length) {   // an address alone is the one thing already known at that address, if there is just one
+    const ep = keys.find(k => prefix(k) === 'ep'), ip = keys.find(k => prefix(k) === 'ip');
+    if (ep) hits.push(...b.nodes.filter(n => n.keys.includes(`ip:${epIp(ep)}`) && !n.keys.some(k => prefix(k) === 'ep') && fits(n.keys, keys)));
+    else if (ip) { const at = b.nodes.filter(n => n.keys.some(k => prefix(k) === 'ep' && epIp(k) === rest(ip))); if (at.length === 1 && fits(at[0].keys, keys)) hits.push(at[0]); }
+  }
+  return hits;
+}
+function absorb(b, into, gone) {   // two nodes turn out to be one
+  into.keys = uniq([...into.keys, ...gone.keys]); into.alias = uniq([...into.alias, gone.label, ...gone.alias]).filter(x => x && x !== into.label); into.obs = uniq([...into.obs, ...gone.obs]); if (gone.pinned && !into.pinned) Object.assign(into, { x: gone.x, y: gone.y, pinned: true }); into.set ||= gone.set;
+  for (const s of b.sig) if (s.on === gone.id) s.on = into.id;
+  for (const e of b.edges) { if (e.a === gone.id) e.a = into.id; if (e.b === gone.id) e.b = into.id; }
+  for (const o of b.obs) for (const k of ['added', 'updated']) o[k] = uniq(o[k].map(x => x === gone.id ? into.id : x));
+  b.nodes = b.nodes.filter(n => n !== gone); const seen = new Map(); b.edges = b.edges.filter(e => { if (e.a === e.b) { b.sig = b.sig.filter(s => s.on !== e.id); return false; } const k = `${e.a}>${e.b}`, first = seen.get(k); if (!first) { seen.set(k, e); return true; } for (const s of b.sig) if (s.on === e.id) s.on = first.id; first.obs = uniq([...first.obs, ...e.obs]); return false; });
+}
+function putNode(b, p, o) {
+  const hits = findNode(b, p.keys); let n = hits[0];
+  if (!n) {
+    if (b.nodes.length >= MAX_NODES) return null;
+    n = { id: nextId(b, 'n'), keys: [], label: p.label || rest(p.keys[0]), sub: p.sub, kind: p.kind, alias: [], x: 0, y: 0, pinned: false, custom: false, set: '', obs: [] }; b.nodes.push(n); o.added.push(n.id);
+  } else {
+    for (const x of hits.slice(1)) if (fits(n.keys, x.keys)) { absorb(b, n, x); o.added = o.added.filter(id => id !== x.id); }
+    if (!o.added.includes(n.id) && !o.updated.includes(n.id)) o.updated.push(n.id);
+    const better = !n.custom && KIND_RANK[p.kind] >= KIND_RANK[n.kind];
+    if (p.label && p.label !== n.label) { if (better && !n.label.includes(p.label)) { n.alias = uniq([...n.alias, n.label]).filter(x => x !== p.label); n.label = p.label; } else if (!n.label.includes(p.label) && !n.sub.includes(p.label)) n.alias = uniq([...n.alias, p.label]); }
+    if (better) { n.kind = p.kind; if (p.sub) n.sub = p.sub; } else if (!n.sub) n.sub = p.sub;
+  }
+  for (const k of p.keys) if (!n.keys.includes(k) && !b.nodes.some(x => x.keys.includes(k))) n.keys.push(k);
+  if (!n.obs.includes(o.id)) n.obs.push(o.id); return n;
+}
+function putEdge(b, a, z, o, p = {}) {
+  if (!a || !z || a === z) return null; let e = b.edges.find(x => x.a === a.id && x.b === z.id);
+  if (!e) { e = { id: nextId(b, 'e'), a: a.id, b: z.id, label: p.label || '', custom: false, inferred: !!p.inferred, obs: [] }; b.edges.push(e); o.edges.push(e.id); } else if (!e.custom) { if (p.label) e.label = p.label; if (!p.inferred) e.inferred = false; }
+  if (!e.obs.includes(o.id)) e.obs.push(o.id); return e;
+}
+const says = (b, o, type, on, s, line) => { b.sig.push({ o: o.id, type, on, s, line: String(line).trim().slice(0, 400) }); };
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function mergeIntoGraph(b, parsed, meta) {
+  const o = { id: nextId(b, 'o'), t: meta.t, type: parsed.type, force: meta.force || 'auto', title: meta.title || '', text: meta.text, added: [], updated: [], edges: [], notes: [...parsed.notes] }; b.obs.push(o); let full = false;
+  for (const p of parsed.parts) {
+    const at = new Map();
+    for (const x of p.nodes) { const n = putNode(b, x, o); if (!n) { full = true; continue; } at.set(x.keys[0], n.id); for (const e of x.ev) says(b, o, p.type, n.id, e.s, e.line); if (x.conns) n.conns = x.conns; }
+    const node = k => { const id = at.get(k); return b.nodes.find(n => n.id === id) || b.nodes.find(n => n.keys.includes(k)); };
+    for (const x of p.edges) { const e = putEdge(b, node(x.a), node(x.b), o, x); if (e) for (const v of x.ev) says(b, o, p.type, e.id, v.s, v.line); }
+    // Log lines that name something already on the board, such as a pod, speak for it.
+    for (const m of p.mentions) {
+      const named = b.nodes.filter(n => n.id !== at.get(m.to) && ([n.label, ...n.alias].some(l => l.length > 3 && !/^(client|dns resolver)$/i.test(l) && new RegExp(`(?<![\\w.-])${reEsc(l)}(?![\\w-]|\\.\\w)`).test(m.line)) || m.ip && n.keys.includes(`ip:${m.ip}`)));
+      for (const n of named) { says(b, o, p.type, n.id, m.s, m.line); if (!n.obs.includes(o.id)) n.obs.push(o.id); if (!o.added.includes(n.id) && !o.updated.includes(n.id)) o.updated.push(n.id); if (m.to) { const e = putEdge(b, n, node(m.to), o, { label: 'DNS/53' }); if (e) says(b, o, p.type, e.id, 'down', m.line); } }
+      if (!named.length && !m.to) o.notes.push('This line names nothing that is on the board, so it changed no status.');
+    }
+    // A socket list with listeners also shows what is not listening.
+    for (const l of p.listen) for (const n of b.nodes) { const mine = n.keys.filter(k => prefix(k) === 'ep' && epIp(k) === l.ip); if (mine.length && !['vip', 'service'].includes(n.kind) && mine.every(k => !l.ports.includes(+/(\d+)$/.exec(k)[1]))) { says(b, o, p.type, n.id, 'down', `Nothing on ${l.ip} listens on port ${mine.map(k => /(\d+)$/.exec(k)[1]).join(' or ')} in this socket list.`); if (!n.obs.includes(o.id)) n.obs.push(o.id); if (!o.added.includes(n.id) && !o.updated.includes(n.id)) o.updated.push(n.id); } }
+    // A newer trace to the same place replaces the silence an older one saw.
+    for (const d of p.traced) for (const n of b.nodes) if (n.kind === 'gap' && !n.obs.includes(o.id) && n.keys.some(k => k.startsWith(`gap:${d}:`))) { const line = 'A newer trace to the same address did not stop here.'; says(b, o, p.type, n.id, 'healthy', line); n.obs.push(o.id); o.updated.push(n.id); for (const e of b.edges) if (e.a === n.id || e.b === n.id) says(b, o, p.type, e.id, 'healthy', line); }
+  }
+  linkPods(b, o); linkPools(b, o); o.notes = uniq(o.notes); if (full) o.notes.push(`The board holds ${MAX_NODES} nodes at most; the rest was left out.`); return o;
+}
+// kubectl does not print which pods a service selects. By far the most common naming tells: payment-api-7c9f-x2x belongs to payment-api.
+function linkPods(b, o) {
+  const name = (n, p) => n.keys.filter(k => prefix(k) === p).map(rest)[0], svcs = b.nodes.filter(n => name(n, 'svc'));
+  for (const pod of b.nodes.filter(n => name(n, 'pod'))) {
+    const best = svcs.filter(s => name(pod, 'pod').startsWith(`${name(s, 'svc')}-`)).sort((x, y) => name(y, 'svc').length - name(x, 'svc').length)[0]; if (!best || best === pod) continue;
+    b.edges = b.edges.filter(e => !(e.b === pod.id && e.inferred && e.label === 'by name' && e.a !== best.id)); if (!b.edges.some(e => e.a === best.id && e.b === pod.id)) putEdge(b, best, pod, o, { label: 'by name', inferred: true });
+  }
+}
+// "show ltm virtual" does not name the pool. vs_checkout_443 and pool_checkout share a name; "list ltm virtual" settles it.
+function linkPools(b, o) {
+  const name = (n, p) => n.keys.filter(k => prefix(k) === p).map(rest)[0], core = s => s.toLowerCase().split('/').pop().split(/[_\-.]+/).filter(x => !/^(vs|vip|virtual|server|pool|pl|p|http|https|tcp|udp|ssl|\d+)$/.test(x)).join('_'), isPool = id => b.nodes.find(n => n.id === id)?.kind === 'pool';
+  for (const v of b.nodes.filter(n => name(n, 'vs'))) {
+    const mine = b.edges.filter(e => e.a === v.id && isPool(e.b)); if (mine.some(e => !e.inferred)) { b.edges = b.edges.filter(e => !(mine.includes(e) && e.inferred)); continue; } if (mine.length) continue;
+    const c = core(name(v, 'vs')), like = b.nodes.filter(n => name(n, 'pool') && core(name(n, 'pool')) === c); if (c && like.length === 1) putEdge(b, v, like[0], o, { label: 'by name', inferred: true });
+  }
+}
+function removeObservation(b, id) {
+  b.obs = b.obs.filter(o => o.id !== id); b.sig = b.sig.filter(s => s.o !== id);
+  for (const x of [...b.nodes, ...b.edges]) x.obs = x.obs.filter(o => o !== id);
+  b.nodes = b.nodes.filter(n => n.custom || n.obs.length); const has = new Set(b.nodes.map(n => n.id)); b.edges = b.edges.filter(e => has.has(e.a) && has.has(e.b) && (e.custom || e.obs.length));
+  const all = new Set([...has, ...b.edges.map(e => e.id)]); b.sig = b.sig.filter(s => all.has(s.on)); for (const o of b.obs) { o.added = o.added.filter(x => has.has(x)); o.updated = o.updated.filter(x => has.has(x)); o.edges = o.edges.filter(x => all.has(x)); }
+}
+
+/* ---- status: the newest word of each kind of command counts, and the worst of those is shown ---- */
+// So a virtual server that BIG-IP calls available stays red while curl through it gets a 502, until a newer curl works.
+function computeStatus(b) {
+  const order = new Map(b.obs.map((o, i) => [o.id, i])), by = new Map(), out = new Map();
+  for (const s of b.sig) { if (s.s === 'unknown') continue; if (!by.has(s.on)) by.set(s.on, {}); const t = by.get(s.on), i = order.get(s.o) ?? -1, c = t[s.type]; if (!c || i > c.i) t[s.type] = { i, s: s.s, line: s.line }; else if (i === c.i && RANK[s.s] > RANK[c.s]) Object.assign(c, { s: s.s, line: s.line }); }
+  const own = id => Object.values(by.get(id) || {}).sort((x, y) => RANK[y.s] - RANK[x.s] || y.i - x.i)[0] || { s: 'unknown', line: '' };
+  for (const n of b.nodes) { const w = own(n.id); out.set(n.id, n.set ? { s: n.set, line: 'Set by hand.', hand: true } : { s: w.s, line: w.line }); }
+  for (const n of b.nodes) {   // a pool or a service is as good as what stands behind it
+    if (n.set || !['pool', 'service'].includes(n.kind)) continue; const kids = b.edges.filter(e => e.a === n.id).map(e => b.nodes.find(x => x.id === e.b)).filter(x => x && ['pod', 'server'].includes(x.kind)).map(x => out.get(x.id).s); if (!kids.length) continue;
+    const down = kids.filter(s => s === 'down').length, bad = down + kids.filter(s => s === 'degraded').length, s = down === kids.length ? 'down' : bad ? 'degraded' : kids.every(k => k === 'healthy') ? 'healthy' : 'unknown', me = out.get(n.id);
+    if (RANK[s] > RANK[me.s]) out.set(n.id, { s, line: bad ? `${bad} of ${kids.length} behind it ${bad === 1 ? 'is' : 'are'} degraded or down.` : kids.length === 1 ? 'What stands behind it is healthy.' : `All ${kids.length} behind it are healthy.`, derived: true });
+  }
+  for (const e of b.edges) { const w = own(e.id); out.set(e.id, w.s === 'unknown' && !e.custom ? { s: out.get(e.b)?.s || 'unknown', line: '', derived: true } : { s: w.s, line: w.line }); }
+  return out;
+}
+const counts = (b, st) => { const c = { total: b.nodes.length, healthy: 0, degraded: 0, down: 0, unknown: 0 }; for (const n of b.nodes) c[st.get(n.id).s]++; return c; };
+function reach(b, id, dir) { const seen = new Set(), todo = [id]; while (todo.length) { const x = todo.pop(); for (const e of b.edges) { const [f, t] = dir === 'up' ? [e.b, e.a] : [e.a, e.b]; if (f === x && !seen.has(t) && t !== id) { seen.add(t); todo.push(t); } } } return seen; }
+
+/* ---- root cause candidates: what is broken with nothing broken behind it ---- */
+function rootCauses(b, st = computeStatus(b)) {
+  const bad = id => RANK[st.get(id)?.s] >= 2, layer = layersOf(b), kind = new Map(b.nodes.map(n => [n.id, n.kind])), out = [];
+  for (const n of b.nodes) {
+    if (!bad(n.id) || n.kind === 'client') continue; const s = st.get(n.id);
+    // What lies beyond the point where a trace falls silent is hidden by it, not the cause of it.
+    const deeper = n.kind === 'gap' ? [] : b.edges.filter(e => e.a === n.id && bad(e.b)); if (deeper.length) continue;
+    const up = [...reach(b, n.id, 'up')], hit = up.filter(bad), into = b.edges.filter(e => e.b === n.id && RANK[st.get(e.id).s] >= 2), behindGap = b.edges.some(e => e.b === n.id && kind.get(e.a) === 'gap' && bad(e.a));
+    const why = [s.line.replace(/\s+/g, ' ').replace(/([^.!?…])$/, '$1.') || `Marked ${STATUS_NAME[s.s].toLowerCase()}.`]; if (hit.length) why.push(`${hit.length} affected ${hit.length === 1 ? 'node depends' : 'nodes depend'} on it.`); else if (into.length) why.push(`${into.length === 1 ? 'A failing connection leads' : `${into.length} failing connections lead`} to it.`); if (behindGap) why.push('It lies behind a point that does not answer, so it may only be a symptom.'); else why.push('Nothing behind it is known to be broken.');
+    out.push({ id: n.id, label: n.label, s: s.s, score: (s.s === 'down' ? 100 : 40) + 4 * layer.get(n.id) + 10 * hit.length + 5 * into.length + (hit.length || into.length ? 20 : 0) - (behindGap ? 60 : 0), up: up.length, why });
+  }
+  return out.sort((x, y) => y.score - x.score || x.label.localeCompare(y.label));
+}
+
+/* ================= 4. autoLayoutGraph() ================= */
+// Left to right: a node stands right of everything that leads to it, and never left of the tier its type belongs to.
+function layersOf(b) {
+  const kids = new Map(b.nodes.map(n => [n.id, []])), state = new Map(), topo = []; for (const e of b.edges) if (kids.has(e.a) && kids.has(e.b)) kids.get(e.a).push(e.b);
+  const into = new Map(b.nodes.map(n => [n.id, 0])); for (const l of kids.values()) for (const x of l) into.set(x, into.get(x) + 1); const back = new Set();
+  // Depth first without recursion; an edge into a node that is still open closes a loop and is left out of the layering.
+  for (const r of [...b.nodes].sort((x, y) => into.get(x.id) - into.get(y.id) || KINDS[x.kind][2] - KINDS[y.kind][2])) { if (state.has(r.id)) continue; const stack = [[r.id, 0]]; state.set(r.id, 1); while (stack.length) { const top = stack[stack.length - 1], k = kids.get(top[0])[top[1]++]; if (k === undefined) { state.set(top[0], 2); topo.unshift(top[0]); stack.pop(); } else if (state.get(k) === 1) back.add(`${top[0]}>${k}`); else if (!state.has(k)) { state.set(k, 1); stack.push([k, 0]); } } }
+  const L = new Map(b.nodes.map(n => [n.id, KINDS[n.kind][2]])); for (const id of topo) for (const k of kids.get(id)) if (!back.has(`${id}>${k}`)) L.set(k, Math.max(L.get(k), L.get(id) + 1));
+  const used = [...new Set(L.values())].sort((x, y) => x - y); for (const [k, v] of L) L.set(k, used.indexOf(v)); return L;
+}
+function autoLayoutGraph(b, all = false) {
+  if (all) for (const n of b.nodes) n.pinned = false; const L = layersOf(b), cols = []; for (const n of b.nodes) (cols[L.get(n.id)] ||= []).push(n.id);
+  const near = new Map(b.nodes.map(n => [n.id, { l: [], r: [] }])); for (const e of b.edges) { if (!near.has(e.a) || !near.has(e.b)) continue; near.get(e.a).r.push(e.b); near.get(e.b).l.push(e.a); }
+  const pos = new Map(), place = c => c.forEach((id, i) => pos.set(id, i - (c.length - 1) / 2)); cols.forEach(place);
+  for (let k = 0; k < 6; k++) { const side = k % 2 ? 'r' : 'l'; for (const c of k % 2 ? [...cols].reverse() : cols) { const w = new Map(c.map(id => { const v = near.get(id)[side].map(x => pos.get(x)); return [id, v.length ? v.reduce((a, x) => a + x, 0) / v.length : pos.get(id)]; })); c.sort((x, y) => w.get(x) - w.get(y)); place(c); } }
+  // The space between two columns is what the longest label between them needs.
+  const gap = cols.map(() => 84), left = [0]; for (const e of b.edges) { const i = L.get(e.a); if (L.get(e.b) === i + 1) gap[i] = Math.max(gap[i], Math.min(28, e.label.length) * 6.7 + 34); } gap.forEach((g, i) => { left[i + 1] = Math.round(left[i] + NODE_W + g); });
+  const byId = new Map(b.nodes.map(n => [n.id, n])); cols.forEach((c, x) => c.forEach(id => { const n = byId.get(id); if (!n.pinned) { n.x = left[x]; n.y = Math.round(pos.get(id) * (NODE_H + 44)); } })); return b;
+}
+
+/* ================= 5. anonymizeBoard() ================= */
+const SECRETS = [[/\b((?:proxy-)?authorization|set-cookie|cookie|x-api-key|x-auth-token|x-f5-auth-token)(["']?\s*[:=]\s*["']?)(?!\[REDACTED\])[^\s"'][^"'\r\n]*/gi, '$1$2[REDACTED]'], [/\b(api[-_]?key|access[-_]?token|refresh[-_]?token|id[-_]?token|client[-_]?secret|password|passwd|secret|token)(["']?\s*[:=]\s*["']?)(?!\[REDACTED\])[^\s"',;&]+/gi, '$1$2[REDACTED]'], [/\bbearer\s+(?!\[REDACTED\])[\w.~+/=-]{8,}/gi, 'Bearer [REDACTED]'], [/\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?/g, '[REDACTED]'], [/(:\/\/)[^\s/:@]+:[^\s/@]+@/g, '$1[REDACTED]@'], [/(\s-u\s+|\s--user\s+)(["']?)[^\s"':]+:[^\s"']+/g, '$1$2[REDACTED]']];
+const dropSecrets = t => SECRETS.reduce((s, [re, to]) => s.replace(re, to), String(t));
+function makeMask(names = []) {
+  const nets = new Map(), ips = new Map(), v6 = new Map(), hosts = new Map();
+  const ip = m => { const q = m.split('.').map(Number); if (q.some(x => x > 255) || q[0] === 0 || q[0] === 127 || q[0] >= 240) return m; if (!ips.has(m)) { const net = q.slice(0, 3).join('.'); if (!nets.has(net)) nets.set(net, { k: nets.size + 1, n: 0 }); const N = nets.get(net); ips.set(m, `10.${N.k >> 8}.${N.k & 255}.${++N.n}`); } return ips.get(m); };
+  const host = m => { const h = m.toLowerCase(); if (!hosts.has(h)) hosts.set(h, `host-${String(hosts.size + 1).padStart(2, '0')}.example`); return hosts.get(h); };
+  const HOST = /(?<![\w.-])(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?\.){1,12}(?!(?:log|conf|cfg|java|py|js|ts|go|rb|php|json|ya?ml|html?|txt|xml|sh|so|jar|class|sql|key|pem|crt|gz|example)\b)[a-z][a-z0-9-]*[a-z0-9](?![\w-]|\.\w)/gi, words = uniq(names).filter(n => n.length > 2).sort((x, y) => y.length - x.length), WORDS = words.length ? new RegExp(`(?<![\\w.-])(?:${words.map(reEsc).join('|')})(?![\\w-]|\\.\\w)`, 'gi') : null;
+  const clean = s => {
+    let t = dropSecrets(s).replace(/(?<![\w.+-])([\w.+-]{1,64})@([\w.-]{0,253}\w)/g, (_, u, h) => `user@${isV4(h) ? h : host(h)}`); t = t.replace(/\bip-((?:\d{1,3}-){3}\d{1,3})\b/g, (m, d) => isV4(d.replace(/-/g, '.')) ? `ip-${ip(d.replace(/-/g, '.')).replace(/\./g, '-')}` : m);
+    t = t.replace(HOST, m => /^host-\d+\.example$/.test(m) ? m : host(m)); if (WORDS) t = t.replace(WORDS, host);
+    t = t.replace(/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)/g, m => isV4(m) ? ip(m) : m);
+    return t.replace(/(?<![\w:.])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![\w:])/gi, m => { if (!/::|(?:[0-9a-f]+:){7}/i.test(m) || /^::1?$/.test(m) || !/[0-9a-f]/i.test(m) || /^\w+::$/.test(m) && !/^[0-9a-f]{3,4}::$/i.test(m)) return m; const k = m.toLowerCase(); if (!v6.has(k)) v6.set(k, `fd00::${(v6.size + 1).toString(16)}`); return v6.get(k); });
+  };
+  return { clean, count: () => ({ ips: ips.size + v6.size, hosts: hosts.size }) };
+}
+function anonymizeBoard(b) {
+  const names = b.nodes.flatMap(n => n.keys.filter(k => /^(host|node):/.test(k)).map(rest)).concat(b.obs.flatMap(o => [...o.text.matchAll(/(?<![\w.+-])[\w.+-]{1,64}@([\w.-]{0,253}\w)/g)].map(m => m[1]))).filter(n => !isIp(n)), M = makeMask(names), c = M.clean, out = structuredClone(b);
+  // One reading order for all of it, so that an address becomes the same stand-in everywhere. A line of text is only cleaned once.
+  const memo = new Map(), one = s => { if (!s) return s; if (!memo.has(s)) memo.set(s, s.split('\n').map(c).join('\n')); return memo.get(s); };
+  for (const n of out.nodes) { n.label = one(n.label); n.sub = one(n.sub); n.alias = n.alias.map(one); n.keys = n.keys.map((k, i) => `redacted:${n.id}-${i}`); }
+  for (const e of out.edges) e.label = one(e.label); for (const s of out.sig) s.line = one(s.line); for (const x of out.notes) x.text = one(x.text); for (const o of out.obs) { o.text = one(o.text); o.title = one(o.title); o.notes = o.notes.map(one); }
+  out.title = one(out.title); out.redacted = true; return { board: out, ...M.count() };
+}
+
+/* ---- a board from a file or from storage is rebuilt field by field ---- */
+class BoardError extends Error {}
+function cleanBoard(v) {
+  const list = (x, max) => Array.isArray(x) ? x.slice(0, max).filter(y => y && typeof y === 'object') : [], str = (x, max = 400) => typeof x === 'string' || typeof x === 'number' ? String(x).slice(0, max) : '', num = x => Number.isFinite(+x) ? Math.max(-1e6, Math.min(1e6, +x)) : 0, st = s => oneOf(Object.keys(RANK), s, 'unknown'), type = t => oneOf(Object.keys(TYPES), t, 'generic');
+  if (v && v.app === 'blastboard') v = v.board; if (!v || typeof v !== 'object' || !Array.isArray(v.nodes) || !Array.isArray(v.obs)) throw new BoardError('This file is not a BlastBoard board.');
+  const b = newBoard(str(v.title, 140) || 'Untitled incident'), ids = new Map(), take = (old, p) => { const id = nextId(b, p); if (typeof old === 'string') ids.set(old, id); return id; }, refs = (x, p) => Array.isArray(x) ? uniq(x.map(y => ids.get(y)).filter(y => y && y[0] === p)) : [];
+  for (const o of list(v.obs, 2000)) b.obs.push({ id: take(o.id, 'o'), t: Number.isFinite(+o.t) ? +o.t : 0, type: type(o.type), force: oneOf(Object.keys(TYPES), o.force, 'auto'), title: str(o.title, 200), text: str(o.text, 4e6), added: o.added, updated: o.updated, edges: o.edges, notes: (Array.isArray(o.notes) ? o.notes : []).slice(0, 20).map(x => str(x)) });
+  for (const n of list(v.nodes, MAX_NODES)) b.nodes.push({ id: take(n.id, 'n'), keys: (Array.isArray(n.keys) ? n.keys : []).slice(0, 60).map(k => str(k, 300)).filter(k => /^[a-z]+:./.test(k)), label: str(n.label, 200) || 'Unnamed', sub: str(n.sub, 200), kind: oneOf(Object.keys(KINDS), n.kind, 'host'), alias: (Array.isArray(n.alias) ? n.alias : []).slice(0, 30).map(x => str(x, 200)).filter(Boolean), x: num(n.x), y: num(n.y), pinned: n.pinned === true, custom: n.custom === true, set: oneOf(['healthy', 'degraded', 'down'], n.set, ''), obs: refs(n.obs, 'o'), ...(n.conns ? { conns: str(n.conns, 20) } : {}) });
+  for (const e of list(v.edges, 5000)) { const a = ids.get(e.a), z = ids.get(e.b); if (!a || !z || a === z || a[0] !== 'n' || z[0] !== 'n') continue; b.edges.push({ id: take(e.id, 'e'), a, b: z, label: str(e.label, 200), custom: e.custom === true, inferred: e.inferred === true, obs: refs(e.obs, 'o') }); }
+  for (const o of b.obs) { o.added = refs(o.added, 'n'); o.updated = refs(o.updated, 'n'); o.edges = refs(o.edges, 'e'); }
+  for (const s of list(v.sig, 60000)) { const on = ids.get(s.on), o = ids.get(s.o); if (on && 'ne'.includes(on[0]) && o && o[0] === 'o') b.sig.push({ o, type: type(s.type), on, s: st(s.s), line: str(s.line) }); }
+  for (const x of list(v.notes, 200)) b.notes.push({ id: take(x.id, 's'), kind: x.kind === 'hypothesis' ? 'hypothesis' : 'note', text: str(x.text, 4000), x: num(x.x), y: num(x.y) });
+  if (v.redacted === true) b.redacted = true; return b;
+}
+
+/* ---- the incident report as Markdown, with a Mermaid flowchart ---- */
+const mdCell = s => String(s).replace(/[\\|`*_[\]]/g, '\\$&').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\s*\n\s*/g, ' '), mmText = s => String(s).replace(/#/g, '#35;').replace(/"/g, '#quot;').replace(/</g, '#lt;').replace(/>/g, '#gt;').replace(/[|\r\n]+/g, ' ');
+function boardMermaid(b, st = computeStatus(b)) {
+  const shape = n => { const t = `"${mmText(n.label)}${n.sub ? `<br/>${mmText(n.sub)}` : ''}"`; return n.kind === 'db' ? `[(${t})]` : n.kind === 'client' ? `([${t}])` : n.kind === 'gap' ? `{{${t}}}` : `[${t}]`; };
+  return ['flowchart LR', ...b.nodes.map(n => `  ${n.id}${shape(n)}:::${st.get(n.id).s}`), ...b.edges.map(e => `  ${e.a} ${RANK[st.get(e.id).s] >= 2 ? '-.->' : '-->'}${e.label ? `|"${mmText(e.label)}"|` : ''} ${e.b}`), '  classDef healthy fill:#d1fae5,stroke:#059669,color:#064e3b', '  classDef degraded fill:#fef3c7,stroke:#d97706,color:#78350f', '  classDef down fill:#ffe4e6,stroke:#e11d48,color:#881337', '  classDef unknown fill:#f1f5f9,stroke:#64748b,color:#1e293b'].join('\n');
+}
+const stamp = t => t ? new Date(t).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC') : '';
+function boardMarkdown(b) {
+  const st = computeStatus(b), c = counts(b, st), rc = rootCauses(b, st), rows = [...b.nodes].sort((x, y) => RANK[st.get(y.id).s] - RANK[st.get(x.id).s] || x.label.localeCompare(y.label)), name = id => b.nodes.find(n => n.id === id)?.label || '';
+  // A fence longer than any run of backticks inside the snippet.
+  const fence = t => '`'.repeat(Math.max(3, ...[...t.matchAll(/`+/g)].map(m => m[0].length + 1))), first = b.obs[0], last = b.obs[b.obs.length - 1];
+  return `# ${mdCell(b.title)}\n\n${first ? `${b.obs.length} observation${b.obs.length === 1 ? '' : 's'}, ${stamp(first.t)} to ${stamp(last.t)}. ` : ''}${c.total} nodes: ${c.down} down, ${c.degraded} degraded, ${c.healthy} healthy, ${c.unknown} unknown.${b.redacted ? ' Addresses, host names and secrets are replaced.' : ''}\n\n## Dependency graph\n\n\`\`\`mermaid\n${boardMermaid(b, st)}\n\`\`\`\n\n## Root cause candidates\n\nRanked by fixed rules from the evidence below: broken, and nothing behind it known to be broken.\n\n${rc.length ? rc.slice(0, 8).map((x, i) => `${i + 1}. **${mdCell(x.label)}** (${STATUS_NAME[x.s]}). ${x.why.map(mdCell).join(' ')}`).join('\n') : 'None: nothing on the board is degraded or down.'}\n\n## Status\n\n| Status | Name | Type | Address or detail | Why |\n| --- | --- | --- | --- | --- |\n${rows.map(n => { const s = st.get(n.id); return `| ${STATUS_NAME[s.s]}${s.hand ? ' (set by hand)' : ''} | ${mdCell(n.label)} | ${KINDS[n.kind][0]} | ${mdCell(n.sub)} | ${mdCell(s.hand ? '' : s.line)} |`; }).join('\n')}\n${b.notes.length ? `\n## Notes\n\n${b.notes.filter(x => x.text.trim()).map(x => `- ${x.kind === 'hypothesis' ? '**Hypothesis:** ' : ''}${mdCell(x.text)}`).join('\n')}\n` : ''}\n## Timeline\n\n${b.obs.map((o, i) => { const f = fence(o.text), long = o.text.split('\n'); return `### ${i + 1}. ${mdCell(o.title || TYPES[o.type])}\n\n${stamp(o.t)}, read as ${TYPES[o.type]}. ${o.added.length} added, ${o.updated.length} updated${o.added.length + o.updated.length ? `: ${uniq([...o.added, ...o.updated]).slice(0, 12).map(id => mdCell(name(id))).filter(Boolean).join(', ')}` : ''}.\n\n${f}text\n${long.slice(0, 60).join('\n')}${long.length > 60 ? `\n… ${long.length - 60} more lines` : ''}\n${f}\n`; }).join('\n')}`;
+}
+
+return { cleanBoard, computeStatus, rootCauses, makeMask, parseSnippet, mergeIntoGraph, newBoard };
+})();
+const PILOT = (() => {
+/* ---------- 1. A plan ----------
+ * A maintenance window with steps. Each step has commands, what their output must show, how long it takes, and
+ * the way back. The advice (go, no-go, roll back) comes from two things only: what the pasted output says, and
+ * whether there is still time to undo everything before the window ends.
+ */
+const MIN = 60000, STATES = ['todo', 'doing', 'done', 'failed', 'skipped', 'undone'], PHASES = ['plan', 'run', 'back', 'done'];
+const newStep = o => ({ id: '', title: '', who: '', min: 5, cmd: '', checks: '', undo: '', undoMin: 5, gate: false, must: false, state: 'todo', t0: 0, t1: 0, out: '', note: '', ...o });
+const newPlan = (title = 'Untitled change') => ({ v: 1, title, start: 0, end: 0, n: 0, phase: 'plan', began: 0, ended: 0, result: '', steps: [], log: [] });
+const addStep = (p, o = {}, at = p.steps.length) => { const s = newStep({ ...o, id: `s${++p.n}` }); p.steps.splice(at, 0, s); return s; };
+const planOf = (title, steps) => { const p = newPlan(title); for (const s of steps) addStep(p, s); return p; };
+const hm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), dur = ms => { const m = Math.max(0, Math.round(Math.abs(ms) / MIN)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
+
+/* ---------- 2. Checks: one per line ----------
+ *   contains: In Sync            not: offline              matches: ^Status\s+available
+ *   number: Current Connections < 100                      count: available >= 2
+ */
+const OPS = { '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '>=': (a, b) => a >= b, '=': (a, b) => a === b, '!=': (a, b) => a !== b };
+const UNIT = { k: 1e3, m: 1e6, g: 1e9, t: 1e12 };
+function parseChecks(text) {
+  return String(text || '').split('\n').map((raw, i) => {
+    const t = raw.trim(); if (!t || t[0] === '#') return null; const m = /^(contains|has|not|matches|number|count)\s*:\s*(.+)$/i.exec(t); if (!m) return { bad: `Line ${i + 1} is not a check. Start it with contains:, not:, matches:, number: or count:.`, text: t };
+    const k = m[1].toLowerCase() === 'has' ? 'contains' : m[1].toLowerCase(), v = m[2]; if (k === 'contains' || k === 'not') return { k, v, text: t };
+    if (k === 'matches') { try { return { k, re: new RegExp(v, 'im'), v, text: t }; } catch { return { bad: `Line ${i + 1} is not a valid pattern.`, text: t }; } }
+    const n = /^(.+?)\s*(<=|>=|!=|=|<|>)\s*(-?[\d.]+)\s*([kmgt])?$/i.exec(v); return n ? { k, v: n[1], op: n[2], n: +n[3] * (n[4] ? UNIT[n[4].toLowerCase()] : 1), text: t } : { bad: `Line ${i + 1} needs a comparison, such as ${k === 'number' ? 'number: Current Connections < 100' : 'count: available >= 2'}.`, text: t };
+  }).filter(Boolean);
+}
+// What tmsh, bash and curl print when a command did not work.
+const ERRORS = [/^\s*(?:Syntax|Data Input|Unexpected|Configuration) Error\b.*$/im, /^.*\b01[0-9a-f]{6}:[0-3]:.*$/im, /^.*\b(?:command not found|No such file or directory|Permission denied|Connection refused|Connection timed out|Could not resolve host)\b.*$/im, /^\s*(?:error|fatal)\s*:.*$/im, /^curl: \(\d+\).*$/im];
+const low = s => s.toLowerCase(), clip = s => s.trim().slice(0, 240);
+function judge(step, output = step.out) {   // verdict: go, no, look (nothing to check against) or wait (no output yet)
+  const text = String(output || ''), lines = text.split('\n'), checks = parseChecks(step.checks), res = []; if (!text.trim()) return { verdict: 'wait', res: checks.map(c => ({ text: c.text, ok: null, why: c.bad || '' })) };
+  for (const re of ERRORS) { const m = re.exec(text); if (m && !checks.some(c => c.k === 'contains' && low(m[0]).includes(low(c.v)))) { res.push({ text: 'No error in the output', ok: false, why: clip(m[0]) }); break; } }
+  for (const c of checks) {
+    if (c.bad) { res.push({ text: c.text, ok: null, why: c.bad }); continue; } const hit = c.k === 'matches' ? null : lines.filter(l => low(l).includes(low(c.v)));
+    if (c.k === 'contains') res.push({ text: c.text, ok: hit.length > 0, why: hit.length ? clip(hit[0]) : `"${c.v}" is not in the output.` }); else if (c.k === 'not') res.push({ text: c.text, ok: !hit.length, why: hit.length ? clip(hit[0]) : '' });
+    else if (c.k === 'matches') { const m = c.re.exec(text); res.push({ text: c.text, ok: !!m, why: m ? clip(m[0]) : 'Nothing in the output matches.' }); }
+    else if (c.k === 'count') res.push({ text: c.text, ok: OPS[c.op](hit.length, c.n), why: `${hit.length} ${hit.length === 1 ? 'line has' : 'lines have'} "${c.v}".` });
+    else {   // every number that follows the label must hold
+      const nums = hit.map(l => [l, /(-?[\d,]*\.?\d+)\s*([kmgt])?\b/i.exec(l.slice(low(l).indexOf(low(c.v)) + c.v.length))]).filter(x => x[1]).map(([l, m]) => [l, +m[1].replace(/,/g, '') * (m[2] ? UNIT[m[2].toLowerCase()] : 1)]), bad = nums.find(([, n]) => !OPS[c.op](n, c.n));
+      res.push({ text: c.text, ok: nums.length > 0 && !bad, why: !nums.length ? `No number follows "${c.v}" in the output.` : clip((bad || nums[0])[0]) });
+    }
+  }
+  return { verdict: res.some(r => r.ok === false) ? 'no' : res.some(r => r.ok) ? 'go' : 'look', res };
+}
+
+/* ---------- 3. Time, and the advice ---------- */
+const touched = s => s.state === 'done' || s.state === 'failed' || s.state === 'doing', sum = (l, f) => l.reduce((a, s) => a + f(s), 0);
+const wayBack = p => { const g = p.steps.findLastIndex(s => s.gate && s.state === 'done'); return p.steps.slice(g + 1).filter(s => touched(s) && s.undo.trim()).reverse(); };
+const passedGate = p => p.steps.some(s => s.gate && s.state === 'done');
+function clock(p, now) {
+  const open = p.steps.filter(s => s.state === 'todo' || s.state === 'doing' || s.state === 'failed'), need = sum(open, s => s.state === 'doing' ? Math.max(0, s.min * MIN - (now - s.t0)) : s.min * MIN), undo = sum(wayBack(p), s => s.undoMin * MIN), next = p.steps.find(s => s.state === 'todo'), at = Math.max(now, p.phase === 'plan' ? p.start : 0);
+  return { left: p.end - now, need, undo, finish: at + need, lastCall: p.end ? p.end - undo : 0, next, nextFits: !p.end || !next || at + next.min * MIN + undo + (next.undo.trim() ? next.undoMin * MIN : 0) <= p.end };
+}
+function advice(p, now) {
+  const c = clock(p, now), why = [], gate = passedGate(p), cur = p.steps.find(s => s.state === 'doing'), bad = p.steps.find(s => s.state === 'failed'), j = cur && judge(cur), say = (word, tone) => ({ word, tone, why, ...c });
+  if (p.phase === 'done') { why.push(p.result === 'back' ? 'The change was rolled back.' : p.result === 'part' ? 'The window was closed before every step was done.' : 'Every step is done.'); return say(p.result === 'back' ? 'Rolled back' : p.result === 'part' ? 'Closed early' : 'Complete', p.result ? 'hold' : 'go'); }
+  if (p.phase === 'back') { const l = wayBack(p); why.push(l.length ? `${l.length} ${l.length === 1 ? 'step' : 'steps'} still to undo, about ${dur(c.undo)}.` : 'Everything with a way back is undone. Check the service, then close the window.'); if (p.end && now + c.undo > p.end) why.push(`That ends ${dur(now + c.undo - p.end)} after the window.`); return say('Rolling back', 'stop'); }
+  if (p.phase === 'plan') { why.push(p.start && now < p.start ? `The window opens in ${dur(p.start - now)}.` : 'Start the window when everyone is ready.'); return say('Not started', 'hold'); }
+  const fail = bad || (j && j.verdict === 'no' ? cur : null), first = fail && (fail.state === 'failed' ? judge(fail) : j).res.find(r => r.ok === false);
+  if (fail) why.push(`"${fail.title}" ${fail.state === 'failed' ? 'failed' : 'does not look right'}${first ? `: ${first.why || first.text}` : '.'}`.replace(/([^.!?…])$/, '$1.'));
+  if (gate) {
+    if (fail) { why.push('You are past the point of no return, so the way out is forward.'); return say('Fix forward', 'stop'); } if (p.end && c.finish > p.end) why.push(`At this pace you finish at ${hm(c.finish)}, ${dur(c.finish - p.end)} after the window. Tell whoever needs to know now.`); else why.push('You are past the point of no return.'); return say('Go', p.end && c.finish > p.end ? 'hold' : 'go');
+  }
+  if (fail && fail.must) { why.push('This step was marked as one the change cannot do without.'); return say('Roll back', 'stop'); }
+  if (p.end && c.undo && now >= c.lastCall) { why.push(`Undoing what is done takes ${dur(c.undo)}, and ${now > p.end ? 'the window is over' : `the window ends in ${dur(c.left)}`}. Start back now.`); return say('Roll back', 'stop'); }
+  if (fail) { why.push(p.end && c.undo ? `Fix it or try again until ${hm(c.lastCall)}. After that there is no time left to undo.` : 'Fix it, try again, or roll back.'); return say('No-go', 'hold'); }
+  if (!c.next && !cur) { why.push('Every step is done. Close the window when the service has been checked.'); return say('Go', 'go'); }
+  if (!cur && !c.nextFits) { why.push(`"${c.next.title}" takes ${dur(c.next.min * MIN)}, and there would be no time left to undo ${c.next.undo.trim() ? 'it' : 'what is already done'}. ${c.undo ? 'Roll back, or get' : 'Stop here, or get'} the window extended first.`); return say('No-go', 'hold'); }
+  if (cur && now - cur.t0 > cur.min * MIN) why.push(`"${cur.title}" has taken ${dur(now - cur.t0)} and was planned for ${dur(cur.min * MIN)}.`);
+  if (p.end && c.finish > p.end) { why.push(`At this pace you finish at ${hm(c.finish)}, ${dur(c.finish - p.end)} after the window.`); return say('Go, but late', 'hold'); }
+  if (j && j.verdict === 'go') why.push(`"${cur.title}" shows what it should. Mark it done.`); else if (j && j.verdict === 'look') why.push('The output shows no error, and there is no check for this step. Read it yourself.'); else if (cur) why.push(`Paste the output of "${cur.title}" to have it checked.`); else why.push(`Next: "${c.next.title}".`);
+  return say('Go', 'go');
+}
+
+/* ---------- 4. What to fix before the window ---------- */
+function gaps(p) {
+  const out = [], add = (sev, text, id = '') => out.push({ sev, text, id }); if (!p.steps.length) return out;
+  if (!p.start || !p.end) add('warn', 'Set when the window starts and ends. Without that there is no last moment to turn back.'); else if (p.end <= p.start) add('error', 'The window ends before it starts.');
+  const total = sum(p.steps, s => s.min * MIN), g = p.steps.findIndex(s => s.gate), back = sum(p.steps.slice(0, g < 0 ? undefined : g), s => s.undo.trim() ? s.undoMin * MIN : 0);
+  if (p.end > p.start && p.start) { if (total > p.end - p.start) add('error', `The steps take ${dur(total)}, and the window is ${dur(p.end - p.start)}.`); else if (total + back > p.end - p.start) add('warn', `The steps take ${dur(total)} and undoing them ${dur(back)}. If the last one fails, you cannot be back before the window ends. That leaves ${dur(p.end - p.start - back)} of working time.`); }
+  p.steps.forEach((s, i) => {
+    const runs = s.cmd.split('\n').some(l => l.trim() && !/^\s*#/.test(l)), name = `Step ${i + 1}, "${s.title || 'no title'}"`, c = parseChecks(s.checks); for (const x of c) if (x.bad) add('error', `${name}: ${x.bad}`, s.id);
+    if (/\[REDACTED\]/.test(s.cmd + s.undo)) add('error', `${name}: a password or token was taken out of the commands, so they cannot run as they stand. Put it back when you run them.`, s.id); if (!s.checks.trim() && runs) add('warn', `${name} has nothing to check its output against.`, s.id); if (!s.undo.trim() && s.cmd.trim() && !s.gate && CHANGES.test(s.cmd) && (g < 0 || i < g)) add('warn', `${name} changes something and has no way back. Write one, or mark the step as the point of no return.`, s.id); if (!(s.min > 0)) add('warn', `${name} has no duration.`, s.id);
+  });
+  if (p.steps.filter(s => s.gate).length > 1) add('warn', 'More than one step is a point of no return. Only what comes after the last one can be undone.'); if (!p.steps.some(s => /\.ucs\b|save sys ucs/i.test(s.cmd)) && p.steps.some(s => CHANGES.test(s.cmd))) add('info', 'No step saves a UCS. It is the way back that works when all others fail.');
+  return out;
+}
+const CHANGES = /(?:^|[\s'"])(?:create|modify|delete|install|reboot|load|mv|cp|rm|run\s+(?:cm\s+config-sync|sys\s+failover)|restart|switchboot)\b/m;
+
+/* ---------- 5. A plan from tmsh commands ---------- */
+function commandsOf(text) {
+  const out = []; let cur = '', d = 0, q = ''; for (const raw of String(text || '').replace(/\r\n?/g, '\n').split('\n')) { if (!cur && /^\s*(#|$)/.test(raw)) { if (/^\s*#\s*\S/.test(raw)) out.push({ note: raw.replace(/^\s*#+\s*/, '').trim() }); continue; } cur += (cur ? '\n' : '') + raw; for (let i = 0; i < raw.length; i++) { const c = raw[i]; if (c === '\\') i++; else if (q) { if (c === q) q = ''; } else if (c === '"' || c === "'") q = c; else if (c === '{') d++; else if (c === '}') d--; } if (d <= 0 && !q && !/\\$/.test(raw)) { out.push({ cmd: cur }); cur = ''; d = 0; } } if (cur.trim()) out.push({ cmd: cur }); return out;
+}
+// The way back, only where the command itself says what it was.
+function undoOf(cmd) {
+  const m = /^(\s*(?:tmsh\s+)?)(create|modify)\s+([\s\S]+)$/.exec(cmd); if (!m) return ''; const rest = m[3].trim(); if (m[2] === 'create') { const w = /^((?:[a-z][\w-]*\s+)+)([^\s{]+)/.exec(rest); return w ? `${m[1]}delete ${w[1].trim()} ${w[2]}` : ''; }
+  const flip = [[/\bsession user-disabled\b/g, 'session user-enabled'], [/\bsession user-enabled\b/g, 'session user-disabled'], [/\bstate user-down\b/g, 'state user-up'], [/\bstate user-up\b/g, 'state user-down']].find(([re]) => { re.lastIndex = 0; return re.test(rest); }); if (flip) { let t = rest; for (const [a, b] of [['user-disabled', 'user-enabled'], ['user-down', 'user-up']]) t = t.replace(new RegExp(`\\b(${a}|${b})\\b`, 'g'), x => x === a ? b : a); return `${m[1]}modify ${t}`; }
+  const vs = /^(ltm virtual \S+) (enabled|disabled)$/.exec(rest); return vs ? `${m[1]}modify ${vs[1]} ${vs[2] === 'enabled' ? 'disabled' : 'enabled'}` : '';
+}
+function titleOf(cmd) { const t = cmd.replace(/^\s*tmsh\s+/, '').replace(/\/Common\//g, '').split('\n')[0].replace(/\s*\{.*$/, '').trim(); return (t[0] || '').toUpperCase() + t.slice(1, 90); }
+function planFromCommands(text, title = 'Change from commands') {
+  const steps = []; let note = ''; for (const x of commandsOf(text)) { if (x.note) { note = x.note; continue; } const c = x.cmd.trim(), vs = /\bltm (virtual|pool) (\S+)/.exec(c); steps.push({ title: (note || titleOf(c)).slice(0, 140), cmd: c + (CHANGES.test(c) && vs && !/\bdelete ltm (virtual|pool) /.test(c) ? `\ntmsh show ltm ${vs[1]} ${vs[2]}${vs[1] === 'pool' ? ' members' : ''}` : ''), checks: CHANGES.test(c) && vs && !/\bdelete ltm (virtual|pool) /.test(c) ? 'contains: available' : '', undo: undoOf(c), min: 5, undoMin: 5 }); note = ''; }
+  if (steps.some(s => CHANGES.test(s.cmd))) steps.unshift({ title: 'Save a UCS and copy it off the box', cmd: 'tmsh save sys ucs /var/local/ucs/before-change.ucs\nls -l /var/local/ucs/before-change.ucs', checks: 'contains: before-change.ucs', min: 5, undoMin: 0 }); return planOf(title, steps);
+}
+
+/* ---------- 6. Doing it ---------- */
+const note = (p, now, what, id = '') => { p.log.push({ t: now, what, id }); if (p.log.length > 2000) p.log.shift(); };
+const act = {
+  begin(p, now) { p.phase = 'run'; p.began = now; note(p, now, 'Window started'); },
+  start(p, id, now) { const s = p.steps.find(x => x.id === id); for (const x of p.steps) if (x.state === 'doing' && x !== s) { x.state = 'todo'; x.t0 = 0; } if (s.state === 'failed') { note(p, now, `Trying again: ${s.title}`, id); s.out = ''; } else note(p, now, `Started: ${s.title}`, id); s.state = 'doing'; s.t0 = now; s.t1 = 0; },
+  done(p, id, now) { const s = p.steps.find(x => x.id === id), j = judge(s); s.state = 'done'; s.t0 ||= now; s.t1 = now; note(p, now, `Done: ${s.title}${j.verdict === 'go' ? ' (all checks pass)' : j.verdict === 'no' ? ' (accepted although a check fails)' : j.verdict === 'look' ? ' (judged by eye)' : ' (no output kept)'}`, id); if (s.gate) note(p, now, 'Point of no return passed', id); },
+  fail(p, id, now) { const s = p.steps.find(x => x.id === id); s.state = 'failed'; s.t0 ||= now; s.t1 = now; const r = judge(s).res.find(x => x.ok === false); note(p, now, `Failed: ${s.title}${r ? ` (${r.why || r.text})` : ''}`, id); },
+  skip(p, id, now) { const s = p.steps.find(x => x.id === id); s.state = 'skipped'; s.t1 = now; note(p, now, `Skipped: ${s.title}`, id); },
+  back(p, now) { p.phase = 'back'; note(p, now, 'Rollback started'); }, undone(p, id, now) { const s = p.steps.find(x => x.id === id); s.state = 'undone'; s.t1 = now; note(p, now, `Undone: ${s.title}`, id); },
+  close(p, now) { p.result = p.phase === 'back' ? 'back' : p.steps.some(s => s.state === 'todo' || s.state === 'doing' || s.state === 'failed') ? 'part' : ''; p.phase = 'done'; p.ended = now; note(p, now, p.result === 'back' ? 'Window closed after a rollback' : p.result === 'part' ? 'Window closed before every step was done' : 'Window closed, change complete'); },
+};
+const again = p => { const c = structuredClone(p); Object.assign(c, { phase: 'plan', began: 0, ended: 0, result: '', log: [], start: 0, end: 0, title: `${p.title} (copy)`.slice(0, 160) }); for (const s of c.steps) Object.assign(s, { state: 'todo', t0: 0, t1: 0, out: '', note: '' }); return c; };
+
+/* ---------- 7. In and out ---------- */
+class PlanError extends Error {}
+function cleanPlan(v) {
+  if (v && v.app === 'cutoverpilot') v = v.plan; if (!v || typeof v !== 'object' || !Array.isArray(v.steps)) throw new PlanError('This file is not a CutoverPilot plan.'); const str = (x, n = 400) => typeof x === 'string' || typeof x === 'number' ? String(x).slice(0, n) : '', num = (x, d, max = 1e5) => Number.isFinite(+x) && x !== '' && x !== null ? Math.max(0, Math.min(max, +x)) : d, one = (l, x) => l.find(k => k === x) ?? l[0];
+  const p = newPlan(str(v.title, 160) || 'Untitled change'), T = 8.64e15; Object.assign(p, { start: num(v.start, 0, T), end: num(v.end, 0, T), phase: one(PHASES, v.phase), began: num(v.began, 0, T), ended: num(v.ended, 0, T), result: one(['', 'back', 'part'], v.result) }); const ids = new Map();
+  for (const s of v.steps.slice(0, 300)) if (s && typeof s === 'object') { const x = addStep(p, { title: str(s.title, 200), who: str(s.who, 100), min: num(s.min, 5), cmd: dropSecrets(str(s.cmd, 1e5)), checks: str(s.checks, 2e4), undo: dropSecrets(str(s.undo, 2e5)), undoMin: num(s.undoMin, 5), gate: s.gate === true, must: s.must === true, state: one(STATES, s.state), t0: num(s.t0, 0, T), t1: num(s.t1, 0, T), out: dropSecrets(str(s.out, 3e5)), note: str(s.note, 4000) }); ids.set(s.id, x.id); }
+  for (const l of Array.isArray(v.log) ? v.log.slice(-2000) : []) if (l && typeof l === 'object') p.log.push({ t: num(l.t, 0, T), what: str(l.what, 600), id: ids.get(l.id) || '' }); return p;
+}
+const md = s => String(s).replace(/[\\|`*_[\]<>#]/g, '\\$&').replace(/\s*\n\s*/g, ' '), fence = t => { const f = '`'.repeat(Math.max(3, ...[...t.matchAll(/`+/g)].map(m => m[0].length + 1))); return `${f}\n${t.trim()}\n${f}`; }, full = t => t ? new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'not set';
+const STATE = { todo: 'Not done', doing: 'Under way', done: 'Done', failed: 'Failed', skipped: 'Skipped', undone: 'Undone' };
+function planMarkdown(p, record) {
+  const total = sum(p.steps, s => s.min * MIN), back = sum(p.steps, s => s.undo.trim() ? s.undoMin * MIN : 0);
+  let t = `# ${md(p.title)}\n\nWindow: ${full(p.start)} to ${full(p.end)}. ${p.steps.length} steps, about ${dur(total)}. Undoing all of it takes about ${dur(back)}${p.end ? `, so the last moment to start back is ${full(p.end - back)}` : ''}.\n`;
+  if (record) t += `\nStarted ${full(p.began)}, ended ${full(p.ended)}. Result: ${p.phase === 'done' ? p.result === 'back' ? 'rolled back' : p.result === 'part' ? 'closed before every step was done' : 'complete' : 'still open'}.\n\n## Log\n\n${p.log.map(l => `- ${full(l.t)}: ${md(l.what)}`).join('\n') || 'Nothing yet.'}\n`;
+  t += '\n## Steps\n'; p.steps.forEach((s, i) => { t += `\n### ${i + 1}. ${md(s.title || 'No title')}\n\n${s.who ? `${md(s.who)}. ` : ''}${dur(s.min * MIN)}.${s.must ? ' If this fails, roll back.' : ''}${s.gate ? ' **Point of no return.**' : ''}${record ? ` ${STATE[s.state]}${s.t0 && s.t1 ? `, took ${dur(s.t1 - s.t0)}` : ''}.` : ''}\n${s.cmd.trim() ? `\n${fence(s.cmd)}\n` : ''}${s.checks.trim() ? `\nThe output must show:\n\n${parseChecks(s.checks).map(c => `- ${md(c.text)}`).join('\n')}\n` : ''}${s.undo.trim() ? `\nWay back (${dur(s.undoMin * MIN)}):\n\n${fence(s.undo)}\n` : ''}${record && s.out.trim() ? `\nOutput:\n\n${fence(s.out.slice(0, 20000))}\n` : ''}${record && s.note.trim() ? `\nNote: ${md(s.note)}\n` : ''}`; });
+  return t;
+}
+
+return { cleanPlan, judge, planOf, act, MIN };
+})();
+const FORGE = (() => {
+/* ---------- 1. A postmortem ----------
+ * Evidence comes in from logs, notes, a BlastBoard incident or a CutoverPilot window and gets a number (E1, E2 …).
+ * Everything the postmortem claims is a line of its own that points at evidence. What is drafted from the evidence
+ * is marked as a draft until a person keeps it.
+ */
+const SECTIONS = { impact: 'Impact', cause: 'Root cause', factor: 'What made it worse or slower', well: 'What went well', badly: 'What did not go well' };
+const MARKS = { began: 'It started', found: 'We noticed', fixed: 'Users were fine again', over: 'It was over' }, KINDS = { prevent: 'Prevent it', detect: 'See it sooner', respond: 'Fix it faster' };
+const SOURCES = { log: 'Log', note: 'Notes', board: 'BlastBoard', plan: 'CutoverPilot', hand: 'Added by hand' }, HOUR = 3600000, MIN = 60000;
+const newDoc = (title = 'Untitled incident') => ({ v: 1, title, sev: '', lead: '', summary: '', summaryDraft: false, n: 0, e: 0, ev: [], events: [], claims: [], actions: [], added: [] });
+const dur = ms => { const m = Math.max(0, Math.round(ms / MIN)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.round(m / 1440)} days`; };
+const pad = x => String(x).padStart(2, '0'), stampOf = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }, clockOf = t => stampOf(t).slice(11), sentence = s => { s = String(s).trim(); return s && !/[.!?…]$/.test(s) ? `${s}.` : s; };
+const MAX_EV = 1500, clipText = (s, n = 500) => { s = String(s).trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
+function addEv(d, src, t, text) { text = clipText(dropSecrets(text)); if (!text) return null; const old = d.ev.find(e => e.src === src && e.t === t && e.text === text); if (old) return old; if (d.ev.length >= MAX_EV) return null; const e = { id: `E${++d.e}`, src, t: t || 0, text }; d.ev.push(e); return e; }
+const id = (d, p) => `${p}${++d.n}`, refsOf = l => [...new Set(l.filter(Boolean).map(e => e.id))];
+function addEvent(d, t, text, ev, draft = true, mark = '') { text = dropSecrets(text); const same = d.events.find(x => Math.abs(x.t - t) < MIN && x.text === text); if (same) { same.refs = [...new Set([...same.refs, ...refsOf(ev)])]; return same; } if (mark && d.events.some(x => x.mark === mark)) mark = ''; const x = { id: id(d, 't'), t, text: clipText(text, 400), refs: refsOf(ev), draft, mark }; d.events.push(x); d.events.sort((a, b) => a.t - b.t); return x; }
+function addClaim(d, sec, text, ev, draft = true) { text = dropSecrets(text); if (d.claims.some(c => c.sec === sec && c.text === text)) return null; const c = { id: id(d, 'c'), sec, text: clipText(text, 1000), refs: refsOf(ev), draft }; d.claims.push(c); return c; }
+const addAction = (d, text = '', kind = 'prevent', refs = []) => { const a = { id: id(d, 'a'), text, kind, owner: '', due: '', refs }; d.actions.push(a); return a; };
+
+/* ---------- 2. Logs ---------- */
+// Log times are written in the clock of the box. zone: minutes east of UTC, or null for this computer's clock.
+const fromWall = (t, zone) => zone === null || zone === undefined ? (d => new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()).getTime())(new Date(t)) : t - zone * MIN;
+const ISO = /^(?:<\d+>)?\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(Z|[+-]\d\d:?\d\d)\s/;
+function readLogs(d, text, { zone = null, now = Date.now(), year } = {}) {
+  const lines = text.split(/\r?\n/), L = LOGS.parseLogs(text, { year: year || new Date(now).getFullYear() }); if (!L.events.length) return 0; const back = !year && /^(?:<\d+>)?[A-Z][a-z]{2}\s/.test(lines[L.events[0].line - 1]) && fromWall(L.events[0].t, zone) > now + 24 * HOUR ? 1 : 0;
+  const real = (t, line) => { const z = ISO.exec(lines[line - 1] || ''); if (z) return t - (z[1] === 'Z' ? 0 : (z[1][0] === '-' ? -1 : 1) * (+z[1].slice(1, 3) * 60 + +z[1].slice(-2))) * MIN; if (back) { const x = new Date(t); x.setUTCFullYear(x.getUTCFullYear() - 1); t = x.getTime(); } return fromWall(t, zone); };
+  const A = LOGS.analyse(L), when = new Map(A.events.map(e => [e.t, real(e.t, e.line)])), T = t => when.get(t) ?? real(t, 0), before = d.ev.length, cite = e => addEv(d, 'log', real(e.t, e.line), lines[e.line - 1].trim());
+  const worth = A.events.filter(e => e.kind !== 'other' || e.sev <= 3), out = A.findings.filter(f => /^Pool .* had no available members/.test(f.title)); for (const e of worth.slice(0, 400)) cite(e); const at = (t, keys) => A.events.filter(e => e.t === t && (!keys || keys.includes(e.key))).map(cite);
+  for (const f of out) {
+    const pool = /^Pool (\S+)/.exec(f.title)[1], open = /still down/.test(f.title), ev = at(f.at, f.keys); addEvent(d, T(f.at), `Pool ${pool} lost its last available member.`, ev, true, 'began'); if (!open) addEvent(d, T(f.to), `Pool ${pool} had an available member again.`, at(f.to, f.keys), true, 'fixed');
+    addClaim(d, 'impact', `Applications behind pool ${pool} were down ${open ? 'until after the log ends' : `for ${dur(f.to - f.at)}, from ${clockOf(T(f.at))} to ${clockOf(T(f.to))}`}.`, [...ev, ...(open ? [] : at(f.to, f.keys))]);
+    for (const i of f.related || []) { const c = A.events[i]; addEvent(d, real(c.t, c.line), `Configuration change${c.user ? ` by ${c.user}` : ''}${c.what ? `: ${clipText(c.what, 120)}` : ''}.`, [cite(c)]); } if (f.related?.length) { const c = A.events[f.related.at(-1)]; addClaim(d, 'cause', `A configuration change ${dur(f.at - c.t)} before pool ${pool} went down may have caused it${c.what ? `: ${clipText(c.what, 160)}` : ''}.`, [cite(c), ...ev]); }
+  }
+  for (const e of A.events.filter(e => e.kind === 'failover' && e.state).slice(0, 12)) addEvent(d, real(e.t, e.line), `${e.host} became ${e.state.toLowerCase()}${e.tg ? ` for ${e.tg.replace(/^\/Common\//, '')}` : ''}.`, [cite(e)]);
+  const tcl = new Map(); for (const e of A.events.filter(e => e.kind === 'irule')) if (!tcl.has(e.rule)) tcl.set(e.rule, e); for (const e of [...tcl.values()].slice(0, 5)) addEvent(d, real(e.t, e.line), `iRule ${e.rule.replace(/^\/Common\//, '')} started to fail in ${e.event}.`, [cite(e)]);
+  if (!out.length) for (const s of A.subjects.filter(s => s.down.length && s.kind !== 'gtm').slice(0, 8)) { const x = s.down[0], ev = x.ev ? [cite(x.ev)] : []; addEvent(d, T(x.from), `${s.label} went down${x.why ? `: ${x.why}` : ''}.`, ev, true, 'began'); }
+  for (const f of A.findings.filter(f => /is flapping/.test(f.title)).slice(0, 3)) addClaim(d, 'factor', sentence(f.title), at(f.at, f.keys)); return d.ev.length - before;
+}
+
+/* ---------- 3. Notes and chat ---------- */
+const DAY = /(\d{4})-(\d\d)-(\d\d)/, CLOCK = /(\d{1,2}):(\d\d)(?::(\d\d))?\s*(am|pm)?/i;
+function readNotes(d, text, { day = Date.now(), zone = null } = {}) {
+  let date = new Date(day); date = [date.getFullYear(), date.getMonth(), date.getDate()]; let last = -1, plus = 0, head = null, n = 0; const L = text.replace(/\r\n?/g, '\n').split('\n');
+  const put = (t, s) => { const e = addEv(d, 'note', t, s); if (e) n++; if (e && t) addEvent(d, t, sentence(clipText(s, 300)), [e]); };
+  for (const raw of L) {
+    const s = raw.trim(); if (!s) continue; const only = /^\W*(\d{4}-\d\d-\d\d)\W*$/.exec(s); if (only) { const m = DAY.exec(s); date = [+m[1], +m[2] - 1, +m[3]]; last = -1; plus = 0; continue; }
+    // "14:02 text", "[14:02] raj: text", "2026-12-23 14:02 text", or a chat header "Raj  2:05 PM" with the text below it
+    const m = /^[[(*-]?\s*(?:(\d{4})-(\d\d)-(\d\d)[T ,]+)?(\d{1,2}):(\d\d)(?::(\d\d))?(?:\.\d+)?\s*(am|pm|z|utc)?\s*[\])]?\s*[-:,|–]?\s*(.*)$/i.exec(s), c = !m && /^([\p{L}][\p{L} .'-]{0,40}?)\s{1,}\[?(\d{1,2}):(\d\d)\s*(am|pm)?\]?$/iu.exec(s);
+    if (!m && !c) { if (head) { put(head.t, `${head.who}: ${s}`); } else { const e = addEv(d, 'note', 0, s); if (e) n++; } continue; }
+    const [h0, mi, se, ap] = m ? [+m[4], +m[5], +(m[6] || 0), m[7]] : [+c[2], +c[3], 0, c[4]]; if (h0 > 23 || mi > 59) { addEv(d, 'note', 0, s); continue; } const h = /pm/i.test(ap || '') && h0 < 12 ? h0 + 12 : /am/i.test(ap || '') && h0 === 12 ? 0 : h0; if (m && m[1]) { date = [+m[1], +m[2] - 1, +m[3]]; plus = 0; last = -1; }
+    const mins = h * 60 + mi; if (last >= 0 && mins < last - 720) plus++; last = mins; const wall = Date.UTC(date[0], date[1], date[2] + plus, h, mi, se), t = /^(z|utc)$/i.test(ap || '') ? wall : fromWall(wall, zone);   // past midnight
+    if (c) head = { t, who: c[1].trim() }; else { head = null; if (m[8]) put(t, m[8]); }
+  }
+  return n;
+}
+
+/* ---------- 4. BlastBoard and CutoverPilot ---------- */
+const STATUS = { down: 'down', degraded: 'degraded' };
+function readBoard(d, v) {
+  const b = BB.cleanBoard(v), before = d.ev.length, node = new Map(b.nodes.map(n => [n.id, n])), obs = new Map(b.obs.map(o => [o.id, o])), st = BB.computeStatus(b), seen = new Set(), evOf = s => addEv(d, 'board', obs.get(s.o)?.t || 0, s.line); if (d.title === 'Untitled incident' && b.title !== 'Untitled incident') d.title = b.title;
+  for (const s of b.sig) { const n = node.get(s.on); if (!n || !STATUS[s.s] || !s.line) continue; const e = evOf(s), k = `${n.id} ${s.s}`; if (seen.has(k) || !e) continue; seen.add(k); if (n.kind !== 'client') addEvent(d, obs.get(s.o).t, `${n.label} was seen ${STATUS[s.s]}.`, [e], true, 'found'); }
+  const line = nid => b.sig.filter(s => s.on === nid && STATUS[s.s]).map(evOf), bad = b.nodes.filter(n => STATUS[st.get(n.id).s]), front = bad.filter(n => ['web', 'vip', 'service'].includes(n.kind));
+  if (front.length) addClaim(d, 'impact', `${front.slice(0, 6).map(n => n.label).join(', ')}${front.length > 6 ? ` and ${front.length - 6} more` : ''} ${front.length === 1 ? 'was' : 'were'} ${front.some(n => st.get(n.id).s === 'down') ? 'down or failing' : 'degraded'}. ${bad.length} of ${b.nodes.length} parts on the board were affected.`, front.flatMap(n => line(n.id).slice(0, 2)));
+  for (const r of BB.rootCauses(b, st).slice(0, 2)) addClaim(d, 'cause', `${r.label} was ${STATUS[r.s] || 'failing'}, and nothing behind it was known to be broken.`, line(r.id).slice(0, 4)); for (const x of b.notes) if (x.text.trim()) { const e = addEv(d, 'board', 0, `${x.kind === 'hypothesis' ? 'Hypothesis' : 'Note'}: ${x.text}`); if (x.kind === 'hypothesis') addClaim(d, 'factor', sentence(x.text), [e]); } return d.ev.length - before;
+}
+function readPlan(d, v) {
+  const p = PILOT.cleanPlan(v), before = d.ev.length; if (d.title === 'Untitled incident') d.title = p.title; const steps = new Map(p.steps.map(s => [s.id, s])); for (const l of p.log) { const e = addEv(d, 'plan', l.t, l.what); if (/^(Window|Failed|Rollback|Point|Undone|Done)/.test(l.what)) addEvent(d, l.t, sentence(`${p.title}: ${l.what[0].toLowerCase()}${l.what.slice(1)}`), [e], true, /^Failed/.test(l.what) ? 'found' : /^Window closed/.test(l.what) ? 'over' : ''); }
+  for (const l of p.log.filter(x => /^Failed: /.test(x.what))) { const s = steps.get(l.id), bad = s && PILOT.judge(s).res.find(r => r.ok === false), e = [addEv(d, 'plan', l.t, l.what), bad && bad.why && addEv(d, 'plan', l.t, bad.why)]; addClaim(d, 'cause', `The step "${s ? s.title : l.what.slice(8)}" of the change "${p.title}" failed.`, e); }
+  if (p.result === 'back') addClaim(d, 'well', `The change had a way back, and it was used${p.log.some(l => l.what === 'Rollback started') ? ` within ${dur(p.ended - p.log.find(l => l.what === 'Rollback started').t)}` : ''}.`, [addEv(d, 'plan', p.ended, 'Window closed after a rollback')]); return d.ev.length - before;
+}
+// Whatever was pasted or dropped. Returns what it was read as and how much evidence came of it.
+class ForgeError extends Error {}
+function addText(d, text, o = {}) {
+  text = String(text || '').replace(/^\uFEFF/, ''); if (!text.trim()) throw new ForgeError('There is nothing to read yet.'); let kind = 'note', n;
+  if (/^\s*\{/.test(text)) { let v; try { v = JSON.parse(text); } catch { throw new ForgeError('This looks like JSON, but it is not complete.'); } if (v.app === 'postmortem') return { doc: cleanDoc(v) }; if (v.app === 'cutoverpilot') { kind = 'plan'; n = readPlan(d, v); } else if (v.app === 'blastboard' || Array.isArray(v.nodes)) { kind = 'board'; n = readBoard(d, v); } else throw new ForgeError('This JSON file is not from BlastBoard, CutoverPilot or PostmortemForge.'); }
+  else { const L = text.split(/\r?\n/).filter(x => x.trim()), sys = LOGS.parseLogs(L.slice(0, 200).join('\n')).events.length; if (sys >= Math.min(L.length, 200) / 2) { kind = 'log'; n = readLogs(d, text, o); } else n = readNotes(d, text, o); }
+  if (!d.summary || d.summaryDraft) { d.summary = draftSummary(d); d.summaryDraft = !!d.summary; } d.added.push({ kind, name: clipText(o.name || '', 120), n }); return { kind, n };
+}
+
+/* ---------- 5. Times, summary and what is missing ---------- */
+const mark = (d, k) => d.events.find(e => e.mark === k) || null;
+function times(d) { const b = mark(d, 'began'), g = (k, label) => { const m = mark(d, k); return { k, label, t: m ? m.t : 0, ms: m && b ? m.t - b.t : null }; }; return { began: b ? b.t : 0, list: [g('found', 'to notice'), g('fixed', 'until users were fine'), g('over', 'until it was over')] }; }
+function draftSummary(d) { const T = times(d), i = d.claims.find(c => c.sec === 'impact'), c = d.claims.find(x => x.sec === 'cause'), f = T.list.find(x => x.k === 'fixed' && x.ms !== null) || T.list.find(x => x.k === 'over' && x.ms !== null); if (!i && !c) return ''; return [T.began ? `On ${stampOf(T.began).slice(0, 10)} at ${clockOf(T.began)}, an incident began${f ? ` that lasted ${dur(f.ms)} for users` : ''}.` : '', i && i.text, c && `The likely cause: ${c.text[0].toLowerCase()}${c.text.slice(1)}`].filter(Boolean).join(' '); }
+const BLAME = /\b(human error|user error|operator error|careless(?:ness)?|negligen\w+|incompeten\w+|should have known|(?:his|her|their) (?:fault|mistake)|to blame|stupid|sloppy)\b/i, VAGUE = /^\s*(?:be more careful|pay more attention|improve (?:communication|monitoring|documentation|the process)|better (?:monitoring|communication|documentation|testing)|more testing|double.?check|remember to|try to|train(?:ing)? (?:the )?(?:staff|team))[\s.]*$/i;
+function review(d) {
+  const out = [], add = (sev, text, go = '') => out.push({ sev, text, go }), short = s => `"${clipText(s, 70)}"`, by = s => d.claims.filter(c => c.sec === s && c.text.trim());
+  if (!by('impact').length) add('error', 'Say who was affected, how, and for how long.', 'sec-impact'); if (!by('cause').length) add('error', 'There is no root cause yet.', 'sec-cause'); if (!d.summary.trim()) add('warn', 'Write a summary that someone outside the team can follow.', 'summary');
+  const drafts = [...d.events, ...d.claims].filter(x => x.draft).length + (d.summaryDraft ? 1 : 0); if (drafts) add('warn', `${drafts} ${drafts === 1 ? 'line is' : 'lines are'} still a draft from the evidence. Keep, change or remove each one.`, 'firstdraft');
+  for (const c of d.claims) if (c.text.trim() && !c.refs.length) add('warn', `${short(c.text)} has no evidence.`, c.id); const bare = d.events.filter(e => !e.refs.length); if (bare.length) add('info', `${bare.length} timeline ${bare.length === 1 ? 'entry has' : 'entries have'} no evidence.`, bare[0].id);
+  const T = times(d); for (const k of ['began', 'found', 'fixed']) if (!mark(d, k)) add('warn', `Mark the moment "${MARKS[k].toLowerCase()}" in the timeline.`, 'sec-time'); for (const x of T.list) if (x.ms !== null && x.ms < 0) add('error', `"${MARKS[x.k]}" is marked before "${MARKS.began.toLowerCase()}".`, mark(d, x.k).id);
+  const f = mark(d, 'fixed') || mark(d, 'over'), inside = T.began && f ? d.events.filter(e => e.t >= T.began && e.t <= f.t) : []; for (let i = 1; i < inside.length; i++) if (inside[i].t - inside[i - 1].t > 30 * MIN) add('info', `Nothing is known between ${clockOf(inside[i - 1].t)} and ${clockOf(inside[i].t)}. What was happening?`, inside[i].id);
+  const acts = d.actions.filter(a => a.text.trim()); if (!acts.length) add('error', 'Add at least one action that makes this less likely or shorter.', 'sec-act'); else if (!acts.some(a => a.kind === 'prevent')) add('warn', 'No action prevents this from happening again.', 'sec-act');
+  for (const a of acts) { if (VAGUE.test(a.text)) add('warn', `${short(a.text)} cannot be finished. Say what will be different, and where.`, a.id); if (!a.owner.trim()) add('warn', `${short(a.text)} has no owner.`, a.id); if (!a.due) add('info', `${short(a.text)} has no date.`, a.id); }
+  for (const [t, go] of [[d.summary, 'summary'], ...d.claims.map(c => [c.text, c.id]), ...d.events.map(e => [e.text, e.id]), ...d.actions.map(a => [a.text, a.id])]) { const m = BLAME.exec(t); if (m) add('warn', `"${m[0]}" blames a person. Ask what made that step easy to get wrong.`, go); } return out;
+}
+
+/* ---------- 6. The report ---------- */
+function masked(d) { const M = BB.makeMask([]), c = s => String(s).split('\n').map(M.clean).join('\n'), o = structuredClone(d); for (const e of o.ev) e.text = c(e.text); o.title = c(o.title); o.summary = c(o.summary); for (const l of [o.events, o.claims, o.actions]) for (const x of l) x.text = c(x.text); return o; }
+// Only evidence that is cited goes in, in the order it is first cited, numbered from 1.
+function cited(d) { const num = new Map(), byId = new Map(d.ev.map(e => [e.id, e])), use = x => x.refs.filter(r => byId.has(r)).map(r => { if (!num.has(r)) num.set(r, num.size + 1); return num.get(r); }), claims = Object.keys(SECTIONS).slice(0, 2).flatMap(s => d.claims.filter(c => c.sec === s)), order = [...claims, ...d.events, ...d.claims.filter(c => !claims.includes(c)), ...d.actions]; for (const x of order) use(x); return { use, list: [...num].map(([r, n]) => ({ n, ...byId.get(r) })) }; }
+const md = s => String(s).replace(/[\\|`*_[\]<>#]/g, '\\$&').replace(/\s*\n\s*/g, ' ');
+function markdown(d) {
+  const C = cited(d), r = x => { const l = C.use(x); return l.length ? ` [${l.map(n => `E${n}`).join(', ')}]` : ''; }, T = times(d), sec = k => { const l = d.claims.filter(c => c.sec === k && c.text.trim()); return l.length ? `\n## ${SECTIONS[k]}\n\n${l.map(c => `- ${md(c.text)}${r(c)}`).join('\n')}\n` : ''; }, tm = T.list.filter(x => x.ms !== null);
+  return `# Postmortem: ${md(d.title)}\n\n${[d.sev && `Severity: ${md(d.sev)}`, d.lead && `Written by: ${md(d.lead)}`, T.began && `Started: ${stampOf(T.began)}`].filter(Boolean).join('  \n')}\n${d.summary.trim() ? `\n## Summary\n\n${md(d.summary)}\n` : ''}${tm.length ? `\n| Time | |\n|---|---|\n${tm.map(x => `| ${dur(x.ms)} | ${x.label} |`).join('\n')}\n` : ''}${sec('impact')}${sec('cause')}${d.events.length ? `\n## Timeline\n\n| Time | What happened | Evidence |\n|---|---|---|\n${d.events.map(e => `| ${stampOf(e.t)} | ${md(e.text)}${e.mark ? ` **${MARKS[e.mark]}.**` : ''} | ${C.use(e).map(n => `E${n}`).join(', ')} |`).join('\n')}\n` : ''}${sec('factor')}${sec('well')}${sec('badly')}${d.actions.some(a => a.text.trim()) ? `\n## Actions\n\n| Action | Aim | Owner | Due |\n|---|---|---|---|\n${d.actions.filter(a => a.text.trim()).map(a => `| ${md(a.text)}${r(a)} | ${KINDS[a.kind]} | ${md(a.owner) || 'none yet'} | ${md(a.due) || 'none yet'} |`).join('\n')}\n` : ''}${C.list.length ? `\n## Evidence\n\n${C.list.map(e => `- **E${e.n}** ${SOURCES[e.src]}${e.t ? `, ${stampOf(e.t)}` : ''}: ${md(e.text)}`).join('\n')}\n` : ''}`;
+}
+const h = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function reportBody(d) {
+  const C = cited(d), r = x => C.use(x).map(n => ` <a class="rf" href="#ev${n}">E${n}</a>`).join(''), T = times(d), sec = k => { const l = d.claims.filter(c => c.sec === k && c.text.trim()); return l.length ? `<h2>${SECTIONS[k]}</h2><ul>${l.map(c => `<li>${h(c.text)}${r(c)}</li>`).join('')}</ul>` : ''; }, tm = T.list.filter(x => x.ms !== null);
+  return `<h1>${h(d.title)}</h1><p class="meta">${[d.sev && `Severity ${h(d.sev)}`, d.lead && `Written by ${h(d.lead)}`, T.began && `Started ${stampOf(T.began)}`].filter(Boolean).join(' &middot; ')}</p>${d.summary.trim() ? `<p class="sum">${h(d.summary).replace(/\n/g, '<br>')}</p>` : ''}${tm.length ? `<div class="tm">${tm.map(x => `<div><b>${dur(x.ms)}</b><span>${x.label}</span></div>`).join('')}</div>` : ''}${sec('impact')}${sec('cause')}${d.events.length ? `<h2>Timeline</h2><table><thead><tr><th>Time</th><th>What happened</th></tr></thead><tbody>${d.events.map(e => `<tr><td class="t">${stampOf(e.t)}</td><td>${h(e.text)}${e.mark ? ` <strong>${MARKS[e.mark]}.</strong>` : ''}${r(e)}</td></tr>`).join('')}</tbody></table>` : ''}${sec('factor')}${sec('well')}${sec('badly')}${d.actions.some(a => a.text.trim()) ? `<h2>Actions</h2><table><thead><tr><th>Action</th><th>Aim</th><th>Owner</th><th>Due</th></tr></thead><tbody>${d.actions.filter(a => a.text.trim()).map(a => `<tr><td>${h(a.text)}${r(a)}</td><td>${KINDS[a.kind]}</td><td>${h(a.owner) || 'none yet'}</td><td class="t">${h(a.due) || 'none yet'}</td></tr>`).join('')}</tbody></table>` : ''}${C.list.length ? `<h2>Evidence</h2><ol class="ev">${C.list.map(e => `<li id="ev${e.n}"><b>E${e.n}</b><span>${SOURCES[e.src]}${e.t ? `, ${stampOf(e.t)}` : ''}</span><code>${h(e.text)}</code></li>`).join('')}</ol>` : ''}`;
+}
+const REPORT_CSS = `.rep{max-width:820px;margin:0 auto;padding:32px 24px 60px;background:#fff;color:#1a2230;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.rep h1{font-size:30px;line-height:1.2;margin:0 0 6px;white-space:normal;color:#0d1420}.rep h2{font-size:19px;margin:32px 0 8px;color:#0d1420}.rep .meta{display:block;color:#525c6b;margin:0 0 18px}.rep .sum{font-size:18px;margin:0 0 20px}.rep .tm{display:flex;gap:36px;flex-wrap:wrap;border-block:1px solid #d5dae2;padding:12px 0}.rep .tm div{display:grid}.rep .tm b{font-size:22px;line-height:1.3}.rep .tm span{color:#525c6b;font-size:14px}.rep ul{padding-left:20px;margin:0}.rep li{margin:6px 0;overflow-wrap:anywhere}.rep table{width:100%;border-collapse:collapse;font-size:15px}.rep th{text-align:left;color:#525c6b;font-weight:500}.rep th,.rep td{padding:7px 14px 7px 0;border:0;border-bottom:1px solid #e3e7ed;vertical-align:top;overflow-wrap:anywhere}.rep .t{white-space:nowrap;font-variant-numeric:tabular-nums}.rep .rf{font-size:12px;color:#1d4ed8;text-decoration:none;border:1px solid #b9c9f3;border-radius:4px;padding:1px 5px;white-space:nowrap}.rep .ev{list-style:none;padding:0;margin:0}.rep .ev li{display:grid;grid-template-columns:44px 1fr;font-size:14px;border-bottom:1px solid #e3e7ed;padding:8px 0;margin:0}.rep .ev span{color:#525c6b}.rep .ev code{grid-column:2;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;color:#1a2230}.rep .ev li:target{background:#fff6d6}@media print{.rep{padding:0;max-width:none}.rep tr,.rep li{break-inside:avoid}}`;
+const reportHtml = d => `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Postmortem: ${h(d.title)}</title>\n<style>body{margin:0;background:#fff}${REPORT_CSS}</style>\n</head>\n<body><main class="rep">${reportBody(d)}</main></body>\n</html>\n`;
+
+/* ---------- 7. A saved draft is rebuilt field by field ---------- */
+function cleanDoc(v) {
+  if (v && v.app === 'postmortem') v = v.doc; if (!v || typeof v !== 'object' || !Array.isArray(v.ev) || !Array.isArray(v.claims)) throw new ForgeError('This file is not a PostmortemForge draft.');
+  const str = (x, n = 1000) => typeof x === 'string' || typeof x === 'number' ? String(x).slice(0, n) : '', list = (x, n) => Array.isArray(x) ? x.slice(0, n).filter(y => y && typeof y === 'object') : [], time = x => Number.isFinite(+x) && Math.abs(+x) < 8.6e15 ? +x : 0, one = (l, x, or) => l.find(k => k === x) ?? or, d = newDoc(str(v.title, 200) || 'Untitled incident'), ids = new Map(), used = new Set();
+  Object.assign(d, { sev: str(v.sev, 40), lead: str(v.lead, 120), summary: str(v.summary, 8000), summaryDraft: v.summaryDraft === true }); for (const e of list(v.ev, MAX_EV)) { const nid = `E${++d.e}`; ids.set(e.id, nid); d.ev.push({ id: nid, src: one(Object.keys(SOURCES), e.src, 'hand'), t: time(e.t), text: dropSecrets(str(e.text)) }); }
+  const refs = x => [...new Set((Array.isArray(x) ? x : []).map(r => ids.get(r)).filter(Boolean))]; for (const e of list(v.events, 1000)) { let m = one(Object.keys(MARKS), e.mark, ''); if (used.has(m)) m = ''; if (m) used.add(m); d.events.push({ id: id(d, 't'), t: time(e.t), text: dropSecrets(str(e.text)), refs: refs(e.refs), draft: e.draft === true, mark: m }); } d.events.sort((a, b) => a.t - b.t);
+  for (const c of list(v.claims, 500)) d.claims.push({ id: id(d, 'c'), sec: one(Object.keys(SECTIONS), c.sec, 'factor'), text: str(c.text, 4000), refs: refs(c.refs), draft: c.draft === true }); for (const a of list(v.actions, 300)) d.actions.push({ id: id(d, 'a'), text: str(a.text, 2000), kind: one(Object.keys(KINDS), a.kind, 'prevent'), owner: str(a.owner, 120), due: /^\d{4}-\d\d-\d\d$/.test(a.due) ? a.due : '', refs: refs(a.refs) });
+  for (const x of list(v.added, 100)) d.added.push({ kind: one(Object.keys(SOURCES), x.kind, 'note'), name: str(x.name, 120), n: time(x.n) }); return d;
+}
+
+return { SECTIONS, MARKS, KINDS, SOURCES, newDoc, addText, addEv, addEvent, addClaim, addAction, review, times, markdown, reportBody, reportHtml, REPORT_CSS, cleanDoc, masked, draftSummary, mark, ForgeError, dur, stampOf, clockOf };
+})();
+/* ---------- Sample: one incident, told by a log and a chat (made up) ---------- */
+const FORGE_SAMPLE = {
+  log: `2026-12-17T21:02:11 bigip1 notice mcpd[6123]: 01070417:5: AUDIT - user kim - transaction #88102-3 - object 0 - modify { pool { pool_name "/Common/pool_checkout" pool_monitor "/Common/https_health_v2" } }
+2026-12-17T21:02:43 bigip1 notice mcpd[6123]: 01070638:5: Pool /Common/pool_checkout member /Common/10.1.20.11:8443 monitor status down. [ /Common/https_health_v2: down; last error: /Common/https_health_v2: Response Code: 404 (Not Found) @2026/12/17 21:02:43.  ]  [ was up for 212hr:14min:3sec ]
+2026-12-17T21:02:44 bigip1 notice mcpd[6123]: 01070638:5: Pool /Common/pool_checkout member /Common/10.1.20.12:8443 monitor status down. [ /Common/https_health_v2: down; last error: /Common/https_health_v2: Response Code: 404 (Not Found) @2026/12/17 21:02:44.  ]  [ was up for 212hr:14min:5sec ]
+2026-12-17T21:02:44 bigip1 err tmm1[11234]: 01010028:3: No members available for pool /Common/pool_checkout
+2026-12-17T21:44:20 bigip1 notice mcpd[6123]: 01070417:5: AUDIT - user kim - transaction #88140-3 - object 0 - modify { pool { pool_name "/Common/pool_checkout" pool_monitor "/Common/https_health" } }
+2026-12-17T21:44:26 bigip1 notice mcpd[6123]: 01070727:5: Pool /Common/pool_checkout member /Common/10.1.20.11:8443 monitor status up. [ /Common/https_health: up ]  [ was down for 0hr:41min:43sec ]
+2026-12-17T21:44:26 bigip1 err tmm1[11234]: 01010221:3: Pool /Common/pool_checkout now has available members
+2026-12-17T21:44:27 bigip1 notice mcpd[6123]: 01070727:5: Pool /Common/pool_checkout member /Common/10.1.20.12:8443 monitor status up. [ /Common/https_health: up ]  [ was down for 0hr:41min:43sec ]
+`,
+  chat: `2026-12-17
+21:15 Support: customers write that checkout shows an error page
+21:18 Ana: I see 503 on https://shop.example.com/checkout, looking at the web servers first
+21:39 Ana: web servers are fine, they answer 200 on /health
+21:41 Kim: I changed the monitor on pool_checkout at 21:02, it asks for /healthz now
+21:44 Kim: put the old monitor back
+21:46 Support: checkout works again
+21:58 Ana: error rate is back to normal, closing
+`,
+  fill(d) {
+    d.title = 'Checkout down after a monitor change'; d.sev = '1'; d.lead = 'Ana'; const at = t => d.events.find(e => e.text.includes(t)), ref = t => d.ev.filter(e => e.text.includes(t)).map(e => e.id);
+    for (const e of d.events) e.draft = false; for (const c of d.claims) c.draft = false; for (const e of d.events) if (e.mark === 'fixed') e.mark = ''; at('checkout shows an error').mark = 'found'; at('checkout works again').mark = 'fixed'; at('error rate is back').mark = 'over';
+    d.claims = d.claims.filter(c => c.sec !== 'cause'); const c = addC(d, 'cause', 'The new monitor asked for /healthz, a page the checkout servers do not have. They answered 404, so the BIG-IP took every member out of the pool.', [...ref('Response Code: 404').slice(0, 1), ...ref('/healthz now')]); c.draft = false;
+    addC(d, 'factor', 'Nothing raised an alarm when the pool ran empty. Support heard it from customers 12 minutes later.', ref('customers write')).draft = false; addC(d, 'well', 'Once the change was known, it was undone in three minutes.', ref('put the old monitor back')).draft = false; addC(d, 'badly', 'The change was not in the incident channel, so the first 20 minutes went to the web servers.', []).draft = false;
+    FORGE.addAction(d, 'Alert the on-call engineer when any pool has no available member', 'detect', ref('No members available')); FORGE.addAction(d, 'Try a new monitor on one member before the whole pool, as a step in the change template', 'prevent'); Object.assign(d.actions[0], { owner: 'Ana', due: '2027-01-08' }); d.summary = FORGE.draftSummary(d); d.summaryDraft = true;
+    function addC(x, s, t, ids) { const k = FORGE.addClaim(x, s, t, []); k.refs = ids; return k; }
+  },
+};
+
+/* ---------- Toolkit bus ----------
+ * Lets the tools in the F5 Toolkit shell hand configs to each other and jump between tabs.
+ * Messages go only between this frame and the shell page (same origin, postMessage). Nothing is
+ * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
+ */
+const BUS = (() => {
+  const NAMES = { start: 'Start page', lesson: 'TraceLesson', blast: 'BlastBoard', ruletwin: 'RuleTwin', cutover: 'CutoverPilot', forge: 'PostmortemForge', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', fleet: 'Fleet view', search: 'Fleet search', harden: 'Hardening check', pcap: 'Packet capture', replay: 'ChronoPacket', policy: 'iRule to policy', tonginx: 'LTM to NGINX', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', review: 'Change review', ask: 'Ask about a config', as3: 'AS3 converter', logs: 'Log timeline' };
+  const embedded = window.parent !== window;
+  let me = '', o = null, lastShared = '', box = null, hideT = 0;
+  const asked = new Map();
+  const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
+  // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
+  if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
+  // A file of megabytes in a textarea makes the page slow to lay out and impossible to edit, so
+  // above 1 MB the box shows the start of it, read-only, and value still gives the whole text.
+  const BIG = 1 << 20, SHOWN = 200000;
+  function bigText(el) {
+    if (!el || el.tagName !== 'TEXTAREA' || el.bigText) return;
+    const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    let full = null;
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() { return full !== null ? full : d.get.call(el); },
+      set(v) {
+        v = String(v ?? '');
+        if (v.length > BIG) { full = v; d.set.call(el, `${v.slice(0, SHOWN)}\n\n# ... ${(v.length / 2 ** 20).toFixed(1)} MB in all. Only the start is shown here, but the whole file is read. Clear the box to paste again.`); el.readOnly = true; }
+        else { full = null; d.set.call(el, v); el.readOnly = false; }
+      },
+    });
+    el.bigText = true;
+    if (d.get.call(el).length > BIG) el.value = d.get.call(el);
+  }
+  const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
+  const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A small bar at the top of the tool: a message and some buttons.
+  function bar(msg, actions = [], ms = 0) {
+    if (!box) {
+      box = document.createElement('div'); box.setAttribute('role', 'status');
+      box.setAttribute('style', 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;max-width:min(680px,calc(100vw - 20px));background:#1d222b;border:1px solid #8fa2ff;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px #000b;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8ebf0');
+      document.body.append(box);
+    }
+    clearTimeout(hideT);
+    box.innerHTML = `<span style="flex:1 1 240px">${escB(msg)}</span>` + [...actions, ['Dismiss', null]].map(([t], i) => `<button data-bus="${i}" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid ${i === 0 && actions.length ? '#8fa2ff' : '#3d4653'};background:${i === 0 && actions.length ? '#2a3350' : '#191d24'};color:#e8ebf0;cursor:pointer;font:inherit">${escB(t)}</button>`).join('');
+    box.hidden = false;
+    box.onclick = e => { const b = e.target.closest('[data-bus]'); if (!b) return; box.hidden = true; const a = [...actions, ['Dismiss', null]][+b.dataset.bus][1]; if (a) a(); };
+    if (ms) hideT = setTimeout(() => { if (box) box.hidden = true; }, ms);
+  }
+  function receive(m) {
+    if (!o.accepts || !o.accepts(m.text) || m.text === o.getText()) return;
+    const label = `${m.name || 'The config'} from the ${NAMES[m.from] || 'other tab'}`;
+    if (o.custom) { o.custom(m, label, bar); return; }
+    if (!own()) { o.load(m.text, m.name || ''); bar(`Showing ${label}.`, [], 4000); return; }
+    bar(`${label} can be shown here.`, [['Show it', () => o.load(m.text, m.name || '')]]);
+  }
+  function focus(f, from) {
+    if (!o.focus) return;
+    const go = () => setTimeout(() => o.focus(f), 30);
+    if (!f.text || f.text === o.getText()) { go(); return; }
+    const load = () => { o.load(f.text, f.name || ''); go(); };
+    if (!own()) { load(); return; }
+    bar(`The ${NAMES[from] || 'other tab'} wants to show ${f.label || 'an object'} from its own config, which is not the one loaded here.`, [['Load that config and show it', load]]);
+  }
+  addEventListener('message', e => {
+    if (!embedded || e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.f5tk !== 1 || !o) return;
+    const m = e.data;
+    if (m.type === 'ping') post({ type: 'hello', tool: me });
+    else if (m.type === 'shared') receive(m);
+    else if (m.type === 'answer' && asked.has(m.name)) { const [yes, no] = asked.get(m.name); asked.delete(m.name); if (m.focus && m.focus.error) no(new Error(String(m.focus.error))); else yes(m.focus || {}); }
+    else if (m.type === 'load') {
+      if (m.pair && o.loadPair) { o.loadPair(m.pair); bar(o.pairNote ? o.pairNote(m.pair) : m.pair.length > 1 ? `Comparing ${m.pair[0].name} with ${m.pair[1].name}.` : `Showing ${m.pair[0] ? m.pair[0].name : 'it'}.`, [], 4000); }
+      else if (typeof m.text === 'string' && o.load) { o.load(m.text, m.name || ''); bar(`Opened ${m.name || 'the file'}.`, [], 3500); }
+    }
+    else if (m.type === 'focus') focus(m.focus || {}, m.from);
+  });
+  return {
+    embedded, names: NAMES, bar,
+    // tool, kind, getText(), load(text, name), samples, accepts(text), focus(f), custom(m, label, bar), input (textarea to watch)
+    attach(opts) {
+      me = opts.tool; o = opts;
+      if (!embedded) return;
+      bigText(o.input);
+      if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
+      post({ type: 'hello', tool: me });
+    },
+    // Share something other than this tool's own input (the AS3 viewer shares the tmsh it writes).
+    share(kind, text, name) { if (!embedded || !me || !text) return; post({ type: 'share', tool: me, kind, text, name: name || '' }); },
+    // Call when the person loads their own content (a file, or pasted text).
+    loaded(text, name) { if (!embedded || !o || !o.kind || !text || !text.trim() || text === lastShared) return; lastShared = text; post({ type: 'share', tool: me, kind: o.kind, text, name: name || '' }); },
+    open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },
+    // Load content into another tab and switch to it, as the Start page does: the person asked for
+    // exactly this, so it replaces what that tab shows. The config is also shared with every tab.
+    // The AI tab has no network of its own: the shell asks the LabForge backend for it, and answers here.
+    ask(payload) { return new Promise((yes, no) => { if (!embedded || !me) { no(new Error('Open this page inside the toolkit to ask.')); return; } const id = `${Date.now()}-${Math.random()}`; asked.set(id, [yes, no]); post({ type: 'ask', tool: me, name: id, focus: payload }); }); },
+    deliver(tool, p) { if (embedded && p && (p.text || p.pair)) post({ type: 'deliver', tool: me, target: tool, text: p.text, name: p.name || '', pair: p.pair }); },
+  };
+})();
+/* ---------- Page plumbing shared by the tool pages ----------
+ * The config panel toggle, keyboard shortcuts ("/" filters, Escape closes the export menu), the
+ * export menu, a toast, saving a file (through the host's downloads API when there is one, else
+ * an anchor), and dropping files anywhere on the page. A tool page includes this before its ui.js
+ * and keeps only what is its own. A page whose <body> has data-panel="own" runs its own panels
+ * and keys (the LTM, GTM and APM pages have two panels); it gets the rest.
+ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PAGE = (() => {
+  let tt;
+  const toast = m => { const t = $('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); };
+  let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
+  const closeMenu = () => { if ($('exp')) $('exp').open = false; };
+  async function save(filename, data, type) {
+    closeMenu(); const blob = data instanceof Blob ? data : new Blob([data], { type });
+    if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  const auto = document.body.dataset.panel !== 'own';
+  function showCfg(on) { if (!$('cfg')) return; $('cfg').hidden = !on; if ($('tCfg')) $('tCfg').setAttribute('aria-expanded', on); }
+  if (auto && $('tCfg')) $('tCfg').onclick = () => showCfg($('cfg').hidden);
+  if (auto) for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
+  if (auto) addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '/' && $('q')) { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') closeMenu();
+  });
+  addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) closeMenu(); });
+  // Files dropped anywhere on the page; the drop overlay shows while they are over it.
+  function onDrop(cb) {
+    let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files'), shade = on => { if ($('drop')) $('drop').hidden = !on; };
+    addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; shade(true); } });
+    addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
+    addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; shade(false); } });
+    addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; shade(false); cb([...e.dataTransfer.files]); });
+    return () => { depth = 0; shade(false); };
+  }
+  // Panels that scroll can be reached with the keyboard.
+  for (const id of ['stat', 'map', 'tbl', 'fi', 'flow']) { const el = $(id); if (el && !el.hasAttribute('tabindex')) el.tabIndex = 0; }
+  if (auto) showCfg(innerWidth >= 1280);
+  return { toast, save, showCfg, onDrop, closeMenu };
+})();
+const { toast, save } = PAGE;
+// On a phone the buttons in the header shrink to their icon. The name stays for screen readers.
+for (const l of document.querySelectorAll('.lbl')) { const b = l.closest('button,summary'); if (b && !b.hasAttribute('aria-label')) b.setAttribute('aria-label', l.textContent.trim()); }
+/* ---------- Documents kept in this browser ----------
+ * CutoverPilot and PostmortemForge keep what you write in localStorage, so that a reload or a crash in the middle
+ * of a window loses nothing. Nothing is sent anywhere. shelf(key, clean) returns the list and saves it. */
+function shelf(key, clean) {
+  let docs = [], at = 0, warned = false; try { const s = JSON.parse(localStorage.getItem(key) || 'null'); if (s && Array.isArray(s.docs)) { for (const d of s.docs.slice(0, 40)) { try { docs.push(clean(d)); } catch { /* a damaged one is left out */ } } at = Math.max(0, Math.min(docs.length - 1, Math.trunc(+s.at) || 0)); } } catch { /* storage is off */ }
+  return {
+    get docs() { return docs; }, get at() { return at; }, get cur() { return docs[at] || null; },
+    open(i) { if (docs[i]) at = i; this.save(); }, add(d) { if (docs.length >= 40) { toast('This browser keeps 40 of these. Delete one you no longer need first.'); return false; } docs.unshift(d); at = 0; this.save(); return true; },
+    drop() { const [d] = docs.splice(at, 1), was = at; at = Math.max(0, Math.min(at, docs.length - 1)); this.save(); return () => { docs.splice(was, 0, d); at = was; this.save(); }; },
+    save() { try { localStorage.setItem(key, JSON.stringify({ at, docs })); warned = false; } catch { if (!warned) toast('This browser has no room to keep this. Save it as a file.'); warned = true; } },
+  };
+}
+// The first press asks, the second within five seconds does it.
+function sure(b, ask, go) { if (b.dataset.sure) { go(); return; } const was = b.textContent; b.dataset.sure = 1; b.textContent = ask; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = was; } }, 5000); }
+/* ---------- Interface ---------- */
+const F = FORGE, S = shelf('postmortem.drafts', F.cleanDoc), plural = (n, w) => `${n} ${n === 1 ? w : `${w}s`}`;
+let view = 'write', linking = '', query = '', zone = '', redact = false, hitEv = '';
+const d = () => S.cur, commit = (redraw = true) => { S.save(); if (redraw) render(); }, find = id => d().claims.find(x => x.id === id) || d().events.find(x => x.id === id) || d().actions.find(x => x.id === id);
+const local = t => t ? F.stampOf(t).replace(' ', 'T') : '';
+function lists() { $('which').innerHTML = S.docs.map((x, i) => `<option value="${i}"${i === S.at ? ' selected' : ''}>${esc(x.title)}</option>`).join('') || '<option>No postmortem yet</option>'; $('which').disabled = !S.docs.length; }
+document.head.append(Object.assign(document.createElement('style'), { textContent: F.REPORT_CSS }));
+
+/* What the other two tools keep in this browser */
+function kept() {
+  const out = [], get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }, board = (b, t) => { if (b && Array.isArray(b.obs) && b.obs.length) out.push({ kind: 'BlastBoard', title: String(b.title || 'Untitled incident'), t, get: () => JSON.stringify({ app: 'blastboard', board: b }) }); };
+  const a = get('blastboard.v1'); if (a) board(a.board, 0); for (const x of Array.isArray(get('blastboard.incidents')) ? get('blastboard.incidents') : []) if (x) board(x.board, +x.t || 0); for (const p of get('cutoverpilot.plans')?.docs || []) if (p && Array.isArray(p.log) && p.log.length) out.push({ kind: 'CutoverPilot', title: String(p.title || 'Untitled change'), t: +p.began || 0, get: () => JSON.stringify({ app: 'cutoverpilot', plan: p }) }); return out.slice(0, 20);
+}
+let sources = [];
+const srcButtons = () => { sources = kept(); return sources.length ? `<div class="srcs">${sources.map((s, i) => `<button data-src="${i}"><span>Add from ${esc(s.kind)}: ${esc(s.title.slice(0, 80))}</span></button>`).join('')}</div>` : ''; };
+const zones = () => `<label class="ck">Times are in <select id="zone">${[['', "this computer's zone"], ['0', 'UTC'], ...[-10, -9, -8, -7, -6, -5, -4, -3, 1, 2, 3, 4, 5, 5.5, 6, 7, 8, 9, 10, 11, 12].map(h => [String(h * 60), `UTC${h < 0 ? '-' : '+'}${Math.trunc(Math.abs(h))}${h % 1 ? ':30' : ''}`])].map(([v, t]) => `<option value="${v}"${v === zone ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+
+function startView(P) { P.innerHTML = `<div class="mt"><h2>From evidence to a postmortem</h2><p>Add logs, chat messages, a BlastBoard incident or a CutoverPilot window.<br>You get a first draft where every claim points at the line that supports it, and a list of what is still missing.</p><div class="bar"><button class="pri" data-act="new">Start a postmortem</button><button data-act="sample">Open a sample</button></div>${srcButtons()}<p>Drafts are kept in this browser only, and nothing is sent anywhere.</p></div>`; }
+function refsHtml(x) { const l = x.refs.filter(r => d().ev.some(e => e.id === r)); return `${l.map(r => `<button class="rf" data-ref="${r}" aria-label="Show evidence ${r}">${r}</button>`).join('')}${l.length ? '' : '<span class="none">No evidence</span>'}<button data-link="${x.id}" aria-pressed="${linking === x.id}">${linking === x.id ? 'Done linking' : 'Link evidence'}</button>`; }
+const keep = x => x.draft ? `<button class="keep" data-keep="${x.id}">Keep this draft</button>` : '', del = (x, w) => `<button class="x1" data-del="${x.id}" aria-label="Remove this ${w}">✕</button>`, box = (x, label, ph = '') => `<textarea data-t="${x.id}" rows="1" aria-label="${label}" placeholder="${ph}">${esc(x.text)}</textarea>`;
+const HINT = { impact: 'Who could not do what, and for how long', cause: 'What made it happen, not who', factor: 'What let it last or spread', well: 'What helped, so that you keep it', badly: 'What cost time' };
+const claims = sec => `<h2 id="sec-${sec}">${F.SECTIONS[sec]}<button data-addc="${sec}">Add</button></h2>${d().claims.filter(c => c.sec === sec).map(c => `<div class="row1${c.draft ? ' draft' : ''}" id="${c.id}">${box(c, F.SECTIONS[sec], HINT[sec])}${del(c, 'line')}<div class="ft">${refsHtml(c)}${keep(c)}</div></div>`).join('') || `<p class="dim">${HINT[sec]}.</p>`}`;
+function docHtml() {
+  const x = d(); return `<input class="ttl" id="ttl" value="${esc(x.title)}" aria-label="Title" spellcheck="true"><div class="meta"><label>Severity<select id="sev">${['', '1', '2', '3', '4'].map(v => `<option value="${v}"${v === x.sev ? ' selected' : ''}>${v || 'Not set'}</option>`).join('')}</select></label><label>Written by<input type="text" id="lead" value="${esc(x.lead)}"></label></div>
+  <h2>Summary${x.summaryDraft ? '<button class="keep" data-act="keepSum">Keep this draft</button>' : ''}</h2><textarea id="summary" aria-label="Summary" rows="3" placeholder="What happened, in three sentences, for someone who was not there">${esc(x.summary)}</textarea>${claims('impact')}${claims('cause')}
+  <h2 id="sec-time">Timeline<button data-act="addEvent">Add</button></h2>${x.events.map(e => `<div class="row1 ev${e.draft ? ' draft' : ''}" id="${e.id}"><input type="datetime-local" data-when="${e.id}" value="${local(e.t)}" aria-label="Time">${box(e, 'What happened')}${del(e, 'entry')}<div class="ft"><select data-mark="${e.id}" aria-label="What this moment was"><option value="">Mark this moment</option>${Object.entries(F.MARKS).map(([k, t]) => `<option value="${k}"${e.mark === k ? ' selected' : ''}>${t}</option>`).join('')}</select>${refsHtml(e)}${keep(e)}</div></div>`).join('') || '<p class="dim">Add evidence with times, or an entry of your own.</p>'}
+  ${claims('factor')}${claims('well')}${claims('badly')}<h2 id="sec-act">Actions<button data-act="addAction">Add</button></h2>${x.actions.map(a => `<div class="row1" id="${a.id}">${box(a, 'Action', 'What will be different, and where')}${del(a, 'action')}<div class="ft"><select data-kind="${a.id}" aria-label="Aim">${Object.entries(F.KINDS).map(([k, t]) => `<option value="${k}"${a.kind === k ? ' selected' : ''}>${t}</option>`).join('')}</select><input type="text" data-owner="${a.id}" value="${esc(a.owner)}" placeholder="Owner" aria-label="Owner"><input type="date" data-due="${a.id}" value="${esc(a.due)}" aria-label="Due">${refsHtml(a)}</div></div>`).join('') || '<p class="dim">What will be different, who does it, and by when.</p>'}`;
+}
+function evList() {
+  const on = linking ? new Set(find(linking)?.refs || []) : null, q = query.toLowerCase(), l = d().ev.filter(e => !q || `${e.id} ${e.text} ${F.SOURCES[e.src]}`.toLowerCase().includes(q)); if (on) l.sort((a, b) => on.has(b.id) - on.has(a.id));
+  return l.slice(0, 300).map(e => `<li class="${on?.has(e.id) ? 'on' : ''}${hitEv === e.id ? ' hit' : ''}" id="ev-${e.id}"><b>${e.id}</b><span>${F.SOURCES[e.src]}${e.t ? `, ${F.stampOf(e.t)}` : ''}</span><p>${esc(e.text)}</p>${on ? `<button data-tog="${e.id}" aria-pressed="${on.has(e.id)}">${on.has(e.id) ? 'Unlink' : 'Link'}</button>` : ''}</li>`).join('') + (l.length > 300 ? `<li><p>and ${l.length - 300} more. Use the filter.</p></li>` : '') || `<li><p>${q ? 'Nothing matches.' : 'No evidence yet.'}</p></li>`;
+}
+const evHtml = () => `${linking && find(linking) ? `<div class="linking"><b>Which lines support this?</b><span>${esc(find(linking).text.slice(0, 140) || 'New line')}</span><button data-link="${linking}">Done linking</button></div>` : `<label for="add"><b>Add evidence</b></label><textarea id="add" spellcheck="false" placeholder="Paste log lines, or chat messages with times such as&#10;21:41 Kim: I changed the monitor"></textarea><div class="bar"><button class="pri" data-act="add">Add</button><button data-act="file">Open a file</button></div>${zones()}${srcButtons()}`}<input type="search" id="eq" placeholder="Filter evidence" aria-label="Filter evidence" value="${esc(query)}" style="flex:none"><ul class="evl" id="evl" tabindex="0" aria-label="Evidence">${evList()}</ul>`;
+function sideHtml() { const T = F.times(d()), R = F.review(d()), t = T.list.filter(x => x.ms !== null); return `<div class="tms">${t.map(x => `<div><b>${x.ms < 0 ? '?' : F.dur(x.ms)}</b><span>${x.label}</span></div>`).join('') || '<p class="dim">Mark when it started and when it was fixed to see how long it took.</p>'}</div><h2>Still to do</h2>${R.length ? `<ul class="iss">${R.slice(0, 40).map(r => `<li class="${r.sev}">${r.go ? `<button data-go="${r.go}">${esc(r.text)}</button>` : esc(r.text)}</li>`).join('')}</ul>` : '<p class="dim">Nothing. Every claim has evidence and every action has an owner.</p>'}<div class="bar" style="margin-top:20px"><button class="link2" data-act="del">Delete this postmortem</button></div>`; }
+function writeView() { const P = $('write'); if (!d()) { startView(P); return; } P.innerHTML = `<div class="w3"><section class="evp" aria-label="Evidence">${evHtml()}</section><div class="doc" id="doc" tabindex="-1">${docHtml()}</div><section class="chk" id="side" aria-label="Times and what is missing" tabindex="0">${sideHtml()}</section></div>`; for (const t of P.querySelectorAll('.row1 textarea,#summary')) fit(t); }
+const fit = t => { if (CSS.supports('field-sizing', 'content')) return; t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
+const shown = () => redact ? F.masked(d()) : d();
+function reportView() { const P = $('report'); if (!d()) { P.innerHTML = '<div class="rep"><p>There is no postmortem yet.</p></div>'; return; } const n = F.review(d()).filter(r => r.sev !== 'info').length; P.innerHTML = `<div class="rbar bar"><label class="ck"><input type="checkbox" id="red"${redact ? ' checked' : ''}>Mask addresses and host names</label><span class="sp"></span><span class="dim">${n ? `${plural(n, 'thing')} still to do` : 'Ready to share'}</span><button data-act="copy">Copy as Markdown</button></div><article class="rep">${F.reportBody(shown())}</article>`; }
+function render() { lists(); for (const b of $('views').children) b.setAttribute('aria-selected', b.dataset.v === view); $('v_write').hidden = view !== 'write'; $('v_report').hidden = view !== 'report'; const y = $('doc')?.scrollTop || 0, z = $('evl')?.scrollTop || 0; if (view === 'write') { writeView(); if ($('doc')) $('doc').scrollTop = y; if ($('evl')) $('evl').scrollTop = z; } else reportView(); }
+const side = () => { S.save(); if ($('side')) $('side').innerHTML = sideHtml(); };
+
+function go(id) { if (id === 'firstdraft') { const x = d().summaryDraft ? null : [...d().claims, ...d().events].find(y => y.draft); id = x ? x.id : 'summary'; } const e = $(id); if (!e) return; e.scrollIntoView({ block: 'center' }); if (e.classList.contains('row1')) { e.classList.add('hit'); setTimeout(() => e.classList.remove('hit'), 1500); } (e.matches('textarea') ? e : e.querySelector('textarea,button'))?.focus({ preventScroll: true }); }
+function addTexts(list) {   // [{ text, name }]
+  let doc = d(), n = 0; const said = []; if (!doc) doc = F.newDoc(); const work = structuredClone(doc);
+  for (const x of list) { try { const r = F.addText(work, x.text, { name: x.name, zone: zone === '' ? null : +zone }); if (r.doc) { if (S.add(r.doc)) { view = 'write'; render(); toast(`Opened "${r.doc.title}".`); } return; } n += r.n; said.push(F.SOURCES[r.kind]); } catch (e) { if (!(e instanceof F.ForgeError)) throw e; toast(e.message); if (!said.length) return; } }
+  if (d()) S.docs[S.at] = work; else if (!S.add(work)) return; linking = ''; commit(); toast(n ? `${plural(n, 'line')} of evidence added. What it suggests is marked as a draft.` : 'There was nothing new in it.');
+}
+function sample() { const x = F.newDoc(); F.addText(x, FORGE_SAMPLE.log, { name: 'ltm.log' }); F.addText(x, FORGE_SAMPLE.chat, { name: 'chat' }); FORGE_SAMPLE.fill(x); if (S.add(x)) render(); }
+
+$('which').onchange = e => { S.open(+e.target.value); linking = ''; render(); }; $('bNew').onclick = () => { if (S.add(F.newDoc())) { view = 'write'; linking = ''; render(); $('ttl').select(); } };
+$('views').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; render(); } };
+$('stage').addEventListener('input', e => {
+  const t = e.target, x = d(), k = t.dataset; if (t.id === 'eq') { query = t.value; $('evl').innerHTML = evList(); return; } if (t.id === 'ttl') { x.title = t.value.slice(0, 200); lists(); } else if (t.id === 'lead') x.lead = t.value; else if (t.id === 'summary') { x.summary = t.value; x.summaryDraft = false; fit(t); } else if (k.t) { const c = find(k.t); c.text = t.value; if (c.draft) { c.draft = false; const r = $(c.id); r.classList.remove('draft'); r.querySelector('.keep')?.remove(); } fit(t); } else if (k.owner) find(k.owner).owner = t.value; else return; side();
+});
+$('stage').addEventListener('change', e => {
+  const t = e.target, k = t.dataset; if (t.id === 'zone') { zone = t.value; return; } if (t.id === 'red') { redact = t.checked; render(); return; } if (t.id === 'sev') { d().sev = t.value; side(); }
+  else if (k.mark) { for (const x of d().events) if (x.mark === t.value) x.mark = ''; find(k.mark).mark = t.value; commit(); } else if (k.kind) { find(k.kind).kind = t.value; side(); } else if (k.due) { find(k.due).due = t.value; side(); } else if (k.when) { const v = new Date(t.value).getTime(); if (v) { find(k.when).t = v; d().events.sort((a, b) => a.t - b.t); commit(); go(k.when); } }
+});
+$('stage').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const k = b.dataset, x = d(), drop = (l, id) => { const i = l.findIndex(y => y.id === id); if (i >= 0) l.splice(i, 1); };
+  if (k.act === 'new') $('bNew').click(); else if (k.act === 'sample') sample(); else if (k.src !== undefined) { const s = sources[+k.src]; addTexts([{ text: s.get(), name: s.title }]); } else if (k.act === 'add') addTexts([{ text: $('add').value }]); else if (k.act === 'file') $('file').click();
+  else if (k.addc) { const c = F.addClaim(x, k.addc, '', [], false) || x.claims.find(c => c.sec === k.addc && !c.text); commit(); go(c.id); } else if (k.act === 'addAction') { const a = F.addAction(x); commit(); go(a.id); } else if (k.act === 'addEvent') { const l = x.events.at(-1), v = F.addEvent(x, l ? l.t + 60000 : Date.now(), '', [], false); commit(); go(v.id); }
+  else if (k.keep) { find(k.keep).draft = false; commit(); } else if (k.act === 'keepSum') { x.summaryDraft = false; commit(); } else if (k.del) { for (const l of [x.claims, x.events, x.actions]) drop(l, k.del); if (linking === k.del) linking = ''; commit(); }
+  else if (k.link) { linking = linking === k.link ? '' : k.link; query = ''; render(); if (linking) $('evl').querySelector('button')?.focus(); } else if (k.tog) { const c = find(linking); c.refs = c.refs.includes(k.tog) ? c.refs.filter(r => r !== k.tog) : [...c.refs, k.tog]; commit(); $('evl').querySelector(`[data-tog="${k.tog}"]`)?.focus(); }
+  else if (k.ref) { hitEv = k.ref; query = ''; $('eq').value = ''; $('evl').innerHTML = evList(); $(`ev-${k.ref}`)?.scrollIntoView({ block: 'center' }); } else if (k.go) go(k.go);
+  else if (k.act === 'del') sure(b, 'Delete for good?', () => { S.drop(); linking = ''; render(); toast('Postmortem deleted.'); }); else if (k.act === 'copy') { try { await navigator.clipboard.writeText(F.markdown(shown())); toast('Copied.'); } catch { toast('Copying is not allowed here. Use Save instead.'); } }
+});
+const have = () => d() ? true : (toast('There is no postmortem to save yet.'), PAGE.closeMenu(), false), file = () => `postmortem-${d().title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'incident'}`;
+$('xMd').onclick = () => have() && save(`${file()}.md`, F.markdown(shown()), 'text/markdown'); $('xHtml').onclick = () => have() && save(`${file()}.html`, F.reportHtml(shown()), 'text/html'); $('xJson').onclick = () => have() && save(`${file()}.json`, JSON.stringify({ app: 'postmortem', v: 1, doc: d() }, null, 1), 'application/json'); $('xOpen').onclick = () => { PAGE.closeMenu(); $('file').click(); };
+const take = async fs => { const l = []; for (const f of fs) { if (f.size > 2e7) { toast(`${f.name} is over 20 MB. Take the part around the incident.`); continue; } l.push({ text: await f.text(), name: f.name }); } if (l.length) addTexts(l); }; $('file').onchange = e => { take([...e.target.files]); e.target.value = ''; }; PAGE.onDrop(take);
+BUS.attach({ tool: 'forge', kind: 'incident', input: null, getText: () => '', samples: [], accepts: () => false, load: (t, n) => { if (S.add(F.newDoc())) addTexts([{ text: t, name: n }]); }, loadPair: l => { if (S.add(F.newDoc())) addTexts(l); }, pairNote: l => `Started a postmortem from ${l[0].name.replace(/\.json$/, '')}.` });
+render();
+
+}
+</script>
+</body>
+</html>

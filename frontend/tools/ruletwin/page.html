@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RuleTwin</title>
+<style>/*CSS*/</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <button id="tCfg" aria-controls="cfg" aria-label="iRule panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">iRule</span></button>
+  <h1>RuleTwin</h1>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="run" aria-controls="v_run" id="t_run">Run</button><button role="tab" data-v="tests" aria-controls="v_tests" id="t_tests">Tests</button></div>
+  <span class="sp"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Save and open</span></summary><div><button id="xSuite">Save iRule and tests (.json)</button><button id="xOpen">Open a saved file</button><button id="xMd">Test report (Markdown)</button></div></details>
+</header>
+<main>
+  <aside id="cfg" aria-label="iRule">
+    <div class="ph"><h2 style="flex:1">iRule</h2><button class="x" data-close="cfg">Close</button></div>
+    <div id="samples"></div>
+    <div class="ph"><h3 class="lb" id="l1">Config or iRule</h3><label class="btn" for="file"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg>Open</label><input id="file" type="file" accept=".conf,.scf,.txt,.tcl,.irul,.json,text/plain" style="position:absolute;opacity:0;width:1px;height:1px" aria-label="Open a config, an iRule or a saved test file"><button id="clear">Clear</button></div>
+    <textarea id="src" aria-labelledby="l1" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste one iRule, or a bigip.conf with its pools and data groups"></textarea>
+    <div id="stat" aria-live="polite"></div>
+  </aside>
+  <section id="stage" aria-label="RuleTwin"><div class="view" id="v_run" role="tabpanel" aria-labelledby="t_run"><div class="pane wide" id="run"></div></div><div class="view" id="v_tests" role="tabpanel" aria-labelledby="t_tests" hidden><div class="pane wide" id="tests"></div></div></section>
+</main>
+<div id="toast" role="status" hidden></div><div id="drop" hidden>Drop an iRule, a config or a saved test file</div>
+<script>
+{
+/*SCRIPT*/
+/*UI*/
+}
+</script>
+</body>
+</html>

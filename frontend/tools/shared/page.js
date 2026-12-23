@@ -41,3 +41,5 @@ const PAGE = (() => {
   return { toast, save, showCfg, onDrop, closeMenu };
 })();
 const { toast, save } = PAGE;
+// On a phone the buttons in the header shrink to their icon. The name stays for screen readers.
+for (const l of document.querySelectorAll('.lbl')) { const b = l.closest('button,summary'); if (b && !b.hasAttribute('aria-label')) b.setAttribute('aria-label', l.textContent.trim()); }

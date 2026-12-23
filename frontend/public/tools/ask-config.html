@@ -2383,7 +2383,7 @@ function restore(answer, S) {
  * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
  */
 const BUS = (() => {
-  const NAMES = { start: 'Start page', lesson: 'TraceLesson', blast: 'BlastBoard', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', fleet: 'Fleet view', search: 'Fleet search', harden: 'Hardening check', pcap: 'Packet capture', replay: 'ChronoPacket', policy: 'iRule to policy', tonginx: 'LTM to NGINX', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', review: 'Change review', ask: 'Ask about a config', as3: 'AS3 converter', logs: 'Log timeline' };
+  const NAMES = { start: 'Start page', lesson: 'TraceLesson', blast: 'BlastBoard', ruletwin: 'RuleTwin', cutover: 'CutoverPilot', forge: 'PostmortemForge', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', fleet: 'Fleet view', search: 'Fleet search', harden: 'Hardening check', pcap: 'Packet capture', replay: 'ChronoPacket', policy: 'iRule to policy', tonginx: 'LTM to NGINX', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', review: 'Change review', ask: 'Ask about a config', as3: 'AS3 converter', logs: 'Log timeline' };
   const embedded = window.parent !== window;
   let me = '', o = null, lastShared = '', box = null, hideT = 0;
   const asked = new Map();
@@ -2516,6 +2516,8 @@ const PAGE = (() => {
   return { toast, save, showCfg, onDrop, closeMenu };
 })();
 const { toast, save } = PAGE;
+// On a phone the buttons in the header shrink to their icon. The name stays for screen readers.
+for (const l of document.querySelectorAll('.lbl')) { const b = l.closest('button,summary'); if (b && !b.hasAttribute('aria-label')) b.setAttribute('aria-label', l.textContent.trim()); }
 /* ---------- Interface ---------- */
 const src = $('src'), who = { openai: 'OpenAI', gemini: 'Gemini', claude: 'Claude', ollama: 'Ollama, on your own machines' };
 let name = '', status = null, sanitizer = null, ready = null, turns = [], busy = false;

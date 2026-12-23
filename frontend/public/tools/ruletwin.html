@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RuleTwin</title>
+<style>/* The look the newer tool pages share: header, input panel, lists, tables, cards. Taken from the first tool pages. */
+:root{color-scheme:dark;--bg:#0b0d10;--pane:#11141a;--raise:#191d24;--line:#2a303a;--line2:#3d4653;--ink:#e8ebf0;--dim:#a0a9b6;--acc:#8fa2ff;--err:#ff6b81;--warn:#f3c26b;--info:#8fd3dc;--ok:#3ccf91;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;overflow:hidden}
+[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,.btn{height:36px;padding:0 12px;background:var(--raise);border:1px solid var(--line);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+button:hover,select:hover,.btn:hover{border-color:var(--line2);background:#20252e}
+button[aria-pressed=true],button[aria-expanded=true]{border-color:var(--acc);color:#fff}
+input[type=text],input[type=search]{height:36px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 10px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button svg,.btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:16px;margin:0;font-weight:650;white-space:nowrap}
+h2{font-size:15px;margin:0;font-weight:650}h3{font-size:13px;margin:20px 0 8px;font-weight:600;color:var(--dim)}
+p{margin:0}.dim{color:var(--dim)}.mono,code{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{margin-right:4px}
+#views{display:flex;gap:4px;flex:none}#views button{background:none;border-color:transparent}#views button[aria-selected=true]{background:var(--raise);border-color:var(--line2);color:#fff}
+.cnt{font:12px var(--mono);padding:0 6px;border-radius:99px;background:#3a1620;color:#ffb3bf}.cnt.w{background:#3a2c10;color:var(--warn)}.cnt.z{background:#12301f;color:#9ee6c1}
+#find{display:flex;align-items:center;flex:1 1 140px;max-width:320px;position:relative}
+#q{width:100%;padding-right:64px}
+#hits{position:absolute;right:10px;font-size:13px;color:var(--dim);pointer-events:none}
+.sp{flex:1 0 0}
+details.menu{position:relative}details.menu summary{list-style:none}details.menu summary::-webkit-details-marker{display:none}
+details.menu>div{position:absolute;right:0;top:42px;z-index:30;background:var(--raise);border:1px solid var(--line2);border-radius:8px;padding:6px;display:grid;gap:2px;width:240px}
+details.menu>div button{justify-content:flex-start;border-color:transparent;background:none;width:100%}details.menu>div button:hover{background:#262c36}
+main{flex:1;min-height:0;display:flex;position:relative}
+aside{background:var(--pane);display:flex;flex-direction:column;min-height:0;flex:none}
+#cfg{width:330px;border-right:1px solid var(--line)}
+#ins{width:400px;border-left:1px solid var(--line)}
+#stage{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+[role=tablist]{display:flex;flex:1;gap:4px}[role=tab]{background:none;border-color:transparent}[role=tab][aria-selected=true]{background:var(--raise);border-color:var(--line2)}
+#samples{display:grid;gap:6px;padding:12px;border-bottom:1px solid var(--line)}
+#samples button{height:auto;padding:7px 11px;display:grid;gap:0;text-align:left;white-space:normal;justify-items:start}
+#samples small{color:var(--dim);font-size:13px}
+#pCfg{display:flex;flex-direction:column;flex:1;min-height:0}
+#src{flex:1;min-height:120px;resize:none;border:0;background:#0d1014;padding:12px;font:13px/1.5 var(--mono);white-space:pre;tab-size:4;outline-offset:-2px}
+#stat{border-top:1px solid var(--line);padding:10px 12px;max-height:34%;overflow:auto;font-size:13px}
+#stat button{height:auto;padding:4px 0;background:none;border:0;text-align:left;white-space:normal;color:var(--warn);align-items:flex-start}
+#pObj{overflow:auto;flex:1;padding:8px 8px 16px}
+#pObj details{margin-top:6px}#pObj summary{cursor:pointer;padding:6px 8px;font-weight:600;font-size:13px;color:var(--dim);border-radius:6px}#pObj summary:hover{background:var(--raise)}
+#pObj summary span{font:12px var(--mono);margin-left:4px}
+.ol{list-style:none;margin:0;padding:0}
+.ol button{width:100%;height:auto;min-height:34px;padding:5px 8px 5px 10px;border-color:transparent;background:none;text-align:left;display:flex;align-items:center;gap:8px;white-space:normal}
+.ol button:hover{background:var(--raise)}.ol button[aria-current=true]{background:#232a36;border-color:var(--line2)}
+.ol b{font:500 13px/1.35 var(--mono);flex:1;overflow-wrap:anywhere}.ol small{color:var(--dim);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--line2)}.dot.error{background:var(--err)}.dot.warn{background:var(--warn)}.dot.info{background:var(--info)}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+#mapbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+#mapbar .grp{display:flex;gap:4px}#mapbar .grp button{min-width:36px;justify-content:center}
+#scope{flex:1 1 220px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mapw{flex:1;overflow:auto;background:var(--bg) radial-gradient(#1c2129 1px,transparent 1.2px) 0 0/24px 24px;position:relative}
+#mapw svg{display:block}
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;color:var(--dim)}
+#legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--dim)}#legend span{display:inline-flex;align-items:center;gap:5px}#legend i{width:10px;height:10px;border-radius:3px}
+.pane{overflow:auto;flex:1;padding:16px;overflow-wrap:anywhere}
+#vIss .pane,#vRes .pane{max-width:1100px;width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+ul.iss{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.iss li{border:1px solid var(--line);border-left-width:4px;border-radius:6px;padding:10px 12px;display:grid;gap:6px;background:var(--pane)}
+ul.iss li.error{border-left-color:var(--err)}ul.iss li.warn{border-left-color:var(--warn)}ul.iss li.info{border-left-color:var(--info)}
+ul.iss .t{font-weight:600}ul.iss .fx{font-size:13px;color:#cfd6e0}ul.iss .fx::before{content:"Fix: ";color:var(--dim)}
+.sev{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.04em}.sev.error{color:var(--err)}.sev.warn{color:var(--warn)}.sev.info{color:var(--info)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.link{height:auto;padding:0;border:0;background:none;color:var(--acc);font:13px/1.5 var(--mono);white-space:normal;text-align:left;overflow-wrap:anywhere;display:inline}.link:hover{background:none;text-decoration:underline}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:1px 9px;border:1px solid var(--line2);border-radius:99px;white-space:nowrap}.tag i{width:9px;height:9px;border-radius:3px}
+.tag.bad{border-color:#6b2a37;color:#ffb3bf}.tag.ok{border-color:#1d5a3e;color:#9ee6c1}
+dl{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+dl>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;padding:6px 10px}dl>div+div{border-top:1px solid var(--line)}
+dt{color:var(--dim);font-size:13px}dd{margin:0;font:13px/1.5 var(--mono)}
+table{border-collapse:collapse;width:100%;font-size:13px}th{color:var(--dim);font-weight:500;text-align:left;white-space:nowrap}td .link{overflow-wrap:break-word;word-break:normal}td .tag{white-space:normal}th,td{padding:5px 8px;border-top:1px solid var(--line);vertical-align:top}td.n{font-family:var(--mono);color:var(--dim)}
+.tbl{border:1px solid var(--line);border-radius:6px;overflow:auto}.tbl tr:first-child th{border-top:0}
+pre{margin:0;font:13px/1.55 var(--mono);white-space:pre;overflow:auto;background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;max-height:440px;tab-size:4}
+.big{font:600 19px/1.3 var(--mono);overflow-wrap:anywhere}
+.k-c{color:#788494}.k-s{color:#b5d6a0}.k-k{color:#9db3ff}.k-n{color:#8fd3dc}.k-b{color:#7c8798}.k-d{color:#f2d28b}
+#rq{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.6fr) minmax(0,1.3fr);gap:10px;align-items:end;margin-bottom:16px}#rq .w2{grid-column:span 2}#rq .ex{grid-column:span 3}
+#rq label{display:grid;gap:4px;font-size:13px;color:var(--dim)}#rq input,#rq select{width:100%;color:var(--ink)}
+.rgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.ans{border:1px solid var(--line2);border-radius:8px;padding:12px 14px;background:var(--pane);margin-bottom:12px;display:grid;gap:6px}
+.ans.good{border-color:#1d5a3e}.ans.bad{border-color:#6b2a37}
+.ans .v{font:600 17px/1.4 var(--mono);overflow-wrap:anywhere}
+ol.tr{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+ol.tr li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:6px 8px;border-radius:6px;font-size:13.5px}
+ol.tr li::before{font:700 13px var(--mono);text-align:center}
+ol.tr li.ok::before{content:"✓";color:var(--ok)}ol.tr li.no::before{content:"✕";color:var(--err)}ol.tr li.info::before{content:"i";color:var(--info)}ol.tr li.end::before{content:"→";color:#fff}
+ol.tr li.end{background:var(--raise);font-weight:600}
+.hl{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--pane)}
+.hl h3:first-child{margin-top:0}
+.hl label{display:flex;align-items:center;gap:8px;padding:3px 0;font:13px var(--mono);cursor:pointer}.hl label.off{color:var(--dim);cursor:default}
+.hl input{width:16px;height:16px;accent-color:#3ccf91}
+#tip{position:fixed;z-index:50;max-width:min(420px,calc(100vw - 24px));background:#1d222b;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;pointer-events:none;box-shadow:0 8px 28px #000a;font-size:13px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8ebf0;color:#12151a;border-radius:8px;padding:9px 14px;z-index:60;max-width:90vw}
+#drop{position:fixed;inset:10px;border:2px dashed var(--acc);border-radius:12px;background:#0b0d10e8;z-index:70;display:grid;place-content:center;font-size:20px;pointer-events:none}
+.x{display:none}
+@media(max-width:1380px){#cfg{width:300px}#ins{width:360px}}
+@media(max-width:1000px){aside{position:absolute;top:0;bottom:0;z-index:20;box-shadow:0 0 40px #000c}#cfg{left:0;width:min(360px,100%)}#ins{right:0;width:min(400px,100%)}.x{display:inline-flex}.sp{display:none}.rgrid{grid-template-columns:1fr}#rq{grid-template-columns:1fr 1fr}#rq .w2,#rq .ex{grid-column:1/-1}}
+@media(max-width:820px){.lbl{display:none}}
+@media(max-width:640px){#ins{top:34%;width:100%;border-left:0;border-top:1px solid var(--line2)}.lbl{display:none}header h1{flex:1 0 calc(100% - 60px)}#q{font-size:16px}header button,header .btn,#q{height:40px}#find{flex-basis:100%;max-width:none;order:9}#views{order:8;flex:1 0 100%}#views button{flex:1;justify-content:center}#legend{display:none}}
+.embed header h1{display:none}
+#cfg{width:380px}#cfg textarea{flex:1;min-height:120px;resize:none;border:0;background:#0d1014;padding:12px;font:13px/1.5 var(--mono);white-space:pre;tab-size:4;outline-offset:-2px}.lb{flex:1;margin:0;font-size:14px}
+.mt{display:grid;justify-items:center;gap:10px;text-align:center;padding:60px 24px;color:var(--dim)}
+.pane.wide{max-width:none}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.seq{display:flex;gap:4px;flex-wrap:wrap}.seq button{height:32px}.seq .r{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+.r.server,.r.pass{background:var(--ok)!important}.r.redirect,.r.respond{background:var(--info)!important}.r.reset,.r.drop,.r.fail{background:var(--err)!important}.r.stopped{background:var(--warn)!important}
+.req{border:1px solid var(--line);border-radius:8px;background:var(--pane);padding:12px;display:grid;gap:10px}
+.fl2{display:grid;grid-template-columns:110px minmax(0,1fr) 180px;gap:8px}.fl2 label,.g2 label{display:grid;gap:4px;font-size:13px;color:var(--dim);align-content:start}.fl2 input,.fl2 select,.g2 input,.g2 textarea,.g2 select{width:100%;color:var(--ink)}.fl2 input,.g2 input{font-family:var(--mono);font-size:13px}
+.g2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-top:10px}.g2 textarea{height:74px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:13px/1.45 var(--mono)}.g2 .ck{display:flex;gap:8px;align-items:center;color:var(--ink)}.ck input{width:16px;height:16px;accent-color:var(--acc)}
+.req summary{cursor:pointer;color:var(--dim);font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.code{border:1px solid var(--line);border-radius:8px;background:#0d1014;overflow:auto;max-height:calc(100vh - 130px);min-height:260px;font:13px/1.6 var(--mono);tab-size:4;position:relative}
+.code ol{list-style:none;margin:0;padding:8px 0;width:max-content;min-width:100%}.code li{display:grid;grid-template-columns:52px 1fr;white-space:pre}.code li>i{font-style:normal;text-align:right;padding-right:14px;color:#7c8798;border-left:3px solid transparent;user-select:none}
+.code li.ran>i{border-left-color:var(--ok);color:#9ee6c1}.code li.never>i{border-left-color:var(--warn)}.code li.now{background:#2a3350}.code li.bad{background:#3a1620}.code li.ran[data-go]{cursor:pointer}
+.key{display:flex;gap:14px;font-size:13px;color:var(--dim);margin:0 0 8px;flex-wrap:wrap;align-items:center}.key i{display:inline-block;width:3px;height:12px;margin-right:6px;vertical-align:-1px}.key .sp{flex:1}
+.out{border:1px solid var(--line2);border-radius:8px;background:var(--pane);padding:14px;display:grid;gap:8px}.out.reset,.out.drop{border-color:#6b2a37}.out.server,.out.redirect,.out.respond{border-color:#1d5a3e}.out.stopped{border-color:#6b5215}
+.out h2{font-size:18px}.out .mono{overflow-wrap:anywhere}
+.stepper{display:flex;gap:8px;align-items:center;margin:16px 0 8px}.stepper input{flex:1;accent-color:var(--acc)}
+.st{border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:8px;min-height:120px;align-content:start}.st pre{max-height:140px;white-space:pre-wrap}
+.kv{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:2px 12px;font:13px/1.5 var(--mono);margin:0;border:0;border-radius:0}.kv dt{color:#cfd6e0;font:inherit;overflow-wrap:anywhere}.kv dd{color:#f2d28b;overflow-wrap:anywhere}
+h3{margin-top:18px}.hd{white-space:pre-wrap;max-height:260px}.hd ins{background:#12301f;color:#9ee6c1;text-decoration:none;display:block}.hd del{background:#3a1620;color:#ffb3bf;text-decoration:none;display:block}
+.logs{margin:0;padding:0;list-style:none;display:grid;gap:4px;font:13px/1.5 var(--mono)}.logs li{border-left:3px solid var(--line2);padding-left:8px;overflow-wrap:anywhere}.logs li.err{border-color:var(--err)}
+.tests{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:1100px}.tests>li{border:1px solid var(--line);border-radius:8px;background:var(--pane);padding:10px 12px;display:grid;gap:6px}.tests .t{flex:1;font-weight:600}
+.v{font:600 11px var(--mono);padding:2px 7px;border-radius:5px;white-space:nowrap;background:#12301f;color:#9ee6c1}.v.fail{background:#4a1a24;color:#ffb3c0}
+.why{font-size:13px;margin:0;padding-left:18px}.why code{color:#f2d28b}
+#toast{white-space:normal}
+@media(max-width:1180px){.two{grid-template-columns:1fr}.code{max-height:420px}}
+@media(max-width:820px){.fl2,.g2{grid-template-columns:1fr}}
+@media(max-width:640px){#cfg{width:100%}}
+</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <button id="tCfg" aria-controls="cfg" aria-label="iRule panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">iRule</span></button>
+  <h1>RuleTwin</h1>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="run" aria-controls="v_run" id="t_run">Run</button><button role="tab" data-v="tests" aria-controls="v_tests" id="t_tests">Tests</button></div>
+  <span class="sp"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Save and open</span></summary><div><button id="xSuite">Save iRule and tests (.json)</button><button id="xOpen">Open a saved file</button><button id="xMd">Test report (Markdown)</button></div></details>
+</header>
+<main>
+  <aside id="cfg" aria-label="iRule">
+    <div class="ph"><h2 style="flex:1">iRule</h2><button class="x" data-close="cfg">Close</button></div>
+    <div id="samples"></div>
+    <div class="ph"><h3 class="lb" id="l1">Config or iRule</h3><label class="btn" for="file"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg>Open</label><input id="file" type="file" accept=".conf,.scf,.txt,.tcl,.irul,.json,text/plain" style="position:absolute;opacity:0;width:1px;height:1px" aria-label="Open a config, an iRule or a saved test file"><button id="clear">Clear</button></div>
+    <textarea id="src" aria-labelledby="l1" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste one iRule, or a bigip.conf with its pools and data groups"></textarea>
+    <div id="stat" aria-live="polite"></div>
+  </aside>
+  <section id="stage" aria-label="RuleTwin"><div class="view" id="v_run" role="tabpanel" aria-labelledby="t_run"><div class="pane wide" id="run"></div></div><div class="view" id="v_tests" role="tabpanel" aria-labelledby="t_tests" hidden><div class="pane wide" id="tests"></div></div></section>
+</main>
+<div id="toast" role="status" hidden></div><div id="drop" hidden>Drop an iRule, a config or a saved test file</div>
+<script>
+{
+const TWIN = (() => {
+/* ---------- 1. Tcl, as TMOS has it (8.4) ----------
+ * A small interpreter for the part of Tcl that iRules use. Everything is a string. What it does not
+ * know it refuses by name (Unsupported) instead of guessing, and what a BIG-IP would refuse is a
+ * TclError with the message a BIG-IP writes to /var/log/ltm.
+ */
+class TclError extends Error { constructor(m, line) { super(m); this.line = line; } }
+class Unsupported extends Error { constructor(what, line) { super(what); this.line = line; } }
+class Flow { constructor(k, v = '') { this.k = k; this.v = v; } }   // break, continue, return
+const MAX_COMMANDS = 50000, MAX_TEXT = 1 << 20, MAX_DEPTH = 60;
+
+/* Finding the end of {…}, "…" and […] the way Tcl does: quotes and braces only count at the start of a word. */
+function skipBrace(s, i, line) { for (let d = 1; i < s.length; i++) { if (s[i] === '\\') i++; else if (s[i] === '{') d++; else if (s[i] === '}' && !--d) return i; } throw new TclError('missing close-brace', line); }
+function skipQuote(s, i, line) { for (; i < s.length; i++) { if (s[i] === '\\') i++; else if (s[i] === '"') return i; else if (s[i] === '[') i = skipBracket(s, i + 1, line); } throw new TclError('missing "', line); }
+function skipBracket(s, i, line) {
+  for (let start = true; i < s.length; i++) {
+    const c = s[i];
+    if (c === ']') return i;
+    if (c === '\\') { i++; start = false; } else if (start && c === '{') { i = skipBrace(s, i + 1, line); start = false; } else if (start && c === '"') { i = skipQuote(s, i + 1, line); start = false; }
+    else if (c === '[') { i = skipBracket(s, i + 1, line); start = false; } else start = /[\s;]/.test(c);
+  }
+  throw new TclError('missing close-bracket', line);
+}
+const newlines = (s, a, b) => { let n = 0; for (let i = a; i < b; i++) if (s[i] === '\n') n++; return n; };
+
+/* A script as commands, each a list of words { t: brace | quote | bare, v, line }. list: line ends are only spaces. */
+function parse(src, line = 1, list = false) {
+  const out = [], n = src.length; let i = 0, cmd = null;
+  const end = () => { if (cmd && cmd.words.length) out.push(cmd); cmd = null; };
+  while (i < n) {
+    const c = src[i];
+    if (c === '\\' && src[i + 1] === '\n') { line++; i += 2; continue; }
+    if (c === '\n') { line++; i++; if (!list) end(); continue; }
+    if (c === ';' && !list) { i++; end(); continue; }
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === '#' && !cmd && !list) { while (i < n && src[i] !== '\n') { if (src[i] === '\\') { if (src[i + 1] === '\n') line++; i++; } i++; } continue; }
+    cmd ||= { line, words: [], at: i };
+    const at = line; let j, t = 'bare', v;
+    if (c === '{') { j = skipBrace(src, i + 1, at); t = 'brace'; v = src.slice(i + 1, j++); }
+    else if (c === '"') { j = skipQuote(src, i + 1, at); t = 'quote'; v = src.slice(i + 1, j++); }
+    else { for (j = i; j < n && !/[\s;]/.test(src[j]) || j < n && list && src[j] === ';'; j++) { if (src[j] === '\\') { if (src[j + 1] === '\n') break; j++; } else if (!list && src[j] === '[') j = skipBracket(src, j + 1, at); else if (!list && src[j] === '(' && /\$[\w:]+$/.test(src.slice(Math.max(0, j - 80), j))) { const k = src.indexOf(')', j); if (k > 0) j = k; } } j = Math.min(j, n); v = src.slice(i, j); }
+    if (t !== 'bare' && j < n && !/[\s;]/.test(src[j]) && !(src[j] === '\\' && src[j + 1] === '\n')) throw new TclError(`extra characters after close-${t === 'brace' ? 'brace' : 'quote'}`, at);
+    line += newlines(src, i, j); cmd.words.push({ t, v, line: at }); i = j; cmd.end = j; cmd.last = line;
+  }
+  end(); return out;
+}
+const ESC = { n: '\n', r: '\r', t: '\t', a: '\x07', b: '\b', f: '\f', v: '\v' };
+function backslash(s, i) {   // [text, next index]
+  const c = s[i + 1]; if (c === undefined) return ['\\', i + 1];
+  let m; if (c === 'x' && (m = /^[0-9a-f]{1,2}/i.exec(s.slice(i + 2, i + 4)))) return [String.fromCharCode(parseInt(m[0], 16)), i + 2 + m[0].length];
+  if (c === 'u' && (m = /^[0-9a-f]{1,4}/i.exec(s.slice(i + 2, i + 6)))) return [String.fromCharCode(parseInt(m[0], 16)), i + 2 + m[0].length];
+  if ((m = /^[0-7]{1,3}/.exec(s.slice(i + 1, i + 4)))) return [String.fromCharCode(parseInt(m[0], 8) & 255), i + 1 + m[0].length];
+  if (c === '\n') { let j = i + 2; while (/[ \t]/.test(s[j] || '')) j++; return [' ', j]; }
+  return [ESC[c] ?? c, i + 2];
+}
+/* "text $var [cmd]" as parts: a string, { v, i } for a variable (with an array index), { c, line } for a command. */
+function parts(s, line) {
+  const out = []; let lit = '', i = 0, ln = line; const flush = () => { if (lit) out.push(lit); lit = ''; };
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '\\') { const [t, j] = backslash(s, i); ln += newlines(s, i, j); lit += t; i = j; }
+    else if (c === '[') { const j = skipBracket(s, i + 1, ln); flush(); out.push({ c: s.slice(i + 1, j), line: ln }); ln += newlines(s, i, j); i = j + 1; }
+    else if (c === '$') {
+      const m = /^\$(?:\{([^}]*)\}|((?:::)?\w+(?:::\w+)*))/.exec(s.slice(i, i + 300)); if (!m) { lit += c; i++; continue; }
+      flush(); i += m[0].length; const p = { v: m[1] ?? m[2], line: ln };
+      if (m[2] && s[i] === '(') { let j = i + 1; for (; j < s.length && s[j] !== ')'; j++) if (s[j] === '[') j = skipBracket(s, j + 1, ln); else if (s[j] === '\\') j++; p.i = parts(s.slice(i + 1, j), ln); i = j + 1; }
+      out.push(p);
+    } else { if (c === '\n') ln++; lit += c; i++; }
+  }
+  flush(); return out;
+}
+
+/* ---------- Lists, numbers, patterns ---------- */
+function splitList(s) {
+  try { return (parse(s, 1, true)[0]?.words || []).map(w => w.t === 'brace' ? w.v : w.v.replace(/\\([\s\S])/g, (_, c) => ESC[c] ?? c)); }
+  catch (e) { throw new TclError(/brace/.test(e.message) ? 'unmatched open brace in list' : 'unmatched open quote in list'); }
+}
+function quoteItem(s) {
+  if (s === '') return '{}'; if (!/[\s{}[\]$"\\;]/.test(s) && s[0] !== '#') return s;
+  let d = 0, ok = !/\\$/.test(s); for (let i = 0; i < s.length && ok; i++) { if (s[i] === '\\') i++; else if (s[i] === '{') d++; else if (s[i] === '}' && --d < 0) ok = false; }
+  return ok && !d ? `{${s}}` : s.replace(/[\s{}[\]$"\\;]/g, c => c === '\n' ? '\\n' : c === '\t' ? '\\t' : `\\${c}`);
+}
+const joinList = a => a.map(x => quoteItem(String(x))).join(' ');
+// A Tcl number, or null. A leading zero means octal, so "08" is no number at all.
+function num(v) {
+  const s = String(v).trim();
+  if (/^[+-]?\d+$/.test(s)) { const d = s.replace(/^[+-]/, ''); if (d.length > 1 && d[0] === '0') return /^[0-7]+$/.test(d) ? (s[0] === '-' ? -1 : 1) * parseInt(d, 8) : null; return +s; }
+  if (/^[+-]?0x[0-9a-f]+$/i.test(s)) return s[0] === '-' ? -parseInt(s.slice(1), 16) : parseInt(s.replace(/^\+/, ''), 16);
+  if (/^[+-]?(\d+\.\d*|\.\d+|\d+)(e[+-]?\d+)?$/i.test(s)) { const n = new Number(+s); n.real = true; return n; }
+  return null;
+}
+const real = x => typeof x === 'object' && x !== null && x.real, mkReal = x => { const n = new Number(x); n.real = true; return n; };
+const show = x => typeof x === 'string' ? x : typeof x === 'boolean' ? (x ? '1' : '0') : real(x) ? (t => /[.en]/i.test(t) ? t : t + '.0')(String(+(+x).toPrecision(12))) : String(x);
+function int(v, line) { const n = num(v); if (n === null || real(n)) throw new TclError(/^\s*[+-]?0\d+\s*$/.test(v) ? `expected integer but got "${v}" (looks like invalid octal number)` : `expected integer but got "${v}"`, line); return n; }
+function truth(v, line) { if (typeof v === 'boolean') return v; const n = typeof v === 'string' ? num(v) : v; if (n !== null) return +n !== 0; const s = String(v).toLowerCase(); if (/^(true|yes|on)$/.test(s)) return true; if (/^(false|no|off)$/.test(s)) return false; throw new TclError(`expected boolean value but got "${v}"`, line); }
+function index(s, len) { const m = /^end(?:-(\d+))?$/.exec(s); if (m) return len - 1 - (+m[1] || 0); return int(s); }
+// string match: * ? [a-z] \x, without backtracking over more than the last star
+function glob(p, s, ci) {
+  if (ci) { p = p.toLowerCase(); s = s.toLowerCase(); }
+  const one = (i, c) => { // [matches, next pattern index]
+    if (p[i] === '?') return [true, i + 1]; if (p[i] === '\\') return [p[i + 1] === c, i + 2];
+    if (p[i] === '[') { let j = i + 1, ok = false; for (; j < p.length && p[j] !== ']'; j++) { if (p[j + 1] === '-' && p[j + 2] && p[j + 2] !== ']') { const [a, b] = [p[j], p[j + 2]].sort(); if (c >= a && c <= b) ok = true; j += 2; } else if (p[j] === c) ok = true; } return [ok, j + 1]; }
+    return [p[i] === c, i + 1];
+  };
+  let i = 0, j = 0, star = -1, mark = 0;
+  while (j < s.length) {
+    if (i < p.length && p[i] === '*') { star = i++; mark = j; continue; }
+    if (i < p.length) { const [ok, n] = one(i, s[j]); if (ok) { i = n; j++; continue; } }
+    if (star < 0) return false; i = star + 1; j = ++mark;
+  }
+  while (p[i] === '*') i++; return i >= p.length;
+}
+// Tcl's regular expressions are close to JavaScript's; the differences iRules use are translated.
+function regex(src, flags, line) {
+  let s = src, f = flags; const m = /^\(\?([a-z]+)\)/.exec(s); if (m) { s = s.slice(m[0].length); if (m[1].includes('i') && !f.includes('i')) f += 'i'; }
+  if (s.startsWith('***=')) s = s.slice(4).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const CL = { digit: '0-9', alpha: 'a-zA-Z', alnum: 'a-zA-Z0-9', upper: 'A-Z', lower: 'a-z', space: '\\s', xdigit: '0-9a-fA-F', punct: '!-\\/:-@\\[-`{-~', word: '\\w', blank: ' \\t' };
+  s = s.replace(/\[:(\w+):\]/g, (t, k) => CL[k] || t).replace(/\\[mMy]/g, '\\b').replace(/\\A/g, '^').replace(/\\Z/g, '$');
+  try { return new RegExp(s, f); } catch { throw new TclError(`couldn't compile regular expression pattern "${src}"`, line); }
+}
+
+/* ---------- Expressions ---------- */
+const BIN = [['||', 'or'], ['&&', 'and'], ['|'], ['^'], ['&'], ['==', '!=', 'eq', 'ne', 'equals', 'contains', 'starts_with', 'ends_with', 'matches_glob', 'matches_regex', 'matches'], ['<', '>', '<=', '>='], ['<<', '>>'], ['+', '-'], ['*', '/', '%']];
+const FUNCS = { int: x => Math.trunc(+x), round: x => Math.sign(+x) * Math.round(Math.abs(+x)), double: x => mkReal(+x), wide: x => Math.trunc(+x), abs: x => real(x) ? mkReal(Math.abs(x)) : Math.abs(x), ceil: x => mkReal(Math.ceil(x)), floor: x => mkReal(Math.floor(x)), sqrt: x => mkReal(Math.sqrt(x)), pow: (x, y) => mkReal(Math.pow(x, y)), fmod: (x, y) => mkReal(x % y), log: x => mkReal(Math.log(x)), log10: x => mkReal(Math.log10(x)), exp: x => mkReal(Math.exp(x)) };
+const NOTIN84 = { in: 'The "in" operator', ni: 'The "ni" operator', '**': 'The "**" operator' };
+function parseExpr(src, line) {
+  const tk = []; let i = 0, ln = line; const bad = why => { throw new TclError(`syntax error in expression "${src.trim().slice(0, 80)}"${why ? `: ${why}` : ''}`, ln); };
+  while (i < src.length) {
+    const c = src[i]; let j;
+    if (c === '\n') { ln++; i++; } else if (/\s/.test(c)) i++; else if (c === '\\' && src[i + 1] === '\n') { ln++; i += 2; }
+    else if (c === '"') { j = skipQuote(src, i + 1, ln); tk.push({ k: 'val', p: parts(src.slice(i + 1, j), ln), line: ln }); ln += newlines(src, i, j); i = j + 1; }
+    else if (c === '{') { j = skipBrace(src, i + 1, ln); tk.push({ k: 'val', p: [src.slice(i + 1, j)], line: ln, lit: true }); ln += newlines(src, i, j); i = j + 1; }
+    else if (c === '[') { j = skipBracket(src, i + 1, ln); tk.push({ k: 'val', p: [{ c: src.slice(i + 1, j), line: ln }], line: ln }); ln += newlines(src, i, j); i = j + 1; }
+    else if (c === '$') { const m = /^\$(?:\{[^}]*\}|(?:::)?\w+(?:::\w+)*)/.exec(src.slice(i)); if (!m) bad(); j = i + m[0].length; if (src[j] === '(' && m[0][1] !== '{') { let d = j + 1; for (; d < src.length && src[d] !== ')'; d++) if (src[d] === '[') d = skipBracket(src, d + 1, ln); j = d + 1; } tk.push({ k: 'val', p: parts(src.slice(i, j), ln), line: ln }); i = j; }
+    else {
+      const m = /^(?:0x[0-9a-f]+|\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[a-z_]\w*|\*\*|&&|\|\||==|!=|<=|>=|<<|>>|[-+*/%<>!~&|^?:(),])/i.exec(src.slice(i)); if (!m) bad(`character "${c}"`);
+      const v = m[0]; i += v.length;
+      if (NOTIN84[v]) throw new TclError(`syntax error in expression. ${NOTIN84[v]} came with Tcl 8.5, and TMOS runs 8.4`, ln);
+      if (/^[\d.]/.test(v)) tk.push({ k: 'val', p: [v], line: ln });
+      else if (/^[a-z_]/i.test(v)) {
+        if (BIN.some(l => l.includes(v)) || v === 'not') tk.push({ k: v === 'not' ? 'not' : 'op', v, line: ln });
+        else if (/^\s*\(/.test(src.slice(i))) { if (v === 'rand' || v === 'srand' || !FUNCS[v]) throw FUNCS[v] || /rand/.test(v) ? new Unsupported(`expr ${v}()`, ln) : new TclError(`unknown math function "${v}"`, ln); tk.push({ k: 'fn', v, line: ln }); }
+        else if (/^(true|false|yes|no|on|off)$/i.test(v)) tk.push({ k: 'val', p: [v], line: ln });
+        else bad(`variable references require preceding $ (the word "${v}" needs quotes)`);
+      } else tk.push({ k: '()!~?:,'.includes(v) ? v : 'op', v, line: ln });
+    }
+  }
+  let p = 0; const peek = () => tk[p] || { k: 'end' }, eat = k => { if (peek().k !== k) bad(); return tk[p++]; };
+  const cond = () => { const c = bin(0); if (peek().k !== '?') return c; p++; const a = cond(); eat(':'); return { o: '?', a: c, b: a, c: cond() }; };
+  const bin = l => { if (l === BIN.length) return unary(); if (l === 2 && peek().k === 'not') { p++; return { o: '!', a: bin(2) }; } let a = bin(l + 1); while (peek().k === 'op' && BIN[l].includes(peek().v)) { const o = tk[p++]; a = { o: o.v === 'and' ? '&&' : o.v === 'or' ? '||' : o.v, a, b: l < 2 ? bin(l + 1) : bin(l + 1), line: o.line }; } return a; };
+  const unary = () => { const t = peek(); if (t.k === '!' || t.k === '~' || t.k === 'not') { p++; return { o: t.k === '~' ? '~' : '!', a: unary(), line: t.line }; } if (t.k === 'op' && (t.v === '-' || t.v === '+')) { p++; return { o: `u${t.v}`, a: unary(), line: t.line }; } return prim(); };
+  const prim = () => { const t = tk[p++]; if (!t) bad('it ends too early'); if (t.k === 'val') return { val: t.p, line: t.line }; if (t.k === '(') { const e = cond(); eat(')'); return e; } if (t.k === 'fn') { eat('('); const a = []; if (peek().k !== ')') { a.push(cond()); while (peek().k === ',') { p++; a.push(cond()); } } eat(')'); return { fn: t.v, args: a, line: t.line }; } return bad(); };
+  const e = cond(); if (p < tk.length) bad(); return e;
+}
+
+/* ---------- The interpreter ---------- */
+class Interp {
+  constructor(host) { this.host = host; this.globals = new Map(); this.vars = new Map(); this.count = 0; this.depth = 0; this.cache = new Map(); this.procs = new Map(); this.rule = ''; this.step = null; }
+  memo(kind, src, line, f) { const k = `${kind}${line}:${src}`; let v = this.cache.get(k); if (!v) { v = f(); if (this.cache.size > 20000) this.cache.clear(); this.cache.set(k, v); } return v; }
+  store(name) { return /^(::|static::)/.test(name) ? this.globals : this.vars; }
+  key(name) { return name.replace(/^::(?=\w)/, ''); }
+  split(name) { const m = /^([^(]+)\(([\s\S]*)\)$/.exec(name); return m ? [m[1], m[2]] : [name]; }
+  has(name) { const [n, i] = this.split(name), v = this.store(n).get(this.key(n)); return v !== undefined && (i === undefined || v instanceof Map && v.has(i)); }
+  get(name, line) {
+    const [n, i] = this.split(name), v = this.store(n).get(this.key(n));
+    if (v === undefined || i !== undefined && !(v instanceof Map && v.has(i))) throw new TclError(`can't read "${name}": no such ${v instanceof Map ? 'element in array' : 'variable'}`, line);
+    if (i !== undefined) return v.get(i); if (v instanceof Map) throw new TclError(`can't read "${name}": variable is array`, line); return v;
+  }
+  set(name, val, line) {
+    val = String(val); if (val.length > MAX_TEXT) throw new Unsupported('a value of more than 1 MB', line);
+    const [n, i] = this.split(name), S = this.store(n), k = this.key(n), v = S.get(k);
+    if (i !== undefined) { if (v !== undefined && !(v instanceof Map)) throw new TclError(`can't set "${name}": variable isn't array`, line); if (!v) S.set(k, new Map()); S.get(k).set(i, val); }
+    else { if (v instanceof Map) throw new TclError(`can't set "${name}": variable is array`, line); S.set(k, val); }
+    if (this.step) this.step.sets.push([name, val]); return val;
+  }
+  unset(name, line, quiet) { const [n, i] = this.split(name); if (!this.has(name)) { if (quiet) return; throw new TclError(`can't unset "${name}": no such variable`, line); } const S = this.store(n); if (i !== undefined) S.get(this.key(n)).delete(i); else S.delete(this.key(n)); }
+  subst(ps) {
+    if (ps.length === 1 && typeof ps[0] === 'string') return ps[0];
+    let s = ''; for (const p of ps) { s += typeof p === 'string' ? p : p.c !== undefined ? this.nested(p) : this.get(p.i ? `${p.v}(${this.subst(p.i)})` : p.v, p.line); if (s.length > MAX_TEXT) throw new Unsupported('a value of more than 1 MB', p.line); } return s;
+  }
+  nested(p) { const v = this.run(p.c, p.line, false); if (this.step && this.step.asks.length < 40) this.step.asks.push([p.c.trim().replace(/\s+/g, ' ').slice(0, 160), v.slice(0, 400)]); return v; }
+  word(w) { return w.t === 'brace' ? w.v : this.subst(this.memo('w', w.v, w.line, () => parts(w.v, w.line))); }
+  run(src, line = 1, top = true) {   // top: a statement of its own, which becomes a step in the trace
+    const cmds = this.memo('s', src, line, () => parse(src, line)); let r = '';
+    if (++this.depth > MAX_DEPTH) throw new Unsupported('more than 60 levels of nesting', line);
+    try { for (const c of cmds) r = this.command(c, top, src); } finally { this.depth--; } return r;
+  }
+  command(c, top, src) {
+    if (++this.count > MAX_COMMANDS) throw new Unsupported(`more than ${MAX_COMMANDS} commands in one request (a loop that does not end?)`, c.line);
+    this.host.seen(this.rule, c.line); const before = this.step; let step = before;
+    if (top) step = this.step = this.host.newStep(this.rule, c.line, src.slice(c.at, c.end));
+    try {
+      const name = this.word(c.words[0]), own = Object.hasOwn(CORE, name) ? CORE[name] : null; let r;
+      if (own && own.raw) r = own(this, c.words, c.line);
+      else { const a = c.words.slice(1).map(w => this.word(w)), given = this.host.standIn(name, a); r = given !== null ? given : own ? own(this, a, c.line) : this.host.call(this, name, a, c.line); }
+      r = r === undefined || r === null ? '' : String(r); if (top) step.out = r.slice(0, 400); return r;
+    } catch (e) { if (e instanceof TclError || e instanceof Unsupported) { e.line ??= c.line; if (step && !step.err) step.err = e.message; } throw e; }
+    finally { if (top) this.step = before; }
+  }
+  expr(src, line) { return this.ev(this.memo('e', src, line, () => parseExpr(src, line))); }
+  ev(e) {
+    if (e.val) return this.subst(e.val);
+    if (e.fn) { const a = e.args.map(x => this.numArg(this.ev(x), e.fn, e.line)); if (e.fn === 'min' || e.fn === 'max') return a.reduce((x, y) => (e.fn === 'min') === (+x < +y) ? x : y); return FUNCS[e.fn](...a); }
+    if (e.o === '&&') return truth(this.ev(e.a), e.line) && truth(this.ev(e.b), e.line); if (e.o === '||') return truth(this.ev(e.a), e.line) || truth(this.ev(e.b), e.line);
+    if (e.o === '?') return truth(this.ev(e.a), e.line) ? this.ev(e.b) : this.ev(e.c);
+    if (e.o === '!') { const v = this.ev(e.a); if (typeof v === 'string' && num(v) === null && !/^(true|false|yes|no|on|off)$/i.test(v)) throw new TclError(`can't use ${v === '' ? 'empty string' : 'non-numeric string'} as operand of "!"`, e.line); return !truth(v, e.line); }
+    if (e.o === '~') return ~this.numArg(this.ev(e.a), '~', e.line); if (e.o === 'u-') { const v = this.numArg(this.ev(e.a), '-', e.line); return real(v) ? mkReal(-v) : -v; } if (e.o === 'u+') return this.numArg(this.ev(e.a), '+', e.line);
+    const A = this.ev(e.a), B = this.ev(e.b), a = show(A), b = show(B);
+    switch (e.o) {
+      case 'eq': case 'equals': return a === b; case 'ne': return a !== b; case 'contains': return a.includes(b); case 'starts_with': return a.startsWith(b); case 'ends_with': return a.endsWith(b);
+      case 'matches_glob': case 'matches': return glob(b, a); case 'matches_regex': return regex(b, '', e.line).test(a);
+      case '==': case '!=': case '<': case '>': case '<=': case '>=': { const x = num(a), y = num(b), [p, q] = x !== null && y !== null ? [+x, +y] : [a, b]; return e.o === '==' ? p === q : e.o === '!=' ? p !== q : e.o === '<' ? p < q : e.o === '>' ? p > q : e.o === '<=' ? p <= q : p >= q; }
+    }
+    const x = this.numArg(A, e.o, e.line), y = this.numArg(B, e.o, e.line), r = real(x) || real(y), f = n => r ? mkReal(n) : n;
+    switch (e.o) {
+      case '+': return f(+x + +y); case '-': return f(x - y); case '*': return f(x * y);
+      case '/': if (+y === 0) throw new TclError('divide by zero', e.line); return r ? mkReal(x / y) : Math.floor(x / y);
+      case '%': if (+y === 0) throw new TclError('divide by zero', e.line); return ((x % y) + +y) % y;
+      default: { const X = BigInt(+x), Y = BigInt(+y); return Number(BigInt.asIntN(64, e.o === '&' ? X & Y : e.o === '|' ? X | Y : e.o === '^' ? X ^ Y : e.o === '<<' ? X << (Y & 63n) : X >> (Y & 63n))); }
+    }
+  }
+  numArg(v, op, line) { const n = typeof v === 'string' ? num(v) : typeof v === 'boolean' ? +v : v; if (n === null) throw new TclError(`can't use ${v === '' ? 'empty string' : /^\s*0\d+\s*$/.test(v) ? 'invalid octal number' : 'non-numeric string'} as operand of "${op}"`, line); return n; }
+  test(w, line) { const r = truth(this.expr(w.t === 'brace' ? w.v : this.word(w), w.line ?? line), line); if (this.step) this.step.test = r; return r; }
+  body(w) { return this.run(this.word(w), w.line); }
+  loop(f) { try { f(); } catch (e) { if (!(e instanceof Flow)) throw e; if (e.k === 'break') return false; if (e.k !== 'continue') throw e; } return true; }
+}
+const usage = (line, t) => { throw new TclError(`wrong # args: should be "${t}"`, line); };
+const raw = f => Object.assign(f, { raw: true });
+const CORE = {
+  set: (I, a, l) => a.length === 1 ? I.get(a[0], l) : a.length === 2 ? I.set(a[0], a[1], l) : usage(l, 'set varName ?newValue?'),
+  unset: (I, a, l) => { const q = a[0] === '-nocomplain'; for (const n of a.slice(q || a[0] === '--' ? 1 : 0)) I.unset(n, l, q); },
+  incr: (I, a, l) => I.set(a[0], int(I.get(a[0], l), l) + (a[1] === undefined ? 1 : int(a[1], l)), l),
+  append: (I, a, l) => I.set(a[0], (I.has(a[0]) ? I.get(a[0], l) : '') + a.slice(1).join(''), l),
+  lappend: (I, a, l) => I.set(a[0], [...(I.has(a[0]) && I.get(a[0], l) ? [I.get(a[0], l)] : []), ...a.slice(1).map(quoteItem)].join(' '), l),
+  if: raw((I, w, l) => {
+    let i = 1; const st = I.step;
+    for (;;) {
+      if (!w[i]) usage(l, 'if test script'); const ok = I.test(w[i++], l); if (w[i] && w[i].v === 'then') i++; const b = w[i++]; if (!b) throw new TclError('wrong # args: no script following expression in "if"', l);
+      if (ok) { if (st) st.went = b.line; return I.body(b); }
+      if (!w[i]) return ''; if (w[i].v === 'elseif') { i++; continue; } if (w[i].v === 'else') i++; if (!w[i]) throw new TclError('wrong # args: no script following "else"', l); if (st) st.went = w[i].line; return I.body(w[i]);
+    }
+  }),
+  while: raw((I, w, l) => { if (w.length !== 3) usage(l, 'while test command'); while (I.test(w[1], l) && I.loop(() => I.body(w[2]))) if (++I.count > MAX_COMMANDS) throw new Unsupported('a loop that does not end', l); }),
+  for: raw((I, w, l) => { if (w.length !== 5) usage(l, 'for start test next command'); I.body(w[1]); while (I.test(w[2], l) && I.loop(() => I.body(w[4]))) { I.body(w[3]); if (++I.count > MAX_COMMANDS) throw new Unsupported('a loop that does not end', l); } }),
+  foreach: raw((I, w, l) => {
+    if (w.length < 4 || w.length % 2) usage(l, 'foreach varList list ?varList list ...? command'); const sets = []; for (let i = 1; i < w.length - 1; i += 2) sets.push([splitList(I.word(w[i])), splitList(I.word(w[i + 1]))]);
+    const n = Math.max(...sets.map(([v, x]) => Math.ceil(x.length / v.length))); for (let k = 0; k < n; k++) { for (const [v, x] of sets) v.forEach((name, j) => I.set(name, x[k * v.length + j] ?? '', l)); if (!I.loop(() => I.body(w[w.length - 1]))) break; }
+  }),
+  switch: raw((I, w, l) => {
+    let i = 1, mode = 'exact', ci = false; for (; w[i] && w[i].t === 'bare' && w[i].v[0] === '-'; i++) { if (w[i].v === '--') { i++; break; } if (w[i].v === '-nocase') throw new TclError('bad option "-nocase": must be -exact, -glob, -regexp, or --', w[i].line); mode = w[i].v.slice(1); if (!/^(exact|glob|regexp)$/.test(mode)) throw new TclError(`bad option "${w[i].v}": must be -exact, -glob, -regexp, or --`, l); }
+    const st = I.step, v = I.word(w[i++]), rest = w.length - i === 1 ? (parse(w[i].t === 'brace' ? w[i].v : I.word(w[i]), w[i].line, true)[0]?.words || []) : w.slice(i); if (rest.length % 2) throw new TclError('extra switch pattern with no body', l);
+    for (let k = 0; k < rest.length; k += 2) { const p = w.length - i === 1 ? rest[k].v.replace(/\\([\s\S])/g, (t, c) => rest[k].t === 'brace' ? t : ESC[c] ?? c) : I.word(rest[k]);
+      if (!(p === 'default' && k === rest.length - 2 || (mode === 'glob' ? glob(p, v, ci) : mode === 'regexp' ? regex(p, '', l).test(v) : p === v))) continue;
+      while (rest[k + 1].v === '-') { k += 2; if (!rest[k + 1]) throw new TclError(`no body specified for pattern "${p}"`, l); } if (st) { st.went = rest[k + 1].line; st.arm = p; } return I.run(rest[k + 1].v, rest[k + 1].line); }
+    if (st) st.arm = null; return '';
+  }),
+  catch: raw((I, w, l) => { let r = '', code = 0; try { r = I.body(w[1]); } catch (e) { if (e instanceof Flow) { code = { return: 2, break: 3, continue: 4 }[e.k]; r = e.v; } else if (e instanceof TclError && !e.fatal) { code = 1; r = e.message; if (I.step) I.step.caught = e.message; } else throw e; } if (w[2]) I.set(I.word(w[2]), r, l); return code; }),
+  expr: raw((I, w, l) => w.length < 2 ? usage(l, 'expr arg ?arg ...?') : show(w.length === 2 && w[1].t === 'brace' ? I.expr(w[1].v, w[1].line) : I.expr(w.slice(1).map(x => I.word(x)).join(' '), l))),
+  return: (I, a) => { throw new Flow('return', a[a.length - 1] ?? ''); }, break: () => { throw new Flow('break'); }, continue: () => { throw new Flow('continue'); },
+  error: (I, a, l) => { throw new TclError(a[0] || '', l); }, eval: (I, a, l) => I.run(a.join(' '), l), subst: (I, a, l) => a.length === 1 ? I.subst(parts(a[0], l)) : (() => { throw new Unsupported(`subst ${a[0]}`, l); })(),
+  list: (I, a) => joinList(a), concat: (I, a) => a.map(x => x.trim()).filter(Boolean).join(' '), join: (I, a) => splitList(a[0]).join(a[1] ?? ' '),
+  split: (I, a) => { const ch = a[1] ?? ' \n\t\r'; if (ch === '') return joinList([...a[0]]); if (a[0] === '') return ''; const out = ['']; for (const c of a[0]) if (ch.includes(c)) out.push(''); else out[out.length - 1] += c; return joinList(out); },
+  llength: (I, a) => splitList(a[0]).length, lindex: (I, a) => a.slice(1).reduce((s, i) => { const x = splitList(s); return i === '' ? s : x[index(i, x.length)] ?? ''; }, a[0]),
+  lrange: (I, a) => { const x = splitList(a[0]); return joinList(x.slice(Math.max(0, index(a[1], x.length)), index(a[2], x.length) + 1)); },
+  lreplace: (I, a) => { const x = splitList(a[0]), f = Math.max(0, index(a[1], x.length)), t = index(a[2], x.length); x.splice(f, Math.max(0, t - f + 1), ...a.slice(3)); return joinList(x); },
+  linsert: (I, a) => { const x = splitList(a[0]); x.splice(a[1] === 'end' ? x.length : Math.max(0, index(a[1], x.length)), 0, ...a.slice(2)); return joinList(x); },
+  lsearch: (I, a, l) => { let m = '-glob', b = a; if (a.length > 2) { m = a[0]; b = a.slice(1); } if (!/^-(exact|glob|regexp)$/.test(m) || b.length !== 2) throw new Unsupported(`lsearch ${a.slice(0, -2).join(' ')}`, l); return splitList(b[0]).findIndex(x => m === '-exact' ? x === b[1] : m === '-glob' ? glob(b[1], x) : regex(b[1], '', l).test(x)); },
+  lsort: (I, a, l) => { const o = a.slice(0, -1); if (o.some(x => !/^-(ascii|integer|real|unique|increasing|decreasing)$/.test(x))) throw new Unsupported(`lsort ${o.join(' ')}`, l); const n = o.includes('-integer') || o.includes('-real'); let x = splitList(a[a.length - 1]); if (n) x.forEach(v => { if (num(v) === null) throw new TclError(`expected integer but got "${v}"`, l); }); x.sort((p, q) => n ? num(p) - num(q) : p < q ? -1 : p > q ? 1 : 0); if (o.includes('-decreasing')) x.reverse(); if (o.includes('-unique')) x = [...new Set(x)]; return joinList(x); },
+  info: (I, a, l) => { if (a[0] === 'exists') return +I.has(a[1]); throw new Unsupported(`info ${a[0]}`, l); },
+  array: (I, a, l) => { const v = I.store(a[1]).get(I.key(a[1])), M = v instanceof Map ? v : new Map(), pick = [...M].filter(([k]) => a[2] === undefined || glob(a[2], k)); switch (a[0]) { case 'exists': return +(v instanceof Map); case 'size': return M.size; case 'names': return joinList(pick.map(x => x[0])); case 'get': return joinList(pick.flat()); case 'set': { const x = splitList(a[2]); if (x.length % 2) throw new TclError('list must have an even number of elements', l); for (let i = 0; i < x.length; i += 2) I.set(`${a[1]}(${x[i]})`, x[i + 1], l); return ''; } case 'unset': for (const [k] of pick) M.delete(k); return ''; } throw new Unsupported(`array ${a[0]}`, l); },
+  string: (I, a, l) => stringCmd(a, l),
+  regexp: (I, a, l) => { const o = []; while (a[0]?.[0] === '-') { const x = a.shift(); if (x === '--') break; o.push(x); } if (o.some(x => !/^-(nocase|all|inline|line)$/.test(x))) throw new Unsupported(`regexp ${o.join(' ')}`, l); const all = o.includes('-all'), re = regex(a[0], `${o.includes('-nocase') ? 'i' : ''}${o.includes('-line') ? 'm' : ''}${all ? 'g' : ''}`, l), ms = all ? [...a[1].matchAll(re)] : [re.exec(a[1])].filter(Boolean); if (o.includes('-inline')) return joinList(ms.flatMap(m => [...m].map(x => x ?? ''))); if (ms.length) a.slice(2).forEach((v, i) => I.set(v, ms[ms.length - 1][i] ?? '', l)); return ms.length; },
+  regsub: (I, a, l) => { const o = []; while (a[0]?.[0] === '-') { const x = a.shift(); if (x === '--') break; o.push(x); } if (o.some(x => !/^-(nocase|all)$/.test(x))) throw new Unsupported(`regsub ${o.join(' ')}`, l); let n = 0; const re = regex(a[0], `${o.includes('-nocase') ? 'i' : ''}${o.includes('-all') ? 'g' : ''}`, l), r = a[1].replace(re, (...m) => { n++; return a[2].replace(/\\(\d)|\\(.)|&/g, (t, d, c) => d !== undefined ? (typeof m[d] === 'string' ? m[d] : '') : c !== undefined ? c : m[0]); }); if (a[3] === undefined) return r; I.set(a[3], r, l); return n; },
+  format: (I, a, l) => { let k = 1; return a[0].replace(/%(-)?(0)?(\d+|\*)?(?:\.(\d+))?l?([sdiuxXocfeg%])/g, (t, left, zero, w, p, c) => { if (c === '%') return '%'; if (w === '*') w = a[k++]; if (k >= a.length) throw new TclError('not enough arguments for all format specifiers', l); const v = a[k++]; let s = c === 's' ? (p !== undefined ? v.slice(0, +p) : v) : /[fe g]/.test(c) ? (n => { if (n === null) throw new TclError(`expected floating-point number but got "${v}"`, l); return c === 'f' ? (+n).toFixed(p ?? 6) : c === 'e' ? (+n).toExponential(p ?? 6) : String(+(+n).toPrecision(p ?? 6)); })(num(v)) : c === 'c' ? String.fromCharCode(int(v, l)) : (n => c === 'x' ? n.toString(16) : c === 'X' ? n.toString(16).toUpperCase() : c === 'o' ? n.toString(8) : String(n))(int(v, l)); w = Math.min(+w || 0, 10000); return left ? s.padEnd(w) : zero && c !== 's' ? (s[0] === '-' ? '-' + s.slice(1).padStart(w - 1, '0') : s.padStart(w, '0')) : s.padStart(w); }); },
+  call: (I, a, l) => { const [r, n] = a[0].includes('::') ? [a[0].slice(0, a[0].lastIndexOf('::')), a[0].slice(a[0].lastIndexOf('::') + 2)] : [I.rule, a[0]], p = I.procs.get(`${bare(r)}::${n}`); if (!p) throw new TclError(`can't find proc "${a[0]}"`, l); const args = a.slice(1), names = splitList(p.args), old = I.vars, oldRule = I.rule; I.vars = new Map(); try { names.forEach((x, i) => { const [k, d] = splitList(x); if (k === 'args' && i === names.length - 1) I.vars.set('args', joinList(args.slice(i))); else if (args[i] !== undefined || d !== undefined) I.vars.set(k, args[i] ?? d); else throw new TclError(`wrong # args: should be "${n} ${p.args}"`, l); }); if (args.length > names.length && names[names.length - 1] !== 'args') throw new TclError(`wrong # args: should be "${n} ${p.args}"`, l); I.rule = p.rule; try { return I.run(p.body, p.line); } catch (e) { if (e instanceof Flow && e.k === 'return') return e.v; throw e; } } finally { I.vars = old; I.rule = oldRule; } },
+};
+const bare = n => String(n || '').replace(/^\/Common\//, '');
+const TRIM = (s, set, side) => { const ch = set ?? ' \t\r\n\v\f'; let a = 0, b = s.length; if (side !== 'right') while (a < b && ch.includes(s[a])) a++; if (side !== 'left') while (b > a && ch.includes(s[b - 1])) b--; return s.slice(a, b); };
+const IS = { integer: s => { const n = num(s); return n !== null && !real(n); }, digit: s => /^\d*$/.test(s), alpha: s => /^\p{L}*$/u.test(s), alnum: s => /^[\p{L}\p{N}]*$/u.test(s), upper: s => /^\p{Lu}*$/u.test(s), lower: s => /^\p{Ll}*$/u.test(s), space: s => /^\s*$/.test(s), xdigit: s => /^[0-9a-f]*$/i.test(s), double: s => num(s) !== null, boolean: s => /^(true|false|yes|no|on|off|0|1)$/i.test(s), true: s => /^(true|yes|on|1)$/i.test(s), false: s => /^(false|no|off|0)$/i.test(s), ascii: s => /^[\0-\x7f]*$/.test(s), punct: s => /^[\p{P}]*$/u.test(s), print: s => /^[^\p{Cc}]*$/u.test(s), wordchar: s => /^\w*$/.test(s) };
+function stringCmd(a, l) {
+  const [c, ...x] = a, s = x[0] ?? '', need = n => { if (x.length < n) usage(l, `string ${c} string ...`); };
+  switch (c) {
+    case 'length': need(1); return s.length; case 'bytelength': return new TextEncoder().encode(s).length;
+    case 'tolower': need(1); return s.toLowerCase(); case 'toupper': need(1); return s.toUpperCase(); case 'totitle': return s.slice(0, 1).toUpperCase() + s.slice(1).toLowerCase();
+    case 'trim': return TRIM(s, x[1]); case 'trimleft': return TRIM(s, x[1], 'left'); case 'trimright': return TRIM(s, x[1], 'right');
+    case 'index': need(2); return s[index(x[1], s.length)] ?? ''; case 'range': need(3); return s.slice(Math.max(0, index(x[1], s.length)), Math.max(0, index(x[2], s.length) + 1));
+    case 'first': need(2); return x[1].indexOf(s, x[2] === undefined ? 0 : index(x[2], x[1].length)); case 'last': need(2); return x[1].lastIndexOf(s);
+    case 'repeat': { const n = Math.max(0, int(x[1], l)); if (s.length * n > MAX_TEXT) throw new Unsupported('a value of more than 1 MB', l); return s.repeat(n); }
+    case 'replace': { const f = Math.max(0, index(x[1], s.length)), t = index(x[2], s.length); return t < f ? s : s.slice(0, f) + (x[3] ?? '') + s.slice(t + 1); }
+    case 'match': { const ci = s === '-nocase', [p, t] = ci ? x.slice(1) : x; return +glob(p, t ?? '', ci); }
+    case 'equal': case 'compare': { const ci = x[0] === '-nocase'; let [p, q] = ci ? x.slice(1) : x; if (/^-length$/.test(p)) throw new Unsupported(`string ${c} -length`, l); if (ci) { p = p.toLowerCase(); q = q.toLowerCase(); } return c === 'equal' ? +(p === q) : p < q ? -1 : +(p > q); }
+    case 'map': { const ci = s === '-nocase', [m, t] = ci ? x.slice(1) : x, L = splitList(m); if (L.length % 2) throw new TclError('char map list unbalanced', l); let o = ''; const T = ci ? t.toLowerCase() : t; for (let i = 0; i < t.length;) { let hit = false; for (let k = 0; k < L.length; k += 2) if (L[k] && T.startsWith(ci ? L[k].toLowerCase() : L[k], i)) { o += L[k + 1]; i += L[k].length; hit = true; break; } if (!hit) o += t[i++]; } return o; }
+    case 'is': { const strict = x[1] === '-strict', t = x[strict ? 2 : 1]; if (!Object.hasOwn(IS, s)) throw new TclError(`bad class "${s}"`, l); return +(t === '' ? !strict : IS[s](t)); }
+    case 'reverse': throw new TclError('bad option "reverse": it came with Tcl 8.5, and TMOS runs 8.4', l);
+  }
+  throw new TclError(`bad option "${c}" for string`, l);
+}
+
+/* ---------- 2. What the config says ----------
+ * Takes a whole bigip.conf, one "ltm rule" or bare iRule text, and keeps the iRules, pools, data groups
+ * and virtual servers. Braces are matched the way tmsh writes them.
+ */
+function readInput(text) {
+  const src = String(text || '').replace(/\r\n?/g, '\n'), C = { rules: new Map(), pools: new Map(), groups: new Map(), virtuals: new Map(), nodes: new Map(), problems: [] };
+  const re = /^ltm (rule|pool|node|virtual|data-group (?:internal|external)) (\S+) \{/gm; let m, any = false; const line = i => newlines(src, 0, i) + 1;
+  while ((m = re.exec(src))) {
+    any = true; const from = m.index + m[0].length; let to; try { to = skipBrace(src, from, line(m.index)); } catch { C.problems.push(`${m[1]} ${m[2]} has no closing brace.`); continue; }
+    const body = src.slice(from, to), name = bare(m[2]); re.lastIndex = to;
+    if (m[1] === 'rule') { C.rules.set(name, { name, text: body.replace(/^[ \t]*\n/, ''), line: line(from) + (/^[ \t]*\n/.test(body) ? 1 : 0) }); continue; }
+    const E = entries(body), get = k => E.find(e => e.k === k);
+    if (m[1] === 'pool') C.pools.set(name, { name, members: entries(get('members')?.b || '').map(e => { const x = bare(e.k), w = words(e.b || ''), s = Object.fromEntries(['address', 'session', 'state'].map(k => [k, w.includes(k) ? w[w.indexOf(k) + 1] : ''])), at = splitPort(x); return { name: x, node: at.host, ip: s.address || at.host, port: at.port, up: s.state !== 'down' && s.session !== 'user-disabled' && s.state !== 'user-down' }; }) });
+    else if (m[1] === 'node') C.nodes.set(name, get('address')?.v || name);
+    else if (m[1] === 'virtual') { const d = splitPort(bare(get('destination')?.v || '')); C.virtuals.set(name, { name, ip: d.host, port: d.port, pool: bare(get('pool')?.v || ''), rules: words(get('rules')?.b || '').map(bare), tls: /ssl/i.test(entries(get('profiles')?.b || '').map(e => `${e.k} ${e.b || ''}`).filter(x => /clientside/.test(x)).join(' ')) }); }
+    else C.groups.set(name, { name, type: get('type')?.v || 'string', external: m[1].endsWith('external'), recs: entries(get('records')?.b || '').map(e => [e.k, entries(e.b || '').find(x => x.k === 'data')?.v ?? '']) });
+  }
+  if (!any && src.trim()) C.rules.set('pasted_rule', { name: 'pasted_rule', text: src, line: 1 });
+  for (const r of C.rules.values()) { r.events = []; r.procs = []; try { for (const c of parse(r.text, 1)) readTop(r, c); } catch (e) { r.broken = { line: e.line || 1, why: e.message }; } }
+  return C;
+}
+const words = s => { try { return (parse(s, 1, true)[0]?.words || []).map(w => w.v); } catch { return []; } };
+function entries(body) { let W; try { W = parse(body, 1); } catch { return []; } return W.map(c => { const w = c.words, last = w[w.length - 1]; return { k: w[0].v, v: w.slice(1).filter(x => x.t !== 'brace').map(x => x.v).join(' '), b: last.t === 'brace' && w.length > 1 ? last.v : '' }; }); }
+const SERVICES = { http: 80, https: 443, 'http-alt': 8080, webcache: 8080, 'pcsync-https': 8443, domain: 53, ssh: 22, any: 0 };
+function splitPort(s) { const m = /^(.*?)(?:%\d+)?(?:[:.]([\w-]+))?$/.exec(s), v6 = /^([0-9a-f:]*:[0-9a-f:]*)\.([\w-]+)$/i.exec(s); let host = v6 ? v6[1] : m[1], p = v6 ? v6[2] : m[2]; if (!v6 && p !== undefined && !/:[\w-]+$/.test(s) && /^\d+(\.\d+){3}$/.test(s)) { host = s; p = undefined; } return { host, port: p === undefined ? 0 : SERVICES[p] ?? (+p || 0) }; }
+function readTop(r, c) {
+  const w = c.words, k = w[0].v;
+  if (k === 'when') {
+    const b = w[w.length - 1]; let pr = 500; for (let i = 2; i < w.length - 1; i++) if (w[i].v === 'priority') pr = +w[++i].v; else if (w[i].v === 'timing') i++; else throw new TclError(`"${w[i].v}" does not belong between the event and its {`, w[i].line);
+    if (w.length < 3 || b.t !== 'brace') throw new TclError(`"when ${w[1]?.v || ''}" needs an event and a { body } that starts on the same line`, c.line); r.events.push({ event: w[1].v, priority: pr, line: b.line, body: b.v, rule: r.name });
+  } else if (k === 'proc') { if (w.length !== 4) throw new TclError('wrong # args: should be "proc name args body"', c.line); r.procs.push({ name: w[1].v, args: w[2].v, body: w[3].v, line: w[3].line, rule: r.name }); }
+  else if (k === 'priority') r.priority = +w[1]?.v; else if (k === 'timing') { /* measures only */ }
+  else throw new TclError(`undefined procedure: ${k}. Outside "when", an iRule holds only procs and "when" blocks`, c.line);
+}
+// Every line that holds a command, for coverage. Bodies of if, switch, loops and catch are looked into.
+function commandLines(rule) {
+  const out = new Set(), walk = (src, line, depth) => { let l; try { l = parse(src, line); } catch { return; } for (const c of l) {
+    out.add(c.line); const w = c.words, k = w[0].v; if (depth > 40) continue;
+    if (k === 'switch') { let i = 1; while (w[i] && w[i].t === 'bare' && w[i].v[0] === '-') { i++; if (w[i - 1].v === '--') break; } i++; const L = w.length - i === 1 ? (() => { try { return parse(w[i].v, w[i].line, true)[0]?.words || []; } catch { return []; } })() : w.slice(i); L.forEach((x, n) => { if (n % 2 && x.v !== '-') walk(x.v, x.line, depth + 1); }); }
+    else if (k === 'if') { for (let i = 1, wantBody = false; i < w.length; i++) { if (/^(elseif)$/.test(w[i].v)) { wantBody = false; continue; } if (/^(then|else)$/.test(w[i].v)) { wantBody = true; continue; } if (wantBody) walk(w[i].v, w[i].line, depth + 1); wantBody = !wantBody; } }
+    else if (k === 'while' || k === 'foreach') walk(w[w.length - 1].v, w[w.length - 1].line, depth + 1); else if (k === 'for' && w[4]) walk(w[4].v, w[4].line, depth + 1); else if (k === 'catch' && w[1]) walk(w[1].v, w[1].line, depth + 1);
+  } };
+  for (const e of rule.events) if (FIRED.has(e.event)) walk(e.body, e.line, 0); for (const p of rule.procs) walk(p.body, p.line, 0); return out;
+}
+
+/* ---------- Addresses ---------- */
+function ipNum(s) {
+  s = String(s).replace(/%\d+$/, ''); let m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(s); if (m) return m.slice(1).some(x => +x > 255) ? null : { n: m.slice(1).reduce((a, x) => a * 256n + BigInt(x), 0n), w: 32 };
+  if (!/^[0-9a-f:]+$/i.test(s) || !s.includes(':')) return null; const h = s.split('::'); if (h.length > 2) return null; const a = h[0] ? h[0].split(':') : [], b = h[1] ? h[1].split(':') : [], g = h.length === 2 ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b] : a;
+  return g.length !== 8 || g.some(x => !/^[0-9a-f]{1,4}$/i.test(x)) ? null : { n: g.reduce((x, y) => x * 65536n + BigInt(parseInt(y, 16)), 0n), w: 128 };
+}
+function cidr(s, mask) { const [a, p] = String(s).split('/'), ip = ipNum(a); if (!ip) return null; let len = ip.w; const mk = mask ?? (p && !/^\d+$/.test(p) ? p : undefined); if (mk !== undefined) { const q = ipNum(mk); if (!q || q.w !== ip.w) return null; len = q.n.toString(2).replace(/0+$/, '').length * (q.n ? 1 : 0); } else if (p !== undefined) len = +p; return len < 0 || len > ip.w ? null : { ...ip, len, net: ip.n >> BigInt(ip.w - len) }; }
+const inNet = (ip, net) => { const a = ipNum(ip); return !!(a && net && a.w === net.w && a.n >> BigInt(a.w - net.len) === net.net); };
+const v4 = n => [24n, 16n, 8n, 0n].map(k => String(n >> k & 255n)).join('.');
+
+/* ---------- 3. A connection through the iRules ---------- */
+const FIRED = new Set(['RULE_INIT', 'CLIENT_ACCEPTED', 'CLIENTSSL_HANDSHAKE', 'HTTP_REQUEST', 'HTTP_REQUEST_DATA', 'LB_SELECTED', 'LB_FAILED', 'SERVER_CONNECTED', 'HTTP_REQUEST_SEND', 'HTTP_REQUEST_RELEASE', 'HTTP_RESPONSE', 'HTTP_RESPONSE_DATA', 'HTTP_RESPONSE_RELEASE', 'CLIENT_CLOSED']);
+const REQ_EVENTS = new Set(['HTTP_REQUEST', 'HTTP_REQUEST_DATA', 'HTTP_REQUEST_SEND', 'HTTP_REQUEST_RELEASE', 'LB_SELECTED', 'LB_FAILED', 'SERVER_CONNECTED']), RES_EVENTS = new Set(['HTTP_RESPONSE', 'HTTP_RESPONSE_DATA', 'HTTP_RESPONSE_RELEASE']);
+const REASON = { 200: 'OK', 301: 'Moved Permanently', 302: 'Found', 303: 'See Other', 307: 'Temporary Redirect', 308: 'Permanent Redirect', 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 429: 'Too Many Requests', 500: 'Internal Server Error', 502: 'Bad Gateway', 503: 'Service Unavailable' };
+const TCL85 = new Set(['dict', 'lassign', 'lrepeat', 'lreverse', 'apply', 'chan', 'try', 'throw', 'lmap']);
+const TCL_BARRED = new Set(['exec', 'open', 'socket', 'file', 'source', 'fconfigure', 'cd', 'pwd', 'glob', 'load', 'package', 'vwait', 'exit', 'interp', 'namespace', 'rename', 'puts', 'gets', 'read', 'close', 'flush', 'uplevel', 'fileevent', 'trace']);
+
+class Sim {
+  constructor(C, o) {   // o: { rules: [names], pool, vs, standins, down }
+    this.C = C; this.o = o; this.now = 1767225600000; this.tables = new Map(); this.rr = new Map(); this.covered = new Map(); this.logs = []; this.initNotes = new Set(); this.res = null; this.conn = null;
+    this.stand = parseStandIns(o.standins); this.down = new Set(String(o.down || '').split(/[\s,]+/).filter(Boolean).map(bare)); this.rules = o.rules.map(n => C.rules.get(n)).filter(Boolean); this.I = new Interp(this);
+    this.handlers = this.rules.flatMap((r, i) => r.broken ? [] : r.events.map((e, k) => ({ ...e, priority: e.priority === 500 && r.priority ? r.priority : e.priority, at: i * 1000 + k }))).sort((a, b) => a.priority - b.priority || a.at - b.at);
+    for (const r of C.rules.values()) for (const p of r.procs || []) this.I.procs.set(`${r.name}::${p.name}`, p);
+  }
+  seen(rule, line) { if (!this.covered.has(rule)) this.covered.set(rule, new Set()); this.covered.get(rule).add(line); }
+  newStep(rule, line, text) { const s = { ev: this.event, rule, line, text: text.trim(), sets: [], asks: [], out: '' }; if (this.res && this.res.steps.length < 3000) this.res.steps.push(s); return s; }
+  standIn(name, a) { if (!this.stand.length) return null; const t = [name, ...a].join(' '), s = this.stand.find(x => x.exact ? name === x.k : glob(x.k, t)); if (s) s.used = true; return s ? s.v : null; }
+  note(t) { if (this.res && !this.res.notes.includes(t)) this.res.notes.push(t); }
+  fire(event) {
+    this.event = event; if (this.res) this.res.events.push(event); if (this.conn) this.conn.release = false;
+    for (const h of this.handlers) {
+      if (h.event !== event || this.conn && (this.conn.off.has('*') || this.conn.off.has(event) || this.conn.offRule.has(`${h.rule} ${event}`))) continue; this.I.rule = h.rule; this.I.depth = 0;
+      try { this.I.run(h.body, h.line); }
+      catch (e) {
+        if (e instanceof Flow) continue; if (e instanceof RangeError) e = new Unsupported('nesting this deep', h.line);
+        if (e instanceof TclError) { const m = `TCL error: /Common/${h.rule} <${event}> - ${e.message}`; this.logs.push({ f: 'local0.err', t: m }); this.res.logs.push({ f: 'local0.err', t: m }); this.res.error = { rule: h.rule, event, line: e.line, why: e.message }; if (this.answered) this.note('The iRule had already answered this request when the error came. What the client sees then can differ between versions, so fix the error first.'); this.res.kind = ''; this.kill('reset', 'A Tcl error stops the iRule, and the BIG-IP resets the connection.'); return false; }
+        if (e instanceof Unsupported) { this.res.stopped = { rule: h.rule, event, line: e.line, what: e.message }; this.conn && (this.conn.dead = true); return false; }
+        throw e;
+      }
+      if (event !== 'RULE_INIT' && this.conn.dead) return false;
+    }
+    return !(this.conn && this.conn.dead);
+  }
+  kill(kind, why) { if (this.conn) this.conn.dead = true; if (!this.res.kind) { this.res.kind = kind; this.res.why = why; } }
+  blank() { return { kind: '', why: '', events: [], steps: [], logs: [], notes: [], pool: '', member: '', snat: '', status: 0, location: '', error: null, stopped: null, sent: null, got: null }; }
+  init() { this.res = this.blank(); this.conn = { dead: false, off: new Set(), offRule: new Set() }; this.I.count = 0; this.I.vars = new Map(); this.fire('RULE_INIT'); const r = this.res; this.res = null; this.conn = null; return r; }
+  open(q) { this.conn = { dead: false, off: new Set(), offRule: new Set(), client: q.client || '203.0.113.10', cport: 50000 + (this.nconn = (this.nconn || 0) + 1), ip: this.o.vip || '10.0.0.10', port: this.o.port || (q.tls ? 443 : 80), tls: q.tls, pool: this.o.pool || '', node: null, snat: '', server: '' }; this.I.vars = new Map(); }
+  request(q) {
+    const R = this.res = this.blank(); this.I.count = 0; this.now += Math.max(0, +q.wait || 0) * 1000;
+    if (!this.conn || this.conn.dead || q.fresh) { if (this.conn && !this.conn.dead) { this.fire('CLIENT_CLOSED'); } this.open(q); this.req = null; this.fire('CLIENT_ACCEPTED') && q.tls && this.fire('CLIENTSSL_HANDSHAKE'); R.fresh = true; }
+    const c = this.conn; if (c.dead) return this.finish(q);
+    this.req = { method: q.method || 'GET', uri: q.uri || '/', version: '1.1', headers: [['Host', q.host || 'www.example.com'], ...(q.headers || [])], body: q.body || '' }; if (this.req.body && !this.hdr(this.req, 'content-length').length) this.req.headers.push(['Content-Length', String(new TextEncoder().encode(this.req.body).length)]);
+    c.requests = (c.requests || 0) + 1; this.reply = null; this.answered = false; c.collect = 0; c.reselect = null; c.node = null; c.member = null; c.pool = c.pool || this.o.pool || '';
+    if (!this.fire('HTTP_REQUEST')) return this.finish(q);
+    if (c.collect && !this.answered) { this.payload = this.req; if (!this.fire('HTTP_REQUEST_DATA')) return this.finish(q); }
+    if (this.answered) return this.finish(q);
+    for (let tries = 0; ; tries++) {
+      if (this.choose()) break; c.reselect = null; if (!this.fire('LB_FAILED')) return this.finish(q); if (this.answered) return this.finish(q);
+      if (!c.reselect || tries > 3) { this.kill('reset', !c.pool && !c.node ? 'No pool was chosen, and the virtual server has none of its own.' : `Pool ${c.pool} has no member that is up.`); return this.finish(q); }
+    }
+    if (!this.fire('LB_SELECTED') || this.answered) return this.finish(q); if (c.server !== R.member) { c.server = R.member; if (!this.fire('SERVER_CONNECTED')) return this.finish(q); }
+    if (!this.fire('HTTP_REQUEST_SEND')) return this.finish(q); this.fire('HTTP_REQUEST_RELEASE'); if (c.dead) return this.finish(q);
+    R.kind = 'server'; R.sent = structuredClone(this.req); const a = q.answer || {}; c.collect = 0;
+    this.reply = { status: +a.status || 200, headers: [...(a.headers || [['Content-Type', 'text/html'], ['Server', 'Apache']])], body: a.body ?? '' }; R.status = this.reply.status;
+    if (this.fire('HTTP_RESPONSE') && !this.answered && c.collect) { this.payload = this.reply; this.fire('HTTP_RESPONSE_DATA'); } if (!c.dead) this.fire('HTTP_RESPONSE_RELEASE');
+    if (c.dead) { if (R.error || !this.answered) R.kind = R.error || !R.stopped ? 'reset' : R.kind; } return this.finish(q);
+  }
+  finish() { const R = this.res, c = this.conn; if (!R.pool) R.pool = c.pool || ''; R.snat = c.snat; if (this.reply && !c.dead && R.kind === 'server') { R.got = structuredClone(this.reply); R.status = this.reply.status; } if (R.stopped) R.kind = 'stopped'; if (/^(reset|drop|stopped)$/.test(R.kind)) R.got = null; R.uri = R.sent ? R.sent.uri : ''; return R; }
+  choose() {
+    const c = this.conn, R = this.res; if (c.node) { R.member = `${c.node.ip}:${c.node.port || c.port}`; R.pool = ''; c.pool = c.node.keep || ''; return true; } if (!c.pool) { if (!this.C.virtuals.size && !this.o.vs) { R.member = ''; R.anyPool = true; return true; } return false; }
+    const p = this.C.pools.get(c.pool); R.pool = c.pool; if (!p) { R.member = ''; return !this.down.has(c.pool); } if (c.member) { R.member = c.member; return true; }
+    const up = this.up(p); if (!up.length) return false; const k = this.rr.get(p.name) || 0; this.rr.set(p.name, k + 1); const m = up[k % up.length]; R.member = `${m.ip}:${m.port}`; return true;
+  }
+  up(p) { return this.down.has(p.name) ? [] : p.members.filter(m => m.up && !this.down.has(m.name) && !this.down.has(m.node) && !this.down.has(`${m.ip}:${m.port}`) && !this.down.has(m.ip)); }
+  hdr(M, n) { return M.headers.filter(h => h[0].toLowerCase() === n.toLowerCase()).map(h => h[1]); }
+  answer(status, headers, body, l) {
+    if (this.answered) throw new TclError('Operation not supported. Multiple redirect/respond invocations not allowed', l); this.answered = true; const R = this.res, loc = headers.find(h => h[0].toLowerCase() === 'location');
+    R.kind = loc && status >= 300 && status < 400 ? 'redirect' : 'respond'; R.status = status; R.location = loc ? loc[1] : ''; R.got = { status, headers, body };
+  }
+  message(l, cmd) { if (RES_EVENTS.has(this.event)) return this.reply; if (REQ_EVENTS.has(this.event) && this.req) return this.req; throw this.wrongEvent(cmd, l); }
+  wrongEvent(cmd, l) { const e = new TclError(`command is not valid in current event context (${this.event})[${cmd}]`, l); e.fatal = true; this.note(`A BIG-IP refuses to load an iRule that uses ${cmd} in ${this.event}. Keep the value in a variable in an earlier event.`); return e; }
+  call(I, name, a, l) {
+    if (Object.hasOwn(CMDS, name)) return CMDS[name](this, a, l, I);
+    if (/^[\w]+::(enable|disable)$/.test(name) || /^(SSL|HTTP2|WEBSOCKET|STREAM|COMPRESS|CACHE|ASM|BOTDEFENSE|ACCESS|DOSL7|ONECONNECT|HTTP|REWRITE|PROFILE|CLASSIFICATION)::(enable|disable|suppress_cert|expression)$/.test(name)) { this.note(`${name} was reached on line ${l}. It is noted, not simulated.`); return ''; }
+    if (TCL85.has(name)) throw new TclError(`invalid command name "${name}" (it came with Tcl 8.5, and TMOS runs 8.4)`, l);
+    if (TCL_BARRED.has(name)) throw Object.assign(new TclError(`command is not allowed in iRules: "${name}"`, l), { fatal: true });
+    if (/^[A-Z][A-Z0-9_]*::\w+$/.test(name) || KNOWN.has(name)) throw new Unsupported([name, ...a].join(' ').slice(0, 120), l);
+    throw new TclError(`invalid command name "${name.slice(0, 80)}"`, l);
+  }
+  group(n, l) { const g = this.C.groups.get(bare(n)); if (!g) throw this.C.groups.size || this.C.virtuals.size ? new TclError(`class or data group "${n}" does not exist`, l) : new Unsupported(`data group ${n}, which is not in this input`, l); if (g.external) throw new Unsupported(`data group ${n}, whose entries are in a file outside the config`, l); return g; }
+  find(g, op, x, rev) {   // the records that match. For class match "X op group" the operator works on X.
+    if (g.type === 'ip') return g.recs.map(r => [r, cidr(r[0])]).filter(([, n]) => inNet(x, n)).sort((p, q) => q[1].len - p[1].len).map(p => p[0]);
+    const f = { equals: (s, k) => s === k, eq: (s, k) => s === k, starts_with: (s, k) => rev ? k.startsWith(s) : s.startsWith(k), ends_with: (s, k) => rev ? k.endsWith(s) : s.endsWith(k), contains: (s, k) => rev ? k.includes(s) : s.includes(k) }[op]; if (!f) return null;
+    return g.recs.filter(r => f(x, r[0]));
+  }
+  tbl(sub) { if (!this.tables.has(sub)) this.tables.set(sub, new Map()); return this.tables.get(sub); }
+  row(T, k) { const r = T.get(k); if (r && (r.touch + r.timeout * 1000 <= this.now || r.made + r.life * 1000 <= this.now)) { T.delete(k); return undefined; } return r; }
+}
+const KNOWN = new Set(['whereis', 'session', 'after', 'binary', 'md5', 'sha1', 'sha256', 'sha384', 'sha512', 'crc32', 'AES', 'sideband', 'connect', 'send', 'recv', 'ifile', 'clone', 'lasthop', 'nexthop', 'forward', 'rateclass', 'traffic_group', 'peer', 'clientside', 'serverside', 'urlcatquery', 'scan', 'sharedvar', 'cpu', 'listen', 'relate_client', 'relate_server', 'timing', 'ISTATS', 'scan']);
+/* "name = value" answers every call of that command; "whereis * country = US" matches the whole call. */
+function parseStandIns(t) { return String(t || '').split('\n').map(s => s.trim()).filter(s => s && s[0] !== '#').map(s => { const m = /^(.+?)\s*=\s*(.*)$/.exec(s); return m ? { k: m[1], v: m[2], exact: !/\s/.test(m[1]) } : null; }).filter(Boolean); }
+
+/* ---------- 4. The iRule commands ---------- */
+const pathOf = u => u.split('?')[0], queryOf = u => u.includes('?') ? u.slice(u.indexOf('?') + 1) : '';
+const onlyReq = (S, l, c) => { if (!REQ_EVENTS.has(S.event) || !S.req) throw S.wrongEvent(c, l); return S.req; };
+const enc = s => new TextEncoder().encode(s), utf = b => new TextDecoder().decode(b), bin = b => Array.from(b, x => String.fromCharCode(x)).join('');
+const putHdr = (M, n, v) => { const i = M.headers.findIndex(h => h[0].toLowerCase() === n.toLowerCase()); if (i < 0) M.headers.push([n, v]); else M.headers[i] = [M.headers[i][0], v]; };
+const dropHdr = (M, n) => { M.headers = M.headers.filter(h => h[0].toLowerCase() !== n.toLowerCase()); };
+const resets = k => S => { S.kill(k, k === 'drop' ? 'The iRule dropped the connection. The client gets no answer and waits until it gives up.' : 'The iRule rejected the connection. The client gets a reset.'); return ''; };
+const addr = (side, k) => S => side === 'c' ? (k === 'ip' ? S.conn.client : S.conn.cport) : side === 'l' ? (k === 'ip' ? S.conn.ip : S.conn.port) : (m => k === 'ip' ? m.slice(0, m.lastIndexOf(':')) : m.slice(m.lastIndexOf(':') + 1))(S.res.member || ':0');
+const CMDS = {
+  'HTTP::uri': (S, a, l) => { const r = onlyReq(S, l, 'HTTP::uri'); if (a[0] === '-normalized') throw new Unsupported('HTTP::uri -normalized', l); if (a.length) { r.uri = a[0]; return ''; } return r.uri; },
+  'HTTP::path': (S, a, l) => { const r = onlyReq(S, l, 'HTTP::path'); if (a[0] === '-normalized') throw new Unsupported('HTTP::path -normalized', l); if (a.length) { r.uri = a[0] + (r.uri.includes('?') ? '?' + queryOf(r.uri) : ''); return ''; } return pathOf(r.uri); },
+  'HTTP::query': (S, a, l) => { const r = onlyReq(S, l, 'HTTP::query'); if (a.length) { r.uri = pathOf(r.uri) + (a[0] ? '?' + a[0] : ''); return ''; } return queryOf(r.uri); },
+  'HTTP::host': (S, a, l) => { const r = onlyReq(S, l, 'HTTP::host'); if (a.length) { putHdr(r, 'Host', a[0]); return ''; } return S.hdr(r, 'host')[0] ?? ''; },
+  'HTTP::method': (S, a, l) => { const r = onlyReq(S, l, 'HTTP::method'); if (a.length) { r.method = a[0]; return ''; } return r.method; },
+  'HTTP::version': (S, a, l) => { const r = S.message(l, 'HTTP::version'); if (a.length) { r.version = a[0]; return ''; } return r.version || '1.1'; },
+  'HTTP::status': (S, a, l) => { if (!RES_EVENTS.has(S.event)) throw S.wrongEvent('HTTP::status', l); if (a.length) { S.reply.status = +a[0]; return ''; } return S.reply.status; },
+  'HTTP::is_redirect': (S, a, l) => { if (!RES_EVENTS.has(S.event)) throw S.wrongEvent('HTTP::is_redirect', l); return +(S.reply.status >= 300 && S.reply.status < 400 && S.hdr(S.reply, 'location').length > 0); },
+  'HTTP::is_keepalive': () => 1, 'HTTP::request_num': S => S.conn.requests, 'HTTP::has_responded': S => +!!S.answered, 'HTTP::close': S => { S.note('HTTP::close was reached: the client connection closes after this answer.'); return ''; },
+  'HTTP::request': (S, a, l) => { const r = onlyReq(S, l, 'HTTP::request'); return `${r.method} ${r.uri} HTTP/1.1\r\n${r.headers.map(h => h.join(': ')).join('\r\n')}\r\n\r\n`; },
+  'HTTP::username': (S, a, l) => basic(onlyReq(S, l, 'HTTP::username'), S)[0], 'HTTP::password': (S, a, l) => basic(onlyReq(S, l, 'HTTP::password'), S)[1],
+  'HTTP::header': (S, a, l) => {
+    const M = S.message(l, 'HTTP::header'), [c, n, ...r] = a;
+    switch (c) {
+      case undefined: return usage(l, 'HTTP::header value name'); case 'names': return joinList(M.headers.map(h => h[0])); case 'count': return n === undefined ? M.headers.length : S.hdr(M, n).length; case 'exists': return +(S.hdr(M, n || '').length > 0);
+      case 'value': return S.hdr(M, n || '').pop() ?? ''; case 'values': return joinList(S.hdr(M, n || '')); case 'at': return M.headers[+n]?.[0] ?? ''; case 'is_keepalive': return 1; case 'is_redirect': return CMDS['HTTP::is_redirect'](S, [], l);
+      case 'insert': { let x = a.slice(1); if (x[0] === 'lws') x = x.slice(1); if (x.length === 1) x = splitList(x[0]); if (x.length % 2) throw new TclError('wrong # args: HTTP::header insert needs a name and a value', l); for (let i = 0; i < x.length; i += 2) M.headers.push([x[i], x[i + 1]]); return ''; }
+      case 'replace': putHdr(M, n, r[0] ?? ''); return ''; case 'remove': for (const x of a.slice(1)) dropHdr(M, x); return ''; case 'sanitize': throw new Unsupported('HTTP::header sanitize', l);
+    }
+    if (a.length > 1) throw new TclError(`bad option "${c}": HTTP::header does not know it`, l); return S.hdr(M, c).pop() ?? '';
+  },
+  'HTTP::cookie': (S, a, l) => {
+    const M = S.message(l, 'HTTP::cookie'), res = M === S.reply, read = () => res ? S.hdr(M, 'set-cookie').map(c => { const [k, ...v] = c.split(';')[0].split('='); return [k.trim(), v.join('=')]; }) : S.hdr(M, 'cookie').join('; ').split(';').filter(x => x.trim()).map(c => { const i = c.indexOf('='); return i < 0 ? [c.trim(), ''] : [c.slice(0, i).trim(), c.slice(i + 1).trim()]; });
+    const write = L => { dropHdr(M, 'Cookie'); if (L.length) M.headers.push(['Cookie', L.map(x => x.join('=')).join('; ')]); }, edit = (n, f) => { let hit = false; M.headers = M.headers.map(h => h[0].toLowerCase() === 'set-cookie' && h[1].split('=')[0].trim() === n ? (hit = true, [h[0], f(h[1])]) : h).filter(h => h[1] !== null); return hit; }, L = read(), [c, n, ...r] = a;
+    const attr = (k, v) => { if (!res) throw new Unsupported(`HTTP::cookie ${c} in a request`, l); if (v === undefined) return ''; edit(n, s => `${s.replace(new RegExp(`;\\s*${k}(=[^;]*)?`, 'i'), '')}${v === 'disable' ? '' : v === 'enable' ? `; ${k}` : `; ${k}=${v}`}`); return ''; };
+    switch (c) {
+      case 'names': return joinList(L.map(x => x[0])); case 'count': return n === undefined ? L.length : L.filter(x => x[0] === n).length; case 'exists': return +L.some(x => x[0] === n);
+      case 'value': if (r.length) { if (res) edit(n, s => s.replace(/^[^;]*/, `${n}=${r[0]}`)); else write(L.map(x => x[0] === n ? [n, r[0]] : x)); return ''; } return L.find(x => x[0] === n)?.[1] ?? '';
+      case 'remove': if (res) edit(n, () => null); else write(L.filter(x => x[0] !== n)); return '';
+      case 'insert': { const o = {}; for (let i = 1; i < a.length; i += 2) o[a[i]] = a[i + 1]; if (!o.name) throw new TclError('HTTP::cookie insert needs "name X value Y"', l); if (res) M.headers.push(['Set-Cookie', `${o.name}=${o.value ?? ''}${o.path ? `; path=${o.path}` : ''}${o.domain ? `; domain=${o.domain}` : ''}`]); else write([...L, [o.name, o.value ?? '']]); return ''; }
+      case 'secure': return attr('Secure', r[0]); case 'httponly': return attr('HttpOnly', r[0]); case 'path': return attr('path', r[0]); case 'domain': return attr('domain', r[0]);
+      case 'version': case 'expires': case 'maxage': case 'encrypt': case 'decrypt': case 'sanitize': case 'attribute': case 'ports': case 'comment': case 'commenturl': throw new Unsupported(`HTTP::cookie ${c}`, l);
+    }
+    return L.find(x => x[0] === c)?.[1] ?? '';
+  },
+  'HTTP::redirect': (S, a, l) => { if (!RES_EVENTS.has(S.event) && !REQ_EVENTS.has(S.event)) throw S.wrongEvent('HTTP::redirect', l); if (!a.length) usage(l, 'HTTP::redirect url'); S.answer(302, [['Location', a[0]], ['Server', 'BigIP'], ['Connection', 'Keep-Alive'], ['Content-Length', '0']], '', l); return ''; },
+  'HTTP::respond': (S, a, l) => {
+    if (!RES_EVENTS.has(S.event) && !REQ_EVENTS.has(S.event)) throw S.wrongEvent('HTTP::respond', l); const st = +a[0]; if (!Number.isInteger(st) || st < 100 || st > 999) throw new TclError(`bad status code "${a[0] ?? ''}" for HTTP::respond`, l); const H = []; let body = '', server = true, i = 1; if (a[i] === '-version') i += 2; if (/^(auto|1\.[01])$/.test(a[i] || '')) i++;
+    for (; i < a.length;) { if (a[i] === 'content' && i + 1 < a.length) { body = a[i + 1]; i += 2; } else if (a[i] === 'noserver') { server = false; i++; } else { if (a[i + 1] === undefined) throw new TclError(`HTTP::respond: header "${a[i]}" has no value`, l); H.push([a[i], a[i + 1]]); i += 2; } }
+    if (server) H.push(['Server', 'BigIP']); H.push(['Content-Length', String(enc(body).length)]); S.answer(st, H, body, l); return '';
+  },
+  'HTTP::collect': (S, a, l) => { S.message(l, 'HTTP::collect'); S.conn.collect = a.length ? int(a[0], l) : Infinity; if (S.message(l, '').body.length === 0) S.note('HTTP::collect was called for a message with no body, so on a BIG-IP the DATA event may never come.'); return ''; }, 'HTTP::release': S => { S.conn.release = true; return ''; },
+  'HTTP::payload': (S, a, l) => { const M = S.message(l, 'HTTP::payload'); if (!S.event.endsWith('_DATA')) return a[0] === 'length' ? 0 : ''; const b = bin(enc(M.body)); if (!a.length) return b; if (a[0] === 'length') return b.length; if (a[0] === 'replace') { const o = int(a[1], l), n = int(a[2], l), t = b.slice(0, o) + (a[3] ?? '') + b.slice(o + n); try { M.body = utf(Uint8Array.from(t, c => c.charCodeAt(0) > 255 ? 63 : c.charCodeAt(0))); } catch { M.body = t; } if (S.hdr(M, 'content-length').length) putHdr(M, 'Content-Length', String(t.length)); return ''; } if (/^\d+$/.test(a[0])) return a.length > 1 ? b.slice(+a[0], +a[0] + int(a[1], l)) : b.slice(0, +a[0]); throw new Unsupported(`HTTP::payload ${a[0]}`, l); },
+  'IP::client_addr': addr('c', 'ip'), 'IP::remote_addr': S => /^(SERVER|HTTP_RESPONSE)/.test(S.event) ? addr('s', 'ip')(S) : S.conn.client, 'IP::local_addr': S => S.conn.ip, 'IP::server_addr': addr('s', 'ip'), 'TCP::client_port': addr('c', 'p'), 'TCP::remote_port': S => /^(SERVER|HTTP_RESPONSE)/.test(S.event) ? addr('s', 'p')(S) : S.conn.cport, 'TCP::local_port': addr('l', 'p'), 'TCP::server_port': addr('s', 'p'), 'TCP::close': resets('reset'), 'IP::protocol': () => 6, 'LINK::vlan_id': (S, a, l) => { throw new Unsupported('LINK::vlan_id', l); },
+  'IP::addr': (S, a, l) => {
+    const m = a.indexOf('mask'); if (m === 1 && a.length === 3) { const n = cidr(a[0], a[2]); if (!n) throw new TclError(`bad IP address or mask "${a.join(' ')}"`, l); return n.w === 32 ? v4(n.net << BigInt(32 - n.len)) : (() => { throw new Unsupported('IP::addr mask for IPv6', l); })(); }
+    if (!/^(equals|eq|==)$/.test(a[1] || '')) throw new Unsupported(`IP::addr ${a.join(' ')}`, l); const net = cidr(a[2], a[3] === 'mask' ? a[4] : undefined); if (!net || !cidr(a[0])) throw new TclError(`bad IP address "${net ? a[0] : a[2]}"`, l); return +inNet(a[0].split('/')[0], net);
+  },
+  pool: (S, a, l) => {
+    const n = bare(a[0]); if (a[0] === undefined) return usage(l, 'pool name ?member addr ?port??'); if (S.C.pools.size && !S.C.pools.has(n)) throw new TclError(`no such pool: ${a[0]}`, l); const c = S.conn; c.pool = n; c.node = null; c.member = null; S.res.pool = n;
+    if (a[1] === 'member') c.member = `${a[2].includes(':') && a[3] === undefined && ipNum(a[2]) === null ? a[2] : `${a[2]}:${a[3] ?? S.C.pools.get(n)?.members.find(m => m.ip === a[2])?.port ?? c.port}`}`; if (S.event === 'LB_FAILED') c.reselect = true; if (S.answered) S.note(`pool ${n} was set on line ${l} after the iRule had already answered, so it has no effect on this request.`); return '';
+  },
+  node: (S, a, l) => { if (!a[0]) usage(l, 'node addr ?port?'); const p = splitPort(a[0]); S.conn.node = ipNum(a[0]) ? { ip: a[0], port: a[1] ? int(a[1], l) : 0 } : { ip: S.C.nodes.get(p.host) || p.host, port: a[1] ? int(a[1], l) : p.port }; return ''; },
+  snat: (S, a) => { S.conn.snat = a.join(' '); return ''; }, snatpool: (S, a) => { S.conn.snat = `pool ${bare(a[0])}`; return ''; },
+  virtual: (S, a, l) => { if (!a.length || a[0] === 'name') return `/Common/${S.o.vs || 'vs_test'}`; S.conn.node = { ip: `virtual ${bare(a[0])}`, port: 0 }; S.note(`The request was handed to virtual server ${bare(a[0])} (line ${l}). Its iRules are not run here.`); return ''; },
+  reject: resets('reset'), drop: resets('drop'), discard: resets('drop'), 'LB::reselect': (S, a, l) => { S.conn.reselect = true; if (a[0] === 'pool') CMDS.pool(S, a.slice(1), l); return ''; }, 'LB::detach': () => '', 'LB::down': () => '', 'LB::mode': () => '',
+  'LB::server': (S, a, l) => { const c = S.conn, m = S.res.member, i = m.lastIndexOf(':'); switch (a[0]) { case 'pool': return c.pool ? `/Common/${c.pool}` : ''; case 'addr': return m.slice(0, i); case 'port': return m.slice(i + 1); case 'name': { const x = S.C.pools.get(c.pool)?.members.find(y => `${y.ip}:${y.port}` === m); return x ? `/Common/${x.node}` : m.slice(0, i); } case undefined: return joinList([c.pool ? `/Common/${c.pool}` : '', ...(m ? [m.slice(0, i), m.slice(i + 1)] : [])]); } throw new Unsupported(`LB::server ${a[0]}`, l); },
+  active_members: (S, a, l) => { const L = a[0] === '-list', p = S.C.pools.get(bare(a[L ? 1 : 0])); if (!p) { if (S.C.pools.size) throw new TclError(`no such pool: ${a[L ? 1 : 0]}`, l); throw new Unsupported(`active_members ${a.join(' ')}`, l); } const u = S.up(p); return L ? joinList(u.map(m => joinList([m.ip, m.port]))) : u.length; },
+  members: (S, a, l) => { const L = a[0] === '-list', p = S.C.pools.get(bare(a[L ? 1 : 0])); if (!p) throw new Unsupported(`members ${a.join(' ')}`, l); return L ? joinList(p.members.map(m => joinList([m.ip, m.port]))) : p.members.length; },
+  persist: (S, a, l) => { if (/^(lookup|add|delete)$/.test(a[0])) throw new Unsupported(`persist ${a[0]}`, l); S.note(`persist ${a.join(' ')} was reached on line ${l}. Persistence is noted, not simulated.`); return ''; },
+  event: (S, a, l) => { const c = S.conn, on = a[a.length - 1] === 'enable' || a[1] === 'enable'; if (a[a.length - 1] === 'all' || a[0] === 'disable' && a[1] === 'all') { on ? c.off.clear() : c.off.add('*'); return ''; } if (a.length === 1 && /^(enable|disable)$/.test(a[0])) { const k = `${S.I.rule} ${S.event}`; on ? c.offRule.delete(k) : c.offRule.add(k); return ''; } if (a.length === 2 && /^(enable|disable)$/.test(a[1])) { const k = `${S.I.rule} ${a[0]}`; on ? c.offRule.delete(k) : c.offRule.add(k); return ''; } if (a.length === 1 && a[0] === 'info') throw new Unsupported('event info', l); return ''; },
+  log: (S, a) => { if (/^-/.test(a[0] || '')) a = a.slice(1); const f = a.length > 1 ? a.shift() : 'local0.notice', x = { f: f.replace(/\.$/, '.notice'), t: a.join(' ') }; S.logs.push(x); if (S.res.logs.length < 500) S.res.logs.push(x); return ''; },
+  class: (S, a, l) => {
+    const [c, ...r] = a; if (c === 'match' || c === 'search') {
+      const o = []; while (r[0]?.[0] === '-') { const x = r.shift(); if (x === '--') break; o.push(x); } if (r.length !== 3) return usage(l, `class ${c} ?options? ${c === 'match' ? 'item operator class' : 'class operator item'}`); const [x, op, gn] = c === 'match' ? r : [r[2], r[1], r[0]], g = S.group(gn, l), hit = S.find(g, op, x, c === 'search'); if (!hit) throw new TclError(`bad operator "${op}" for class ${c}`, l);
+      const f = p => o.includes('-value') ? p[1] : o.includes('-element') ? joinList(p) : p[0]; if (o.includes('-all')) return joinList(hit.map(f)); if (o.some(z => /^-(name|value|element)$/.test(z))) return hit.length ? f(hit[0]) : ''; if (o.includes('-index')) return hit.length ? g.recs.indexOf(hit[0]) : -1; return +(hit.length > 0);
+    }
+    if (c === 'exists') return +S.C.groups.has(bare(r[0])); if (c === 'lookup') { const h = S.find(S.group(r[1], l), 'equals', r[0]); return h.length ? h[0][1] : ''; } if (c === 'size') return S.group(r[0], l).recs.length; if (c === 'type') return S.group(r[0], l).type;
+    if (c === 'names' || c === 'get') { const L = S.group(r.filter(x => x[0] !== '-')[0], l).recs; return joinList(L.map(x => c === 'names' ? x[0] : joinList(x))); } throw new Unsupported(`class ${c}`, l);
+  },
+  matchclass: (S, a, l) => { if (a.length !== 3) usage(l, 'matchclass item operator class'); const h = S.find(S.group(a[2].replace(/^\$?::/, ''), l), a[1], a[0]); if (!h) throw new TclError(`bad operator "${a[1]}"`, l); return h.length ? S.group(a[2].replace(/^\$?::/, ''), l).recs.indexOf(h[0]) + 1 : 0; },
+  table: (S, a, l) => {
+    const c = a.shift(), o = {}; while (a[0]?.[0] === '-' && !(num(a[0]) !== null && a.length < 2)) { const x = a.shift(); if (x === '--') break; if (x === '-subtable' || x === '-georedundancy') o[x] = a.shift(); else o[x] = true; } const sub = o['-subtable'] ?? '', T = S.tbl(sub), life = v => v === undefined ? undefined : /^indef/.test(v) ? Infinity : int(v, l);
+    const r = a[0] !== undefined ? S.row(T, a[0]) : undefined, touch = x => { if (x && !o['-notouch']) x.touch = S.now; return x; };
+    switch (c) {
+      case 'set': case 'add': case 'replace': if (a.length < 2) usage(l, `table ${c} key value ?timeout ?lifetime??`); if (r && (c === 'add' || o['-excl']) || !r && (c === 'replace' || o['-mustexist'])) return r ? r.v : ''; T.set(a[0], { v: a[1], made: S.now, touch: S.now, timeout: life(a[2]) ?? 180, life: life(a[3]) ?? Infinity }); return a[1];
+      case 'lookup': return touch(r)?.v ?? ''; case 'incr': case 'append': { if (!r && o['-mustexist']) return ''; const x = r || { v: c === 'incr' ? '0' : '', made: S.now, touch: S.now, timeout: 180, life: Infinity }; touch(x); x.v = c === 'incr' ? String(int(x.v, l) + (a[1] === undefined ? 1 : int(a[1], l))) : x.v + (a[1] ?? ''); T.set(a[0], x); return x.v; }
+      case 'delete': if (o['-all']) T.clear(); else T.delete(a[0]); return ''; case 'keys': { const k = [...T.keys()].filter(x => S.row(T, x)); return o['-count'] ? k.length : joinList(k); }
+      case 'timeout': case 'lifetime': { if (!r) return -2; const k = c === 'timeout' ? 'timeout' : 'life', from = c === 'timeout' ? r.touch : r.made; if (a[1] !== undefined) { r[k] = life(a[1]); if (c === 'timeout') r.touch = S.now; } return r[k] === Infinity ? -1 : o['-remaining'] ? Math.ceil((from + r[k] * 1000 - S.now) / 1000) : r[k]; }
+    } throw new TclError(`bad option "${c}" for table`, l);
+  },
+  getfield: (S, a, l) => a.length === 3 ? (a[1] === '' ? [a[0]] : a[0].split(a[1]))[int(a[2], l) - 1] ?? '' : usage(l, 'getfield string split field'),
+  findstr: (S, a, l) => { const i = a[0].indexOf(a[1]); if (i < 0) return ''; const s = a[0].slice(i + (a[2] === undefined ? 0 : int(a[2], l))); if (a[3] === undefined) return s; const k = s.indexOf(a[3]); return k >= 0 ? s.slice(0, k) : /^\d+$/.test(a[3]) ? s.slice(0, +a[3]) : s; }, substr: (S, a, l) => { const s = a[0].slice(int(a[1] ?? '0', l)); if (a[2] === undefined) return s; const k = /^\d+$/.test(a[2]) ? -1 : s.indexOf(a[2]); return k >= 0 ? s.slice(0, k) : /^\d+$/.test(a[2]) ? s.slice(0, +a[2]) : s; }, domain: (S, a, l) => a[0].split('.').slice(-int(a[1], l)).join('.'),
+  'URI::decode': (S, a) => { let s = a[0]; try { s = utf(Uint8Array.from(s.replace(/%([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))), c => c.charCodeAt(0) & 255)); } catch { /* left as it is */ } return s; }, 'URI::encode': (S, a) => bin(enc(a[0])).replace(/[^\w.~-]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`),
+  'URI::query': (S, a) => a[1] === undefined ? queryOf(a[0]) : (queryOf(a[0]).split('&').map(x => x.split('=')).find(x => x[0] === a[1]) || []).slice(1).join('='), 'URI::basename': (S, a) => pathOf(a[0]).split('/').pop(), 'URI::host': (S, a) => /^\w+:\/\/([^/:?]+)/.exec(a[0])?.[1] ?? '', 'URI::protocol': (S, a) => /^(\w+):\/\//.exec(a[0])?.[1] ?? '', 'URI::port': (S, a) => /^(\w+):\/\/[^/:?]+(?::(\d+))?/.exec(a[0]) ? (m => m[2] || (m[1] === 'https' ? 443 : 80))(/^(\w+):\/\/[^/:?]+(?::(\d+))?/.exec(a[0])) : '',
+  'URI::path': (S, a, l) => { const d = pathOf(a[0].replace(/^\w+:\/\/[^/]*/, '')).split('/').slice(1, -1); if (a[1] === 'depth') return d.length; const s = a[1] === undefined ? d : d.slice(int(a[1], l) - 1, a[2] === undefined ? undefined : int(a[2], l)); return s.length ? `/${s.join('/')}/` : '/'; },
+  b64encode: (S, a) => btoa(bin(Array.from(a[0]).some(c => c.charCodeAt(0) > 255) ? enc(a[0]) : Uint8Array.from(a[0], c => c.charCodeAt(0)))), b64decode: (S, a, l) => { try { return atob(a[0]); } catch { throw new TclError('b64decode: the text is not base64', l); } }, htonl: (S, a) => a[0], ntohl: (S, a) => a[0],
+  clock: (S, a, l) => { if (a[0] === 'seconds') return Math.floor(S.now / 1000); if (a[0] === 'clicks') return a[1] === '-milliseconds' ? S.now : S.now * 1000; if (a[0] === 'format') return clockFormat(int(a[1], l), a.slice(2), S); throw new Unsupported(`clock ${a[0]}`, l); },
+};
+function basic(r, S) { const m = /^basic\s+(\S+)/i.exec(S.hdr(r, 'authorization')[0] || ''); if (!m) return ['', '']; try { const t = atob(m[1]), i = t.indexOf(':'); return [t.slice(0, i), t.slice(i + 1)]; } catch { return ['', '']; } }
+function clockFormat(sec, o, S) {
+  const f = o.includes('-format') ? o[o.indexOf('-format') + 1] : '%a %b %d %H:%M:%S %Z %Y'; if (!o.includes('-gmt')) S.note('Times are shown in UTC. A BIG-IP uses its own time zone for clock format without -gmt 1.');
+  const d = new Date(sec * 1000), p = (n, w = 2) => String(n).padStart(w, '0'), D = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], day = Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5) + 1;
+  const V = { Y: d.getUTCFullYear(), y: p(d.getUTCFullYear() % 100), m: p(d.getUTCMonth() + 1), d: p(d.getUTCDate()), e: String(d.getUTCDate()).padStart(2), H: p(d.getUTCHours()), I: p(d.getUTCHours() % 12 || 12), M: p(d.getUTCMinutes()), S: p(d.getUTCSeconds()), p: d.getUTCHours() < 12 ? 'AM' : 'PM', a: D[d.getUTCDay()].slice(0, 3), A: D[d.getUTCDay()], b: M[d.getUTCMonth()].slice(0, 3), B: M[d.getUTCMonth()], Z: 'GMT', j: p(day, 3), s: sec, u: d.getUTCDay() || 7, w: d.getUTCDay(), '%': '%', n: '\n', t: '\t' }; V.T = `${V.H}:${V.M}:${V.S}`; V.D = `${V.m}/${V.d}/${V.y}`; V.R = `${V.H}:${V.M}`;
+  return f.replace(/%([a-zA-Z%])/g, (t, c) => c in V ? V[c] : t);
+}
+
+/* ---------- 5. Runs and tests ---------- */
+// A request as the form holds it: { method, url, headers, body, client, wait, fresh, status, rheaders, rbody }
+const headerLines = t => String(t || '').split('\n').map(s => /^\s*([^:\s]+)\s*:\s*(.*?)\s*$/.exec(s)).filter(Boolean).map(m => [m[1], m[2]]);
+function toRequest(q) {
+  const m = /^(?:(https?):\/\/([^/?#]*))?([^#]*)/i.exec(String(q.url || '/').trim()), H = headerLines(q.headers), host = H.find(h => h[0].toLowerCase() === 'host'); let uri = m[3] || '/'; if (uri[0] !== '/') uri = `/${uri}`;
+  return { method: (q.method || 'GET').toUpperCase(), uri, host: host ? host[1] : m[2] || 'www.example.com', tls: (m[1] || '').toLowerCase() === 'https', headers: H.filter(h => h !== host), body: q.body || '', client: (q.client || '').trim() || '203.0.113.10', wait: q.wait, fresh: !!q.fresh, answer: { status: q.status, headers: q.rheaders ? headerLines(q.rheaders) : null, body: q.rbody || '' } };
+}
+function runScenario(C, setup, requests) {
+  const S = new Sim(C, setup), init = S.init(), out = []; for (const q of requests) { out.push(S.request(toRequest(q))); if (init.error || init.stopped) break; }
+  return { init, results: out, covered: S.covered, unused: S.stand.filter(x => !x.used).map(x => x.k) };
+}
+const FACTS = { kind: 'What happens', status: 'Status', location: 'Redirects to', pool: 'Pool', uri: 'URI sent to the server', logs: 'Log lines', error: 'Tcl error' };
+const KIND = { server: 'Goes to the server', redirect: 'Redirect', respond: 'Answered by the iRule', reset: 'Connection reset', drop: 'Dropped without an answer', stopped: 'Not simulated' };
+const factsOf = r => ({ kind: r.kind, status: r.kind === 'reset' || r.kind === 'drop' ? 0 : r.status, location: r.location, pool: r.kind === 'server' ? r.pool : '', uri: r.uri, logs: r.logs.map(x => x.t).join('\n'), error: r.error ? r.error.why : '' });
+function runTest(C, t) {
+  const run = runScenario(C, t.setup, t.requests), fails = []; if (run.init.error) fails.push({ i: 0, k: 'error', want: '', got: `RULE_INIT: ${run.init.error.why}` });
+  t.expect.forEach((want, i) => { const r = run.results[i]; if (!r) return; const got = factsOf(r); if (r.stopped && want.kind !== 'stopped') { fails.push({ i, k: 'kind', want: KIND[want.kind], got: `Not simulated: ${r.stopped.what} (line ${r.stopped.line})` }); return; } for (const k of Object.keys(FACTS)) if (k in want && String(want[k]) !== String(got[k])) fails.push({ i, k, want: k === 'kind' ? KIND[want[k]] : String(want[k]), got: k === 'kind' ? KIND[got[k]] : String(got[k]) }); });
+  return { ok: !fails.length, fails, run };
+}
+/* Requests that reach branches: one for each path, host or method the rules compare with. */
+function suggestRequests(C, names) {
+  const seen = new Set(), out = [], add = (url, method = 'GET') => { const k = `${method} ${url}`; if (!seen.has(k) && out.length < 30) { seen.add(k); out.push({ method, url }); } }; add('https://www.example.com/');
+  for (const n of names) { const r = C.rules.get(n); if (!r) continue; const t = r.text.replace(/^\s*#.*$/gm, '');
+    for (const m of t.matchAll(/(HTTP::(?:uri|path|host|method))\]*\s+(starts_with|ends_with|contains|equals|eq|==)\s+"?([^\s"}\]]{1,120})/g)) lit(m[1], m[2], m[3]);
+    for (const m of t.matchAll(/switch\s+(?:-\w+\s+)*(?:--\s+)?"?(?:\[string tolower )?\[?(HTTP::(?:uri|path|host|method))\]*"?\s*\{/g)) { let b; try { b = t.slice(m.index + m[0].length, skipBrace(t, m.index + m[0].length, 1)); } catch { continue; } let L = []; try { L = parse(b, 1, true)[0]?.words || []; } catch { /* the rule itself is reported */ } L.forEach((w, i) => { if (!(i % 2) && w.v !== 'default') { const g = w.v; lit(m[1], g.endsWith('*') && !g.startsWith('*') ? 'starts_with' : g.startsWith('*') && !g.endsWith('*') ? 'ends_with' : g.includes('*') ? 'contains' : 'equals', g.replace(/\*/g, '')); } }); }
+  }
+  function lit(what, op, v) { if (/[$[]/.test(v) || !v) return; if (what === 'HTTP::method') { add('https://www.example.com/', v.toUpperCase()); return; } if (what === 'HTTP::host') { add(`https://${op === 'starts_with' ? `${v.replace(/\.$/, '')}.example.com` : op === 'ends_with' ? `www${v[0] === '.' ? '' : '.'}${v}` : v}/`); return; } const p = v[0] === '/' ? v : `/${op === 'ends_with' ? 'file' : ''}${v}`; add(`https://www.example.com${op === 'starts_with' && !/[/.?]$/.test(p) ? `${p}/test` : p}`); }
+  return out;
+}
+/* A saved file is rebuilt field by field. */
+const REQ_FIELDS = ['method', 'url', 'headers', 'body', 'client', 'wait', 'status', 'rheaders', 'rbody'];
+function cleanSuite(v) {
+  if (!v || typeof v !== 'object' || v.app !== 'ruletwin') throw new Error('This file was not saved by RuleTwin.'); const str = (x, n = 1e5) => typeof x === 'string' || typeof x === 'number' ? String(x).slice(0, n) : '', arr = (x, n) => Array.isArray(x) ? x.slice(0, n).filter(y => y && typeof y === 'object') : [];
+  const setup = s => ({ rules: (Array.isArray(s?.rules) ? s.rules : []).slice(0, 50).map(x => str(x, 200)), vs: str(s?.vs, 200), pool: str(s?.pool, 200), down: str(s?.down, 4000), standins: str(s?.standins, 20000), vip: str(s?.vip, 60), port: +s?.port || 0 }), req = q => ({ ...Object.fromEntries(REQ_FIELDS.map(k => [k, str(q[k])])), fresh: q.fresh === true });
+  return { source: str(v.source, 2e7), tests: arr(v.tests, 300).map(t => ({ name: str(t.name, 200) || 'Test', setup: setup(t.setup), requests: arr(t.requests, 50).map(req), expect: arr(t.expect, 50).map(e => Object.fromEntries(Object.keys(FACTS).filter(k => k in e).map(k => [k, k === 'kind' ? (Object.keys(KIND).find(x => x === e.kind) || 'server') : str(e[k])]))) })) };
+}
+
+return { Interp, TclError, Unsupported, parse, readInput, runScenario, runTest, commandLines, suggestRequests, toRequest, factsOf, cleanSuite, FACTS, KIND, FIRED };
+})();
+/* ---------- Samples (made up) ---------- */
+const TWIN_SAMPLES = [
+{ name: 'Portal with a hidden bug', note: 'redirects, pools, a rate limit', source: String.raw`ltm data-group internal /Common/blocked_nets {
+    records {
+        198.51.100.0/24 { }
+        203.0.113.66/32 { }
+    }
+    type ip
+}
+ltm data-group internal /Common/legacy_paths {
+    records {
+        /catalog { data /shop }
+        /contact { data /support/contact }
+    }
+    type string
+}
+ltm pool /Common/pool_web {
+    members {
+        /Common/10.1.20.11:80 { address 10.1.20.11 }
+        /Common/10.1.20.12:80 { address 10.1.20.12 }
+    }
+}
+ltm pool /Common/pool_api {
+    members {
+        /Common/10.1.30.21:8080 { address 10.1.30.21 }
+    }
+}
+ltm rule /Common/irule_portal {
+when RULE_INIT {
+    # Requests to /login allowed per client in 60 seconds
+    set static::login_max 3
+}
+when HTTP_REQUEST {
+    set host [string tolower [HTTP::host]]
+    set path [string tolower [HTTP::path]]
+
+    if { [class match [IP::client_addr] equals blocked_nets] } {
+        log local0.warning "Blocked [IP::client_addr] on $host"
+        reject
+        return
+    }
+    set target [class lookup $path legacy_paths]
+    if { $target ne "" } {
+        HTTP::redirect "https://$host$target"
+    }
+    if { not ($host starts_with "www.") } {
+        HTTP::redirect "https://www.$host[HTTP::uri]"
+        return
+    }
+    if { $path eq "/login" && [HTTP::method] eq "POST" } {
+        set n [table incr -subtable logins [IP::client_addr]]
+        table timeout -subtable logins [IP::client_addr] 60
+        if { $n > $static::login_max } {
+            HTTP::respond 429 content "Too many attempts" Retry-After 60
+            return
+        }
+    }
+    switch -glob $path {
+        "/api/*" {
+            HTTP::header insert X-Forwarded-For [IP::client_addr]
+            pool pool_api
+        }
+        default { pool pool_web }
+    }
+}
+when HTTP_RESPONSE {
+    HTTP::header remove Server
+    if { [HTTP::status] >= 500 } {
+        log local0.error "$host$path answered [HTTP::status] from [IP::server_addr]"
+    }
+}
+when LB_FAILED {
+    HTTP::respond 503 content "We will be back shortly" Retry-After 120
+}
+}
+ltm virtual /Common/vs_portal {
+    destination /Common/198.51.100.10:443
+    pool /Common/pool_web
+    profiles {
+        /Common/http { }
+        /Common/clientssl { context clientside }
+    }
+    rules { /Common/irule_portal }
+}
+`, tests: [
+  { name: 'Home page goes to pool_web', requests: [{ url: 'https://www.shop.example/' }] },
+  { name: 'API calls go to pool_api with the client address', requests: [{ url: 'https://www.shop.example/api/orders?id=7' }] },
+  { name: 'The fourth login in a minute is refused', requests: [1, 2, 3, 4].map(() => ({ method: 'POST', url: 'https://www.shop.example/login', body: 'user=ana' })) },
+  { name: 'An old path without www', requests: [{ url: 'https://shop.example/catalog' }], expect: [{ kind: 'redirect', status: 302, location: 'https://shop.example/shop', error: '' }] },
+], open: 3 },
+{ name: 'A/B test with a cookie', note: 'two requests, one connection', source: String.raw`when HTTP_REQUEST {
+    # Keep a visitor in the group the cookie names, or pick one from the last digit of the address
+    if { [HTTP::cookie exists ab_group] } {
+        set group [HTTP::cookie value ab_group]
+        set fresh 0
+    } else {
+        set last [getfield [IP::client_addr] "." 4]
+        set group [expr { $last % 2 ? "b" : "a" }]
+        set fresh 1
+    }
+    if { $group eq "b" } { pool pool_new } else { pool pool_old }
+}
+when HTTP_RESPONSE {
+    if { $fresh } {
+        HTTP::cookie insert name ab_group value $group path "/"
+        HTTP::cookie secure ab_group enable
+    }
+}
+`, tests: [
+  { name: 'A new visitor gets a cookie', requests: [{ url: 'https://www.shop.example/', client: '203.0.113.10' }, { url: 'https://www.shop.example/cart', client: '203.0.113.10', headers: 'Cookie: ab_group=b' }] },
+], open: 0 },
+];
+
+/* ---------- Toolkit bus ----------
+ * Lets the tools in the F5 Toolkit shell hand configs to each other and jump between tabs.
+ * Messages go only between this frame and the shell page (same origin, postMessage). Nothing is
+ * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
+ */
+const BUS = (() => {
+  const NAMES = { start: 'Start page', lesson: 'TraceLesson', blast: 'BlastBoard', ruletwin: 'RuleTwin', cutover: 'CutoverPilot', forge: 'PostmortemForge', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', fleet: 'Fleet view', search: 'Fleet search', harden: 'Hardening check', pcap: 'Packet capture', replay: 'ChronoPacket', policy: 'iRule to policy', tonginx: 'LTM to NGINX', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', review: 'Change review', ask: 'Ask about a config', as3: 'AS3 converter', logs: 'Log timeline' };
+  const embedded = window.parent !== window;
+  let me = '', o = null, lastShared = '', box = null, hideT = 0;
+  const asked = new Map();
+  const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
+  // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
+  if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
+  // A file of megabytes in a textarea makes the page slow to lay out and impossible to edit, so
+  // above 1 MB the box shows the start of it, read-only, and value still gives the whole text.
+  const BIG = 1 << 20, SHOWN = 200000;
+  function bigText(el) {
+    if (!el || el.tagName !== 'TEXTAREA' || el.bigText) return;
+    const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    let full = null;
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() { return full !== null ? full : d.get.call(el); },
+      set(v) {
+        v = String(v ?? '');
+        if (v.length > BIG) { full = v; d.set.call(el, `${v.slice(0, SHOWN)}\n\n# ... ${(v.length / 2 ** 20).toFixed(1)} MB in all. Only the start is shown here, but the whole file is read. Clear the box to paste again.`); el.readOnly = true; }
+        else { full = null; d.set.call(el, v); el.readOnly = false; }
+      },
+    });
+    el.bigText = true;
+    if (d.get.call(el).length > BIG) el.value = d.get.call(el);
+  }
+  const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
+  const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A small bar at the top of the tool: a message and some buttons.
+  function bar(msg, actions = [], ms = 0) {
+    if (!box) {
+      box = document.createElement('div'); box.setAttribute('role', 'status');
+      box.setAttribute('style', 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;max-width:min(680px,calc(100vw - 20px));background:#1d222b;border:1px solid #8fa2ff;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px #000b;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8ebf0');
+      document.body.append(box);
+    }
+    clearTimeout(hideT);
+    box.innerHTML = `<span style="flex:1 1 240px">${escB(msg)}</span>` + [...actions, ['Dismiss', null]].map(([t], i) => `<button data-bus="${i}" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid ${i === 0 && actions.length ? '#8fa2ff' : '#3d4653'};background:${i === 0 && actions.length ? '#2a3350' : '#191d24'};color:#e8ebf0;cursor:pointer;font:inherit">${escB(t)}</button>`).join('');
+    box.hidden = false;
+    box.onclick = e => { const b = e.target.closest('[data-bus]'); if (!b) return; box.hidden = true; const a = [...actions, ['Dismiss', null]][+b.dataset.bus][1]; if (a) a(); };
+    if (ms) hideT = setTimeout(() => { if (box) box.hidden = true; }, ms);
+  }
+  function receive(m) {
+    if (!o.accepts || !o.accepts(m.text) || m.text === o.getText()) return;
+    const label = `${m.name || 'The config'} from the ${NAMES[m.from] || 'other tab'}`;
+    if (o.custom) { o.custom(m, label, bar); return; }
+    if (!own()) { o.load(m.text, m.name || ''); bar(`Showing ${label}.`, [], 4000); return; }
+    bar(`${label} can be shown here.`, [['Show it', () => o.load(m.text, m.name || '')]]);
+  }
+  function focus(f, from) {
+    if (!o.focus) return;
+    const go = () => setTimeout(() => o.focus(f), 30);
+    if (!f.text || f.text === o.getText()) { go(); return; }
+    const load = () => { o.load(f.text, f.name || ''); go(); };
+    if (!own()) { load(); return; }
+    bar(`The ${NAMES[from] || 'other tab'} wants to show ${f.label || 'an object'} from its own config, which is not the one loaded here.`, [['Load that config and show it', load]]);
+  }
+  addEventListener('message', e => {
+    if (!embedded || e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.f5tk !== 1 || !o) return;
+    const m = e.data;
+    if (m.type === 'ping') post({ type: 'hello', tool: me });
+    else if (m.type === 'shared') receive(m);
+    else if (m.type === 'answer' && asked.has(m.name)) { const [yes, no] = asked.get(m.name); asked.delete(m.name); if (m.focus && m.focus.error) no(new Error(String(m.focus.error))); else yes(m.focus || {}); }
+    else if (m.type === 'load') {
+      if (m.pair && o.loadPair) { o.loadPair(m.pair); bar(o.pairNote ? o.pairNote(m.pair) : m.pair.length > 1 ? `Comparing ${m.pair[0].name} with ${m.pair[1].name}.` : `Showing ${m.pair[0] ? m.pair[0].name : 'it'}.`, [], 4000); }
+      else if (typeof m.text === 'string' && o.load) { o.load(m.text, m.name || ''); bar(`Opened ${m.name || 'the file'}.`, [], 3500); }
+    }
+    else if (m.type === 'focus') focus(m.focus || {}, m.from);
+  });
+  return {
+    embedded, names: NAMES, bar,
+    // tool, kind, getText(), load(text, name), samples, accepts(text), focus(f), custom(m, label, bar), input (textarea to watch)
+    attach(opts) {
+      me = opts.tool; o = opts;
+      if (!embedded) return;
+      bigText(o.input);
+      if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
+      post({ type: 'hello', tool: me });
+    },
+    // Share something other than this tool's own input (the AS3 viewer shares the tmsh it writes).
+    share(kind, text, name) { if (!embedded || !me || !text) return; post({ type: 'share', tool: me, kind, text, name: name || '' }); },
+    // Call when the person loads their own content (a file, or pasted text).
+    loaded(text, name) { if (!embedded || !o || !o.kind || !text || !text.trim() || text === lastShared) return; lastShared = text; post({ type: 'share', tool: me, kind: o.kind, text, name: name || '' }); },
+    open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },
+    // Load content into another tab and switch to it, as the Start page does: the person asked for
+    // exactly this, so it replaces what that tab shows. The config is also shared with every tab.
+    // The AI tab has no network of its own: the shell asks the LabForge backend for it, and answers here.
+    ask(payload) { return new Promise((yes, no) => { if (!embedded || !me) { no(new Error('Open this page inside the toolkit to ask.')); return; } const id = `${Date.now()}-${Math.random()}`; asked.set(id, [yes, no]); post({ type: 'ask', tool: me, name: id, focus: payload }); }); },
+    deliver(tool, p) { if (embedded && p && (p.text || p.pair)) post({ type: 'deliver', tool: me, target: tool, text: p.text, name: p.name || '', pair: p.pair }); },
+  };
+})();
+/* ---------- Page plumbing shared by the tool pages ----------
+ * The config panel toggle, keyboard shortcuts ("/" filters, Escape closes the export menu), the
+ * export menu, a toast, saving a file (through the host's downloads API when there is one, else
+ * an anchor), and dropping files anywhere on the page. A tool page includes this before its ui.js
+ * and keeps only what is its own. A page whose <body> has data-panel="own" runs its own panels
+ * and keys (the LTM, GTM and APM pages have two panels); it gets the rest.
+ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PAGE = (() => {
+  let tt;
+  const toast = m => { const t = $('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); };
+  let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
+  const closeMenu = () => { if ($('exp')) $('exp').open = false; };
+  async function save(filename, data, type) {
+    closeMenu(); const blob = data instanceof Blob ? data : new Blob([data], { type });
+    if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  const auto = document.body.dataset.panel !== 'own';
+  function showCfg(on) { if (!$('cfg')) return; $('cfg').hidden = !on; if ($('tCfg')) $('tCfg').setAttribute('aria-expanded', on); }
+  if (auto && $('tCfg')) $('tCfg').onclick = () => showCfg($('cfg').hidden);
+  if (auto) for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
+  if (auto) addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '/' && $('q')) { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') closeMenu();
+  });
+  addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) closeMenu(); });
+  // Files dropped anywhere on the page; the drop overlay shows while they are over it.
+  function onDrop(cb) {
+    let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files'), shade = on => { if ($('drop')) $('drop').hidden = !on; };
+    addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; shade(true); } });
+    addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
+    addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; shade(false); } });
+    addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; shade(false); cb([...e.dataTransfer.files]); });
+    return () => { depth = 0; shade(false); };
+  }
+  // Panels that scroll can be reached with the keyboard.
+  for (const id of ['stat', 'map', 'tbl', 'fi', 'flow']) { const el = $(id); if (el && !el.hasAttribute('tabindex')) el.tabIndex = 0; }
+  if (auto) showCfg(innerWidth >= 1280);
+  return { toast, save, showCfg, onDrop, closeMenu };
+})();
+const { toast, save } = PAGE;
+// On a phone the buttons in the header shrink to their icon. The name stays for screen readers.
+for (const l of document.querySelectorAll('.lbl')) { const b = l.closest('button,summary'); if (b && !b.hasAttribute('aria-label')) b.setAttribute('aria-label', l.textContent.trim()); }
+/* ---------- Interface ---------- */
+const src = $('src'), M = TWIN, plural = (n, w) => `${n} ${n === 1 ? w : `${w}s`}`;
+const blankReq = () => ({ method: 'GET', url: 'https://www.example.com/', headers: '', body: '', client: '203.0.113.10', wait: '', fresh: false, status: '200', rheaders: '', rbody: '' });
+let C = M.readInput(''), setup = { rules: [], vs: '', pool: '', down: '', standins: '' }, reqs = [blankReq()], at = 0, step = 0, tests = [], view = 'run', out = null, results = [], shownRule = '', openTest = -1, moreOpen = false, setupOpen = false;
+const cleanReq = q => ({ ...blankReq(), ...q });
+const setupFor = v => ({ rules: [...v.rules], vs: v.name, pool: v.pool, vip: v.ip, port: v.port, down: '', standins: '' });
+
+function readConfig() {
+  C = M.readInput(src.value); const have = setup.rules.filter(n => C.rules.has(n));
+  if (!have.length || setup.vs && !C.virtuals.has(setup.vs)) { const v = [...C.virtuals.values()].find(x => x.rules.some(r => C.rules.has(r))); setup = { ...(v ? setupFor(v) : { rules: [...C.rules.keys()].slice(0, 1), vs: '', pool: '' }), down: setup.down, standins: setup.standins }; } else setup.rules = have;
+  if (!C.rules.has(shownRule)) shownRule = setup.rules[0] || '';
+}
+function compute(all = true) {
+  out = setup.rules.length ? M.runScenario(C, setup, reqs) : null; if (at >= reqs.length) at = reqs.length - 1;
+  if (all) results = setup.rules.length ? tests.map(t => M.runTest(C, t)) : [];
+  const r = cur(); const e = r ? r.steps.findLastIndex(s => s.err) : 0; step = r ? e >= 0 ? e : Math.max(0, r.steps.length - 1) : 0; if (r && r.steps[step]) shownRule = r.steps[step].rule || shownRule;
+}
+const cur = () => out && (out.results[at] || (out.init.error || out.init.stopped ? { ...out.init, kind: out.init.stopped ? 'stopped' : 'reset' } : null));
+
+/* The left panel's status */
+function stat() {
+  const n = C.rules.size, bad = [...C.rules.values()].filter(r => r.broken), quiet = [...new Set(setup.rules.flatMap(k => (C.rules.get(k)?.events || []).map(e => e.event)).filter(e => !M.FIRED.has(e)))];
+  $('stat').innerHTML = !src.value.trim() ? '<p class="dim">Nothing you load leaves this page.</p>' : `<p>${plural(n, 'iRule')}, ${plural(C.pools.size, 'pool')}, ${plural(C.groups.size, 'data group')}.</p><p class="dim">This is a simulation. Confirm what matters on a BIG-IP before production.</p>${bad.map(r => `<p style="color:var(--warn)">${esc(r.name)} does not load: line ${r.broken.line}, ${esc(r.broken.why)}.</p>`).join('')}${quiet.length ? `<p class="dim">Not run here: ${quiet.map(esc).join(', ')}.</p>` : ''}${C.problems.map(p => `<p style="color:var(--warn)">${esc(p)}</p>`).join('')}${n ? '' : '<p style="color:var(--warn)">No iRule found. Paste text that starts with "when" or "ltm rule".</p>'}`;
+}
+
+/* Run */
+const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`, field = (k, label, v, extra = '') => `<label>${label}<input type="text" data-q="${k}" value="${esc(v)}" spellcheck="false" autocomplete="off" ${extra}></label>`, area = (k, label, v, ph, set) => `<label>${label}<textarea data-${set ? 's' : 'q'}="${k}" spellcheck="false" placeholder="${esc(ph)}">${esc(v)}</textarea></label>`;
+function formHtml() {
+  const q = reqs[at], vs = [...C.virtuals.values()].filter(v => v.rules.some(r => C.rules.has(r)));
+  return `<div class="req"><div class="bar"><div class="seq" role="group" aria-label="Requests">${reqs.map((x, i) => `<button data-req="${i}" aria-pressed="${i === at}"><span class="r"></span>Request ${i + 1}</button>`).join('')}</div><button data-act="next">+ Next request</button>${reqs.length > 1 ? '<button data-act="drop">Remove this one</button>' : ''}<span class="sp"></span><button data-act="save">Save as test</button></div>
+  <div class="fl2"><label>Method<select data-q="method">${[...new Set(['GET', 'POST', 'PUT', 'DELETE', 'HEAD', 'OPTIONS', 'PATCH', q.method])].map(m => opt(m, m, m === q.method)).join('')}</select></label>${field('url', 'URL', q.url)}${field('client', 'Client address', q.client)}</div>
+  <details id="more"${moreOpen ? ' open' : ''}><summary>Headers, body, timing and the server's answer</summary><div class="g2">${area('headers', 'Request headers', q.headers, 'Cookie: a=1\nUser-Agent: curl/8.5')}${area('body', 'Request body', q.body, '')}<div style="display:grid;gap:8px;align-content:start">${field('wait', 'Seconds since the request before', q.wait, 'inputmode="numeric"')}<label class="ck"><input type="checkbox" data-q="fresh"${q.fresh ? ' checked' : ''}>On a new connection</label></div>${field('status', "Server's status", q.status, 'inputmode="numeric"')}${area('rheaders', "Server's headers", q.rheaders, 'Content-Type: text/html\nServer: Apache')}${area('rbody', "Server's body", q.rbody, '')}</div></details>
+  <details id="setup"${setupOpen ? ' open' : ''}><summary>Virtual server and what surrounds it: ${setup.vs ? esc(setup.vs) : plural(setup.rules.length, 'iRule')}${setup.pool ? `, default pool ${esc(setup.pool)}` : ''}${setup.standins.trim() ? ', with stand-ins' : ''}</summary><div class="g2">
+    <div style="display:grid;gap:8px;align-content:start">${vs.length ? `<label>Virtual server<select data-set="vs">${opt('', 'None, pick iRules', !setup.vs)}${vs.map(v => opt(v.name, v.name, v.name === setup.vs)).join('')}</select></label>` : ''}<fieldset style="border:0;margin:0;padding:0;max-height:140px;overflow:auto"><legend style="font-size:13px;color:var(--dim);padding:0">iRules, in this order</legend>${[...setup.rules, ...[...C.rules.keys()].filter(k => !setup.rules.includes(k))].slice(0, 200).map(k => `<label class="ck"><input type="checkbox" data-rule="${esc(k)}"${setup.rules.includes(k) ? ' checked' : ''}><span class="mono">${esc(k)}</span></label>`).join('')}</fieldset></div>
+    <div style="display:grid;gap:8px;align-content:start"><label>Default pool<input type="text" data-s="pool" value="${esc(setup.pool)}" spellcheck="false"></label><label>Pools or members that are down<input type="text" data-s="down" value="${esc(setup.down)}" placeholder="pool_api 10.1.20.11:80" spellcheck="false"></label></div>
+    ${area('standins', 'Stand-ins for commands that need a BIG-IP', setup.standins, 'whereis * country = US\nSSL::cipher version = TLSv1.2', true)}</div></details></div>`;
+}
+const headLine = r => r.kind === 'server' ? (r.pool ? `Goes to ${r.pool}` : r.member ? `Goes to ${r.member}` : "Goes to the virtual server's own pool") : r.kind === 'redirect' ? `Redirect (${r.status})` : r.kind === 'respond' ? `The iRule answers ${r.status}` : M.KIND[r.kind] || 'Nothing ran';
+function outHtml(r) {
+  const more = []; if (r.kind === 'redirect') more.push(`<p class="mono">${esc(r.location)}</p>`); if (r.kind === 'server') more.push(`<p>${r.member ? `Member <span class="mono">${esc(r.member)}</span>. ` : ''}The server answered ${r.sent ? esc((out.results[at] === r && reqs[at].status) || 200) : ''}${r.got && String(r.got.status) !== String(reqs[at].status || 200) ? `, and the client gets ${esc(r.got.status)}` : ''}.${r.snat ? ` SNAT: ${esc(r.snat)}.` : ''}</p>`);
+  if (r.why) more.push(`<p>${esc(r.why)}</p>`); if (r.error) more.push(`<p><b>Line ${esc(r.error.line)}</b> of ${esc(r.error.rule)}, in ${esc(r.error.event)}: <span class="mono">${esc(r.error.why)}</span></p>`);
+  if (r.stopped) more.push(`<p><b>Line ${esc(r.stopped.line)}</b> uses something this page does not simulate: <span class="mono">${esc(r.stopped.what)}</span></p><p class="dim">Give it an answer under "Virtual server and what surrounds it", for example <code>${esc(r.stopped.what.split(' ')[0])} = value</code>, and it runs on.</p>`);
+  return `<div class="out ${r.kind}" id="outcome"><h2>${esc(headLine(r))}</h2>${more.join('')}${r.notes.map(n => `<p class="dim">${esc(n)}</p>`).join('')}</div>`;
+}
+function stepHtml(r) {
+  const s = r.steps[step]; if (!s) return `<div class="st"><p class="dim">${r.events.length ? 'No command ran for this request.' : 'Nothing ran.'}</p></div>`;
+  const first = s.text.split('\n'), res = s.err ? `<p style="color:#ffb3bf">Error: ${esc(s.err)}</p>` : s.caught ? `<p>catch took the error: <span class="mono">${esc(s.caught)}</span></p>` : s.arm !== undefined ? `<p>${s.arm === null ? 'No pattern matched.' : `Matched <code>${esc(s.arm)}</code>, on to line ${s.went}.`}</p>` : s.test !== undefined ? `<p>${s.went ? `${s.test ? 'True' : 'False'}, on to line ${s.went}.` : s.test ? 'True.' : 'False, nothing to run.'}</p>` : '';
+  return `<div class="st"><div class="row"><span class="tag">${esc(s.ev)}</span><span class="dim">${esc(s.rule)}, line ${s.line}</span></div><pre tabindex="0">${esc(first.slice(0, 4).join('\n'))}${first.length > 4 ? '\n…' : ''}</pre>${res}${s.asks.length ? `<dl class="kv">${s.asks.map(([q, a]) => `<dt>[${esc(q)}]</dt><dd>${a === '' ? '<span class="dim">empty</span>' : esc(a)}</dd>`).join('')}</dl>` : ''}${s.sets.length ? `<dl class="kv">${s.sets.slice(0, 20).map(([k, v]) => `<dt>${esc(k)} is now</dt><dd>${v === '' ? '<span class="dim">empty</span>' : esc(v.slice(0, 300))}</dd>`).join('')}</dl>` : ''}</div>`;
+}
+function msgDiff(a, b) { const A = new Set(a), B = new Set(b); return b.map(x => A.has(x) ? esc(x) : `<ins>+ ${esc(x)}</ins>`).concat(a.filter(x => !B.has(x)).map(x => `<del>- ${esc(x)}</del>`)).reduce((s, x) => s + x + (/^<(ins|del)/.test(x) ? '' : '\n'), ''); }
+function wireHtml(r) {
+  if (!r.sent && !r.got) return ''; const q = M.toRequest(reqs[at]), lines = (first, H) => [first, ...H.map(h => h.join(': '))], len = q.body && !q.headers.some(h => /^content-length$/i.test(h[0])) ? [['Content-Length', String(new TextEncoder().encode(q.body).length)]] : [];
+  const sent = r.sent ? `<h3>What the server receives</h3><pre class="hd" tabindex="0">${msgDiff(lines(`${q.method} ${q.uri}`, [['Host', q.host], ...q.headers, ...len]), lines(`${r.sent.method} ${r.sent.uri}`, r.sent.headers))}</pre>` : '';
+  const srv = r.kind === 'server' ? lines(`Status ${q.answer.status || 200}`, q.answer.headers || [['Content-Type', 'text/html'], ['Server', 'Apache']]) : null, got = r.got ? lines(`Status ${r.got.status}`, r.got.headers) : null;
+  return sent + (got ? `<h3>What the client receives</h3><pre class="hd" tabindex="0">${srv ? msgDiff(srv, got) : esc(got.join('\n')) + '\n'}${r.got.body ? `\n${esc(r.got.body.slice(0, 2000))}` : ''}</pre>` : '');
+}
+function covered() { const m = new Map(); for (const run of [out, ...results.map(r => r.run)]) if (run) for (const [k, v] of run.covered) { if (!m.has(k)) m.set(k, new Set()); for (const l of v) m.get(k).add(l); } return m; }
+function codeHtml(r) {
+  const rule = C.rules.get(shownRule); if (!rule) return ''; const all = M.commandLines(rule), ran = covered().get(shownRule) || new Set(), s = r?.steps[step], now = s && s.rule === shownRule ? s.line : 0, bad = rule.broken?.line || (r?.error?.rule === shownRule ? r.error.line : 0), here = new Set((r?.steps || []).filter(x => x.rule === shownRule).map(x => x.line)), n = [...all].filter(l => ran.has(l)).length;
+  return `<div class="key"><span><i style="background:var(--ok)"></i>has run</span><span><i style="background:var(--warn)"></i>never run</span><span class="sp"></span>${setup.rules.length > 1 ? `<label class="dim">iRule <select id="which">${setup.rules.map(k => opt(k, k, k === shownRule)).join('')}</select></label>` : ''}<span>${n} of ${all.size} lines run</span></div><div class="code" id="code" tabindex="0" role="region" aria-label="Source of ${esc(shownRule)}"><ol>${rule.text.replace(/\n+$/, '').split('\n').slice(0, 5000).map((t, i) => { const l = i + 1; return `<li class="${all.has(l) ? ran.has(l) ? 'ran' : 'never' : ''}${l === now ? ' now' : ''}${l === bad ? ' bad' : ''}"${here.has(l) ? ` data-go="${l}"` : ''}><i>${l}</i><span>${esc(t) || ' '}</span></li>`; }).join('')}</ol></div>`;
+}
+function rightHtml(r) { const n = r.steps.length; return `${outHtml(r)}<div class="stepper"><button data-step="-1" aria-label="Step back">‹</button><input type="range" id="scrub" min="0" max="${Math.max(0, n - 1)}" value="${step}" aria-label="Step"${n < 2 ? ' disabled' : ''}><button data-step="1" aria-label="Step forward">›</button><span class="dim mono" id="stepN">${n ? step + 1 : 0} / ${n}</span></div><div id="stepBox">${stepHtml(r)}</div>${r.logs.length ? `<h3>Log</h3><ul class="logs">${r.logs.slice(0, 100).map(x => `<li class="${/\.(err|crit|alert|emerg)/.test(x.f) ? 'err' : ''}"><span class="dim">${esc(x.f)}</span> ${esc(x.t)}</li>`).join('')}</ul>` : ''}${wireHtml(r)}`; }
+function runView() {
+  if (!C.rules.size) { $('run').innerHTML = '<div class="mt"><h2>Run an iRule without a BIG-IP</h2><p>Paste an iRule on the left, or start with a sample.<br>Send it requests, step through every command, and keep the ones that matter as tests.</p></div>'; return; }
+  $('run').innerHTML = `${formHtml()}<div class="two"><div id="codeBox"></div><div id="right"></div></div>`; paint();
+}
+function paint() {   // everything the request changes, so that typing keeps its place
+  const r = cur(); if (!$('codeBox')) return; const y = $('code') ? $('code').scrollTop : 0; $('codeBox').innerHTML = codeHtml(r); $('code') && ($('code').scrollTop = y); $('right').innerHTML = r ? rightHtml(r) : `<div class="out stopped"><h2>Nothing to run</h2><p>${setup.rules.length ? 'The request before this one stopped the run.' : 'Pick at least one iRule under "Virtual server and what surrounds it".'}</p></div>`;
+  document.querySelectorAll('[data-req] .r').forEach((d, i) => { d.className = `r ${out?.results[i]?.kind || ''}`; }); showNow();
+}
+function showNow() { const b = $('code'), l = b && b.querySelector('.now'); if (l) { const y = l.offsetTop; if (y < b.scrollTop + 20 || y > b.scrollTop + b.clientHeight - 60) b.scrollTop = y - b.clientHeight / 3; } }
+function goStep(k) { const r = cur(); if (!r || !r.steps.length) return; step = Math.max(0, Math.min(r.steps.length - 1, k)); shownRule = r.steps[step].rule; const y = $('code')?.scrollTop || 0; $('codeBox').innerHTML = codeHtml(r); if ($('code')) $('code').scrollTop = y; $('stepBox').innerHTML = stepHtml(r); $('scrub').value = step; $('stepN').textContent = `${step + 1} / ${r.steps.length}`; showNow(); }
+
+/* Tests */
+const nowExpect = run => run.results.map(r => M.factsOf(r));
+function addTest(name, requests, run, set = setup) { tests.push({ name, setup: structuredClone(set), requests: structuredClone(requests), expect: nowExpect(run) }); }
+function testsView() {
+  const ok = results.filter(r => r.ok).length, names = [...new Set([...setup.rules, ...tests.flatMap(t => t.setup.rules)])].filter(n => C.rules.has(n)), seen = new Map(); for (const r of results) for (const [k, v] of r.run.covered) { if (!seen.has(k)) seen.set(k, new Set()); for (const l of v) seen.get(k).add(l); }
+  const gaps = names.map(n => { const all = [...M.commandLines(C.rules.get(n))], miss = all.filter(l => !seen.get(n)?.has(l)); return { n, all: all.length, miss }; });
+  $('tests').innerHTML = `<div class="bar" style="margin-bottom:14px"><h2 style="flex:1">${tests.length ? `${ok} of ${plural(tests.length, 'test')} ${ok === 1 ? 'passes' : 'pass'}` : 'No tests yet'}</h2><button data-act="suggest"${C.rules.size ? '' : ' disabled'}>Make tests from the iRule</button>${results.some(r => !r.ok) ? '<button data-act="accept">Accept all new results</button>' : ''}</div>
+  ${tests.length ? `<ul class="tests">${tests.map((t, i) => { const r = results[i]; return `<li><div class="row"><span class="v ${r.ok ? '' : 'fail'}">${r.ok ? 'Pass' : 'Fail'}</span><span class="t">${esc(t.name)}</span><button data-open="${i}">Open</button><button data-ren="${i}">Rename</button><button data-del="${i}" aria-label="Delete ${esc(t.name)}">Delete</button></div><p class="dim mono">${t.requests.slice(0, 3).map(q => esc(`${q.method || 'GET'} ${q.url}`)).join('<br>')}${t.requests.length > 3 ? `<br>and ${t.requests.length - 3} more` : ''}</p>${r.ok ? '' : `<ul class="why">${r.fails.slice(0, 8).map(f => `<li>${t.requests.length > 1 ? `Request ${f.i + 1}: ` : ''}${esc(M.FACTS[f.k])} should be <code>${esc(f.want || 'nothing')}</code> but is <code>${esc(f.got || 'nothing')}</code></li>`).join('')}</ul>`}</li>`; }).join('')}</ul>` : '<p class="dim">Set up a request under Run and press "Save as test". The test remembers what happened, and shows a difference as soon as the iRule does something else.</p>'}
+  ${tests.length ? `<h3>Lines no test reaches</h3>${gaps.map(g => `<p>${esc(g.n)}: ${g.miss.length ? `${g.all - g.miss.length} of ${g.all} lines reached. Missing: ${g.miss.slice(0, 40).join(', ')}${g.miss.length > 40 ? ', …' : ''}` : 'every line is reached'}.</p>`).join('')}` : ''}`;
+}
+function render() {
+  for (const b of $('views').children) b.setAttribute('aria-selected', b.dataset.v === view); $('v_run').hidden = view !== 'run'; $('v_tests').hidden = view !== 'tests';
+  const bad = results.filter(r => !r.ok).length; $('t_tests').innerHTML = `Tests${tests.length ? ` <span class="cnt ${bad ? '' : 'z'}">${bad ? `${bad} failing` : tests.length}</span>` : ''}`; stat(); if (view === 'run') runView(); else testsView();
+}
+const refresh = () => { compute(); render(); };
+function loadText(t) { src.value = t; setup = { rules: [], vs: '', pool: '', down: '', standins: '' }; tests = []; reqs = [blankReq()]; at = 0; shownRule = ''; openTest = -1; readConfig(); const v = C.virtuals.get(setup.vs); if (v && !v.tls) reqs[0].url = 'http://www.example.com/'; refresh(); }
+function loadSample(i) { const s = TWIN_SAMPLES[i]; loadText(s.source); for (const t of s.tests) { const q = t.requests.map(cleanReq), run = M.runScenario(C, setup, q); addTest(t.name, q, run); if (t.expect) tests[tests.length - 1].expect = structuredClone(t.expect); } reqs = structuredClone(tests[s.open].requests); at = reqs.length - 1; if (s.open === 0) at = 0; marks(i); refresh(); }
+const marks = k => { [...$('samples').children].forEach((b, i) => b.setAttribute('aria-pressed', i === k)); };
+$('samples').innerHTML = TWIN_SAMPLES.map((s, i) => `<button data-i="${i}" aria-pressed="false">${esc(s.name)}<small>${esc(s.note)}</small></button>`).join('');
+$('samples').onclick = e => { const b = e.target.closest('[data-i]'); if (b) loadSample(+b.dataset.i); };
+$('views').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; render(); } };
+$('clear').onclick = () => { marks(-1); loadText(''); src.focus(); };
+let deb; src.addEventListener('input', () => { marks(-1); clearTimeout(deb); deb = setTimeout(() => { readConfig(); refresh(); }, 350); });
+
+$('stage').addEventListener('input', e => {
+  const d = e.target.dataset, v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (e.target.id === 'scrub') { goStep(+v); return; }
+  if (d.q) reqs[at][d.q] = v; else if (d.s) setup[d.s] = d.s === 'pool' ? v.trim().replace(/^\/Common\//, '') : v; else return; clearTimeout(deb); deb = setTimeout(() => { compute(false); paint(); }, 200);
+});
+$('stage').addEventListener('change', e => {
+  const d = e.target.dataset; if (e.target.id === 'which') { shownRule = e.target.value; paint(); return; }
+  if (d.set === 'vs') { const v = C.virtuals.get(e.target.value); setup = v ? { ...setupFor(v), down: setup.down, standins: setup.standins } : { ...setup, vs: '' }; shownRule = setup.rules[0] || ''; refresh(); }
+  else if (d.rule !== undefined) { setup.rules = e.target.checked ? [...setup.rules, d.rule] : setup.rules.filter(x => x !== d.rule); setup.vs = ''; if (!setup.rules.includes(shownRule)) shownRule = setup.rules[0] || ''; refresh(); }
+});
+$('stage').addEventListener('toggle', e => { if (e.target.id === 'more') moreOpen = e.target.open; if (e.target.id === 'setup') setupOpen = e.target.open; }, true);
+$('stage').addEventListener('click', e => {
+  const b = e.target.closest('button,[data-go]'); if (!b) return; const d = b.dataset;
+  if (d.req !== undefined) { at = +d.req; compute(false); render(); }
+  else if (d.step) goStep(step + +d.step); else if (d.go) { const k = cur().steps.findIndex(s => s.rule === shownRule && s.line === +d.go); if (k >= 0) goStep(k); }
+  else if (d.act === 'next') { reqs.splice(at + 1, 0, { ...reqs[at], fresh: false }); at++; compute(false); render(); } else if (d.act === 'drop') { reqs.splice(at, 1); at = Math.max(0, at - 1); compute(false); render(); }
+  else if (d.act === 'save') { if (!out || !out.results.length) { toast('There is no result to save yet.'); return; } const q = reqs[at], r = cur(), base = `${q.method} ${q.url.replace(/^https?:\/\//, '')}: ${headLine(r).toLowerCase()}`; addTest(base.slice(0, 160), reqs, out); refresh(); toast('Saved as a test. It runs again on every change to the iRule.'); }
+  else if (d.act === 'accept') { tests.forEach((t, i) => { if (!results[i].ok) t.expect = nowExpect(results[i].run); }); refresh(); toast('The tests now expect what the iRule does today.'); }
+  else if (d.act === 'suggest') { const L = M.suggestRequests(C, setup.rules); let n = 0; for (const q of L) { const rq = [cleanReq(q)], k = JSON.stringify(rq[0]); if (tests.some(t => t.requests.length === 1 && JSON.stringify(cleanReq(t.requests[0])) === k)) continue; const run = M.runScenario(C, setup, rq); if (!run.results.length) continue; addTest(`${q.method} ${q.url.replace(/^https?:\/\//, '')}`, rq, run); n++; } refresh(); toast(n ? `${plural(n, 'test')} added. They record what the iRule does now, so check that it is what you want.` : 'There is nothing new to add.'); }
+  else if (d.open !== undefined) { const t = tests[+d.open]; setup = structuredClone(t.setup); setup.rules = setup.rules.filter(x => C.rules.has(x)); reqs = t.requests.map(cleanReq); const f = results[+d.open].fails[0]; at = Math.min(f ? f.i : reqs.length - 1, reqs.length - 1); shownRule = setup.rules[0] || ''; view = 'run'; refresh(); }
+  else if (d.del !== undefined) { tests.splice(+d.del, 1); refresh(); }
+  else if (d.ren !== undefined) { const s = b.closest('li').querySelector('.t'), i = +d.ren, box = document.createElement('input'); box.type = 'text'; box.value = tests[i].name; box.setAttribute('aria-label', 'Test name'); box.style.flex = '1'; s.replaceWith(box); box.focus(); box.select(); let done = false; const end = keep => { if (done) return; done = true; if (keep && box.value.trim()) tests[i].name = box.value.trim().slice(0, 200); render(); }; box.onblur = () => end(true); box.onkeydown = k => { if (k.key === 'Enter') end(true); if (k.key === 'Escape') end(false); }; }
+});
+
+/* Files */
+function openText(t, name = '') { t = t.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, ''); if (/^\s*\{\s*"app"/.test(t)) { let s; try { s = M.cleanSuite(JSON.parse(t)); } catch (e) { toast(e instanceof SyntaxError ? 'This file is damaged.' : e.message); return; } loadText(s.source); tests = s.tests; if (tests[0]) { setup = structuredClone(tests[0].setup); setup.rules = setup.rules.filter(x => C.rules.has(x)); shownRule = setup.rules[0] || ''; reqs = tests[0].requests.map(cleanReq); if (!reqs.length) reqs = [blankReq()]; } marks(-1); refresh(); toast(`Opened ${plural(tests.length, 'test')}.`); return; } marks(-1); loadText(t); BUS.loaded(t, name); }
+async function take(fs) { const f = fs[0]; if (!f) return; if (/\.(ucs|gz|tgz|qkview|zip|tar)$/i.test(f.name)) { toast(BUS.embedded ? `${f.name} is an archive. Drop it on the Start page, then come back: its config is offered here.` : `${f.name} is an archive. Extract the configs first.`); return; } const t = await f.text(); if (t.slice(0, 4000).includes('\0')) { toast(`${f.name} is not a text file.`); return; } openText(t, f.name); }
+$('file').onchange = e => { take([...e.target.files]); e.target.value = ''; }; PAGE.onDrop(take); $('xOpen').onclick = () => { PAGE.closeMenu(); $('file').click(); };
+$('xSuite').onclick = () => { if (!src.value.trim()) { toast('There is no iRule to save yet.'); return; } save('irule-tests.json', JSON.stringify({ app: 'ruletwin', v: 1, source: src.value, tests }, null, 1), 'application/json'); };
+$('xMd').onclick = () => { if (!tests.length) { toast('There are no tests yet.'); PAGE.closeMenu(); return; } const c = s => String(s).replace(/[\\|`*_<>]/g, '\\$&').replace(/\n/g, ' '); save('irule-tests.md', `# iRule tests\n\n${results.filter(r => r.ok).length} of ${tests.length} pass. Run in RuleTwin, a simulation: confirm the important ones on a BIG-IP.\n\n| Test | Result | Differences |\n|---|---|---|\n${tests.map((t, i) => `| ${c(t.name)} | ${results[i].ok ? 'Pass' : 'Fail'} | ${results[i].fails.map(f => `${M.FACTS[f.k]}: expected ${c(f.want || 'nothing')}, got ${c(f.got || 'nothing')}`).join('; ')} |`).join('\n')}\n`, 'text/markdown'); };
+BUS.attach({ tool: 'ruletwin', kind: 'config', input: src, getText: () => src.value, samples: TWIN_SAMPLES.map(s => s.source), accepts: t => /^ltm rule /m.test(t), load: openText });
+loadSample(0);
+
+}
+</script>
+</body>
+</html>

@@ -141,7 +141,7 @@ Then open http://127.0.0.1:8080/. Any static web server works; opening `index.ht
 
 ## Toolkit tabs
 
-The web app opens on a Start page and holds thirty-five tools. The navigation bar has Start and the Health report, and four menus: **Understand** (fleet view, fleet search, LTM, GTM, APM, network, firewall, AS3 declaration, WAF, SSL, hardening check, iRules, NginxLens), **Troubleshoot** (path tracer, DNS end to end, HA pair check, log timeline, packet capture, BlastBoard, ChronoPacket, RealityReplay, config diff, drift, ask about a config), **Change** (change review, upgrade readiness, fix commands, AS3 converter, iRule to policy, LTM to NGINX, ProtoDiff, LabForge) and **Share** (handover report, sanitizer, TraceLesson). Cmd/Ctrl-K opens a tool switcher from anywhere, even inside a tool. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app opens on a Start page and holds thirty-eight tools. The navigation bar has Start and the Health report, and four menus: **Understand** (fleet view, fleet search, LTM, GTM, APM, network, firewall, AS3 declaration, WAF, SSL, hardening check, iRules, NginxLens), **Troubleshoot** (path tracer, DNS end to end, HA pair check, log timeline, packet capture, BlastBoard, PostmortemForge, ChronoPacket, RealityReplay, config diff, drift, ask about a config), **Change** (change review, CutoverPilot, RuleTwin, upgrade readiness, fix commands, AS3 converter, iRule to policy, LTM to NGINX, ProtoDiff, LabForge) and **Share** (handover report, sanitizer, TraceLesson). Cmd/Ctrl-K opens a tool switcher from anywhere, even inside a tool. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
@@ -177,6 +177,9 @@ The web app opens on a Start page and holds thirty-five tools. The navigation ba
 | `/logs` | Log timeline | `frontend/tools/log-timeline/`, built into `frontend/public/tools/log-timeline.html` |
 | `/pcap` | Packet capture | `frontend/tools/pcap-viewer/`, built into `frontend/public/tools/pcap-viewer.html` |
 | `/blast` | BlastBoard | `frontend/tools/blastboard/`, built into `blastboard/index.html` (on its own) and `frontend/public/tools/blastboard.html` (as a tab) |
+| `/ruletwin` | RuleTwin | `frontend/tools/ruletwin/`, built into `frontend/public/tools/ruletwin.html` |
+| `/cutover` | CutoverPilot | `frontend/tools/cutoverpilot/`, built into `frontend/public/tools/cutoverpilot.html` |
+| `/postmortem` | PostmortemForge | `frontend/tools/postmortem/`, built into `frontend/public/tools/postmortem.html` |
 | `/replay` | ChronoPacket | `frontend/tools/chronopacket/`, built into `chronopacket/index.html` (on its own) and `frontend/public/tools/chronopacket.html` (as a tab) |
 | `/realityreplay` | RealityReplay | `frontend/src/components/RealityReplay.tsx` frames the Studio page from `realityreplay/`, which the backend serves (`backend/api/realityreplay.py`) |
 | `/protodiff` | ProtoDiff | `frontend/src/components/ProtoDiff.tsx`; the probes run in the backend (`backend/api/protodiff.py`) with the engine in `protodiff/` |
@@ -322,6 +325,19 @@ The code view highlights the flagged lines. A reference lists common events and 
   - Two links are guesses from names, drawn dotted and labelled "by name": a service to its pods, and a virtual server to its pool when only `tmsh show` was pasted. `tmsh list ltm virtual` settles the second.
   - "Root cause" lists what is broken with nothing broken behind it, by fixed rules. They are candidates, not a verdict.
   - "New incident" starts an empty board. The one you had stays in the Incidents list, next to the samples, until you delete it. All of them are kept in this browser's storage. Authorization headers, cookies, tokens and passwords are taken out when you paste. "Redact" also masks addresses and host names, on the board and in the snapshot, the report and the JSON; names such as pools and pods stay, so read the result before you share it.
+- **RuleTwin** runs an iRule in the browser: a Tcl 8.4 interpreter with the common iRule commands and the event order for TCP, TLS and HTTP.
+  - Give it an iRule, or a config with virtual servers, pools and data groups. It suggests requests from the paths and hosts the rule looks at. Step forwards and backwards, and see the variables, the log lines and where the request went.
+  - Tests say what a request must end in: a pool, a redirect, a status, a header or a log line. Save them with the rule as a file.
+  - It is a model, not TMOS. A command it does not know stops the run and is named, instead of being skipped. Timing, CMP and what other modules do are not modelled, so test on a BIG-IP before you rely on a rule.
+- **CutoverPilot** is for the maintenance window. Each step has its commands, checks on the output (`contains:`, `not:`, `matches:`, `number:`, `count:`) and a way back.
+  - In the window you run the commands yourself and paste what they print. The page says go, no-go or roll back, with the reason, and shows the last moment to turn back: the end of the window minus the time it takes to undo what is done.
+  - Error lines from tmsh, bash, curl and openssl count as a no unless a check expects them. The advice follows fixed rules from your own checks and durations, so it is only as good as those.
+  - A plan starts from a template, from a list of tmsh commands, or from Change review (Export, "Plan for CutoverPilot"). A runbook and a record of the window can be saved as Markdown.
+- **PostmortemForge** drafts a postmortem from evidence: `/var/log/ltm` lines, chat or notes with times, a BlastBoard incident and a CutoverPilot window. It finds the last two by itself in this browser.
+  - Every claim points at the lines that support it. What it drafted is marked until you keep it, and a list names what is missing: claims with no evidence, actions with no owner, gaps in the timeline, words that blame a person.
+  - The drafts come from fixed rules, not from an AI. A change shortly before an outage is offered as a possible cause, never as proof.
+  - Log times have no time zone in most formats; choose it before you add a log from a box that is not in yours. "Mask addresses and host names" changes the report and the files, not your draft; names such as pools and people stay, so read it before you share it.
+  - Plans and postmortems are kept in this browser's storage. Tokens and passwords written as `password=…` or in headers are taken out of what you paste.
 - **ChronoPacket** is a time-travel debugger for incidents: one playhead over packets, decision logs and the config in force, with the config line behind each event. `chronopacket/index.html` is the whole app in one file and opens straight from the disk; the tab is the same app.
   - It comes with three made-up incidents. Your own can be `tshark -T json`, Wireshark CSV, tcpdump or tshark text, pcap or pcapng files, or plain lines; logs with any usual time or as JSON lines; and one or more config versions (BIG-IP, NGINX, Envoy).
   - In the demo incidents the links between packet, log and config line are stated. In imported ones they are matched by shared names, addresses and rule numbers, or are only close in time, and the page says which. A match is a pointer, not proof.

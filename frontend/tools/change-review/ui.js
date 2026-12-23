@@ -74,6 +74,14 @@ $('xMd').onclick = () => ready() && save(base() + '.md', reviewMarkdown(R, names
 $('xUndo').onclick = () => ready() && save(base() + '-undo.sh', R.undo, 'text/x-shellscript');
 $('xAfter').onclick = () => ready() && save(base() + '-after.conf', R.after, 'text/plain');
 
+// The checklist, the commands and the undo script as steps with a clock. Inside the toolkit it opens there.
+const todo = l => l.map(x => `# ${x}`).join('\n');
+function pilotPlan() {
+  const step = (title, cmd, o = {}) => ({ title, min: 10, cmd, checks: '', undo: '', undoMin: 0, ...o }), ucs = `before-${new Date().toISOString().slice(0, 10)}.ucs`;
+  return { app: 'cutoverpilot', v: 1, plan: { title: `Change${R.host ? ` on ${R.host}` : ''}`, steps: [step('Save a UCS', `tmsh save sys ucs ${ucs}`, { min: 5, checks: `contains: ${ucs} is saved`, must: true }), step('Before the change', todo(R.steps.before)), step('Make the change', `${R.steps.during.length ? `${todo(R.steps.during)}\n` : ''}${(R.apply || plan.value).trim()}`, { must: true, undo: R.undo, undoMin: 10 }), step('After the change', todo(R.steps.after), { min: 15 })] } };
+}
+$('xPilot').onclick = () => { if (!ready()) return; const text = JSON.stringify(pilotPlan(), null, 1), name = `${base()}-plan.json`; if (BUS.embedded) { PAGE.closeMenu(); BUS.deliver('cutover', { pair: [{ name, text }] }); } else save(name, text, 'application/json'); };
+
 $('samples').innerHTML = REVIEW_SAMPLES.map(s => `<button data-s="${esc(s.name)}"><span>${esc(s.name)}</span><small>Sample: ${esc(s.note)}</small></button>`).join('');
 $('samples').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = REVIEW_SAMPLES.find(x => x.name === b.dataset.s); for (const x of $('samples').children) x.setAttribute('aria-pressed', x === b); setBoth(s.current, s.plan, s.name + ' (current)', s.name + ' (plan)'); if (innerWidth <= 1000) PAGE.showCfg(false); };
 $('samples').children[0].click();

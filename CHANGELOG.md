@@ -5,6 +5,14 @@ for networks with no internet access (see "Offline copy" in the README).
 
 ## Unreleased
 
+- RuleTwin tab (`/ruletwin`): run an iRule in the browser on requests you make up, step through it line by
+  line in both directions with every variable, and keep tests for it. Data groups, pools and virtual
+  servers come from the config.
+- CutoverPilot tab (`/cutover`): a maintenance window with commands, checks and a way back for each step.
+  Paste the output and it says go, no-go or roll back, with the last moment to turn around. Three
+  templates, plans from tmsh commands or from Change review, and a runbook and record in Markdown.
+- PostmortemForge tab (`/postmortem`): a first draft of a postmortem from logs, chat, a BlastBoard incident
+  or a CutoverPilot window. Every claim points at its evidence, and a list says what is still missing.
 - BlastBoard: a blast-radius whiteboard for a P1, as one HTML file (`blastboard/index.html`) and as a tab
   (`/blast`). Paste output from `curl -v`, `tmsh`, `kubectl`, `traceroute`, `mtr`, `netstat` or `ss`, or
   log lines; each paste adds nodes and colours to one dependency graph, with the line behind every colour.
