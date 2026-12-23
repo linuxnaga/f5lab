@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gateway API Converter</title>
+<style>/*CSS*/</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <button id="tCfg" aria-controls="cfg" aria-label="Config panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">Config</span></button>
+  <h1>Gateway API Converter</h1>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="yaml" aria-controls="v_yaml" id="t_yaml">YAML</button><button role="tab" data-v="note" aria-controls="v_note" id="t_note">What to check</button></div>
+  <span class="sp"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Save</span></summary><div><button id="xYaml">gateway.yaml</button><button id="xMd">What to check (Markdown)</button></div></details>
+</header>
+<main>
+  <aside id="cfg" aria-label="Config">
+    <div class="ph"><h2 style="flex:1">BIG-IP config</h2><button class="x" data-close="cfg">Close</button></div>
+    <div id="samples"></div>
+    <div class="ph"><h3 class="lb">Config</h3><label class="btn" for="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg>Open</label><input id="file" type="file" multiple accept=".conf,.scf,.txt,text/plain" style="position:absolute;opacity:0;width:1px;height:1px" aria-label="Open config files"><button id="clear">Clear</button></div>
+    <textarea id="src" aria-label="BIG-IP config" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste bigip.conf here"></textarea>
+    <div id="opts">
+      <label for="cls">GatewayClass</label><input id="cls" value="change-me" spellcheck="false" autocomplete="off">
+      <label for="ns">Namespace</label><input id="ns" value="default" spellcheck="false" autocomplete="off">
+      <label for="mode">The servers</label><select id="mode"><option value="outside">stay where they are</option><option value="pods">become pods</option></select>
+      <label class="ck"><input type="checkbox" id="addr"> Ask for the BIG-IP addresses</label>
+      <label class="ck"><input type="checkbox" id="regex"> Use regular expressions</label>
+    </div>
+    <div id="stat" aria-live="polite"></div>
+  </aside>
+  <section id="stage" aria-label="Gateway API Converter"><div class="view" id="v_yaml" role="tabpanel" aria-labelledby="t_yaml"><div class="pane wide" tabindex="0" id="yaml"></div></div><div class="view" id="v_note" role="tabpanel" aria-labelledby="t_note" hidden><div class="pane wide" tabindex="0" id="note"></div></div></section>
+</main>
+<div id="toast" role="status" hidden></div><div id="drop" hidden>Drop a BIG-IP config</div>
+<script>
+{
+/*SCRIPT*/
+/*UI*/
+}
+</script>
+</body>
+</html>

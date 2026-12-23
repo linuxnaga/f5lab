@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FailureLab</title>
+<style>/*CSS*/</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <button id="tCfg" aria-controls="cfg" aria-label="Files panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">Files</span></button>
+  <h1>FailureLab</h1>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="what" aria-controls="v_what" id="t_what">What if</button><button role="tab" data-v="weak" aria-controls="v_weak" id="t_weak">Weak points</button></div>
+  <span class="sp"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Save</span></summary><div><button id="xMd">Report (Markdown)</button></div></details>
+</header>
+<main>
+  <aside id="cfg" aria-label="Files">
+    <div class="ph"><h2 style="flex:1">Configs</h2><button class="x" data-close="cfg">Close</button></div>
+    <div id="samples"></div>
+    <div class="ph"><h3 class="lb" id="l1">Boxes</h3><label class="btn" for="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg>Open</label><input id="file" type="file" multiple accept=".conf,.scf,.txt,text/plain" style="position:absolute;opacity:0;width:1px;height:1px" aria-label="Open config and state files"><button id="clear">Clear</button></div>
+    <div id="files"></div>
+    <textarea id="src" aria-label="Paste a config" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Or paste one bigip.conf here"></textarea>
+    <div id="stat" aria-live="polite"></div>
+  </aside>
+  <section id="stage" aria-label="FailureLab"><div class="view" id="v_what" role="tabpanel" aria-labelledby="t_what"><div class="lab"><div class="pick"><div class="pickh"><h2>Take out</h2><button id="none">Put all back</button></div><input type="search" id="q" placeholder="Find a server, address or pool" aria-label="Find something to take out"><div id="pick" tabindex="0"></div></div><div class="pane wide" tabindex="0" id="what" aria-live="polite"></div></div></div><div class="view" id="v_weak" role="tabpanel" aria-labelledby="t_weak" hidden><div class="pane wide" tabindex="0" id="weak"></div></div></section>
+</main>
+<div id="toast" role="status" hidden></div><div id="drop" hidden>Drop config and state files</div>
+<script>
+{
+/*SCRIPT*/
+/*UI*/
+}
+</script>
+</body>
+</html>

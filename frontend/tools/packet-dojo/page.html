@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PacketDojo</title>
+<style>/*CSS*/</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <h1>PacketDojo</h1>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="day" aria-controls="v_day" id="t_day">Today</button><button role="tab" data-v="prac" aria-controls="v_prac" id="t_prac">Practice</button><button role="tab" data-v="prog" aria-controls="v_prog" id="t_prog">Progress</button></div>
+  <span class="sp"></span><span id="score" class="dim"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Save</span></summary><div><button id="xPcap">This trace (.pcap)</button><button id="xMd">My progress (Markdown)</button></div></details>
+</header>
+<main>
+  <section id="stage" aria-label="PacketDojo"><div class="view" id="v_day" role="tabpanel" aria-labelledby="t_day"><div class="pane wide" tabindex="0" id="day"></div></div><div class="view" id="v_prac" role="tabpanel" aria-labelledby="t_prac" hidden><div class="pane wide" tabindex="0" id="prac"></div></div><div class="view" id="v_prog" role="tabpanel" aria-labelledby="t_prog" hidden><div class="pane wide" tabindex="0" id="prog"></div></div></section>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+/*SCRIPT*/
+/*UI*/
+}
+</script>
+</body>
+</html>

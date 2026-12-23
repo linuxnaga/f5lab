@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CapacityLens</title>
+<style>/*CSS*/</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <button id="tCfg" aria-controls="cfg" aria-label="Snapshots panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">Snapshots</span></button>
+  <h1>CapacityLens</h1>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="fore" aria-controls="v_fore" id="t_fore">Forecast</button><button role="tab" data-v="grow" aria-controls="v_grow" id="t_grow">Growth</button><button role="tab" data-v="coll" aria-controls="v_coll" id="t_coll">Collect</button></div>
+  <span class="sp"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Save</span></summary><div><button id="xMd">Report (Markdown)</button><button id="xCsv">All series (CSV)</button><button id="xSh">Collection script</button></div></details>
+</header>
+<main>
+  <aside id="cfg" aria-label="Snapshots">
+    <div class="ph"><h2 style="flex:1">Snapshots and config</h2><button class="x" data-close="cfg">Close</button></div>
+    <div id="samples"></div>
+    <div class="box lim"><label class="f" for="mbps">Licensed throughput (Mbit/s)<input type="text" id="mbps" inputmode="numeric" autocomplete="off" placeholder="not set"></label><label class="f" for="mconn">Platform maximum connections<input type="text" id="mconn" inputmode="numeric" autocomplete="off" placeholder="not set"></label><label class="f" for="ports">Ports per SNAT address and server<input type="text" id="ports" inputmode="numeric" autocomplete="off" value="64512"></label></div>
+    <div class="ph"><h3 class="lb" id="l1">Output of tmsh show</h3><label class="btn" for="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg>Open</label><input id="file" type="file" multiple accept=".txt,.log,.conf,text/plain" style="position:absolute;opacity:0;width:1px;height:1px" aria-label="Open snapshot and config files"><button id="clear">Clear</button></div>
+    <textarea id="src" aria-labelledby="l1" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="The same show commands, taken at several times, each with a time in front. The Collect view has a script that does it."></textarea>
+    <div id="stat" aria-live="polite"></div>
+  </aside>
+  <section id="stage" aria-label="CapacityLens"><div class="view" id="v_fore" role="tabpanel" aria-labelledby="t_fore"><div class="pane wide" tabindex="0" id="fore"></div></div><div class="view" id="v_grow" role="tabpanel" aria-labelledby="t_grow" hidden><div class="pane wide" tabindex="0" id="grow"></div></div><div class="view" id="v_coll" role="tabpanel" aria-labelledby="t_coll" hidden><div class="pane wide" tabindex="0" id="coll"></div></div></section>
+</main>
+<div id="toast" role="status" hidden></div><div id="drop" hidden>Drop snapshot or config files</div>
+<script>
+{
+/*SCRIPT*/
+/*UI*/
+}
+</script>
+</body>
+</html>

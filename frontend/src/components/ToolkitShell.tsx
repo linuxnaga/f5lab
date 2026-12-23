@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Bomb, Handshake, ShieldAlert, SlidersHorizontal, BrickWall, NotebookPen, TestTubeDiagonal, Timer, Clapperboard, GraduationCap, GitCompareArrows, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, SearchCode, ServerCog, ServerCrash, Route, Search, ShieldCheck, Shuffle, Split, LockKeyhole, Waypoints, Workflow, Wrench, X } from "lucide-react";
+import { Activity, Gauge, Milestone, Swords, Unplug, Bomb, Handshake, ShieldAlert, SlidersHorizontal, BrickWall, NotebookPen, TestTubeDiagonal, Timer, Clapperboard, GraduationCap, GitCompareArrows, Boxes, Braces, ChevronDown, FileJson, Radar, HardDrive, ClipboardList, History, CircleArrowUp, ClipboardCheck, Combine, Eraser, FileBadge, FileCode, FlaskConical, GitCompare, Globe, HeartPulse, House, Link2, MessageCircleQuestion, Network, ScrollText, SearchCode, ServerCog, ServerCrash, Route, Search, ShieldCheck, Shuffle, Split, LockKeyhole, Waypoints, Workflow, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -37,6 +37,7 @@ const TOOLS = [
   { href: "/waf", key: "waf", label: "WAF policy", short: "WAF", Icon: ShieldCheck, src: "/tools/waf-viewer.html", group: "understand", about: "ASM / Advanced WAF policies" },
   { href: "/ssl", key: "ssl", label: "SSL report", short: "SSL", Icon: FileBadge, src: "/tools/ssl-report.html", group: "understand", about: "Certificates, ciphers, TLS" },
   { href: "/cve", key: "cve", label: "CVE Matcher", short: "CVEs", Icon: ShieldAlert, src: "/tools/cve-matcher.html", group: "understand", about: "Which F5 advisories really affect each box" },
+  { href: "/capacity", key: "capacity", label: "CapacityLens", short: "Capacity", Icon: Gauge, src: "/tools/capacity-lens.html", group: "understand", about: "When connections, SNAT ports or throughput run out" },
   { href: "/harden", key: "harden", label: "Hardening check", short: "Harden", Icon: LockKeyhole, src: "/tools/harden.html", group: "understand", about: "Who can manage the box, and how" },
   { href: "/irule", key: "irule", label: "iRule analyzer", short: "iRule", Icon: FileCode, src: "/tools/irule-analyzer.html", group: "understand", about: "iRule pitfalls and needs" },
   { href: "/nginx", key: "nginx", label: "NginxLens", short: "Nginx", Icon: ServerCog, src: "/tools/nginxlens.html", group: "understand", about: "nginx.conf explorer" },
@@ -54,6 +55,7 @@ const TOOLS = [
   { href: "/diff", key: "diff", label: "Config diff", short: "Diff", Icon: GitCompare, src: "/tools/config-diff.html", group: "troubleshoot", about: "What changed between two configs" },
   { href: "/drift", key: "drift", label: "Drift over time", short: "Drift", Icon: History, src: "/tools/drift-timeline.html", group: "troubleshoot", about: "What changed across many snapshots" },
   { href: "/review", key: "review", label: "Change review", short: "Review", Icon: ClipboardCheck, src: "/tools/change-review.html", group: "change", about: "Risk, impact and undo of a planned change" },
+  { href: "/failurelab", key: "failurelab", label: "FailureLab", short: "FailureLab", Icon: Unplug, src: "/tools/failure-lab.html", group: "change", about: "What stops if a server, a box or a site goes away" },
   { href: "/cutover", key: "cutover", label: "CutoverPilot", short: "Cutover", Icon: Timer, src: "/tools/cutoverpilot.html", group: "change", about: "Go, no-go or roll back in a maintenance window" },
   { href: "/cipherlab", key: "cipherlab", label: "CipherLab", short: "CipherLab", Icon: Handshake, src: "/tools/cipherlab.html", group: "change", about: "Which clients break if you drop a TLS version or cipher" },
   { href: "/ruletwin", key: "ruletwin", label: "RuleTwin", short: "RuleTwin", Icon: TestTubeDiagonal, src: "/tools/ruletwin.html", group: "change", about: "Run, debug and test iRules without a BIG-IP" },
@@ -62,10 +64,12 @@ const TOOLS = [
   { href: "/as3", key: "as3", label: "AS3 converter", short: "AS3", Icon: Braces, src: "/tools/as3-converter.html", group: "change", about: "tmsh to AS3 declaration" },
   { href: "/policy", key: "policy", label: "iRule to policy", short: "Policy", Icon: Split, src: "/tools/irule-policy.html", group: "change", about: "Simple iRules as traffic policies" },
   { href: "/to-nginx", key: "tonginx", label: "LTM to NGINX", short: "To NGINX", Icon: Shuffle, src: "/tools/nginx-converter.html", group: "change", about: "Virtual servers as an nginx.conf" },
+  { href: "/gateway-api", key: "gwapi", label: "Gateway API Converter", short: "Gateway API", Icon: Milestone, src: "/tools/gateway-api.html", group: "change", about: "Virtual servers and policies as Kubernetes YAML" },
   { href: "/protodiff", key: "protodiff", label: "ProtoDiff", short: "ProtoDiff", Icon: GitCompareArrows, src: null, group: "change", about: "Compare two versions of a proxy before upgrading (backend)" },
   { href: "/labs", key: "labs", label: "LabForge AI", short: "Labs", Icon: FlaskConical, src: null, group: "change", about: "Build and deploy labs (backend)" },
   { href: "/report", key: "report", label: "Handover report", short: "Report", Icon: ClipboardList, src: "/tools/handover-report.html", group: "share", about: "One document to print or send" },
   { href: "/lesson", key: "lesson", label: "TraceLesson", short: "Lesson", Icon: GraduationCap, src: "/tools/tracelesson.html", group: "share", about: "Turn a trace into an interactive lesson" },
+  { href: "/dojo", key: "dojo", label: "PacketDojo", short: "Dojo", Icon: Swords, src: "/tools/packet-dojo.html", group: "share", about: "Find the cause in a trace, three times a day" },
   { href: "/sanitize", key: "sanitize", label: "Sanitizer", short: "Sanitize", Icon: Eraser, src: "/tools/sanitizer.html", group: "share", about: "Remove what identifies you" },
 ] as const;
 type Tool = (typeof TOOLS)[number];
@@ -76,6 +80,7 @@ const subscribeMemory = (f: () => void) => { memoryListeners.add(f); return () =
 const notifyMemory = () => { for (const f of memoryListeners) f(); };
 // Extra words the tool switcher matches.
 const KEYWORDS: Record<string, string> = {
+  capacity: "capacity trend forecast growth connections snat ports exhaustion throughput license memory cpu", failurelab: "what if failure outage take out member node data center redundancy single point of failure disaster", gwapi: "kubernetes k8s gateway api httproute yaml ingress convert migrate container", dojo: "learn training quiz challenge game packet trace exercise score daily practice",
   start: "drop open file ucs qkview archive", health: "report summary findings all checks", ltm: "virtual server pool node monitor profile persistence trace",
   gtm: "dns wide ip wideip gslb", apm: "access login vpn sso", net: "vlan self ip route trunk route domain interface", afm: "firewall acl rule address list",
   waf: "asm security policy attack", waftune: "asm awaf violation signature false positive exception tuning log support id block", cve: "vulnerability advisory security patch upgrade exploited kev nvd k article hotfix", cipherlab: "tls ssl cipher handshake client compatibility tls 1.0 1.1 1.2 1.3 deprecate disable simulate", ssl: "certificate cert expiry tls cipher sni", irule: "tcl script", ruletwin: "irule simulator debugger debug step breakpoint unit test tcl run emulator", cutover: "maintenance window runbook plan rollback backout go no-go mop method of procedure checklist", forge: "postmortem post-mortem rca root cause analysis incident review timeline action items", nginx: "nginx",

@@ -141,7 +141,7 @@ Then open http://127.0.0.1:8080/. Any static web server works; opening `index.ht
 
 ## Toolkit tabs
 
-The web app opens on a Start page and holds forty-one tools. The navigation bar has Start and the Health report, and four menus: **Understand** (fleet view, fleet search, LTM, GTM, APM, network, firewall, AS3 declaration, WAF, SSL, CVE Matcher, hardening check, iRules, NginxLens), **Troubleshoot** (path tracer, DNS end to end, HA pair check, log timeline, packet capture, BlastBoard, WAF Tuner, PostmortemForge, ChronoPacket, RealityReplay, config diff, drift, ask about a config), **Change** (change review, CutoverPilot, CipherLab, RuleTwin, upgrade readiness, fix commands, AS3 converter, iRule to policy, LTM to NGINX, ProtoDiff, LabForge) and **Share** (handover report, sanitizer, TraceLesson). Cmd/Ctrl-K opens a tool switcher from anywhere, even inside a tool. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app opens on a Start page and holds forty-five tools. The navigation bar has Start and the Health report, and four menus: **Understand** (fleet view, fleet search, LTM, GTM, APM, network, firewall, AS3 declaration, WAF, SSL, CVE Matcher, CapacityLens, hardening check, iRules, NginxLens), **Troubleshoot** (path tracer, DNS end to end, HA pair check, log timeline, packet capture, BlastBoard, WAF Tuner, PostmortemForge, ChronoPacket, RealityReplay, config diff, drift, ask about a config), **Change** (change review, FailureLab, CutoverPilot, CipherLab, RuleTwin, upgrade readiness, fix commands, AS3 converter, iRule to policy, LTM to NGINX, Gateway API Converter, ProtoDiff, LabForge) and **Share** (handover report, sanitizer, TraceLesson, PacketDojo). Cmd/Ctrl-K opens a tool switcher from anywhere, even inside a tool. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
@@ -180,6 +180,10 @@ The web app opens on a Start page and holds forty-one tools. The navigation bar 
 | `/cipherlab` | CipherLab | `frontend/tools/cipherlab/`, built into `frontend/public/tools/cipherlab.html` |
 | `/waf-tuner` | WAF Tuner | `frontend/tools/waf-tuner/`, built into `frontend/public/tools/waf-tuner.html` |
 | `/cve` | CVE Matcher | `frontend/tools/cve-matcher/`, built into `frontend/public/tools/cve-matcher.html` |
+| `/capacity` | CapacityLens | `frontend/tools/capacity-lens/`, built into `frontend/public/tools/capacity-lens.html` |
+| `/failurelab` | FailureLab | `frontend/tools/failure-lab/`, built into `frontend/public/tools/failure-lab.html` |
+| `/gateway-api` | Gateway API Converter | `frontend/tools/gateway-api/`, built into `frontend/public/tools/gateway-api.html` |
+| `/dojo` | PacketDojo | `frontend/tools/packet-dojo/`, built into `frontend/public/tools/packet-dojo.html` |
 | `/ruletwin` | RuleTwin | `frontend/tools/ruletwin/`, built into `frontend/public/tools/ruletwin.html` |
 | `/cutover` | CutoverPilot | `frontend/tools/cutoverpilot/`, built into `frontend/public/tools/cutoverpilot.html` |
 | `/postmortem` | PostmortemForge | `frontend/tools/postmortem/`, built into `frontend/public/tools/postmortem.html` |
@@ -343,6 +347,15 @@ The code view highlights the flagged lines. A reference lists common events and 
   - Give it an iRule, or a config with virtual servers, pools and data groups. It suggests requests from the paths and hosts the rule looks at. Step forwards and backwards, and see the variables, the log lines and where the request went.
   - Tests say what a request must end in: a pool, a redirect, a status, a header or a log line. Save them with the rule as a file.
   - It is a model, not TMOS. A command it does not know stops the run and is named, instead of being skipped. Timing, CMP and what other modules do are not modelled, so test on a BIG-IP before you rely on a rule.
+- **CapacityLens** reads `tmsh show` output taken at different times and says when something runs out: connections, SNAT ports, memory, or the licensed throughput. The Collect view has the script that takes the snapshots.
+  - The trend is a line through the daily peaks that single spikes do not bend, given as a range. It looks no further ahead than three times the span of your data, and says so when it cannot tell.
+  - SNAT ports are counted per SNAT address and server port, at 64,512 each unless you change it. Snapshots from a standby unit are left out.
+- **FailureLab** answers "what if": take out a server, a service, a box or a data center and see which applications stop, which fail in part, and where the load goes. Give it several configs, with `bigip_gtm.conf` for DNS names, and `tmsh show` output next to them for real connection counts.
+  - It follows priority groups, ratios, connection limits, HA pairs and DNS pools. A dead server that no monitor watches keeps its share, and that is reported as a failure. Weak points takes everything out once, one at a time.
+- **Gateway API Converter** writes Gateway, HTTPRoute, TCPRoute, UDPRoute, Service, EndpointSlice and BackendTLSPolicy objects for Gateway API 1.7 (standard channel). Policies and simple iRules become routes.
+  - BIG-IP takes the first rule that matches, a Gateway the most specific one. The converter adds matches until both agree, then sends made-up requests through both and tells you when one would go elsewhere.
+  - Persistence, health monitors, priority groups, limits and iRules it cannot read are listed under "What to check". The test checks the output against the schemas of the release (`tools/gateway-api/schema.json`). It has not been applied to a cluster.
+- **PacketDojo** has twenty short exercises made from LabForge scenarios: pick the cause and the packet that proves it. Three a day, the same for everybody, and practice with new addresses each time. The score stays in the browser. A trace can be saved as a `.pcap`.
 - **CutoverPilot** is for the maintenance window. Each step has its commands, checks on the output (`contains:`, `not:`, `matches:`, `number:`, `count:`) and a way back.
   - In the window you run the commands yourself and paste what they print. The page says go, no-go or roll back, with the reason, and shows the last moment to turn back: the end of the window minus the time it takes to undo what is done.
   - Error lines from tmsh, bash, curl and openssl count as a no unless a check expects them. The advice follows fixed rules from your own checks and durations, so it is only as good as those.

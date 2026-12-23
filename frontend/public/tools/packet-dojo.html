@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PacketDojo</title>
+<style>/* The look the newer tool pages share: header, input panel, lists, tables, cards. Taken from the first tool pages. */
+:root{color-scheme:dark;--bg:#0b0d10;--pane:#11141a;--raise:#191d24;--line:#2a303a;--line2:#3d4653;--ink:#e8ebf0;--dim:#a0a9b6;--acc:#8fa2ff;--err:#ff6b81;--warn:#f3c26b;--info:#8fd3dc;--ok:#3ccf91;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;overflow:hidden}
+[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,.btn{height:36px;padding:0 12px;background:var(--raise);border:1px solid var(--line);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+button:hover,select:hover,.btn:hover{border-color:var(--line2);background:#20252e}
+button[aria-pressed=true],button[aria-expanded=true]{border-color:var(--acc);color:#fff}
+input[type=text],input[type=search]{height:36px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 10px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button svg,.btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:16px;margin:0;font-weight:650;white-space:nowrap}
+h2{font-size:15px;margin:0;font-weight:650}h3{font-size:13px;margin:20px 0 8px;font-weight:600;color:var(--dim)}
+p{margin:0}.dim{color:var(--dim)}.mono,code{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{margin-right:4px}
+#views{display:flex;gap:4px;flex:none}#views button{background:none;border-color:transparent}#views button[aria-selected=true]{background:var(--raise);border-color:var(--line2);color:#fff}
+.cnt{font:12px var(--mono);padding:0 6px;border-radius:99px;background:#3a1620;color:#ffb3bf}.cnt.w{background:#3a2c10;color:var(--warn)}.cnt.z{background:#12301f;color:#9ee6c1}
+#find{display:flex;align-items:center;flex:1 1 140px;max-width:320px;position:relative}
+#q{width:100%;padding-right:64px}
+#hits{position:absolute;right:10px;font-size:13px;color:var(--dim);pointer-events:none}
+.sp{flex:1 0 0}
+details.menu{position:relative}details.menu summary{list-style:none}details.menu summary::-webkit-details-marker{display:none}
+details.menu>div{position:absolute;right:0;top:42px;z-index:30;background:var(--raise);border:1px solid var(--line2);border-radius:8px;padding:6px;display:grid;gap:2px;width:240px}
+details.menu>div button{justify-content:flex-start;border-color:transparent;background:none;width:100%}details.menu>div button:hover{background:#262c36}
+main{flex:1;min-height:0;display:flex;position:relative}
+aside{background:var(--pane);display:flex;flex-direction:column;min-height:0;flex:none}
+#cfg{width:330px;border-right:1px solid var(--line)}
+#ins{width:400px;border-left:1px solid var(--line)}
+#stage{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+[role=tablist]{display:flex;flex:1;gap:4px}[role=tab]{background:none;border-color:transparent}[role=tab][aria-selected=true]{background:var(--raise);border-color:var(--line2)}
+#samples{display:grid;gap:6px;padding:12px;border-bottom:1px solid var(--line)}
+#samples button{height:auto;padding:7px 11px;display:grid;gap:0;text-align:left;white-space:normal;justify-items:start}
+#samples small{color:var(--dim);font-size:13px}
+#pCfg{display:flex;flex-direction:column;flex:1;min-height:0}
+#src{flex:1;min-height:120px;resize:none;border:0;background:#0d1014;padding:12px;font:13px/1.5 var(--mono);white-space:pre;tab-size:4;outline-offset:-2px}
+#stat{border-top:1px solid var(--line);padding:10px 12px;max-height:34%;overflow:auto;font-size:13px}
+#stat button{height:auto;padding:4px 0;background:none;border:0;text-align:left;white-space:normal;color:var(--warn);align-items:flex-start}
+#pObj{overflow:auto;flex:1;padding:8px 8px 16px}
+#pObj details{margin-top:6px}#pObj summary{cursor:pointer;padding:6px 8px;font-weight:600;font-size:13px;color:var(--dim);border-radius:6px}#pObj summary:hover{background:var(--raise)}
+#pObj summary span{font:12px var(--mono);margin-left:4px}
+.ol{list-style:none;margin:0;padding:0}
+.ol button{width:100%;height:auto;min-height:34px;padding:5px 8px 5px 10px;border-color:transparent;background:none;text-align:left;display:flex;align-items:center;gap:8px;white-space:normal}
+.ol button:hover{background:var(--raise)}.ol button[aria-current=true]{background:#232a36;border-color:var(--line2)}
+.ol b{font:500 13px/1.35 var(--mono);flex:1;overflow-wrap:anywhere}.ol small{color:var(--dim);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--line2)}.dot.error{background:var(--err)}.dot.warn{background:var(--warn)}.dot.info{background:var(--info)}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+#mapbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+#mapbar .grp{display:flex;gap:4px}#mapbar .grp button{min-width:36px;justify-content:center}
+#scope{flex:1 1 220px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mapw{flex:1;overflow:auto;background:var(--bg) radial-gradient(#1c2129 1px,transparent 1.2px) 0 0/24px 24px;position:relative}
+#mapw svg{display:block}
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;color:var(--dim)}
+#legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--dim)}#legend span{display:inline-flex;align-items:center;gap:5px}#legend i{width:10px;height:10px;border-radius:3px}
+.pane{overflow:auto;flex:1;padding:16px;overflow-wrap:anywhere}
+#vIss .pane,#vRes .pane{max-width:1100px;width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+ul.iss{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.iss li{border:1px solid var(--line);border-left-width:4px;border-radius:6px;padding:10px 12px;display:grid;gap:6px;background:var(--pane)}
+ul.iss li.error{border-left-color:var(--err)}ul.iss li.warn{border-left-color:var(--warn)}ul.iss li.info{border-left-color:var(--info)}
+ul.iss .t{font-weight:600}ul.iss .fx{font-size:13px;color:#cfd6e0}ul.iss .fx::before{content:"Fix: ";color:var(--dim)}
+.sev{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.04em}.sev.error{color:var(--err)}.sev.warn{color:var(--warn)}.sev.info{color:var(--info)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.link{height:auto;padding:0;border:0;background:none;color:var(--acc);font:13px/1.5 var(--mono);white-space:normal;text-align:left;overflow-wrap:anywhere;display:inline}.link:hover{background:none;text-decoration:underline}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:1px 9px;border:1px solid var(--line2);border-radius:99px;white-space:nowrap}.tag i{width:9px;height:9px;border-radius:3px}
+.tag.bad{border-color:#6b2a37;color:#ffb3bf}.tag.ok{border-color:#1d5a3e;color:#9ee6c1}
+dl{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+dl>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;padding:6px 10px}dl>div+div{border-top:1px solid var(--line)}
+dt{color:var(--dim);font-size:13px}dd{margin:0;font:13px/1.5 var(--mono)}
+table{border-collapse:collapse;width:100%;font-size:13px}th{color:var(--dim);font-weight:500;text-align:left;white-space:nowrap}td .link{overflow-wrap:break-word;word-break:normal}td .tag{white-space:normal}th,td{padding:5px 8px;border-top:1px solid var(--line);vertical-align:top}td.n{font-family:var(--mono);color:var(--dim)}
+.tbl{border:1px solid var(--line);border-radius:6px;overflow:auto}.tbl tr:first-child th{border-top:0}
+pre{margin:0;font:13px/1.55 var(--mono);white-space:pre;overflow:auto;background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;max-height:440px;tab-size:4}
+.big{font:600 19px/1.3 var(--mono);overflow-wrap:anywhere}
+.k-c{color:#788494}.k-s{color:#b5d6a0}.k-k{color:#9db3ff}.k-n{color:#8fd3dc}.k-b{color:#7c8798}.k-d{color:#f2d28b}
+#rq{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.6fr) minmax(0,1.3fr);gap:10px;align-items:end;margin-bottom:16px}#rq .w2{grid-column:span 2}#rq .ex{grid-column:span 3}
+#rq label{display:grid;gap:4px;font-size:13px;color:var(--dim)}#rq input,#rq select{width:100%;color:var(--ink)}
+.rgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.ans{border:1px solid var(--line2);border-radius:8px;padding:12px 14px;background:var(--pane);margin-bottom:12px;display:grid;gap:6px}
+.ans.good{border-color:#1d5a3e}.ans.bad{border-color:#6b2a37}
+.ans .v{font:600 17px/1.4 var(--mono);overflow-wrap:anywhere}
+ol.tr{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+ol.tr li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:6px 8px;border-radius:6px;font-size:13.5px}
+ol.tr li::before{font:700 13px var(--mono);text-align:center}
+ol.tr li.ok::before{content:"✓";color:var(--ok)}ol.tr li.no::before{content:"✕";color:var(--err)}ol.tr li.info::before{content:"i";color:var(--info)}ol.tr li.end::before{content:"→";color:#fff}
+ol.tr li.end{background:var(--raise);font-weight:600}
+.hl{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--pane)}
+.hl h3:first-child{margin-top:0}
+.hl label{display:flex;align-items:center;gap:8px;padding:3px 0;font:13px var(--mono);cursor:pointer}.hl label.off{color:var(--dim);cursor:default}
+.hl input{width:16px;height:16px;accent-color:#3ccf91}
+#tip{position:fixed;z-index:50;max-width:min(420px,calc(100vw - 24px));background:#1d222b;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;pointer-events:none;box-shadow:0 8px 28px #000a;font-size:13px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8ebf0;color:#12151a;border-radius:8px;padding:9px 14px;z-index:60;max-width:90vw}
+#drop{position:fixed;inset:10px;border:2px dashed var(--acc);border-radius:12px;background:#0b0d10e8;z-index:70;display:grid;place-content:center;font-size:20px;pointer-events:none}
+.x{display:none}
+@media(max-width:1380px){#cfg{width:300px}#ins{width:360px}}
+@media(max-width:1000px){aside{position:absolute;top:0;bottom:0;z-index:20;box-shadow:0 0 40px #000c}#cfg{left:0;width:min(360px,100%)}#ins{right:0;width:min(400px,100%)}.x{display:inline-flex}.sp{display:none}.rgrid{grid-template-columns:1fr}#rq{grid-template-columns:1fr 1fr}#rq .w2,#rq .ex{grid-column:1/-1}}
+@media(max-width:820px){.lbl{display:none}}
+@media(max-width:640px){#ins{top:34%;width:100%;border-left:0;border-top:1px solid var(--line2)}.lbl{display:none}header h1{flex:1 0 calc(100% - 60px)}#q{font-size:16px}header button,header .btn,#q{height:40px}#find{flex-basis:100%;max-width:none;order:9}#views{order:8;flex:1 0 100%}#views button{flex:1;justify-content:center}#legend{display:none}}
+.embed header h1{display:none}
+.lead{font-size:18px;font-weight:600;margin-bottom:2px}#score{font:13px var(--mono);white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin-top:14px}.cd{border:1px solid var(--line);border-radius:8px;background:var(--pane);padding:14px 16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.cd h2{font-size:15px}.cd p{color:var(--dim);font-size:13.5px;flex:1}
+.lv{font:600 11px var(--mono);padding:2px 8px;border-radius:5px;background:#17313a;color:#a9e2ea}.lv.l2{background:#3a2c10;color:var(--warn)}.lv.l3{background:#4a1a24;color:#ffb3c0}.res{font-weight:600;font-size:13.5px}.res.y{color:#9ee6c1}.res.n{color:#ffb3bf}
+button.go{background:#2b3570;border-color:var(--acc)}button.go:hover{background:#35408a}button.go:disabled{background:var(--raise);border-color:var(--line);color:var(--dim);cursor:default}
+.game{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:18px;align-items:start}.game .q{display:grid;gap:12px;position:sticky;top:0}.game h2{font-size:17px}.bk{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+pre.set{margin:0;padding:10px 12px;background:#0d1014;border:1px solid var(--line);border-radius:6px;font:12.5px/1.5 var(--mono);overflow:auto}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}legend{font-weight:600;padding:0 0 6px}.op{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;background:var(--pane)}.op:hover{border-color:var(--line2)}.op input{margin:3px 0 0;width:16px;height:16px;flex:none;accent-color:var(--acc)}.op.on{border-color:var(--acc)}.op.y{border-color:var(--ok)}.op.x{border-color:var(--err)}.op small{display:block;color:var(--dim);font-size:13px;margin-top:2px}.op em{font-style:normal;font-weight:600;font-size:12px;display:block}.op.y em{color:#9ee6c1}.op.x em{color:#ffb3bf}
+.hint{border-left:3px solid var(--info);padding:2px 0 2px 10px;font-size:13.5px}.step{font-size:13.5px}.step b{font-family:var(--mono)}
+.out{border:1px solid var(--line2);border-left:4px solid var(--err);border-radius:8px;background:var(--pane);padding:12px 14px;display:grid;gap:8px}.out.y{border-left-color:var(--ok)}.out p{font-size:13.5px}
+.tr{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:calc(100vh - 130px)}.tr table{width:100%;border-collapse:collapse;font:12.5px/1.4 var(--mono)}.tr th{position:sticky;top:0;background:var(--pane);text-align:left;font:600 12px var(--ui);color:var(--dim);padding:7px 8px;z-index:1}.tr td{padding:4px 8px;border-top:1px solid #1b2028;vertical-align:top}.tr td:first-child{width:30px;padding-right:0}.tr td.t{color:var(--dim);text-align:right;white-space:nowrap}.tr td b{display:block;font-weight:600}.tr td span.a{color:var(--dim);font-size:11.5px;white-space:nowrap}
+.tr tr.p{cursor:pointer}.tr tr.p:hover td{background:#141922}.tr tr.same td{background:#141a29}.tr tr.on td{background:#232c55}.tr tr.pf td{background:#12301f}.tr tr.on.miss td{background:#3a1620}.tr tr.rst td.w{color:#ffb3bf}.tr input{accent-color:var(--acc);width:15px;height:15px;margin:2px 0 0}.tr td.mr{padding:0 8px 8px 38px;border:0}.tr td.mr pre{margin:0;padding:8px 10px;background:#0d1014;border:1px solid var(--line);border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.lst{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.lst li{display:flex;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--pane);padding:8px 12px;flex-wrap:wrap}.lst li>div{flex:1 1 220px}.lst small{display:block;color:var(--dim);font-size:12.5px}.sec{margin:20px 0 4px}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}.nums div{border:1px solid var(--line);border-radius:8px;background:var(--pane);padding:10px 14px}.nums b{display:block;font:600 22px var(--mono)}.nums span{color:var(--dim);font-size:13px}
+@media(max-width:1000px){.game{grid-template-columns:minmax(0,1fr)}.game .q{position:static}.tr{max-height:70vh}.game .chk{order:9}}@media(max-width:640px){.tr td.t{display:none}.tr th.t{display:none}.tr table{font-size:12px}.tr td span.a{white-space:normal;overflow-wrap:anywhere}#score{display:none}}
+</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <h1>PacketDojo</h1>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="day" aria-controls="v_day" id="t_day">Today</button><button role="tab" data-v="prac" aria-controls="v_prac" id="t_prac">Practice</button><button role="tab" data-v="prog" aria-controls="v_prog" id="t_prog">Progress</button></div>
+  <span class="sp"></span><span id="score" class="dim"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Save</span></summary><div><button id="xPcap">This trace (.pcap)</button><button id="xMd">My progress (Markdown)</button></div></details>
+</header>
+<main>
+  <section id="stage" aria-label="PacketDojo"><div class="view" id="v_day" role="tabpanel" aria-labelledby="t_day"><div class="pane wide" tabindex="0" id="day"></div></div><div class="view" id="v_prac" role="tabpanel" aria-labelledby="t_prac" hidden><div class="pane wide" tabindex="0" id="prac"></div></div><div class="view" id="v_prog" role="tabpanel" aria-labelledby="t_prog" hidden><div class="pane wide" tabindex="0" id="prog"></div></div></section>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+function makeCapture(opts = {}) {
+  const out = [], enc = s => Uint8Array.from(s, c => c.charCodeAt(0)), be = (v, n) => { const a = []; for (let i = n - 1; i >= 0; i--) a.push(Math.floor(v / 2 ** (8 * i)) & 255); return a; }, v6 = ip => ip.includes(':');
+  const ipb = ip => { if (!v6(ip)) return ip.split('.').map(Number); const [h, t = ''] = ip.split('::'), a = h ? h.split(':') : [], b = t ? t.split(':') : []; return [...a, ...Array(8 - a.length - b.length).fill('0'), ...b].flatMap(x => be(parseInt(x, 16), 2)); };
+  const mapped = ip => v6(ip) ? ipb(ip) : [...Array(10).fill(0), 255, 255, ...ipb(ip)];
+  let ident = 100;
+  function trail(f, up, rst) {
+    const inn = (f.side === 'client') === up ? 1 : 0, vip = enc(f.vip || ''), cause = rst ? [0, 0, 0, 0, 0, 0, 0, 4, 210, ...enc(rst)] : [], pr = f.pa ? [6, ...be(f.pa.vlan || 0, 2), ...mapped(f.pa.remote), ...mapped(f.pa.local), ...be(f.pa.rport, 2), ...be(f.pa.lport, 2)] : [6, ...Array(38).fill(0)];
+    if (opts.trailer === 'old') return [1, 7 + vip.length, 1, inn, 0, 1, vip.length, ...vip, 2, 30 + cause.length, 1, ...be(f.flow, 8), ...be(f.peer || 0, 8), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, cause.length, ...cause, 3, 42, 0, ...pr];
+    const tlv = (type, ver, b) => [0, 1, ...be(type, 2), ...be(b.length + 8, 2), ...be(ver, 2), ...b];
+    const body = [...tlv(1, opts.low || 4, opts.low ? [inn, 0, 1, vip.length, ...vip] : [inn, 0, 1, vip.length ? vip.length + 2 : 0, ...(vip.length ? [0, vip.length, ...vip] : [])]), ...tlv(2, 4, [...be(f.flow, 8), ...be(f.peer || 0, 8), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, cause.length, ...cause]), ...tlv(3, 1, pr)];
+    return [0xf5, 0xde, 0xb0, 0xf5, ...be(body.length + 8, 2), 0, 1, ...body];
+  }
+  function raw(t, src, dst, l4, proto, f, up, rst, id) {
+    const n = l4.length, six = v6(src), ip = six ? [0x60, 0, 0, 0, ...be(n, 2), proto, 64, ...ipb(src), ...ipb(dst)] : [0x45, 0, ...be(20 + n, 2), ...be(id || ident++ & 0xffff, 2), 0x40, 0, 64, proto, 0, 0, ...ipb(src), ...ipb(dst)];
+    if (!six) { let s = 0; for (let i = 0; i < 20; i += 2) s += ip[i] << 8 | ip[i + 1]; while (s >> 16) s = (s & 0xffff) + (s >> 16); ip[10] = (~s >> 8) & 255; ip[11] = ~s & 255; }
+    const vlan = f && f.vlan ? [0x81, 0, ...be(f.vlan, 2)] : [], fr = [2, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 1, ...vlan, ...(six ? [0x86, 0xdd] : [8, 0]), ...ip, ...l4]; while (fr.length < 60) fr.push(0);
+    if (opts.trailer && f && f.flow) fr.push(...trail(f, up, rst)); out.push({ t, b: Uint8Array.from(fr) });
+  }
+  // One connection: every call sends one packet; times are seconds.
+  function conn(c, s, f = {}) {
+    const [ci, cp] = c, [si, sp] = s, st = { u: (f.isn || 1000) >>> 0, d: (f.isn2 || 5000) >>> 0 };
+    const tcp = (t, up, flags, data = [], o = {}) => {
+      const seq = o.seq !== undefined ? o.seq : up ? st.u : st.d, ack = flags & 16 ? up ? st.d : st.u : 0, op = flags & 2 ? [2, 4, 5, 180, 1, 3, 3, 7] : [], d = typeof data === 'string' ? enc(data) : data;
+      const l4 = [...be(up ? cp : sp, 2), ...be(up ? sp : cp, 2), ...be(seq, 4), ...be(ack, 4), (20 + op.length) / 4 << 4, flags, ...be(o.win !== undefined ? o.win : 501, 2), 0, 0, 0, 0, ...op, ...d];
+      if (o.seq === undefined && !o.lost0) { const n = d.length + (flags & 2 ? 1 : 0) + (flags & 1 ? 1 : 0); if (up) st.u = (st.u + n) >>> 0; else st.d = (st.d + n) >>> 0; }
+      if (!o.lost) raw(t, up ? ci : si, up ? si : ci, l4, 6, f, up, o.rst, o.id); return seq;
+    };
+    return { st, tcp, up: (t, d, o) => tcp(t, true, 24, d, o), down: (t, d, o) => tcp(t, false, 24, d, o), open(t, rtt = 0.02) { tcp(t, true, 2); tcp(t + rtt / 2, false, 18); tcp(t + rtt, true, 16); }, close(t) { tcp(t, true, 17); tcp(t + 0.001, false, 17); tcp(t + 0.002, true, 16); } };
+  }
+  const hello = ({ sni = '', max = 0x0303, list, ciphers = [0xc02f, 0xc030, 0x009c] } = {}) => {
+    const n = enc(sni), ext = [...(n.length ? [0, 0, ...be(n.length + 5, 2), ...be(n.length + 3, 2), 0, ...be(n.length, 2), ...n] : []), ...(list ? [0, 43, ...be(list.length * 2 + 1, 2), list.length * 2, ...list.flatMap(v => be(v, 2))] : [])];
+    const body = [...be(max, 2), ...Array(32).fill(7), 0, ...be(ciphers.length * 2, 2), ...ciphers.flatMap(c => be(c, 2)), 1, 0, ...be(ext.length, 2), ...ext], hs = [1, ...be(body.length, 3), ...body]; return Uint8Array.from([22, 3, 1, ...be(hs.length, 2), ...hs]);
+  };
+  const serverHello = ({ version = 0x0303, cipher = 0xc02f } = {}) => { const ext = version === 0x0304 ? [0, 43, 0, 2, 3, 4] : [], body = [3, version === 0x0304 ? 3 : version & 255, ...Array(32).fill(9), 0, ...be(cipher, 2), 0, ...be(ext.length, 2), ...ext], hs = [2, ...be(body.length, 3), ...body]; return Uint8Array.from([22, 3, 3, ...be(hs.length, 2), ...hs]); };
+  const alert = (n, lvl = 2) => Uint8Array.from([21, 3, 3, 0, 2, lvl, n]);
+  function file(o = {}) {
+    const l = [...out].sort((a, b) => a.t - b.t), le = !o.big, w = (v, n) => le ? be(v, n).reverse() : be(v, n), T0 = 1766224800, snap = o.snap || 262144, parts = [];
+    if (o.ng) { const pad = a => { while (a.length % 4) a.push(0); return a; }, blk = (t, b) => { const n = b.length + 12; parts.push([...w(t, 4), ...w(n, 4), ...b, ...w(n, 4)]); }; blk(0x0a0d0d0a, [...w(0x1a2b3c4d, 4), ...w(1, 2), ...w(0, 2), ...Array(8).fill(255)]); blk(1, [...w(1, 2), 0, 0, ...w(snap, 4), ...w(9, 2), ...w(1, 2), 9, 0, 0, 0, 0, 0, 0, 0]); for (const p of l) { const ts = BigInt(T0) * 1000000000n + BigInt(Math.round(p.t * 1e9)), inc = Math.min(snap, p.b.length); blk(6, [...w(0, 4), ...w(Number(ts >> 32n), 4), ...w(Number(ts & 0xffffffffn), 4), ...w(inc, 4), ...w(p.b.length, 4), ...pad([...p.b.subarray(0, inc)])]); } }
+    else { const m = o.ns ? 0xa1b23c4d : 0xa1b2c3d4, k = o.ns ? 1e9 : 1e6; parts.push([...w(m, 4), ...w(2, 2), ...w(4, 2), ...w(0, 8), ...w(snap, 4), ...w(1, 4)]); for (const p of l) { const s = Math.floor(p.t), inc = Math.min(snap, p.b.length); parts.push([...w(T0 + s, 4), ...w(Math.round((p.t - s) * k), 4), ...w(inc, 4), ...w(p.b.length, 4)], p.b.subarray(0, inc)); } }
+    const u = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let a = 0; for (const p of parts) { u.set(p, a); a += p.length; } return u;
+  }
+  return { conn, raw, hello, serverHello, alert, file, enc, be, ipb };
+}
+
+const DOJO = (() => {
+/* ---------- PacketDojo ----------
+ * Short exercises on small captures: what is the cause, and which packet proves it? Each one follows a scenario of
+ * LabForge (key), so it can be built for real afterwards. The packets are made here, byte by byte, with addresses,
+ * ports and order drawn from a seed: the daily traces are the same for everybody, practice is new every time.
+ */
+const LEVELS = ['', 'Beginner', 'Intermediate', 'Expert'], DAYMS = 864e5;
+function random(seed) { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const f = () => { h = h + 0x6D2B79F5 >>> 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.int = (a, b) => a + Math.floor(f() * (b - a + 1)); f.shuffle = l => { const o = [...l]; for (let i = o.length - 1; i > 0; i--) { const j = f.int(0, i); [o[i], o[j]] = [o[j], o[i]]; } return o; }; return f; }
+const show = s => s.replace(/\r/g, '\\r').replace(/\n/g, '\\n\n').trimEnd(), first = s => s.split('\r\n')[0];
+
+/* ---- Packets, and what is said about each ---- */
+function stage(seed) {
+  const R = random(seed), K = makeCapture(), rows = [], who = new Map(), net = R.int(1, 9), oct = new Set(), fresh = () => { let n; do n = R.int(11, 119); while (oct.has(n)); oct.add(n); return n; }, port = () => { let p; do p = R.int(32800, 60900); while (oct.has(p)); oct.add(p); return p; };
+  const add = (t, a, b, what, o) => { const r = { t, src: a, dst: b, what, more: o && o.more || '', proof: !!(o && o.proof), rst: /^RST/.test(what) }; rows.push(r); return r; };
+  const E = { R, who, net, port, seed, ip: (name, ip) => { who.set(ip, name); return ip; } };
+  E.client = (n = '') => E.ip(`client${n}`, `198.51.100.${fresh()}`); E.vip = (p, last = fresh()) => [E.ip('virtual server', `203.0.113.${last}`), p]; E.server = (name, p) => [E.ip(name, `10.${net}.20.${fresh()}`), p]; E.self = (name = 'BIG-IP') => E.ip(name, `10.${net}.20.${R.int(240, 249)}`);
+  // One TCP connection. a sent the SYN; o.proof marks the packet to find.
+  E.tcp = (a, b) => {
+    const c = K.conn(a, b, { isn: R.int(1000, 4e9), isn2: R.int(1000, 4e9) }), P = x => `${x[0]}:${x[1]}`, one = (up, flags, what) => (t, d, o = {}) => { const q = c.tcp(t, up, flags, d || [], o); add(t, up ? P(a) : P(b), up ? P(b) : P(a), what || '', o); return q; };
+    const X = { syn: (t, o) => one(true, 2, o && o.seq !== undefined ? 'SYN again, no answer so far' : 'SYN')(t, null, o), synack: (t, o) => one(false, 18, 'SYN ACK')(t, null, o), ack: t => one(true, 16, 'ACK')(t), rst: (t, o) => one(false, 20, 'RST ACK')(t, null, o), rstUp: (t, o) => one(true, 20, 'RST ACK')(t, null, o), fin: (t, o) => one(true, 17, 'FIN ACK')(t, null, o), finDown: (t, o) => one(false, 17, 'FIN ACK')(t, null, o), ackDown: t => one(false, 16, 'ACK')(t),
+      open: (t, rtt = 0.02) => { X.syn(t); X.synack(t + rtt / 2); X.ack(t + rtt); return t + rtt; }, close: t => { X.fin(t); X.finDown(t + 0.001); X.ack(t + 0.002); },
+      say: (t, up, d, what, o = {}) => { const text = typeof d === 'string'; one(up, 24, what || (text ? first(d) : ''))(t, d, { ...o, more: o.more || (text ? show(d) : '') }); return t; }, req: (t, path, o = {}) => X.say(t, true, `${o.method || 'GET'} ${path} HTTP/1.1\r\nHost: ${o.host || 'app.example.com'}\r\n${(o.h || []).map(x => x + '\r\n').join('')}\r\n`, `HTTP: ${o.method || 'GET'} ${path}`, o), res: (t, status, o = {}) => X.say(t, false, `HTTP/1.1 ${status}\r\n${(o.h || []).map(x => x + '\r\n').join('')}Content-Length: ${(o.body || '').length}\r\n\r\n${o.body || ''}`, `HTTP: ${status}`, o) }; return X;
+  };
+  // TLS records: enough of them to see who speaks which version.
+  const app = n => { const b = new Uint8Array(n).fill(170); b.set([23, 3, 3, n - 5 >> 8, n - 5 & 255]); return b; };
+  E.tls = (x, t, o = {}) => { x.say(t, true, K.hello({ sni: o.sni || 'app.example.com', max: 0x0303, ciphers: o.ciphers || [0xc02f, 0xc030, 0x009c], ...(o.v13 ? { list: [0x0304, 0x0303], ciphers: [0x1301, 0x1302, 0xc02f] } : {}) }), 'TLS: Client Hello', { more: `Server name: ${o.sni || 'app.example.com'}\nVersions offered: ${o.v13 ? 'TLS 1.3, TLS 1.2' : 'TLS 1.2'}\nCiphers offered: ${o.names || (o.v13 ? 'TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, ECDHE-RSA-AES128-GCM-SHA256' : 'ECDHE-RSA-AES128-GCM-SHA256, ECDHE-RSA-AES256-GCM-SHA384, AES128-GCM-SHA256')}`, proof: o.proof }); return x; };
+  E.shake = (x, t, v13) => { E.tls(x, t, { v13 }); x.say(t + 0.002, false, K.serverHello(v13 ? { version: 0x0304, cipher: 0x1301 } : {}), 'TLS: Server Hello', { more: `Version: ${v13 ? 'TLS 1.3' : 'TLS 1.2'}\nCipher: ${v13 ? 'TLS_AES_128_GCM_SHA256' : 'ECDHE-RSA-AES128-GCM-SHA256'}` }); x.say(t + 0.02, true, app(120), 'TLS: encrypted data'); return t + 0.021; };
+  E.data = (x, t, up, n = 420) => x.say(t, up, app(n), 'TLS: encrypted data'); E.alert = (x, t, n, name, o) => x.say(t, false, K.alert(n), `TLS: alert, ${name}`, { more: `Fatal alert ${n} (${name.replace(/ /g, '_')})`, ...o }); E.hello = K.hello;
+  // DNS over UDP. answers: [type, value, ttl]
+  E.dns = (t, a, b, name, o = {}) => {
+    const lab = n => [...n.split('.').flatMap(l => [l.length, ...K.enc(l)]), 0], A = o.answers || [], T = { A: 1, CNAME: 5 }, rc = { NOERROR: 0, SERVFAIL: 2, NXDOMAIN: 3 }[o.rcode || 'NOERROR'], fl = (o.reply ? 0x8480 : 0x0100) | (o.tc ? 0x0200 : 0) | rc, id = o.id || 4660;
+    const m = [...K.be(id, 2), ...K.be(fl, 2), 0, 1, ...K.be(A.length, 2), 0, 0, 0, 0, ...lab(name), 0, 1, 0, 1, ...A.flatMap(([ty, v, ttl]) => { const d = ty === 'A' ? v.split('.').map(Number) : lab(v); return [0xc0, 12, 0, T[ty], 0, 1, ...K.be(ttl, 4), ...K.be(d.length, 2), ...d]; })];
+    K.raw(t, a[0], b[0], [...K.be(a[1], 2), ...K.be(b[1], 2), ...K.be(m.length + 8, 2), 0, 0, ...m], 17);
+    const said = o.reply ? o.tc ? 'truncated, use TCP' : A.length ? A.map(([ty, v]) => `${ty} ${v}`).join(', ') : o.rcode : ''; add(t, a.join(':'), b.join(':'), o.reply ? `DNS: answer, ${said}` : `DNS: ${name}?`, { more: `${o.reply ? 'Answer' : 'Question'} for ${name}, type A${o.reply ? `\nStatus: ${o.rcode || 'NOERROR'}${o.tc ? '\nTruncated: yes' : ''}${A.map(([ty, v, ttl]) => `\n${ty} ${v}, TTL ${ttl}`).join('')}` : ''}`, proof: o.proof });
+  };
+  E.done = () => { const L = rows.map((r, i) => [r, i]).sort((x, y) => x[0].t - y[0].t || x[1] - y[1]).map(x => x[0]); return { rows: L, who, bytes: () => K.file() }; };
+  return E;
+}
+// A request that works, through both sides. The server side starts after the request, as BIG-IP does it with an HTTP profile.
+function good(E, t, cl, vip, self, srv, path = '/', o = {}) { const c = E.tcp([cl, E.port()], vip), s = E.tcp([o.keep ? cl : self, E.port()], srv), a = c.open(t); c.req(a + 0.001, path, o); const b = s.open(a + 0.003, 0.002); s.req(b + 0.001, path, { ...o, h: [...(o.h || []), ...(o.add || [])], proof: o.proofS }); s.res(b + 0.012, '200 OK', { body: 'ok', h: o.rh, proof: o.proofR }); c.res(b + 0.013, '200 OK', { body: 'ok', h: o.rh }); if (!o.open) { s.close(b + 0.05); c.close(b + 0.05); } return { c, s, end: b + 0.06 }; }
+const again = (x, t, o = {}) => { const q = x.syn(t, o); for (const d of [1, 3, 7]) x.syn(t + d, { seq: q, proof: o.proof }); };
+
+/* ---- The exercises ----
+ * no: the wrong causes, each with why this trace rules it out. */
+const EXERCISES = [
+  { id: 'pool-port', lv: 1, area: 'Pools and monitors', title: 'New shop VIP never comes up after migration', ask: 'The shop moved to a new BIG-IP. Its virtual server resets every client, and nobody touched the server.', setup: 'ltm pool web_pool {\n    members { web1:8080 }\n    monitor tcp\n}',
+    make(E) { const s = E.self(), w = E.server('web1', 8080), v = E.vip(80); for (let i = 0; i < 3; i++) { const t = i * 5, x = E.tcp([s, E.port()], w); x.syn(t); x.rst(t + 0.001, { proof: true }); } const c = E.tcp([E.client(), E.port()], v), a = c.open(6.2); c.req(a + 0.001, '/'); c.rst(a + 0.002); const g = E.tcp([s, E.port()], [w[0], 80]), b = g.open(8, 0.002); g.req(b + 0.001, '/'); g.res(b + 0.004, '200 OK', { body: 'shop' }); g.close(b + 0.01); },
+    yes: 'The pool uses a port on which the server does not listen', no: [['The server is switched off or not reachable', 'It answers at once, with resets on 8080 and with a page on 80. A missing server would stay silent.'], ['A firewall drops the monitor', 'A dropped packet gets no answer. Here a reset comes back within a millisecond.'], ['The virtual server listens on the wrong port', 'The client\'s handshake completes. The reset comes later, because no pool member is up.']],
+    hints: ['Compare the monitor\'s SYN with the connection that works.', 'Look at the port numbers of the server.'], why: 'web1 answers the monitor\'s SYN to port 8080 with a reset: nothing listens there. The same server gives a page on port 80. With its only member down, the virtual server resets clients.', fix: 'Set the pool member to port 80.' },
+  { id: 'monitor-send', lv: 1, area: 'Pools and monitors', title: 'Health monitor marks a healthy web pool down', ask: 'The virtual server resets everybody. The web team opens the page straight from the server, and it is fast.', setup: 'ltm monitor http web_monitor {\n    interval 5\n    timeout 16\n    recv "200 OK"\n}',
+    make(E) { const s = E.self(), w = E.server('web1', 80), adm = E.ip('admin', `10.${E.net}.20.9`); for (let i = 0; i < 3; i++) { const t = i * 5, x = E.tcp([s, E.port()], w), a = x.open(t, 0.002); x.say(a + 0.001, true, 'GET /health HTTP/1.1\r\nHost: app.example.com\r\nConnection: close\r\n', 'HTTP: GET /health', { proof: true }); x.ackDown(a + 0.002); x.fin(t + 4.9); x.finDown(t + 4.901); } const g = E.tcp([adm, E.port()], w), b = g.open(7, 0.002); g.req(b + 0.001, '/health'); g.res(b + 0.004, '200 OK', { body: 'ok' }); g.close(b + 0.01); },
+    yes: 'The monitor\'s request never ends, so the server keeps waiting', no: [['The server is too slow for the monitor', 'It answers the admin in 3 milliseconds. The monitor gets no answer in 5 seconds.'], ['The monitor asks for a page that does not exist', 'The admin gets /health with 200. A missing page would give a 404, not silence.'], ['The monitor looks for the wrong text in the answer', 'There is no answer to look at.']],
+    hints: ['Open the two requests for /health and compare them.', 'How does an HTTP request end?'], why: 'The monitor\'s request ends with one \\r\\n. HTTP needs an empty line, so \\r\\n\\r\\n, to end the headers. The server acknowledges the packet and waits for the rest.', fix: 'End the send string with \\r\\n\\r\\n.' },
+  { id: 'monitor-receive', lv: 1, area: 'Pools and monitors', title: 'Intranet pool down although the server answers 200', ask: 'The intranet resets every client. The server\'s own log shows only 200s.', setup: 'ltm monitor http intranet_monitor {\n    interval 5\n    timeout 16\n    send "GET / HTTP/1.1\\r\\nHost: app.example.com\\r\\n\\r\\n"\n    recv "HTTP/1.1 200 Ok"\n}',
+    make(E) { const s = E.self(), w = E.server('web1', 80); for (let i = 0; i < 4; i++) { const t = i * 5, x = E.tcp([s, E.port()], w), a = x.open(t, 0.002); x.req(a + 0.001, '/'); x.res(a + 0.005, '200 OK', { body: '<h1>Intranet</h1>', proof: true }); x.close(a + 0.01); } const c = E.tcp([E.client(), E.port()], E.vip(80)), a = c.open(11); c.req(a + 0.001, '/'); c.rst(a + 0.002); },
+    yes: 'The monitor expects a text that the server does not send', no: [['The monitor\'s request is not complete', 'The server answers it, so it was complete.'], ['The server answers too late', 'It answers in 4 milliseconds. The timeout is 16 seconds.'], ['The pool uses the wrong port', 'The server listens on this port and answers.']],
+    hints: ['The answer arrives. What does the monitor do with it?', 'Compare recv with the first line of the answer, letter by letter.'], why: 'The receive string is "HTTP/1.1 200 Ok" and the server sends "HTTP/1.1 200 OK". BIG-IP compares it with upper and lower case, so every probe fails.', fix: 'Change recv to "HTTP/1.1 200 OK", or to a text from the page.' },
+  { id: 'vs-port', lv: 1, area: 'Virtual servers', title: 'CRM VIP refuses connections on day one', ask: 'The new CRM address goes live. Browsers say "connection refused", and the pool is green.', setup: 'ltm pool crm_pool: available, 1 of 1 members up',
+    make(E) { const s = E.self(), w = E.server('crm1', 80), v = E.vip(80), alt = [v[0], 8080]; for (let i = 0; i < 2; i++) { const x = E.tcp([s, E.port()], w), a = x.open(i * 5, 0.002); x.req(a + 0.001, '/'); x.res(a + 0.004, '200 OK', { body: 'crm' }); x.close(a + 0.01); } for (let i = 0; i < 3; i++) { const c = E.tcp([E.client(i + 1), E.port()], v); c.syn(1 + i * 1.4); c.rst(1.0004 + i * 1.4, { proof: true }); } good(E, 7, E.client(4), alt, s, w); },
+    yes: 'The virtual server listens on another port than the clients use', no: [['No pool member is available', 'The monitor gets its page. Without members the handshake would work first, and the reset would come after it.'], ['A firewall blocks the clients', 'A firewall that drops leaves silence. The reset comes at once, from the address itself.'], ['The web server refuses the connection', 'No packet goes to the server for these clients.']],
+    hints: ['Who sends the reset, and to which packet?', 'One client gets in. What is different?'], why: 'The SYN to port 80 is reset at once and nothing goes to the server: no virtual server listens on port 80. The client that uses port 8080 is served.', fix: 'Set the destination of the virtual server to port 80.' },
+  { id: 'dns-listener-tcp', lv: 1, area: 'DNS', title: 'Large DNS answers fail for clients', ask: 'Most names resolve through the DNS address. A few with many records always fail.', setup: 'ltm virtual dns_vs {\n    destination 203.0.113.x:53\n    ip-protocol udp\n}',
+    make(E) { const c = E.client(), v = E.vip(53), q = (t, n, o) => { const a = [c, E.port()]; E.dns(t, a, v, n); E.dns(t + 0.004, v, a, n, { reply: true, ...o }); }; q(0, 'www.example.com', { answers: [['A', '192.0.2.10', 300]] }); q(1, 'pool.example.com', { tc: true }); for (let i = 0; i < 2; i++) { const x = E.tcp([c, E.port()], v); x.syn(1.01 + i); x.rst(1.0106 + i, { proof: true }); } q(3, 'mail.example.com', { answers: [['A', '192.0.2.25', 300]] }); },
+    yes: 'Nothing listens for DNS over TCP', no: [['The resolver does not know the name', 'It would say NXDOMAIN. It says: truncated, ask again over TCP.'], ['UDP packets are lost', 'Every question gets its answer.'], ['The answer has no records', 'An empty answer is not marked as truncated.']],
+    hints: ['What does the client do after the truncated answer?', 'Which protocol does the virtual server take?'], why: 'An answer that does not fit into a UDP packet is marked as truncated, and the client asks again over TCP. The virtual server is for UDP only, so that SYN is reset.', fix: 'Add a virtual server for TCP port 53 with the same pool.' },
+  { id: 'afm-small-mask', lv: 1, area: 'Firewall', title: 'Only a few machines can reach the site', ask: 'After the new firewall policy some machines in the office open the site, others wait for ever.', setup: 'security firewall policy web_policy: the last rule drops everything',
+    make(E) { const v = E.vip(80), s = E.self(), w = E.server('web1', 80), h = n => E.ip(`office .${n}`, `10.${E.net}.40.${n}`), lo = E.R.int(5, 60), hi = E.R.int(140, 200); good(E, 0, h(lo), v, s, w); again(E.tcp([h(hi), E.port()], v), 0.6, { proof: true }); good(E, 1.5, h(lo + 40), v, s, w); again(E.tcp([h(hi + 30), E.port()], v), 2.1, { proof: true }); },
+    yes: 'The allow rule covers only the lower half of the office network', no: [['The web server is overloaded', 'It answers the others within milliseconds, and the silent clients never get to it.'], ['The virtual server has a connection limit', 'New clients get in between. The silent ones are always the high addresses.'], ['The silent clients get no way back from the BIG-IP', 'All clients are in one network, so the way back is the same.']],
+    hints: ['Which clients get in? Look at their addresses.', 'Where would a /25 end?'], why: 'Addresses up to .127 get in, addresses above get no answer at all. The rule allows a /25 where the office has a /24, and the last rule drops the rest silently.', fix: 'Change the source of the allow rule to the whole /24.' },
+
+  { id: 'asym-routing', lv: 2, area: 'Routing and SNAT', title: 'Pool is green but clients hang', ask: 'The portal\'s pool is green. Clients connect and then wait until they give up.', setup: 'ltm virtual portal_vs {\n    pool portal_pool\n    source-address-translation { type none }\n}',
+    make(E) { const s = E.self(), w = E.server('web1', 80), v = E.vip(80); for (let i = 0; i < 2; i++) { const x = E.tcp([s, E.port()], w), a = x.open(i * 5, 0.002); x.req(a + 0.001, '/'); x.res(a + 0.004, '200 OK', { body: 'portal' }); x.close(a + 0.01); } for (let i = 0; i < 2; i++) { const cl = E.client(i + 1), p = E.port(), t = 0.7 + i * 1.1, c = E.tcp([cl, p], v), a = c.open(t); c.req(a + 0.001, '/'); again(E.tcp([cl, p], w), a + 0.002, { proof: true }); } },
+    yes: 'The server\'s answers do not come back through the BIG-IP', no: [['The server is down', 'It answers the monitor from the BIG-IP\'s own address.'], ['The server is slow', 'A slow server still completes the handshake. Here the SYN gets no answer.'], ['The client\'s handshake fails', 'It completes, and the request arrives.']],
+    hints: ['The monitor reaches the server and the clients do not. Compare the source addresses.', 'Where does the server send its answer to a client address?'], why: 'BIG-IP sends the SYN with the client\'s address. The server answers through its own default gateway, not through the BIG-IP, so the SYN ACK never shows up here.', fix: 'Turn on SNAT automap, or make the BIG-IP the default gateway of the servers.' },
+  { id: 'ssl-cipher', lv: 2, area: 'TLS', title: 'TLS handshake fails after hardening', ask: 'The HTTPS service was hardened last night. Since then no browser gets in.', setup: 'ltm profile client-ssl hardened_ssl {\n    ciphers ECDHE-ECDSA-AES256-GCM-SHA384\n    cert app.example.com.crt   # RSA 2048\n}',
+    make(E) { const v = E.vip(443), n = 'TLS_AES_128_GCM_SHA256, ECDHE-ECDSA-AES256-GCM-SHA384, ECDHE-RSA-AES128-GCM-SHA256'; for (let i = 0; i < 4; i++) { const x = E.tcp([E.client(i + 1), E.port()], v), a = x.open(i * 0.8), old = i === 2; E.tls(x, a + 0.001, old ? { names: 'ECDHE-RSA-AES128-GCM-SHA256, ECDHE-ECDSA-AES256-GCM-SHA384', ciphers: [0xc02f, 0xc02c] } : { v13: true, names: n }); E.alert(x, a + 0.003, 40, 'handshake failure', { proof: true }); x.finDown(a + 0.004); x.fin(a + 0.02); } },
+    yes: 'The profile allows only ciphers that its certificate cannot serve', no: [['The clients do not trust the certificate', 'Then the client would send the alert, after it has seen the certificate. Here the BIG-IP sends it right after the Client Hello.'], ['The clients are too old', 'They offer TLS 1.3 and strong ciphers, the one of the profile among them.'], ['The server behind refuses TLS', 'No packet goes to a server. The BIG-IP gives up by itself.']],
+    hints: ['Who sends the alert, and after which message?', 'What kind of key does an ECDSA cipher need?'], why: 'The only cipher of the profile needs an ECDSA certificate, and the profile has an RSA one. So no cipher is left, whatever the client offers: handshake failure.', fix: 'Allow ECDHE-RSA ciphers, or add an ECDSA certificate and key.' },
+  { id: 'tls13-only', lv: 2, area: 'TLS', title: 'Older clients lose HTTPS after a profile update', ask: 'New browsers work. The scanners in the warehouse fail since the TLS profile was changed.', setup: '',
+    make(E) { const v = E.vip(443), s = E.self(), w = E.server('web1', 80); for (const [i, old] of E.R.shuffle([true, false, true]).entries()) { const t = i * 0.9, x = E.tcp([E.client(old ? ` (scanner ${i + 1})` : ` (browser)`), E.port()], v), a = x.open(t); if (old) { E.tls(x, a + 0.001); E.alert(x, a + 0.003, 70, 'protocol version', { proof: true }); x.finDown(a + 0.004); x.fin(a + 0.02); } else { const b = E.shake(x, a + 0.001, true); E.data(x, b, true); const y = E.tcp([s, E.port()], w), d = y.open(b + 0.002, 0.002); y.req(d + 0.001, '/'); y.res(d + 0.005, '200 OK', { body: 'ok' }); E.data(x, d + 0.006, false); } } },
+    yes: 'The BIG-IP accepts only a TLS version the scanners do not have', no: [['No common cipher', 'That is alert 40, handshake failure. This is alert 70, protocol version.'], ['The scanners do not trust the certificate', 'They never get to see it. The BIG-IP answers their first message with an alert.'], ['The scanners send no server name', 'Open the Client Hello: the name is there.']],
+    hints: ['Open the Client Hello of a browser and of a scanner.', 'Which versions are offered?'], why: 'The scanners offer TLS 1.2 at most. The BIG-IP answers with "protocol version": the profile allows only TLS 1.3.', fix: 'Take no-tlsv1.2 out of the profile\'s options, or give the scanners a virtual server of their own.' },
+  { id: 'serverssl-plain', lv: 2, area: 'TLS', title: 'Payments resets after re-encryption was switched on', ask: 'Clients complete TLS, and then the connection is reset before a page loads.', setup: 'ltm virtual pay_vs {\n    pool pay_pool   # pay1:80\n    profiles { pay_clientssl http serverssl tcp }\n}',
+    make(E) { const v = E.vip(443), s = E.self(), w = E.server('pay1', 80); for (let i = 0; i < 2; i++) { const x = E.tcp([E.client(i + 1), E.port()], v), a = x.open(i * 1.2), b = E.shake(x, a + 0.001, true); E.data(x, b, true); const y = E.tcp([s, E.port()], w), d = y.open(b + 0.002, 0.002); E.tls(y, d + 0.001, { sni: 'pay.example.com' }); y.res(d + 0.003, '400 Bad Request', { body: '<h1>400 Bad Request</h1>', proof: true }); y.finDown(d + 0.004); y.rstUp(d + 0.005); x.rst(d + 0.006); } },
+    yes: 'The BIG-IP speaks TLS to a server that speaks plain HTTP', no: [['The clients fail the handshake with the BIG-IP', 'It completes, and encrypted data follows.'], ['The server\'s certificate has expired', 'The server never sends one. It answers in plain text.'], ['The application rejects the request', 'The request never reaches it. The server complains about the Client Hello.']],
+    hints: ['Look at the connection between the BIG-IP and the server.', 'What does the server receive, and in which language does it answer?'], why: 'The BIG-IP opens TLS with a Client Hello to port 80. The server expects HTTP and answers "400 Bad Request" in plain text, so the BIG-IP cannot go on and resets the client.', fix: 'Take the server SSL profile off, or send the pool to the TLS port of the server.' },
+  { id: 'cookie-persistence', lv: 2, area: 'Virtual servers', title: 'Shopping carts empty on every click', ask: 'With one shop server everything worked. Since the second one was added, carts are empty after a click.', setup: 'ltm virtual shop_vs {\n    pool shop_pool   # shop1, shop2, round-robin\n    persist none\n}',
+    make(E) { const v = E.vip(80), s = E.self(), cl = E.client(), a = E.server('shop1', 80), b = E.server('shop2', 80), id = () => E.R.int(1e5, 9e5).toString(16), A = id(), B = id(); good(E, 0, cl, v, s, a, '/cart/add?item=7', { rh: [`Set-Cookie: SID=${A}; Path=/`] }); good(E, 1.1, cl, v, s, b, '/cart', { h: [`Cookie: SID=${A}`], rh: [`Set-Cookie: SID=${B}; Path=/`], proofS: true, proofR: true }); good(E, 2.3, cl, v, s, a, '/cart', { h: [`Cookie: SID=${B}`], rh: [`Set-Cookie: SID=${id()}; Path=/`], proofS: true, proofR: true }); },
+    yes: 'Requests of one session go to different servers', no: [['The browser does not keep the cookie', 'It sends back the last one it was given, every time.'], ['The BIG-IP removes the cookie', 'The cookie reaches the server unchanged.'], ['The session runs out too soon', 'The clicks are about a second apart.']],
+    hints: ['Follow the SID cookie through the requests.', 'Which server gave the cookie, and which one gets it back?'], why: 'shop1 starts the session, and the next request goes to shop2, which does not know it and starts a new one. Without persistence round-robin changes the server on every connection.', fix: 'Add cookie persistence to the virtual server, or share the sessions between the servers.' },
+  { id: 'xff-missing', lv: 2, area: 'Routing and SNAT', title: 'Application logs show only one client', ask: 'The application limits requests per user, and now blocks everybody at once. Its log has a single address.', setup: 'ltm virtual app_vs {\n    profiles { http tcp }\n    source-address-translation { type automap }\n}',
+    make(E) { const v = E.vip(80), s = E.self(), w = E.server('app1', 80); for (let i = 0; i < 3; i++) good(E, i * 0.7, E.client(i + 1), v, s, w, ['/login', '/orders', '/login'][i], { h: ['User-Agent: demo'], proofS: true }); },
+    yes: 'SNAT hides the clients, and no header carries their address', no: [['All users really come from one address', 'On the client side there are three different ones.'], ['The application reads the wrong header', 'Open the request on the server side: there is no such header at all.'], ['The BIG-IP sends all users over one connection', 'Every client has a connection of its own to the server.']],
+    hints: ['Compare the source address before and after the BIG-IP.', 'Open a request on the server side and read its headers.'], why: 'With automap every request comes from the BIG-IP\'s own address. The HTTP profile does not add X-Forwarded-For, so the application cannot know who asked.', fix: 'Turn on insert-xforwarded-for in the HTTP profile, and let the application read it.' },
+  { id: 'connection-limit', lv: 2, area: 'Pools and monitors', title: 'Only the first user can reach the app', ask: 'One person works in the application. For all others the connection is reset, until that person closes the browser.', setup: '',
+    make(E) { const v = E.vip(80), s = E.self(), w = E.server('app1', 80), one = good(E, 0, E.client(1), v, s, w, '/', { open: true }); for (let i = 0; i < 3; i++) { const c = E.tcp([E.client(i + 2), E.port()], v), a = c.open(1 + i * 1.3); c.req(a + 0.001, '/'); c.rst(a + 0.002, { proof: true }); } const m = E.tcp([s, E.port()], w), q = m.open(2.6, 0.002); m.req(q + 0.001, '/health'); m.res(q + 0.003, '200 OK', { body: 'ok' }); m.close(q + 0.01); one.s.close(6); one.c.close(6); good(E, 7, E.client(5), v, s, w); },
+    yes: 'The only pool member has reached its connection limit', no: [['The server refuses more connections', 'No packet goes to the server for the reset clients. The BIG-IP decides alone.'], ['The monitor marks the server down and up', 'It gets its 200 while others are being reset.'], ['The reset clients are blocked by address', 'Then the time would not matter. A new client gets in as soon as the first one has left.']],
+    hints: ['What has to happen before another client gets in?', 'Is there a server-side connection for the reset clients?'], why: 'While the first connection is open, the BIG-IP resets every other one without asking the server. When it closes, the next client gets in: the member allows one connection.', fix: 'Set connection-limit of the pool member to 0, or to a number the server can take.' },
+  { id: 'dns-monitor-query', lv: 2, area: 'DNS', title: 'Resolver pool marked down though DNS works', ask: 'The DNS address stopped answering. Asked directly, the resolver answers everything.', setup: 'ltm pool resolver_pool: down, monitor resolver_monitor',
+    make(E) { const s = E.self(), r = E.server('resolver', 53), adm = E.ip('admin', `10.${E.net}.20.9`), v = E.vip(53), cl = E.client(), ask = (t, from, n, o) => { const a = [from, E.port()], id = E.R.int(1, 65000); E.dns(t, a, r, n, { id }); E.dns(t + 0.002, r, a, n, { reply: true, id, ...o }); }; for (let i = 0; i < 4; i++) ask(i * 5, s, 'app.example.cmo', { rcode: 'NXDOMAIN', proof: true }); ask(3.1, adm, 'app.example.com', { answers: [['A', '192.0.2.10', 300]] }); ask(8.4, adm, 'www.example.com', { answers: [['A', '192.0.2.11', 300]] }); E.dns(11.3, [cl, E.port()], v, 'app.example.com'); E.dns(13.3, [cl, E.port()], v, 'app.example.com'); },
+    yes: 'The monitor asks for a name that does not exist', no: [['The resolver does not answer the BIG-IP', 'It answers every probe within 2 milliseconds.'], ['The monitor uses the wrong port', 'The probes go to port 53 and get answers.'], ['The resolver has lost its zone', 'It gives the admin the right addresses.']],
+    hints: ['The probes are answered. What is the answer?', 'Read the name in the probe twice.'], why: 'The monitor asks for app.example.cmo. The resolver rightly says NXDOMAIN, and the monitor takes that as a failure.', fix: 'Correct qname in the DNS monitor.' },
+
+  { id: 'monitor-flap', lv: 3, area: 'Pools and monitors', title: 'Pool member keeps flapping over a slow link', ask: 'Now and then clients are reset. The log shows the member going down and up every few seconds.', setup: 'ltm monitor http web_monitor {\n    interval 1\n    timeout 2\n}',
+    make(E) { const s = E.self(), w = E.server('web1', 80), n = E.R.int(2, 4), D = [...Array(n).fill(0).map(() => 0.31 + E.R() * 0.2), 2.35, 2.61, 2.2, 2.44, 0.36, 0.42]; D.forEach((d, i) => { const x = E.tcp([s, E.port()], w), a = x.open(i, 0.28); x.req(a + 0.001, '/health'); if (d > 2) { x.rstUp(i + 2.01, { proof: true }); x.res(a + d, '200 OK', { body: 'ok', proof: true }); } else { x.res(a + d, '200 OK', { body: 'ok' }); x.close(a + d + 0.01); } }); const c = E.tcp([E.client(), E.port()], E.vip(80)), a = c.open(n + 2.6); c.req(a + 0.001, '/'); c.rst(a + 0.002); },
+    yes: 'Some answers take longer than the monitor waits', no: [['The server crashes and restarts', 'It would reset or refuse connections. It answers every probe with 200, some of them late.'], ['The monitor expects a different text', 'Then every probe would fail, not some.'], ['The clients exceed a connection limit', 'There is one client. The reset follows the failed probes.']],
+    hints: ['Look at the time between a probe and its answer.', 'Compare it with the timeout.'], why: 'The link is slow and uneven. Most answers come within half a second, but then several in a row take more than 2 seconds. With a timeout of 2 the BIG-IP gives up on each of them and marks the member down.', fix: 'Use interval 5 and timeout 16: three missed probes and one second.' },
+  { id: 'irule-redirect-loop', lv: 3, area: 'iRules', title: 'Browsers report too many redirects', ask: 'Since a small iRule was added, the shop shows ERR_TOO_MANY_REDIRECTS.', setup: 'ltm virtual shop_vs {\n    pool shop_pool\n    rules { to_shop }\n}',
+    make(E) { const v = E.vip(80), c = E.tcp([E.client(), E.port()], v); let a = c.open(0), p = '/', n = E.R.int(5, 7); for (let i = 0; i < n; i++) { const q = '/shop' + p; c.req(a + 0.002, p); c.res(a + 0.003, '302 Found', { h: [`Location: http://app.example.com${q}`], proof: i > 0, more: `HTTP/1.1 302 Found\\r\\n\nLocation: http://app.example.com${q}\\r\\n\nContent-Length: 0\\r\\n\n\\r\\n` }); p = q; a += 0.024; } c.close(a + 0.01); const s = E.self(), w = E.server('shop1', 80), m = E.tcp([s, E.port()], w), b = m.open(0.05, 0.002); m.req(b + 0.001, '/shop/'); m.res(b + 0.003, '200 OK', { body: 'shop' }); m.close(b + 0.01); },
+    yes: 'The iRule redirects requests that it has redirected already', no: [['The application sends the redirects', 'No client request reaches the server. The BIG-IP answers all of them.'], ['HTTP is sent to HTTPS and back', 'The addresses stay on http. It is the path that grows.'], ['The browser has a stale redirect in its cache', 'Every redirect comes over the network, and each one is different.']],
+    hints: ['Read the Location of each answer.', 'What would the iRule have to ask before it redirects?'], why: 'The iRule puts /shop in front of every path, also of paths that begin with /shop. So /shop/ becomes /shop/shop/, and so on until the browser gives up.', fix: 'Redirect only when the path does not start with /shop.' },
+  { id: 'irule-tcl', lv: 3, area: 'iRules', title: 'API resets every request after an iRule change', ask: 'TCP connects, and every API call is reset. The pool is green. It started with last night\'s change.', setup: 'ltm virtual api_vs {\n    pool api_pool\n    rules { api_route }\n    connection-limit 0\n}\nltm virtual web_vs {\n    pool api_pool\n}',
+    make(E) { const v = E.vip(80), v2 = [v[0], 8080], s = E.self(), w = E.server('api1', 80); let n = 2; const hit = t => { const c = E.tcp([E.client(++n), E.port()], v), a = c.open(t); c.req(a + 0.001, '/v1/orders'); c.rst(a + 0.0014, { proof: true }); }; hit(0); const m = E.tcp([s, E.port()], w), q = m.open(0.4, 0.002); m.req(q + 0.001, '/health'); m.res(q + 0.003, '200 OK', { body: 'ok' }); m.close(q + 0.01); hit(0.9); good(E, 1.5, E.client(1), v2, s, w, '/v1/orders'); hit(2.2); const i = E.tcp([E.client(2), E.port()], v); i.open(2.8); i.close(4.8); },
+    yes: 'The iRule stops with an error when a request arrives', no: [['No pool member is available', 'The monitor gets its 200, and the same pool serves the other virtual server.'], ['The API server resets the connection', 'There is no server-side connection for these requests.'], ['The BIG-IP refuses these clients', 'It accepts them. A connection without a request even closes normally.']],
+    hints: ['At which moment does the reset come?', 'The same pool works on port 8080. What do the two virtual servers not share?'], why: 'The reset comes right after the request, from the BIG-IP, without a try to reach a server. A connection without a request is not reset. So it is something that runs in HTTP_REQUEST: the iRule. /var/log/ltm has the TCL error.', fix: 'Read the TCL error in /var/log/ltm and correct the iRule, for example a variable that is not always set.' },
+  { id: 'snat-exhaustion', lv: 3, area: 'Routing and SNAT', title: 'Random connection failures at peak load', ask: 'Under load about half of the new connections fail. CPU and memory of the BIG-IP are low, the pool is green.', setup: 'ltm virtual app_vs {\n    connection-limit 0\n    source-address-translation { type snat pool one_ip }\n}\nltm snatpool one_ip { members { 1 address } }\n# two seconds out of the busiest hour',
+    make(E) { const v = E.vip(80), sn = E.self('SNAT address'), w = E.server('app1', 80); let t = 0; for (const [i, bad] of E.R.shuffle([true, false, true, false, true, false]).entries()) { const cl = E.client(i + 1); if (bad) { const c = E.tcp([cl, E.port()], v), a = c.open(t); c.req(a + 0.001, '/'); c.rst(a + 0.0015, { proof: true }); } else good(E, t, cl, v, sn, w, '/', { open: true }); t += 0.35; } },
+    yes: 'The SNAT address has no free ports left', no: [['The server refuses connections', 'It gets no packet from the clients that fail, and answers all others.'], ['The clients use an old port again', 'Each client uses a new port, and its handshake completes.'], ['The iRule on the virtual server fails', 'The virtual server has none, and half of the requests work.']],
+    hints: ['What is missing for the clients that are reset?', 'All server-side connections share one source address. How many ports does it have?'], why: 'The BIG-IP needs a free source port for each server-side connection. One address to one server gives about 64,000. When they are used up, the client is accepted and then reset, without a SYN to the server.', fix: 'Add addresses to the SNAT pool. CapacityLens shows when it will happen again.' },
+  { id: 'dns-ttl-stale', lv: 3, area: 'DNS', title: 'Failover takes an hour to reach clients', ask: 'Site 1 went down, and BIG-IP DNS moved the name to site 2 at once. Many users still cannot work.', setup: 'gtm wideip a app.example.com {\n    pools { site1 site2 }\n}',
+    make(E) { const ns = E.server('BIG-IP DNS', 53), s1 = [E.ip('site 1', `192.0.2.${E.R.int(10, 90)}`), 80], s2 = [E.ip('site 2', `203.0.113.${E.R.int(120, 200)}`), 80], a = E.client(1), b = E.client(2), q = (t, c, ip, o) => { const p = [c, E.port()]; E.dns(t, p, ns, 'app.example.com'); E.dns(t + 0.01, ns, p, 'app.example.com', { reply: true, answers: [['A', ip, 3600]], ...o }); }, ok = (t, c, s) => { const x = E.tcp([c, E.port()], s), d = x.open(t); x.req(d + 0.001, '/'); x.res(d + 0.02, '200 OK', { body: 'ok' }); x.close(d + 0.04); }; q(0, a, s1[0], { proof: true }); ok(0.02, a, s1); again(E.tcp([a, E.port()], s1), 61); q(63, b, s2[0], { proof: true }); ok(63.02, b, s2); again(E.tcp([a, E.port()], s1), 75); },
+    yes: 'Clients keep the old address because the answer is valid too long', no: [['BIG-IP DNS still gives out site 1', 'The second client asks after the failure and gets site 2.'], ['Site 2 does not work', 'The second client is served there.'], ['The first client has a firewall problem', 'It worked a minute earlier, with the same address of site 1.']],
+    hints: ['Does the first client ask again?', 'Open the DNS answer and read all of it.'], why: 'The first client got site 1 with a TTL of 3600 seconds. It does not ask again for an hour, whatever BIG-IP DNS would say now.', fix: 'Lower the TTL of the wide IP\'s pool to 30 or 60 seconds.' },
+  { id: 'dns-cname-loop', lv: 3, area: 'DNS', title: 'Lookups for the portal hang, then fail', ask: 'The portal moved to a new name. Since then lookups take long and end with an error.', setup: '',
+    make(E) { const c = [E.client(), E.port()], r = [E.ip('resolver', `10.${E.net}.20.53`), 53], ns = E.server('BIG-IP DNS', 53), A = 'portal.example.com', B = 'portal.cdn.example.com', out = [r[0], E.port()]; E.dns(0, c, r, A); let t = 0.002; for (let i = 0; i < 6; i++) { const [n, to] = i % 2 ? [B, A] : [A, B]; E.dns(t, out, ns, n, { id: 100 + i }); E.dns(t + 0.02, ns, out, n, { reply: true, id: 100 + i, answers: [['CNAME', to, 30]], proof: i > 0 }); t += 0.04; } E.dns(t, r, c, A, { reply: true, rcode: 'SERVFAIL' }); const o = [c[0], E.port()]; E.dns(1, o, r, 'www.example.com'); E.dns(1.01, r, o, 'www.example.com', { reply: true, answers: [['A', '192.0.2.10', 60]] }); },
+    yes: 'Two names point at each other', no: [['BIG-IP DNS does not answer', 'It answers every question within 20 milliseconds.'], ['The name does not exist', 'That would be NXDOMAIN. Every answer is a valid CNAME.'], ['The resolver cannot reach the BIG-IP', 'All its questions are answered.']],
+    hints: ['Write down where each CNAME points.', 'Does an address ever come back?'], why: 'portal.example.com is an alias of portal.cdn.example.com, and that one is an alias of portal.example.com. The resolver goes round until it gives up with SERVFAIL.', fix: 'Give one of the two names an address, or a pool with members.' },
+];
+const byId = id => EXERCISES.find(x => x.id === id) || null;
+
+/* ---- One round ---- */
+function play(id, seed) { const X = byId(id); if (!X) return null; const E = stage(`${id}|${seed}`); X.make(E); const T = E.done(), R = random(`c|${id}|${seed}`), choices = R.shuffle([{ text: X.yes, ok: true, why: '' }, ...X.no.map(([text, why]) => ({ text, ok: false, why }))]); return { X, seed: String(seed), rows: T.rows, who: T.who, bytes: T.bytes, choices, hints: 0, pick: -1, row: -1, done: null }; }
+const worth = P => { const full = P.X.lv * 100; return { full, cause: Math.round(full * 0.7 * (1 - 0.25 * P.hints)), proof: Math.round(full * 0.3) }; };
+function answer(P) { if (P.done || P.pick < 0 || P.row < 0) return P.done; const w = worth(P), ok = P.choices[P.pick].ok, found = P.rows[P.row].proof; P.done = { ok, found, pts: ok ? w.cause + (found ? w.proof : 0) : 0, max: w.full }; return P.done; }
+
+/* ---- The day, the level, the score ---- */
+const dayNo = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAYMS), dayText = n => new Date(n * DAYMS).toISOString().slice(0, 10);
+// One of each level. The order changes after every round through a level, so nothing comes back before all were seen.
+const daily = day => [1, 2, 3].map(lv => { const l = EXERCISES.filter(x => x.lv === lv), n = l.length; return random(`round|${lv}|${Math.floor(day / n)}`).shuffle(l)[((day % n) + n) % n].id; });
+const LOGMAX = 2000, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+// Only fields that are known and in range; what a page before this one or somebody by hand has stored is not trusted.
+function cleanLog(v) { return (v && Array.isArray(v.log) ? v.log : []).filter(e => e && typeof e === 'object' && typeof e.id === 'string' && byId(e.id) && int(e.day, 0, 1e6)).map(e => { const max = byId(e.id).lv * 100, ok = e.ok === true; return { id: byId(e.id).id, day: e.day, daily: e.daily === true, ok, found: e.found === true, pts: ok && int(e.pts, 0, max) ? e.pts : 0 }; }).slice(-LOGMAX); }
+const dailyDone = (log, day) => { const ids = daily(day); return ids.map(id => log.find(e => e.daily && e.day === day && e.id === id) || null); };
+function streak(log, today) { const full = d => dailyDone(log, d).every(Boolean), days = [...new Set(log.filter(e => e.daily).map(e => e.day))].filter(full).sort((a, b) => a - b); let best = 0, run = 0, last = -9; for (const d of days) { run = d === last + 1 ? run + 1 : 1; last = d; best = Math.max(best, run); } return { now: last >= today - 1 ? run : 0, best }; }
+// Two right in a row: one level up. One wrong: one level down.
+function level(log) { let lv = 1, run = 0; for (const e of log) { const x = byId(e.id).lv; if (!e.ok) { if (x <= lv) lv = Math.max(1, lv - 1); run = 0; } else if (x >= lv && ++run === 2) { lv = Math.min(3, lv + 1); run = 0; } } return lv; }
+function next(log, R = Math.random) { const lv = level(log), seen = new Map(); log.forEach((e, i) => seen.set(e.id, { i, ok: e.ok })); const l = EXERCISES.filter(x => x.lv === lv).map(x => ({ x, k: !seen.has(x.id) ? R() - 2 : seen.get(x.id).i + (seen.get(x.id).ok ? 1e4 : 0) })); return l.sort((a, b) => a.k - b.k)[0].x.id; }
+function stats(log, today) { const areas = new Map(EXERCISES.map(x => [x.area, { area: x.area, n: 0, ok: 0, found: 0 }])); for (const e of log) { const a = areas.get(byId(e.id).area); a.n++; if (e.ok) a.ok++; if (e.ok && e.found) a.found++; } return { pts: log.reduce((s, e) => s + e.pts, 0), n: log.length, ok: log.filter(e => e.ok).length, solved: new Set(log.filter(e => e.ok).map(e => e.id)).size, level: level(log), ...streak(log, today), areas: [...areas.values()] }; }
+const clock = t => t.toFixed(4).padStart(8), host = (P, a) => { const i = a.lastIndexOf(':'); return [P.who.get(a.slice(0, i)) || '', a]; };
+function markdown(log, today) { const S = stats(log, today); return `# PacketDojo\n\n- ${S.pts} points, ${S.ok} of ${S.n} right\n- ${S.solved} of ${EXERCISES.length} causes found\n- Level: ${LEVELS[S.level]}\n- Daily streak: ${S.now} (best ${S.best})\n\n| Area | Played | Right | With the packet |\n| --- | --- | --- | --- |\n${S.areas.map(a => `| ${a.area} | ${a.n} | ${a.ok} | ${a.found} |`).join('\n')}\n`; }
+
+return { EXERCISES, LEVELS, byId, play, worth, answer, dayNo, dayText, daily, dailyDone, cleanLog, streak, level, next, stats, clock, host, markdown };
+})();
+
+/* ---------- Toolkit bus ----------
+ * Lets the tools in the F5 Toolkit shell hand configs to each other and jump between tabs.
+ * Messages go only between this frame and the shell page (same origin, postMessage). Nothing is
+ * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
+ */
+const BUS = (() => {
+  const NAMES = { start: 'Start page', lesson: 'TraceLesson', blast: 'BlastBoard', ruletwin: 'RuleTwin', cipherlab: 'CipherLab', waftune: 'WAF Tuner', cve: 'CVE Matcher', capacity: 'CapacityLens', failurelab: 'FailureLab', gwapi: 'Gateway API Converter', dojo: 'PacketDojo', cutover: 'CutoverPilot', forge: 'PostmortemForge', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', fleet: 'Fleet view', search: 'Fleet search', harden: 'Hardening check', pcap: 'Packet capture', replay: 'ChronoPacket', policy: 'iRule to policy', tonginx: 'LTM to NGINX', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', review: 'Change review', ask: 'Ask about a config', as3: 'AS3 converter', logs: 'Log timeline' };
+  const embedded = window.parent !== window;
+  let me = '', o = null, lastShared = '', box = null, hideT = 0;
+  const asked = new Map();
+  const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
+  // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
+  if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
+  // A file of megabytes in a textarea makes the page slow to lay out and impossible to edit, so
+  // above 1 MB the box shows the start of it, read-only, and value still gives the whole text.
+  const BIG = 1 << 20, SHOWN = 200000;
+  function bigText(el) {
+    if (!el || el.tagName !== 'TEXTAREA' || el.bigText) return;
+    const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    let full = null;
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() { return full !== null ? full : d.get.call(el); },
+      set(v) {
+        v = String(v ?? '');
+        if (v.length > BIG) { full = v; d.set.call(el, `${v.slice(0, SHOWN)}\n\n# ... ${(v.length / 2 ** 20).toFixed(1)} MB in all. Only the start is shown here, but the whole file is read. Clear the box to paste again.`); el.readOnly = true; }
+        else { full = null; d.set.call(el, v); el.readOnly = false; }
+      },
+    });
+    el.bigText = true;
+    if (d.get.call(el).length > BIG) el.value = d.get.call(el);
+  }
+  const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
+  const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A small bar at the top of the tool: a message and some buttons.
+  function bar(msg, actions = [], ms = 0) {
+    if (!box) {
+      box = document.createElement('div'); box.setAttribute('role', 'status');
+      box.setAttribute('style', 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;max-width:min(680px,calc(100vw - 20px));background:#1d222b;border:1px solid #8fa2ff;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px #000b;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8ebf0');
+      document.body.append(box);
+    }
+    clearTimeout(hideT);
+    box.innerHTML = `<span style="flex:1 1 240px">${escB(msg)}</span>` + [...actions, ['Dismiss', null]].map(([t], i) => `<button data-bus="${i}" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid ${i === 0 && actions.length ? '#8fa2ff' : '#3d4653'};background:${i === 0 && actions.length ? '#2a3350' : '#191d24'};color:#e8ebf0;cursor:pointer;font:inherit">${escB(t)}</button>`).join('');
+    box.hidden = false;
+    box.onclick = e => { const b = e.target.closest('[data-bus]'); if (!b) return; box.hidden = true; const a = [...actions, ['Dismiss', null]][+b.dataset.bus][1]; if (a) a(); };
+    if (ms) hideT = setTimeout(() => { if (box) box.hidden = true; }, ms);
+  }
+  function receive(m) {
+    if (!o.accepts || !o.accepts(m.text) || m.text === o.getText()) return;
+    const label = `${m.name || 'The config'} from the ${NAMES[m.from] || 'other tab'}`;
+    if (o.custom) { o.custom(m, label, bar); return; }
+    if (!own()) { o.load(m.text, m.name || ''); bar(`Showing ${label}.`, [], 4000); return; }
+    bar(`${label} can be shown here.`, [['Show it', () => o.load(m.text, m.name || '')]]);
+  }
+  function focus(f, from) {
+    if (!o.focus) return;
+    const go = () => setTimeout(() => o.focus(f), 30);
+    if (!f.text || f.text === o.getText()) { go(); return; }
+    const load = () => { o.load(f.text, f.name || ''); go(); };
+    if (!own()) { load(); return; }
+    bar(`The ${NAMES[from] || 'other tab'} wants to show ${f.label || 'an object'} from its own config, which is not the one loaded here.`, [['Load that config and show it', load]]);
+  }
+  addEventListener('message', e => {
+    if (!embedded || e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.f5tk !== 1 || !o) return;
+    const m = e.data;
+    if (m.type === 'ping') post({ type: 'hello', tool: me });
+    else if (m.type === 'shared') receive(m);
+    else if (m.type === 'answer' && asked.has(m.name)) { const [yes, no] = asked.get(m.name); asked.delete(m.name); if (m.focus && m.focus.error) no(new Error(String(m.focus.error))); else yes(m.focus || {}); }
+    else if (m.type === 'load') {
+      if (m.pair && o.loadPair) { o.loadPair(m.pair); bar(o.pairNote ? o.pairNote(m.pair) : m.pair.length > 1 ? `Comparing ${m.pair[0].name} with ${m.pair[1].name}.` : `Showing ${m.pair[0] ? m.pair[0].name : 'it'}.`, [], 4000); }
+      else if (typeof m.text === 'string' && o.load) { o.load(m.text, m.name || ''); bar(`Opened ${m.name || 'the file'}.`, [], 3500); }
+    }
+    else if (m.type === 'focus') focus(m.focus || {}, m.from);
+  });
+  return {
+    embedded, names: NAMES, bar,
+    // tool, kind, getText(), load(text, name), samples, accepts(text), focus(f), custom(m, label, bar), input (textarea to watch)
+    attach(opts) {
+      me = opts.tool; o = opts;
+      if (!embedded) return;
+      bigText(o.input);
+      if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
+      post({ type: 'hello', tool: me });
+    },
+    // Share something other than this tool's own input (the AS3 viewer shares the tmsh it writes).
+    share(kind, text, name) { if (!embedded || !me || !text) return; post({ type: 'share', tool: me, kind, text, name: name || '' }); },
+    // Call when the person loads their own content (a file, or pasted text).
+    loaded(text, name) { if (!embedded || !o || !o.kind || !text || !text.trim() || text === lastShared) return; lastShared = text; post({ type: 'share', tool: me, kind: o.kind, text, name: name || '' }); },
+    open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },
+    // Load content into another tab and switch to it, as the Start page does: the person asked for
+    // exactly this, so it replaces what that tab shows. The config is also shared with every tab.
+    // The AI tab has no network of its own: the shell asks the LabForge backend for it, and answers here.
+    ask(payload) { return new Promise((yes, no) => { if (!embedded || !me) { no(new Error('Open this page inside the toolkit to ask.')); return; } const id = `${Date.now()}-${Math.random()}`; asked.set(id, [yes, no]); post({ type: 'ask', tool: me, name: id, focus: payload }); }); },
+    deliver(tool, p) { if (embedded && p && (p.text || p.pair)) post({ type: 'deliver', tool: me, target: tool, text: p.text, name: p.name || '', pair: p.pair }); },
+  };
+})();
+/* ---------- Page plumbing shared by the tool pages ----------
+ * The config panel toggle, keyboard shortcuts ("/" filters, Escape closes the export menu), the
+ * export menu, a toast, saving a file (through the host's downloads API when there is one, else
+ * an anchor), and dropping files anywhere on the page. A tool page includes this before its ui.js
+ * and keeps only what is its own. A page whose <body> has data-panel="own" runs its own panels
+ * and keys (the LTM, GTM and APM pages have two panels); it gets the rest.
+ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PAGE = (() => {
+  let tt;
+  const toast = m => { const t = $('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); };
+  let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
+  const closeMenu = () => { if ($('exp')) $('exp').open = false; };
+  async function save(filename, data, type) {
+    closeMenu(); const blob = data instanceof Blob ? data : new Blob([data], { type });
+    if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  const auto = document.body.dataset.panel !== 'own';
+  function showCfg(on) { if (!$('cfg')) return; $('cfg').hidden = !on; if ($('tCfg')) $('tCfg').setAttribute('aria-expanded', on); }
+  if (auto && $('tCfg')) $('tCfg').onclick = () => showCfg($('cfg').hidden);
+  if (auto) for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
+  if (auto) addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '/' && $('q')) { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') closeMenu();
+  });
+  addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) closeMenu(); });
+  // Files dropped anywhere on the page; the drop overlay shows while they are over it.
+  function onDrop(cb) {
+    let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files'), shade = on => { if ($('drop')) $('drop').hidden = !on; };
+    addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; shade(true); } });
+    addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
+    addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; shade(false); } });
+    addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; shade(false); cb([...e.dataTransfer.files]); });
+    return () => { depth = 0; shade(false); };
+  }
+  // Panels that scroll can be reached with the keyboard.
+  for (const id of ['stat', 'map', 'tbl', 'fi', 'flow']) { const el = $(id); if (el && !el.hasAttribute('tabindex')) el.tabIndex = 0; }
+  if (auto) showCfg(innerWidth >= 1280);
+  return { toast, save, showCfg, onDrop, closeMenu };
+})();
+const { toast, save } = PAGE;
+// On a phone the buttons in the header shrink to their icon. The name stays for screen readers.
+for (const l of document.querySelectorAll('.lbl')) { const b = l.closest('button,summary'); if (b && !b.hasAttribute('aria-label')) b.setAttribute('aria-label', l.textContent.trim()); }
+/* ---------- Interface ---------- */
+const STORE = 'packetdojo.log', { EXERCISES, LEVELS } = DOJO, today = () => DOJO.dayNo(new Date()), readLog = () => { try { return DOJO.cleanLog(JSON.parse(localStorage.getItem(STORE) || 'null')); } catch { return []; } };
+let view = 'day', log = readLog(), G = null, asked = false, warned = false;   // G: the round being played, with where (day or prac)
+const keep = () => { try { localStorage.setItem(STORE, JSON.stringify({ log: log.slice(-2000) })); } catch { if (!warned) toast('This browser does not keep the score.'); warned = true; } };
+const cnt = (n, w) => `${n} ${n === 1 ? w : w + 's'}`, badge = lv => `<span class="lv l${lv}">${LEVELS[lv]}</span>`, last = id => { const l = log.filter(e => e.id === id); return l.length ? l[l.length - 1] : null; }, said = e => e ? `<span class="res ${e.ok ? 'y' : 'n'}">${e.ok ? `Right${e.found ? ', with the packet' : ''}: ${cnt(e.pts, 'point')}` : 'Not found'}</span>` : '';
+const start = (id, where, seed) => { G = { P: DOJO.play(id, seed), where, day: today() }; view = where; render(); $(where).scrollTop = 0; $(where).focus(); };
+const fresh = () => crypto.getRandomValues(new Uint32Array(1))[0];
+
+function gameHtml() {
+  const { P } = G, X = P.X, D = P.done, w = DOJO.worth(P), sel = P.row >= 0 ? P.rows[P.row] : null, conv = r => [r.src, r.dst].sort().join(' '), same = sel ? conv(sel) : '';
+  const choices = P.choices.map((c, i) => `<label class="op${i === P.pick ? ' on' : ''}${D ? c.ok ? ' y' : i === P.pick ? ' x' : '' : ''}"><input type="radio" name="cause" value="${i}"${i === P.pick ? ' checked' : ''}${D ? ' disabled' : ''}><span>${D && (c.ok || i === P.pick) ? `<em>${c.ok ? 'The cause' : 'Your answer'}</em>` : ''}${esc(c.text)}${D && !c.ok ? `<small>${esc(c.why)}</small>` : ''}</span></label>`).join('');
+  const left = G.where === 'day' ? DOJO.dailyDone(log, G.day).filter(e => !e).length : 0;
+  return `<div class="game"><div class="q"><div class="bk"><button data-act="back">Back</button>${badge(X.lv)}<span class="dim">${esc(X.area)}</span></div><h2>${esc(X.title)}</h2><p>${esc(X.ask)}</p>${X.setup ? `<pre class="set" tabindex="0">${esc(X.setup)}</pre>` : ''}
+  ${D ? `<div class="out ${D.ok ? 'y' : 'n'}" id="out" tabindex="-1"><p class="lead">${D.ok ? D.found ? 'Right, and that packet proves it' : 'Right cause, other packet' : 'Not this time'}</p><p class="dim">${D.pts} of ${cnt(D.max, 'point')}. The packets that show it are green.</p><p>${esc(X.why)}</p><p><b>Fix:</b> ${esc(X.fix)}</p><p class="dim">Do it on a real box: LabForge has the scenario "${esc(X.id)}".</p><div class="bk">${G.where === 'day' ? left ? '<button class="go" data-act="nextday">Next trace</button>' : '<button class="go" data-act="back">Done for today</button>' : '<button class="go" data-act="next">Next trace</button>'}</div></div>` : ''}
+  <fieldset><legend>What is the cause?</legend>${choices}</fieldset>
+  ${D ? '' : `${X.hints.slice(0, P.hints).map(h => `<p class="hint">${esc(h)}</p>`).join('')}<p class="step">${sel ? `Your packet: <b>${esc(sel.what)}</b> at ${sel.t.toFixed(4)} s` : 'Then pick the packet that proves it.'}</p><div class="bk chk"><button class="go" data-act="check"${P.pick < 0 || !sel ? ' disabled' : ''}>Check</button>${P.hints < X.hints.length ? `<button data-act="hint">Hint</button>` : ''}<span class="dim">${w.cause + w.proof} points${P.hints < X.hints.length ? `, ${Math.round(w.full * 0.7 * 0.25)} less per hint` : ''}</span></div>`}</div>
+  <div class="tr" tabindex="0" aria-label="Trace"><table><thead><tr><th></th><th class="t">Seconds</th><th>From</th><th>To</th><th>Packet</th></tr></thead><tbody>${P.rows.map((r, i) => { const f = a => { const [n, x] = DOJO.host(P, a); return `<b>${esc(n)}</b><span class="a">${esc(x)}</span>`; }, on = i === P.row; return `<tr class="p${on ? ' on' : same && conv(r) === same ? ' same' : ''}${D && r.proof ? ' pf' : ''}${D && on && !r.proof ? ' miss' : ''}${r.rst ? ' rst' : ''}" data-row="${i}"><td><input type="radio" name="packet" value="${i}" aria-label="Packet ${i + 1}: ${esc(r.what)}"${on ? ' checked' : ''}></td><td class="t">${DOJO.clock(r.t)}</td><td>${f(r.src)}</td><td>${f(r.dst)}</td><td class="w">${esc(r.what)}</td></tr>${on && r.more ? `<tr class="on"><td class="mr" colspan="5"><pre>${esc(r.more)}</pre></td></tr>` : ''}`; }).join('')}</tbody></table></div></div>`;
+}
+function dayHtml() {
+  if (G && G.where === 'day') return gameHtml(); const d = today(), ids = DOJO.daily(d), done = DOJO.dailyDone(log, d), n = done.filter(Boolean).length, S = DOJO.streak(log, d);
+  return `<p class="lead">${n === 3 ? `Done for today: ${cnt(done.reduce((s, e) => s + e.pts, 0), 'point')}` : 'Find the cause in three traces'}</p><p class="dim">${n === 3 ? 'New ones come tomorrow. Practice goes on.' : 'Pick the cause, and the packet that proves it. Everybody gets the same three today.'}${S.now ? ` Streak: ${cnt(S.now, 'day')}.` : ''}</p><div class="cards">${ids.map((id, i) => { const X = DOJO.byId(id), e = done[i]; return `<div class="cd">${badge(X.lv)}<h2>${esc(X.title)}</h2><p>${esc(X.ask)}</p>${e ? `${said(e)}<button data-again="${id}">Look again</button>` : `<button class="go" data-daily="${id}">Start</button>`}</div>`; }).join('')}</div>`;
+}
+function pracHtml() {
+  if (G && G.where === 'prac') return gameHtml(); const lv = DOJO.level(log);
+  return `<p class="lead">Practice at your level: ${LEVELS[lv]}</p><p class="dim">Two right in a row take you up a level, a wrong one takes you down. Addresses and order change every time.</p><p style="margin-top:12px"><button class="go" data-act="next">Give me a trace</button></p>${[1, 2, 3].map(l => `<h2 class="sec">${LEVELS[l]}</h2><ul class="lst">${EXERCISES.filter(x => x.lv === l).map(x => `<li><div>${esc(x.title)}<small>${esc(x.area)}</small></div>${said(last(x.id))}<button data-play="${x.id}">Play</button></li>`).join('')}</ul>`).join('')}`;
+}
+function progHtml() {
+  const S = DOJO.stats(log, today()); if (!S.n) return '<div class="lead">Nothing played yet</div><p class="dim">Your points, your streak and the areas to work on show up here. They stay in this browser.</p>';
+  return `<div class="nums">${[[S.pts, 'points'], [`${S.solved}/${EXERCISES.length}`, 'causes found'], [`${Math.round(S.ok / S.n * 100)}%`, `right, of ${S.n} played`], [S.now, `${S.now === 1 ? 'day' : 'days'} in a row, best ${S.best}`], [LEVELS[S.level], 'level']].map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div><div class="tbl" tabindex="0"><table><tr><th>Area</th><th>Played</th><th>Right</th><th>With the packet</th></tr>${S.areas.map(a => `<tr><td>${esc(a.area)}</td><td>${a.n}</td><td>${a.ok}</td><td>${a.found}</td></tr>`).join('')}</table></div><p class="dim" style="margin:12px 0">The score stays in this browser.</p><button data-act="wipe">${asked ? 'Yes, delete my score' : 'Start over'}</button>`;
+}
+function render() {
+  for (const b of $('views').children) { const on = b.dataset.v === view; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(`v_${b.dataset.v}`).hidden = !on; }
+  const box = $(view), tr = box.querySelector('.tr'), top = tr ? tr.scrollTop : 0, el = document.activeElement, name = el && box.contains(el) && el.name ? `[name="${el.name}"][value="${el.value}"]` : '';
+  box.innerHTML = view === 'day' ? dayHtml() : view === 'prac' ? pracHtml() : progHtml(); const now = box.querySelector('.tr'); if (now) now.scrollTop = top; if (name) box.querySelector(name)?.focus({ preventScroll: true });
+  $('score').textContent = log.length ? cnt(log.reduce((s, e) => s + e.pts, 0), 'point') : ''; $('xPcap').disabled = !G; $('xPcap').title = G ? '' : 'Start a trace first';
+}
+const go = v => { view = v; asked = false; render(); };
+const nextDay = () => { const d = today(), i = DOJO.dailyDone(log, d).findIndex(e => !e); if (i < 0) { G = null; render(); } else start(DOJO.daily(d)[i], 'day', `day${d}`); };
+const ACT = {
+  back() { G = null; render(); $(view).scrollTop = 0; $(view).focus(); }, hint() { G.P.hints = Math.min(G.P.hints + 1, G.P.X.hints.length); render(); }, next() { start(DOJO.next(log), 'prac', fresh()); }, nextday: nextDay,
+  check() { const P = G.P; if (P.done || !DOJO.answer(P)) return; const other = readLog(); if (other.length > log.length) log = other; const e = { id: P.X.id, day: G.day, daily: G.where === 'day', ok: P.done.ok, found: P.done.found, pts: P.done.pts }; if (!(e.daily && log.some(x => x.daily && x.day === e.day && x.id === e.id))) { log.push(e); keep(); } render(); const T = $(view).querySelector('.tr'), pf = T.querySelector('tr.pf'); if (!P.done.found && pf) T.scrollTop = Math.max(0, pf.offsetTop - 80); $('out').focus(); $('out').scrollIntoView({ block: 'nearest' }); },
+  wipe() { if (!asked) { asked = true; render(); $('prog').querySelector('[data-act]').focus(); return; } asked = false; log = []; keep(); render(); $('prog').focus(); },
+};
+$('stage').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b) { const d = b.dataset; if (d.act) ACT[d.act](); else if (d.daily) start(d.daily, 'day', `day${today()}`); else if (d.again) start(d.again, 'prac', `day${today()}`); else if (d.play) start(d.play, 'prac', fresh()); return; }
+  const r = e.target.closest('tr[data-row]'); if (r && G && e.target.tagName !== 'INPUT') { G.P.row = +r.dataset.row; render(); }
+});
+$('stage').addEventListener('change', e => { if (!G) return; if (e.target.name === 'cause' && !G.P.done) G.P.pick = +e.target.value; else if (e.target.name === 'packet') G.P.row = +e.target.value; else return; render(); });
+$('views').onclick = e => { const b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); };
+$('views').onkeydown = e => { if (!/^Arrow(Left|Right)$/.test(e.key)) return; const l = ['day', 'prac', 'prog']; go(l[(l.indexOf(view) + (e.key === 'ArrowRight' ? 1 : 2)) % 3]); $(`t_${view}`).focus(); };
+$('xPcap').onclick = () => G && save(`${G.where === 'day' ? DOJO.dayText(G.day) : 'trace'}-${G.P.X.lv}.pcap`, G.P.bytes(), 'application/vnd.tcpdump.pcap'); $('xMd').onclick = () => save('packetdojo.md', DOJO.markdown(log, today()), 'text/markdown');
+addEventListener('storage', e => { if (e.key === STORE && !(G && !G.P.done)) { log = readLog(); render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !G) render(); });
+BUS.attach({ tool: 'dojo', kind: 'none', input: null, getText: () => '', samples: [], accepts: () => false, load() {} });
+render();
+
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Bomb, Handshake, ShieldAlert, SlidersHorizontal, NotebookPen, TestTubeDiagonal, Timer, ArrowRight, Clapperboard, GraduationCap, GitCompareArrows, LockKeyhole, SearchCode, Shuffle, Split, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ServerCrash, ShieldCheck, Waypoints, Workflow } from "lucide-react";
+import { Activity, Gauge, Milestone, Swords, Unplug, Bomb, Handshake, ShieldAlert, SlidersHorizontal, NotebookPen, TestTubeDiagonal, Timer, ArrowRight, Clapperboard, GraduationCap, GitCompareArrows, LockKeyhole, SearchCode, Shuffle, Split, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ServerCrash, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -26,10 +26,12 @@ const CARDS = [
   { href: "/postmortem", Icon: NotebookPen, title: "PostmortemForge", reads: "logs, chat, a BlastBoard or CutoverPilot file", text: "A first draft of the postmortem from the evidence: impact, timeline and cause, each with the line that supports it, and a list of what is still missing." },
   { href: "/replay", Icon: Clapperboard, title: "ChronoPacket", reads: "packets, logs and configs from one incident", text: "Time travel through an incident: one playhead over packets, decision logs and the config in force, with the line behind each event. Exports a playable HTML file." },
   { href: "/lesson", Icon: GraduationCap, title: "TraceLesson", reads: "tshark JSON, curl -v or a capture", text: "Turn a trace into an interactive lesson: an animated sequence diagram, notes on any step, and checkpoints where learners find the cause. Exports one HTML file." },
+  { href: "/dojo", Icon: Swords, title: "PacketDojo", reads: "nothing, just play", text: "Three short traces a day: find the cause and the packet that proves it. Hints, scores, a streak, and practice that gets harder as you do." },
   { href: "/report", Icon: ClipboardList, title: "Handover report", reads: "bigip.conf, a UCS or qkview", text: "One document with applications, network, certificates, findings and upgrade notes, to print as PDF or send." },
   { href: "/dns", Icon: Radar, title: "DNS end to end", reads: "bigip_gtm.conf and the BIG-IPs behind it", text: "Resolve a name the way BIG-IP DNS would, then follow each answer to the LTM virtual server and pool behind it, with live state." },
   { href: "/drift", Icon: History, title: "Drift over time", reads: "several configs or UCS files", text: "Put snapshots in date order and see what changed at each step, which issues it brought, and each object's history." },
   { href: "/review", Icon: ClipboardCheck, title: "Change review", reads: "bigip.conf and your tmsh commands", text: "What a planned change touches, how risky it is, a checklist, and a script to undo it. Nothing is run." },
+  { href: "/failurelab", Icon: Unplug, title: "FailureLab", reads: "bigip.conf of one or more boxes, bigip_gtm.conf", text: "Take out a server, a box or a data center and see which applications stop, which fail in part, and where the load goes. Lists the weak points too." },
   { href: "/cutover", Icon: Timer, title: "CutoverPilot", reads: "your steps, or tmsh commands", text: "A maintenance window with checks and a way back for each step. Paste the output and it says go, no-go or roll back, and when it is too late to turn around." },
   { href: "/cipherlab", Icon: Handshake, title: "CipherLab", reads: "bigip.conf with client SSL profiles", text: "Drop a TLS version or cipher and see which of 41 clients can no longer connect, before you change the profile." },
   { href: "/ruletwin", Icon: TestTubeDiagonal, title: "RuleTwin", reads: "an iRule, or bigip.conf", text: "Run an iRule on requests you make up, step through it line by line with every variable, and keep tests for it." },
@@ -42,12 +44,14 @@ const CARDS = [
   { href: "/waf", Icon: ShieldCheck, title: "WAF policy", reads: "WAF policy JSON or XML", text: "Hardening checklist, violations, staging and a hardened copy of the policy." },
   { href: "/ssl", Icon: FileBadge, title: "SSL report", reads: "bigip.conf, tmsh list sys file ssl-cert", text: "Certificate expiry calendar, weak keys and ciphers, TLS versions, SNI and which virtual servers each certificate protects." },
   { href: "/cve", Icon: ShieldAlert, title: "CVE Matcher", reads: "the configs of your boxes, and an advisory file you download", text: "Each box's version, modules and settings against F5's advisories: what affects it, what needs a setting it does not have, and the version that clears most." },
+  { href: "/capacity", Icon: Gauge, title: "CapacityLens", reads: "tmsh show output, taken again and again", text: "Snapshots of tmsh show become trends: when connections, SNAT ports, memory or licensed throughput run out, with a range and the reason." },
   { href: "/harden", Icon: LockKeyhole, title: "Hardening check", reads: "bigip_base.conf with bigip.conf", text: "Management access, accounts, SNMP, logging, port lockdown and TLS as a checklist for an audit, with fix and undo scripts." },
   { href: "/irule", Icon: FileCode, title: "iRule analyzer", reads: "iRules, or bigip.conf", text: "Tcl and event pitfalls, CMP and performance hints, and the profiles each virtual server needs." },
   { href: "/diff", Icon: GitCompare, title: "Config diff", reads: "two configs", text: "What changed between two configs, what it reaches, and which issues it adds or fixes." },
   { href: "/as3", Icon: Braces, title: "AS3 converter", reads: "bigip.conf", text: "Turn LTM objects into an AS3 declaration with a report of what needs checking." },
   { href: "/policy", Icon: Split, title: "iRule to policy", reads: "bigip.conf, or one iRule", text: "Turns simple iRules into local traffic policies, with a script to swap them, and says why the others stay." },
   { href: "/to-nginx", Icon: Shuffle, title: "LTM to NGINX", reads: "bigip.conf", text: "Virtual servers, pools, policies and simple iRules as an nginx.conf, with a list of what cannot be converted." },
+  { href: "/gateway-api", Icon: Milestone, title: "Gateway API Converter", reads: "bigip.conf", text: "Virtual servers, policies and simple iRules as Kubernetes Gateway API YAML, tried with made-up requests, with a list of what cannot be converted." },
   { href: "/logs", Icon: ScrollText, title: "Log timeline", reads: "/var/log/ltm, gtm, .gz", text: "Up and down lanes, outages, flapping members, failovers and the config changes before them." },
   { href: "/nginx", Icon: ServerCog, title: "NginxLens", reads: "nginx.conf", text: "Explore nginx configs: structure, routing tests and lint." },
   { href: "/realityreplay", Icon: ServerCrash, title: "RealityReplay", reads: ".har, tshark JSON, pcap; needs the backend", text: "Turn a capture of a flaky service into a mock server that repeats its delays, drips, resets and retries. Edit the calls, scrub secrets, and download a server that needs only Python." },
@@ -247,6 +251,11 @@ export function StartPage({ deliver, onTour }: { deliver: Deliver; onTour: () =>
                 {result.groups.some((g) => g.tool === "ltm") && (
                   <button type="button" onClick={() => deliver("cve", { pair: result.files! })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
                     <ShieldAlert className="h-4 w-4" aria-hidden />CVE Matcher
+                  </button>
+                )}
+                {result.groups.some((g) => g.tool === "ltm") && (
+                  <button type="button" onClick={() => deliver("failurelab", { pair: result.files! })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
+                    <Unplug className="h-4 w-4" aria-hidden />FailureLab
                   </button>
                 )}
                 {result.groups.some((g) => g.tool === "ltm") && (

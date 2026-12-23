@@ -1,5 +1,6 @@
 // Puts a tool page together: page.html, base.css plus the tool's own app.css, its engine files and its ui.js in one
-// self-contained file. RuleTwin, CutoverPilot, PostmortemForge, CipherLab, WAF Tuner and CVE Matcher use it.
+// self-contained file. RuleTwin, CutoverPilot, PostmortemForge, CipherLab, WAF Tuner, CVE Matcher, CapacityLens,
+// FailureLab, the Gateway API Converter and PacketDojo use it.
 const fs = require('fs'), path = require('path'), shared = __dirname, read = f => fs.readFileSync(f, 'utf8');
 const wrap = (name, files, exports) => `const ${name} = (() => {\n${files.map(read).join('\n')}\nreturn { ${exports} };\n})();\n`;
 function page(dir, script, extra = '') {   // extra: shared code the ui needs besides page.js
