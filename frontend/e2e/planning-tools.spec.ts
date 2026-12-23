@@ -27,8 +27,10 @@ test("CapacityLens: a pasted name stays text", async ({ page }) => {
   await page.goto("/capacity");
   const f = frame(page, "CapacityLens");
   await expect(f.locator("#fore")).toContainText(/connections/i);
-  await f.locator("#src").fill((await f.locator("#src").inputValue()).replaceAll("vs_", `vs_${EVIL.replaceAll(" ", "/")}`));
+  // Set, not typed: typing 7,000 lines the way fill() does takes minutes on a small machine. A real paste takes a second.
+  await f.locator("#src").evaluate((el: HTMLTextAreaElement, evil) => { el.value = el.value.replaceAll("vs_", `vs_${evil}`); el.dispatchEvent(new Event("input", { bubbles: true })); }, EVIL.replaceAll(" ", "/"));
   await f.getByRole("tab", { name: "Growth" }).click();
+  await expect(f.locator("#grow")).toContainText("onerror");
   expect(await f.locator("#stage img").count()).toBe(0);
   expect(errors).toEqual([]);
 });
