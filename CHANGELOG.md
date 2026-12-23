@@ -5,6 +5,12 @@ for networks with no internet access (see "Offline copy" in the README).
 
 ## Unreleased
 
+- CipherLab tab (`/cipherlab`): drop a TLS version or cipher from a client SSL profile and see which of 41
+  clients can no longer connect, with the tmsh commands and the way back.
+- WAF Tuner tab (`/waf-tuner`): ASM violation logs grouped into likely false positives and attacks, with the
+  reasons, and the narrowest exception for each false positive as declarative policy `modifications`.
+- CVE Matcher tab (`/cve`): F5 advisories against each box's version, modules and settings, from NVD files you
+  download. Known exploited ones first, and the version that clears most. The Start page offers it too.
 - RuleTwin tab (`/ruletwin`): run an iRule in the browser on requests you make up, step through it line by
   line in both directions with every variable, and keep tests for it. Data groups, pools and virtual
   servers come from the config.

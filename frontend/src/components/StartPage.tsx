@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Bomb, NotebookPen, TestTubeDiagonal, Timer, ArrowRight, Clapperboard, GraduationCap, GitCompareArrows, LockKeyhole, SearchCode, Shuffle, Split, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ServerCrash, ShieldCheck, Waypoints, Workflow } from "lucide-react";
+import { Activity, Bomb, Handshake, ShieldAlert, SlidersHorizontal, NotebookPen, TestTubeDiagonal, Timer, ArrowRight, Clapperboard, GraduationCap, GitCompareArrows, LockKeyhole, SearchCode, Shuffle, Split, MessageCircleQuestion, Boxes, FileJson, BrickWall, Braces, CircleArrowUp, ClipboardCheck, ClipboardList, History, Radar, Combine, Eraser, Route, Wrench, ClipboardPaste, FileBadge, FileCode, FileUp, HeartPulse, FileWarning, FlaskConical, GitCompare, Globe, Lock, Network, ScrollText, ServerCog, ServerCrash, ShieldCheck, Waypoints, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -22,6 +22,7 @@ const CARDS = [
   { href: "/ha", Icon: Combine, title: "HA pair check", reads: "both units' configs, or two UCS", text: "Device trust, sync and failover addresses, port lockdown, floating and local self IPs, VLANs and whether the pair is in sync." },
   { href: "/pcap", Icon: Activity, title: "Packet capture", reads: "pcap or pcapng from tcpdump", text: "Pairs the client and server side of each connection and finds resets with their cause, losses, silent servers and failed TLS handshakes." },
   { href: "/blast", Icon: Bomb, title: "BlastBoard", reads: "curl -v, tmsh, kubectl, traceroute, netstat", text: "A whiteboard for a P1: every output you paste adds nodes and colours to one dependency graph, with the line behind each colour, root cause candidates and a report." },
+  { href: "/waf-tuner", Icon: SlidersHorizontal, title: "WAF Tuner", reads: "ASM / Advanced WAF log lines", text: "Violations grouped into likely false positives and attacks, with the reasons, and the narrowest exception for each false positive." },
   { href: "/postmortem", Icon: NotebookPen, title: "PostmortemForge", reads: "logs, chat, a BlastBoard or CutoverPilot file", text: "A first draft of the postmortem from the evidence: impact, timeline and cause, each with the line that supports it, and a list of what is still missing." },
   { href: "/replay", Icon: Clapperboard, title: "ChronoPacket", reads: "packets, logs and configs from one incident", text: "Time travel through an incident: one playhead over packets, decision logs and the config in force, with the line behind each event. Exports a playable HTML file." },
   { href: "/lesson", Icon: GraduationCap, title: "TraceLesson", reads: "tshark JSON, curl -v or a capture", text: "Turn a trace into an interactive lesson: an animated sequence diagram, notes on any step, and checkpoints where learners find the cause. Exports one HTML file." },
@@ -30,6 +31,7 @@ const CARDS = [
   { href: "/drift", Icon: History, title: "Drift over time", reads: "several configs or UCS files", text: "Put snapshots in date order and see what changed at each step, which issues it brought, and each object's history." },
   { href: "/review", Icon: ClipboardCheck, title: "Change review", reads: "bigip.conf and your tmsh commands", text: "What a planned change touches, how risky it is, a checklist, and a script to undo it. Nothing is run." },
   { href: "/cutover", Icon: Timer, title: "CutoverPilot", reads: "your steps, or tmsh commands", text: "A maintenance window with checks and a way back for each step. Paste the output and it says go, no-go or roll back, and when it is too late to turn around." },
+  { href: "/cipherlab", Icon: Handshake, title: "CipherLab", reads: "bigip.conf with client SSL profiles", text: "Drop a TLS version or cipher and see which of 41 clients can no longer connect, before you change the profile." },
   { href: "/ruletwin", Icon: TestTubeDiagonal, title: "RuleTwin", reads: "an iRule, or bigip.conf", text: "Run an iRule on requests you make up, step through it line by line with every variable, and keep tests for it." },
   { href: "/ask", Icon: MessageCircleQuestion, title: "Ask about a config", reads: "bigip.conf, and needs the backend", text: "Ask an AI in plain words. Names, addresses and secrets are replaced first, and you see what is sent. Off by default." },
   { href: "/upgrade", Icon: CircleArrowUp, title: "Upgrade readiness", reads: "bigip.conf, or a UCS", text: "What could stop the config loading, deprecated features, old crypto, and a checklist with the license date." },
@@ -39,6 +41,7 @@ const CARDS = [
   { href: "/as3view", Icon: FileJson, title: "AS3 declaration", reads: "AS3 JSON", text: "What a declaration would create, with AS3 checks and the LTM checks on the result; open it as tmsh in any tab." },
   { href: "/waf", Icon: ShieldCheck, title: "WAF policy", reads: "WAF policy JSON or XML", text: "Hardening checklist, violations, staging and a hardened copy of the policy." },
   { href: "/ssl", Icon: FileBadge, title: "SSL report", reads: "bigip.conf, tmsh list sys file ssl-cert", text: "Certificate expiry calendar, weak keys and ciphers, TLS versions, SNI and which virtual servers each certificate protects." },
+  { href: "/cve", Icon: ShieldAlert, title: "CVE Matcher", reads: "the configs of your boxes, and an advisory file you download", text: "Each box's version, modules and settings against F5's advisories: what affects it, what needs a setting it does not have, and the version that clears most." },
   { href: "/harden", Icon: LockKeyhole, title: "Hardening check", reads: "bigip_base.conf with bigip.conf", text: "Management access, accounts, SNMP, logging, port lockdown and TLS as a checklist for an audit, with fix and undo scripts." },
   { href: "/irule", Icon: FileCode, title: "iRule analyzer", reads: "iRules, or bigip.conf", text: "Tcl and event pitfalls, CMP and performance hints, and the profiles each virtual server needs." },
   { href: "/diff", Icon: GitCompare, title: "Config diff", reads: "two configs", text: "What changed between two configs, what it reaches, and which issues it adds or fixes." },
@@ -239,6 +242,11 @@ export function StartPage({ deliver, onTour }: { deliver: Deliver; onTour: () =>
                 {manyBoxes(result.files, result.groups) && (
                   <button type="button" onClick={() => deliver("search", { pair: result.files! })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
                     <SearchCode className="h-4 w-4" aria-hidden />Fleet search
+                  </button>
+                )}
+                {result.groups.some((g) => g.tool === "ltm") && (
+                  <button type="button" onClick={() => deliver("cve", { pair: result.files! })} className="flex min-h-9 items-center gap-2 rounded-md border border-slate-600 px-3 text-sm text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-cyan-500">
+                    <ShieldAlert className="h-4 w-4" aria-hidden />CVE Matcher
                   </button>
                 )}
                 {result.groups.some((g) => g.tool === "ltm") && (

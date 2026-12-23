@@ -141,7 +141,7 @@ Then open http://127.0.0.1:8080/. Any static web server works; opening `index.ht
 
 ## Toolkit tabs
 
-The web app opens on a Start page and holds thirty-eight tools. The navigation bar has Start and the Health report, and four menus: **Understand** (fleet view, fleet search, LTM, GTM, APM, network, firewall, AS3 declaration, WAF, SSL, hardening check, iRules, NginxLens), **Troubleshoot** (path tracer, DNS end to end, HA pair check, log timeline, packet capture, BlastBoard, PostmortemForge, ChronoPacket, RealityReplay, config diff, drift, ask about a config), **Change** (change review, CutoverPilot, RuleTwin, upgrade readiness, fix commands, AS3 converter, iRule to policy, LTM to NGINX, ProtoDiff, LabForge) and **Share** (handover report, sanitizer, TraceLesson). Cmd/Ctrl-K opens a tool switcher from anywhere, even inside a tool. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
+The web app opens on a Start page and holds forty-one tools. The navigation bar has Start and the Health report, and four menus: **Understand** (fleet view, fleet search, LTM, GTM, APM, network, firewall, AS3 declaration, WAF, SSL, CVE Matcher, hardening check, iRules, NginxLens), **Troubleshoot** (path tracer, DNS end to end, HA pair check, log timeline, packet capture, BlastBoard, WAF Tuner, PostmortemForge, ChronoPacket, RealityReplay, config diff, drift, ask about a config), **Change** (change review, CutoverPilot, CipherLab, RuleTwin, upgrade readiness, fix commands, AS3 converter, iRule to policy, LTM to NGINX, ProtoDiff, LabForge) and **Share** (handover report, sanitizer, TraceLesson). Cmd/Ctrl-K opens a tool switcher from anywhere, even inside a tool. Each stays open when you switch tabs, so consoles, deployments and pasted configs are kept until you reload.
 
 | Route | Tool | Source |
 |---|---|---|
@@ -177,6 +177,9 @@ The web app opens on a Start page and holds thirty-eight tools. The navigation b
 | `/logs` | Log timeline | `frontend/tools/log-timeline/`, built into `frontend/public/tools/log-timeline.html` |
 | `/pcap` | Packet capture | `frontend/tools/pcap-viewer/`, built into `frontend/public/tools/pcap-viewer.html` |
 | `/blast` | BlastBoard | `frontend/tools/blastboard/`, built into `blastboard/index.html` (on its own) and `frontend/public/tools/blastboard.html` (as a tab) |
+| `/cipherlab` | CipherLab | `frontend/tools/cipherlab/`, built into `frontend/public/tools/cipherlab.html` |
+| `/waf-tuner` | WAF Tuner | `frontend/tools/waf-tuner/`, built into `frontend/public/tools/waf-tuner.html` |
+| `/cve` | CVE Matcher | `frontend/tools/cve-matcher/`, built into `frontend/public/tools/cve-matcher.html` |
 | `/ruletwin` | RuleTwin | `frontend/tools/ruletwin/`, built into `frontend/public/tools/ruletwin.html` |
 | `/cutover` | CutoverPilot | `frontend/tools/cutoverpilot/`, built into `frontend/public/tools/cutoverpilot.html` |
 | `/postmortem` | PostmortemForge | `frontend/tools/postmortem/`, built into `frontend/public/tools/postmortem.html` |
@@ -325,6 +328,17 @@ The code view highlights the flagged lines. A reference lists common events and 
   - Two links are guesses from names, drawn dotted and labelled "by name": a service to its pods, and a virtual server to its pool when only `tmsh show` was pasted. `tmsh list ltm virtual` settles the second.
   - "Root cause" lists what is broken with nothing broken behind it, by fixed rules. They are candidates, not a verdict.
   - "New incident" starts an empty board. The one you had stays in the Incidents list, next to the samples, until you delete it. All of them are kept in this browser's storage. Authorization headers, cookies, tokens and passwords are taken out when you paste. "Redact" also masks addresses and host names, on the board and in the snapshot, the report and the JSON; names such as pools and pods stay, so read the result before you share it.
+- **CipherLab** simulates handshakes between your client SSL profiles and 41 clients, today and after the change you pick, and writes the tmsh commands with the way back.
+  - The clients are those of Qualys SSL Labs' handshake simulation. Cipher strings are expanded with a table checked against `tmm --clientciphers` listings from 11.x to 17.x; paste your own box's listing to replace it.
+  - It shows which kinds of client can break, not who visits you. Paste `tmsh show ltm profile client-ssl` to see how many real handshakes used each version, and add your own clients. Client certificates and SNI-specific profiles need a real test.
+- **WAF Tuner** reads ASM / Advanced WAF log lines from a remote logging profile (key-value, ArcSight, or CSV with a header line) and groups requests that trip the same check in the same place.
+  - Each group is sorted into likely false positive, needs a decision, or attack, with the reasons: how many ordinary clients trip it, BIG-IP's violation rating, signed-in users, attack payloads, scanners, threat campaigns. You can overrule it.
+  - An exception covers one check in one place, never a whole policy. Where BIG-IP has no such setting, or the log does not name the parameter, it says so instead. The Exceptions view counts what would get through and warns if an attack is among it.
+  - Exceptions are saved as the `modifications` list of a declarative policy (16.0 or later). They have not been imported on a BIG-IP by this project: try them on a copy of the policy first. `violation_details` in the logging profile makes the parameter certain.
+- **CVE Matcher** compares each box's version, provisioned modules and settings with F5's advisories. Give it configs, archives from the Start page, `tmsh show sys version`, or lines such as `edge1 17.1.0.3 ltm,asm`.
+  - It comes with 40 real advisories as a sample. For a real answer, download NVD's F5 records with the two `curl` commands on the page and open both files. They stay in this browser until you choose "Forget this data", and the page warns when they are over 30 days old.
+  - NVD's ranges and F5's own are both used. A box counts as affected when either lists it, and the page says when they differ or when a range is unclear about a point release.
+  - When an advisory needs a setting the config does not have, it is set apart, not dropped. That is found by looking for the words F5 uses, so read the advisory before you rule it out. Workarounds are not visible to it, and F5 stops testing versions past the end of technical support.
 - **RuleTwin** runs an iRule in the browser: a Tcl 8.4 interpreter with the common iRule commands and the event order for TCP, TLS and HTTP.
   - Give it an iRule, or a config with virtual servers, pools and data groups. It suggests requests from the paths and hosts the rule looks at. Step forwards and backwards, and see the variables, the log lines and where the request went.
   - Tests say what a request must end in: a pool, a redirect, a status, a header or a log line. Save them with the rule as a file.
