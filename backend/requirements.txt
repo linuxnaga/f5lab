@@ -11,4 +11,4 @@ anthropic>=2.23
 google-genai>=3.10.0
 # RealityReplay (../realityreplay): uploads, and the template of the exported server
 python-multipart>=0.0.9
-jinja2>=3.1
+jinja2>=3.1.6
