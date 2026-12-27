@@ -257,3 +257,147 @@ MORE_SCENARIOS = [
     lib.Scenario("multi-two", lib.Module.LTM, I, ("two faults",), lambda i, t: _multi(i, t, 2)),
     lib.Scenario("multi-three", lib.Module.LTM, E, ("three faults", "several faults"), lambda i, t: _multi(i, t, 3)),
 ]
+
+
+# ---------------------------------------------------------------------- round 3
+def _ltm_monitor_path(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Health_App"
+
+    def mon(path: str) -> dict[str, Any]:
+        return {"class": "Monitor", "monitorType": "http", "send": f"GET {path} HTTP/1.1\r\nHost: app.lab.local\r\nConnection: close\r\n\r\n",
+                "receive": "200 OK", "interval": 5, "timeout": 16}
+
+    broken = lib._simple_http(app, "health")
+    broken["health_pool"]["monitors"] = [{"use": "health_monitor"}]
+    broken["health_monitor"] = mon("/healthz")
+    fixed = copy.deepcopy(broken)
+    fixed["health_monitor"] = mon("/health.html")
+    return lib._lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed, title="Health check copied from Kubernetes takes the pool down", module="LTM",
+        difficulty="Beginner", minutes=20,
+        symptom=f"The team reused the health check path from their Kubernetes deployment. Since then http://{lib.VIP}/ resets every connection, and the server is fine.",
+        hints=["The server answers browsers, so look at what the monitor asks for.", f"Run the monitor's request by hand from the BIG-IP: curl -i http://{BACKEND_IP}/healthz.",
+               "Compare the path in the monitor's send string with the pages the server really has."],
+        root_cause="The monitor requests /healthz, which does not exist on this server. It answers 404, the receive string '200 OK' never matches, and the only member is marked down.",
+        remediation=["Change the monitor's send string to request /health.html.", REPOST, "Curl the VIP from client1."],
+        checks=[lib.http_check()],
+        backend_fault_cmd="echo '<html><body>OK</body></html>' > /usr/share/nginx/html/health.html",
+    )
+
+
+def _ltm_https_redirect(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Wiki_App"
+    rule = "# Security baseline: force HTTPS\nwhen HTTP_REQUEST {\n    HTTP::redirect \"https://[HTTP::host][HTTP::uri]\"\n}\n"
+    broken = lib._simple_http(app, "wiki", iRules=["force_https"])
+    broken["force_https"] = {"class": "iRule", "iRule": rule}
+    fixed = copy.deepcopy(broken)
+    del fixed["wiki_vs"]["iRules"]
+    return lib._lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed, title="Wiki sends users to a site that refuses them", module="LTM",
+        difficulty="Beginner", minutes=15,
+        symptom=f"After the security baseline was applied, browsers opening http://{lib.VIP}/ are sent to https://{lib.VIP}/ and get 'connection refused'.",
+        hints=["Follow the redirect. Does anything listen where it points?", f"Run 'curl -I http://{lib.VIP}/' from client1, then 'tmsh list ltm virtual destination'.",
+               "Read the iRule attached to wiki_vs and ask whether this application has an HTTPS virtual server."],
+        root_cause="A baseline iRule redirects every request to HTTPS, but the wiki has no HTTPS virtual server. Users are sent to port 443, where nothing listens.",
+        remediation=["Detach force_https from wiki_vs (or build an HTTPS virtual server before redirecting).", REPOST, "Curl the VIP from client1 and expect 200."],
+        checks=[lib.http_check()],
+    )
+
+
+def _ltm_irule_admin(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Intra2_App"
+
+    def rule(prefix: str) -> str:
+        return f"# Keep the admin area off the public VIP\nwhen HTTP_REQUEST {{\n    if {{ [HTTP::uri] starts_with \"{prefix}\" }} {{\n        HTTP::respond 403 content \"Forbidden\"\n    }}\n}}\n"
+
+    broken = lib._simple_http(app, "intra2", iRules=["block_admin"])
+    broken["block_admin"] = {"class": "iRule", "iRule": rule("/")}
+    fixed = copy.deepcopy(broken)
+    fixed["block_admin"]["iRule"] = rule("/admin")
+    return lib._lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed, title="Rule to hide the admin area blocks the whole site", module="LTM",
+        difficulty="Intermediate", minutes=20,
+        symptom=f"An iRule was added to keep /admin off the public VIP. Now every page on http://{lib.VIP}/ returns 403 Forbidden.",
+        hints=["The 403 comes from the BIG-IP, not the server. Which iRule answers?", f"Run 'tmsh list ltm rule /{lib.TENANT}/{app}/block_admin'.",
+               "Read the URI prefix the rule compares against."],
+        root_cause="The rule compares the URI with the prefix '/' instead of '/admin'. Every URI starts with '/', so every request is answered with 403.",
+        remediation=["Change the prefix in block_admin to /admin.", REPOST, "Curl the VIP from client1 and expect 200."],
+        checks=[lib.http_check(), lib.http_check(url=f"http://{lib.VIP}/admin/", expected="403", description="The admin area stays blocked")],
+    )
+
+
+def _dns_http_monitor(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Res_Tmpl_App"
+    broken = lib._dns_objects()
+    broken["resolver_pool"]["monitors"] = ["http"]
+    del broken["resolver_monitor"]
+    fixed = lib._dns_objects()
+    return lib._dns_lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed, title="Resolver pool built from the web template stays red", difficulty="Beginner", minutes=15,
+        symptom=f"A new DNS pool was cloned from the standard web pool template. The resolver answers queries, but the pool is red and {lib.DNS_VIP} does not answer.",
+        hints=["Which health check runs against a DNS server here?", f"Run 'tmsh list ltm pool /{lib.TENANT}/{app}/resolver_pool monitor'.", "Ask whether a resolver can answer an HTTP request."],
+        root_cause="The pool kept the web template's http monitor. The resolver does not speak HTTP, so every probe times out and the member is marked down.",
+        remediation=["Replace the http monitor with a dns monitor for app.lab.local.", REPOST, DIG],
+        checks=[lib._member_available(app)],
+    )
+
+
+def _dns_member_disabled(lab_id: str, tmos: str) -> dict[str, Any]:
+    app = "Res_Patch_App"
+    broken = lib._dns_objects()
+    broken["resolver_pool"]["members"][0]["adminState"] = "disable"
+    fixed = lib._dns_objects()
+    fixed["resolver_pool"]["members"][0]["adminState"] = "enable"
+    return lib._dns_lab(
+        lab_id, tmos, app=app, broken=broken, fixed=fixed, title="DNS VIP silent after resolver patching", difficulty="Beginner", minutes=10,
+        symptom=f"The resolver was patched last night and is healthy again; its monitor is green. Clients still get no answers from {lib.DNS_VIP}.",
+        hints=["Green and usable are not the same thing on a BIG-IP.", f"Run 'tmsh show ltm pool /{lib.TENANT}/{app}/resolver_pool members field-fmt'.", "Check the member's enabled state."],
+        root_cause="The resolver was disabled in the pool for patching and never re-enabled. A disabled member passes its monitor but gets no new queries.",
+        remediation=["Set the member's adminState back to enable.", REPOST, DIG],
+        checks=[{"type": "icontrol_rest", "target": f"/mgmt/tm/ltm/pool/~{lib.TENANT}~{app}~resolver_pool/members/~{lib.TENANT}~{BACKEND_IP}:53",
+                 "expected_value": "session=monitor-enabled", "description": "Resolver member is enabled and monitored"}],
+    )
+
+
+def _waf_url_case(lab_id: str, tmos: str) -> dict[str, Any]:
+    def urls(name: str) -> dict[str, Any]:
+        return {**lib._block("VIOL_URL"), "urls": [
+            {"name": "*", "type": "wildcard", "protocol": "http", "method": "*", "$action": "delete"},
+            {"name": "/", "type": "explicit", "protocol": "http", "method": "*"},
+            {"name": name, "type": "wildcard", "protocol": "http", "method": "*"},
+        ]}
+
+    url = f"http://{lib.VIP}/api/v2/status.json"
+    return lib._waf_lab(
+        lab_id, tmos, app="Api2_WAF_App", broken_policy=urls("/API/*"), fixed_policy=urls("/api/*"),
+        title="API allowed in the policy, still blocked", difficulty="Intermediate", minutes=20,
+        symptom=f"The policy has an allowed URL for the API, yet {url} returns the 'Request Rejected' page. The home page works.",
+        hints=[FIND, "List the allowed URLs and compare them with the blocked path character by character.", "Is this policy case-sensitive?"],
+        root_cause="The allowed wildcard was entered as /API/*. The policy is case-sensitive and the application uses /api/, so the path matches no allowed URL and raises 'Illegal URL'.",
+        remediation=["Change the wildcard to /api/*.", REPOST, f"Request {url} from client1."],
+        checks=[lib.http_check(url=url, description="API calls pass the WAF")],
+        backend_fault_cmd="mkdir -p /usr/share/nginx/html/api/v2 && echo '{\"ok\": true}' > /usr/share/nginx/html/api/v2/status.json",
+    )
+
+
+def _afm_cloned_action(lab_id: str, tmos: str) -> dict[str, Any]:
+    wrong = dict(lib.ALLOW_WEB, action="drop")
+    return lib._afm_lab(
+        lab_id, tmos, app="Clone_Fw_App", broken_rules=[wrong, lib.DROP_ALL], fixed_rules=[lib.ALLOW_WEB, lib.DROP_ALL],
+        title="New allow rule counts hits and still blocks", difficulty="Beginner", minutes=15,
+        symptom=f"An 'allow_web' rule was cloned from an existing rule. Its hit counter goes up with every attempt, and clients still time out on http://{lib.VIP}/.",
+        hints=["The rule matches, so the question is what it does with a match.", "Run 'tmsh list security firewall rule-list' and read every field of allow_web.", "Check the action of allow_web."],
+        root_cause="The rule was cloned from a drop rule and kept action 'drop'. It matches the web traffic exactly as intended and drops it.",
+        remediation=["Set the action of allow_web to accept.", REPOST, "Curl the VIP from client1."],
+    )
+
+
+MORE_SCENARIOS += [
+    lib.Scenario("ltm-monitor-path", lib.Module.LTM, B, ("healthz", "health path", "kubernetes"), _ltm_monitor_path),
+    lib.Scenario("ltm-https-redirect", lib.Module.LTM, B, ("redirect", "https", "baseline"), _ltm_https_redirect),
+    lib.Scenario("ltm-irule-admin", lib.Module.LTM, I, ("admin", "403", "starts_with"), _ltm_irule_admin),
+    lib.Scenario("dns-http-monitor", lib.Module.DNS, B, ("template", "http monitor"), _dns_http_monitor),
+    lib.Scenario("dns-member-disabled", lib.Module.DNS, B, ("patching", "disabled member"), _dns_member_disabled),
+    lib.Scenario("waf-url-case", lib.Module.ASM_WAF, I, ("case", "uppercase", "api"), _waf_url_case),
+    lib.Scenario("afm-cloned-action", lib.Module.AFM, B, ("cloned", "action", "hits but blocks"), _afm_cloned_action),
+]

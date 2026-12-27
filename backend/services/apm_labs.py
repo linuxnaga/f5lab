@@ -220,3 +220,37 @@ APM_SCENARIOS = [
         root_cause="The fallback branch of 'Sales Only' leads to the webtop, the same as the Sales branch. The check runs, but its result changes nothing, so every user with a valid password gets in.",
         remediation=["Point the fallback branch of 'Sales Only' at Deny.", APPLY])),
 ]
+
+
+APM_SCENARIOS += [
+    lib.Scenario("apm-dc-address", lib.Module.APM, lib.Difficulty.BEGINNER, ("domain controller", "dc migration"), lambda i, t: _apm_lab(
+        i, t, change=lambda o: o["corp_ad"].update(domainController="10.1.20.55"), title="Logons fail after the domain controller moved", difficulty="Beginner", minutes=15,
+        symptom=f"The domain controller was migrated to {DC} at the weekend. Since Monday nobody can log on to the portal, while desktops log on fine.",
+        hints=["The policy did not change; the server it authenticates against did.", "Read the AD error in /var/log/apm.", "Compare the domain controller in the AAA server object with the new address."],
+        root_cause=f"The AAA server object still points at the old domain controller 10.1.20.55. The BIG-IP cannot reach a KDC there, so every authentication fails.",
+        remediation=[f"Set the domain controller of corp_ad to {DC}."])),
+    lib.Scenario("apm-wrong-group", lib.Module.APM, lib.Difficulty.INTERMEDIATE, ("copied policy", "wrong group"), lambda i, t: _apm_lab(
+        i, t, change=lambda o: o["portal_query"]["rules"][0].update(expression=_group(VPN)), title="Sales locked out, contractors let in", difficulty="Intermediate", minutes=20,
+        symptom="The group check was copied from the contractor VPN policy. Since then Sales users are refused and the contractor carol can open the sales portal.",
+        hints=["Two users get the opposite of what they should. What decides who passes?", "Compare 'logon alice' and 'logon carol' in /var/log/apm.", "Which group does the Sales branch of 'Sales Only' test for?"],
+        root_cause="The Sales branch still tests for the Contractors group it was copied from. Contractors match and get the webtop; Sales users fall through to Deny.",
+        remediation=["Change the expression of the Sales branch to the Sales group's distinguished name.", APPLY])),
+    lib.Scenario("apm-auth-mode-query", lib.Module.APM, lib.Difficulty.INTERMEDIATE, ("query mode", "ad auth"), lambda i, t: _apm_lab(
+        i, t, change=lambda o: o["portal_auth"].update(mode="query"), title="AD lookup works, nobody gets authenticated", difficulty="Intermediate", minutes=25,
+        symptom="The APM log shows successful AD lookups for every user, yet every logon ends on 'access denied' straight after the password is entered.",
+        hints=["A lookup and a password check are two different things.", LOG, "Check the type of the AD Auth item: does it authenticate or only query?"],
+        root_cause="The AD Auth item was switched to query mode. It looks the user up but never checks the password, so the 'Successful' branch, which tests the authentication result, never matches.",
+        remediation=["Set the AD Auth item back to authentication mode.", APPLY])),
+    lib.Scenario("apm-profile-policy", lib.Module.APM, lib.Difficulty.BEGINNER, ("access profile", "policy version"), lambda i, t: _apm_lab(
+        i, t, change=lambda o: o["portal_access"].update(accessPolicy="portal_policy_v2"), title="Portal denies everyone after a policy rollout", difficulty="Beginner", minutes=15,
+        symptom="A new version of the access policy was rolled out. Every user now gets 'access denied' at once; the log shows a new session and nothing else.",
+        hints=["The session starts and no item runs. Which policy is the profile using?", "Run 'tmsh list apm profile access portal_access access-policy'.", "Does the policy the profile names exist?"],
+        root_cause="The access profile points at 'portal_policy_v2', which was never created. With no policy to run, every session is denied.",
+        remediation=["Point portal_access at portal_policy.", APPLY])),
+    lib.Scenario("apm-auth-expression", lib.Module.APM, lib.Difficulty.INTERMEDIATE, ("expression", "authresult"), lambda i, t: _apm_lab(
+        i, t, change=lambda o: o["portal_auth"]["rules"][0].update(expression=OK_AUTH.replace("== 1", "== 0")), title="Correct passwords lead to access denied", difficulty="Intermediate", minutes=20,
+        symptom="Users with the right password are refused. The APM log even says their authentication was successful.",
+        hints=["Authentication succeeds, so look at the branch that should follow it.", LOG, "Read the expression of the 'Successful' branch of AD Auth."],
+        root_cause="The 'Successful' branch tests authresult == 0, which is the failure value. A successful logon never matches it and takes the fallback to Deny.",
+        remediation=["Change the expression of the Successful branch to authresult == 1.", APPLY])),
+]
