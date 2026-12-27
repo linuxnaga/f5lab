@@ -441,7 +441,8 @@ class Simulation:
             ip, _, port = names[1][-1].rpartition(":")
             m = next((m for m in self.members(node, key) if m.address == ip and m.port == int(port)), None)  # type: ignore[arg-type]
             limit = next((str(x.get("connectionLimit", 0)) for x in o.get("members", []) if ip in x.get("serverAddresses", [])), "0")
-            return {"status.availabilityState": "available" if m.up else "offline", "connectionLimit": limit} if m else {}
+            session = ("monitor-enabled" if o.get("monitors") else "user-enabled") if m and m.enabled else "user-disabled"
+            return {"status.availabilityState": "available" if m.up else "offline", "connectionLimit": limit, "session": session} if m else {}
         if kind == "pool":
             return {"minActiveMembers": str(o.get("minimumMembersActive", 1))}
         if kind == "monitor":

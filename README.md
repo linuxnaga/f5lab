@@ -25,8 +25,8 @@ LabForge uses an LLM to design realistic, solvable F5 BIG-IP troubleshooting lab
 │   │   ├── incident.py              Replaces names and addresses in an incident
 │   │   ├── own_catalog.py           AI labs you kept
 │   │   ├── validators.py            jsonschema validation + addressing consistency checks
-│   │   ├── scenario_library.py      77 fully built, pre-validated fault scenarios (offline provider + few-shot example)
-│   │   ├── scenario_catalog.py      219-entry browsable catalog (offline templates + LLM fault briefs)
+│   │   ├── scenario_library.py      89 fully built, pre-validated fault scenarios (offline provider + few-shot example)
+│   │   ├── scenario_catalog.py      251-entry browsable catalog (offline templates + LLM fault briefs)
 │   │   ├── ha_scenarios.py          The labs with two BIG-IPs
 │   │   ├── more_labs.py, apm_labs.py  More DNS, WAF, AFM and multi-fault labs; APM labs for practice
 │   │   ├── simulator.py             What a lab does on the wire, worked out from its configuration
@@ -382,7 +382,7 @@ The code view highlights the flagged lines. A reference lists common events and 
 
 ## Scenario catalog
 
-The composer has a **Scenario catalog** tab with 219 ready-made labs (at least 40 each for LTM, DNS, WAF, AFM and APM), filterable by difficulty and searchable. 77 of them are **offline ready**: fully built and pre-validated, so they work with no LLM key. The rest are **AI generated**: the backend sends the LLM a curated fault brief (kept server-side so the root cause never reaches the browser) and validates the result like any other generation. The catalog lives in `backend/services/scenario_catalog.py`; `GET /api/scenarios` lists it and `POST /api/labs/generate` accepts a `scenario_key`.
+The composer has a **Scenario catalog** tab with 251 ready-made labs (at least 45 each for LTM, DNS, WAF, AFM and APM), filterable by difficulty and searchable. 89 of them are **offline ready**: fully built and pre-validated, so they work with no LLM key. The rest are **AI generated**: the backend sends the LLM a curated fault brief (kept server-side so the root cause never reaches the browser) and validates the result like any other generation. The catalog lives in `backend/services/scenario_catalog.py`; `GET /api/scenarios` lists it and `POST /api/labs/generate` accepts a `scenario_key`.
 
 The **Custom prompt** tab still lets users describe their own fault.
 
@@ -397,7 +397,7 @@ The **Your config** tab takes a `bigip.conf`, lists its virtual servers, and bui
 ## Learning with labs
 
 - **Practice without a hypervisor.** "Practice without deploying" writes the broken lab out as each BIG-IP's configuration and opens it in the health report, the HA pair check or the fleet view. You then name the object and setting at fault, and can change its value. The server compares that with what the official fix changes, so the answer never reaches the browser early. 
-- **Simulated live state and console.** Practice also shows pool, virtual server, failover and sync status, and a console on the BIG-IP, the client and the servers: `tmsh list` and `show`, `curl`, `ping`, `nc`, `dig`, `openssl s_client`, and the LTM, ASM and APM logs, with `| grep`, `head`, `tail` and `wc`. The answers are worked out from the configuration; no command is run anywhere, the BIG-IP is read-only, and packet captures are not simulated. A fault you have found shows as fixed on the console, except in an exam. Every lab is checked first: the simulation must fail the lab's own verification when broken and pass it when fixed. All 77 built-in labs do. An AI-generated lab that does not gets no console, rather than a wrong one.
+- **Simulated live state and console.** Practice also shows pool, virtual server, failover and sync status, and a console on the BIG-IP, the client and the servers: `tmsh list` and `show`, `curl`, `ping`, `nc`, `dig`, `openssl s_client`, and the LTM, ASM and APM logs, with `| grep`, `head`, `tail` and `wc`. The answers are worked out from the configuration; no command is run anywhere, the BIG-IP is read-only, and packet captures are not simulated. A fault you have found shows as fixed on the console, except in an exam. Every lab is checked first: the simulation must fail the lab's own verification when broken and pass it when fixed. All 89 built-in labs do. An AI-generated lab that does not gets no console, rather than a wrong one.
 - **Several faults.** `multi-two` and `multi-three` put two or three faults on one HTTPS site, different in every build. The site works again only when all are found.
 - **Access policies.** Six APM labs are for practice only, because AS3 cannot build an access policy from objects. They have a simulated `logon USER`, the APM log, and open in the APM visualizer.
 - **Learning paths.** "Learn" puts 48 built-in labs in order and suggests the next one: the path you began, then a weak result, then something new.
